@@ -123,6 +123,7 @@ const cachedViews = [
   'SearchView',
   'ThreadView',
   'FeedDiscoverView',
+  'DeckView',
 ]
 
 const drawerLocation = computed(() => (settings.handed === 'left' ? 'left' : mdAndUp.value ? 'left' : 'right'))

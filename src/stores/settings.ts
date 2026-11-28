@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import type { AccountPrefs, AppLocale, Handed, PushPrefs } from '@/types'
+import type { DeckColumn } from '@/lib/deck'
 
 export interface SyncState {
   /** Bluesky のアカウントに設定を保存して、他の端末と同期する */
@@ -119,6 +120,8 @@ export const useSettingsStore = defineStore('settings', {
       timedMute: true,
       /** 弱いミュート (フィードだけ隠し、返信・通知は残す。端末に保存) */
       softMute: true,
+      /** マルチカラム (デッキ) 表示 (メニューの「デッキ」) */
+      deck: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -135,6 +138,8 @@ export const useSettingsStore = defineStore('settings', {
     softMutes: {} as Record<string, SoftMuteEntry[]>,
     /** アカウントごとの設定 (キーは DID) */
     accountPrefs: {} as Record<string, Partial<AccountPrefs>>,
+    /** デッキ表示の列 (アカウントごと。キーは DID)。検索語などを含むため設定の同期には含めない */
+    deck: {} as Record<string, DeckColumn[]>,
   }),
   getters: {
     prefsFor:
@@ -181,6 +186,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'searchTabs',
       'searchBuilder',
       'intentLinks',
+      'deck',
     ],
   },
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },

@@ -1,0 +1,41 @@
+/** 通知の一覧の表示に使う判定 (デッキの通知の列で使う。通知画面と同じ判定) */
+
+/** 投稿そのものを表示する通知の種類 (返信・メンション・引用・購読中のユーザーの投稿) */
+export const POST_REASONS = ['reply', 'mention', 'quote', 'subscribed-post']
+export const isPostReason = (reason: string) => POST_REASONS.includes(reason)
+
+const ICONS: Record<string, string> = {
+  like: 'mdi-heart',
+  'like-via-repost': 'mdi-heart',
+  repost: 'mdi-repeat',
+  'repost-via-repost': 'mdi-repeat',
+  follow: 'mdi-account-plus',
+  'starterpack-joined': 'mdi-account-group',
+  verified: 'mdi-check-decagram',
+  unverified: 'mdi-alert-decagram-outline',
+}
+export const notificationIcon = (reason: string) => ICONS[reason] ?? 'mdi-bell-outline'
+export const notificationColor = (reason: string) =>
+  reason.startsWith('like') ? 'error' : reason.startsWith('repost') ? 'success' : 'primary'
+
+interface NotificationLike {
+  uri: string
+  reason: string
+  reasonSubject?: string
+  author: { viewer?: { muted?: boolean; blocking?: string } }
+}
+
+/** 投稿の内容を取得する必要がある URI (取得済みは除く。getPosts は 25 件ずつ) */
+export function urisToHydrate(list: readonly NotificationLike[], known: (uri: string) => boolean): string[] {
+  const uris = new Set<string>()
+  for (const n of list) {
+    if (isPostReason(n.reason)) uris.add(n.uri)
+    else if (n.reasonSubject?.includes('/app.bsky.feed.post/')) uris.add(n.reasonSubject)
+  }
+  return [...uris].filter((u) => !known(u))
+}
+
+/** ミュート・ブロック中のユーザーからの通知は表示しない */
+export function visibleNotifications<T extends NotificationLike>(list: readonly T[]): T[] {
+  return list.filter((n) => !n.author.viewer?.muted && !n.author.viewer?.blocking)
+}
