@@ -47,6 +47,31 @@
         </li>
       </ul>
     </section>
+
+    <!-- 期限付きブロック (#107) -->
+    <section v-if="settings.features.timedBlock" class="settings-section">
+      <h2 class="section-title">{{ $t('smallProfile.block.timedTitle') }}</h2>
+      <p class="text-body-medium">{{ $t('smallProfile.block.note') }}</p>
+      <p v-if="timedBlocks.length === 0" class="text-medium-emphasis mb-0">{{ $t('smallProfile.block.timedNone') }}</p>
+      <ul v-else class="mute-list">
+        <li v-for="e in timedBlocks" :key="e.did" class="mute-list__item">
+          <router-link :to="profileRoute(e.handle || e.did)" class="mute-list__name">
+            <span class="d-block text-truncate font-weight-bold">{{ e.handle ? `@${e.handle}` : e.did }}</span>
+            <span class="d-block text-medium-emphasis text-body-small">{{
+              $t('smallProfile.block.until', { time: new Date(e.until).toLocaleString(locale) })
+            }}</span>
+          </router-link>
+          <v-btn
+            icon="mdi-account-lock-open"
+            size="small"
+            variant="text"
+            :loading="unblocking === e.did"
+            :aria-label="$t('smallProfile.block.unblockNow', { name: e.handle || e.did })"
+            @click="unblockNow(e)"
+          />
+        </li>
+      </ul>
+    </section>
   </div>
 </template>
 
@@ -56,14 +81,16 @@ import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import { useAgent } from '@/lib/agent'
-import { setMuteExpiry } from '@/lib/mutes'
+import { blockRkeyOf, setBlockExpiry, setMuteExpiry } from '@/lib/mutes'
 import { profileRoute } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import type { SoftMuteEntry } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
+import { useToast } from '@/common/toast'
 
-const { locale } = useI18n()
+const { t, locale } = useI18n()
+const toast = useToast()
 const accounts = useAccountsStore()
 const settings = useSettingsStore()
 const { catchError } = useCatchError()
@@ -75,6 +102,30 @@ const timed = computed(() =>
     .map(([did, e]) => ({ did, ...e }))
     .sort((a, b) => a.until.localeCompare(b.until)),
 )
+
+const unblocking = ref<string | null>(null)
+const timedBlocks = computed(() =>
+  Object.entries((accounts.activeDid && settings.blockExpiry[accounts.activeDid]) || {})
+    .map(([did, e]) => ({ did, ...e }))
+    .sort((a, b) => a.until.localeCompare(b.until)),
+)
+
+/** 期限を待たずにブロックを解除する (自分のブロックのレコードを消す) */
+async function unblockNow(e: { did: string; handle: string; uri: string }) {
+  const me = accounts.activeDid
+  if (!me) return
+  unblocking.value = e.did
+  try {
+    const rkey = blockRkeyOf(e.uri, me)
+    if (rkey) await useAgent().app.bsky.graph.block.delete({ repo: me, rkey })
+    setBlockExpiry(me, e, null)
+    toast.success(t('smallProfile.block.unblocked'))
+  } catch (err) {
+    catchError(err)
+  } finally {
+    unblocking.value = null
+  }
+}
 
 function removeSoft(e: SoftMuteEntry) {
   const did = accounts.activeDid

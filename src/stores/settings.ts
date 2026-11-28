@@ -18,6 +18,11 @@ export interface MuteExpiryEntry {
   handle: string
 }
 
+/** 期限付きブロックの解除予定 (#107)。uri は自分の app.bsky.graph.block レコード */
+export interface BlockExpiryEntry extends MuteExpiryEntry {
+  uri: string
+}
+
 /** 弱いミュートの相手 (一覧の表示用にハンドルなども持つ) */
 export interface SoftMuteEntry {
   did: string
@@ -168,6 +173,8 @@ export const useSettingsStore = defineStore('settings', {
       profileJoinedDate: true,
       /** プロフィール編集画面の自己ラベル (自分のアカウントを成人向けと申告する。app.bsky.actor.profile の labels) */
       profileSelfLabels: true,
+      /** 期限付きブロック (オフにすると期限での自動解除も止まる) */
+      timedBlock: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -180,6 +187,11 @@ export const useSettingsStore = defineStore('settings', {
      * 端末にだけ保存する (同期レコードは公開されるため入れない)
      */
     muteExpiry: {} as Record<string, Record<string, MuteExpiryEntry>>,
+    /**
+     * 期限付きブロックの解除予定 (アカウントの DID → 相手の DID → 解除予定)。
+     * 端末にだけ保存する (同期レコードは公開されるため入れない)
+     */
+    blockExpiry: {} as Record<string, Record<string, BlockExpiryEntry>>,
     /** 弱いミュートの相手 (アカウントの DID → 相手)。端末にだけ保存する */
     softMutes: {} as Record<string, SoftMuteEntry[]>,
     /** アカウントごとの設定 (キーは DID) */
@@ -281,6 +293,6 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
     ],
   },
   { label: 'chat', keys: ['chat', 'chatEmbedGuard'] },
-  { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute', 'ageAssurance'] },
+  { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute', 'ageAssurance', 'timedBlock'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload', 'videoDownload'] },
 ]

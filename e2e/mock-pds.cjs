@@ -11,6 +11,10 @@ const proxies = new Set()
 const records = {}
 // プロフィールのリンク (app.bsky.actor.link): rkey -> レコード (#93)
 const linkRecords = {}
+// ブロック (app.bsky.graph.block): rkey -> 相手の DID。getProfile の viewer.blocking に反映する (#107)
+const blockRecords = {}
+// 通知 (listNotifications が返すもの。E2E で必要なときだけ入れる)
+const notifications = []
 const B32 = '234567abcdefghijklmnopqrstuvwxyz'
 let tidSeq = 0
 const nextTid = () => { const n = tidSeq++; return '3mlinkaaaa' + B32[(n >> 10) & 31] + B32[(n >> 5) & 31] + B32[n & 31] }
@@ -243,10 +247,17 @@ async function install(page, { log = [] } = {}) {
       case 'com.atproto.repo.createRecord': {
         const body = JSON.parse(req.postData())
         posted.push(body)
+        if (body.collection === 'app.bsky.graph.block') {
+          const rkey = nextTid()
+          blockRecords[rkey] = body.record.subject
+          return json({ uri: `at://${ME}/${body.collection}/${rkey}`, cid: CID })
+        }
         return json({ uri: `at://${ME}/${body.collection}/3kxxxxxxxxx2a`, cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm' })
       }
       case 'com.atproto.repo.deleteRecord': {
-        const body = JSON.parse(req.postData() || '{}'); calls.push({ nsid, body }); return json({})
+        const body = JSON.parse(req.postData() || '{}'); calls.push({ nsid, body })
+        if (body.collection === 'app.bsky.graph.block') delete blockRecords[body.rkey]
+        return json({})
       }
       case 'com.atproto.repo.deleteRecord':
         return json({})
@@ -280,13 +291,19 @@ async function install(page, { log = [] } = {}) {
         return json({ error: 'Proxy', message: String(e) }, 502)
       }
     }
-    if (nsid === 'app.bsky.notification.listNotifications') return json({ notifications: [] })
+    if (nsid === 'app.bsky.notification.listNotifications') return json({ notifications })
     if (nsid === 'app.bsky.graph.getMutes') return json({ mutes: [] })
     if (nsid === 'app.bsky.graph.getBlocks') return json({ blocks: [] })
     if (nsid === 'app.bsky.feed.getActorLikes') return json({ feed: [] })
     try {
       const r = await fetch(target, { headers: { 'atproto-accept-labelers': req.headers()['atproto-accept-labelers'] ?? '' } })
-      const text = await r.text()
+      let text = await r.text()
+      // ブロック中の相手は viewer.blocking を付ける (公開 AppView は認証なしのため viewer を返さない)
+      if (nsid === 'app.bsky.actor.getProfile' && r.ok) {
+        const p = JSON.parse(text)
+        const rkey = Object.keys(blockRecords).find((k) => blockRecords[k] === p.did)
+        if (rkey) text = JSON.stringify({ ...p, viewer: { ...(p.viewer ?? {}), blocking: `at://${ME}/app.bsky.graph.block/${rkey}` } })
+      }
       return route.fulfill({ status: r.status, contentType: 'application/json', body: text, headers: { 'access-control-allow-origin': '*' } })
     } catch (e) {
       return json({ error: 'Proxy', message: String(e) }, 502)
@@ -294,4 +311,4 @@ async function install(page, { log = [] } = {}) {
   })
   // 外部画像 CDN はそのまま
 }
-module.exports = { install, posted, calls, ME, proxies, records, linkRecords, ageAssurance }
+module.exports = { install, posted, calls, ME, proxies, records, linkRecords, ageAssurance, blockRecords, notifications }

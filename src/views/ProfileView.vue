@@ -97,7 +97,8 @@
                   <v-list-item
                     :prepend-icon="profile.viewer?.blocking ? 'mdi-account-lock-open' : 'mdi-account-cancel'"
                     :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')"
-                    @click="confirmBlock = true"
+                    :subtitle="blockExpiryText"
+                    @click="onBlock"
                   />
                   <v-list-item
                     prepend-icon="mdi-flag-outline"
@@ -200,6 +201,7 @@
 
       <v-alert v-if="profile.viewer?.blocking || profile.viewer?.blockedBy" type="info" variant="tonal" class="ma-4">
         {{ profile.viewer?.blocking ? $t('profile.youBlocked') : $t('profile.blockedYou') }}
+        <div v-if="blockExpiryText" class="text-body-small mt-1">{{ blockExpiryText }}</div>
         <!-- ブロックされても自分のフォローは残るため、解除できるようにする -->
         <div v-if="profile.viewer?.blockedBy && !isMe && settings.features.unfollowBlocker" class="mt-3">
           <v-btn
@@ -295,6 +297,7 @@
 
     <AddToListDialog v-if="profile && settings.features.lists" v-model="addingToList" :profile="profile" />
     <MuteDurationDialog v-if="profile" v-model="choosingMute" :handle="profile.handle" @select="onMuteFor" />
+    <BlockDialog v-if="profile" v-model="choosingBlock" :handle="profile.handle" @select="onBlockFor" />
     <v-dialog v-model="noteDialog" max-width="480">
       <v-card :title="note ? $t('displayPlus.notes.edit') : $t('displayPlus.notes.add')">
         <v-card-text>
@@ -319,11 +322,7 @@
     </v-dialog>
 
     <v-dialog v-model="confirmBlock" max-width="420">
-      <v-card
-        v-if="profile"
-        :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')"
-        :text="profile.viewer?.blocking ? $t('profile.unblockConfirm') : $t('profile.blockConfirm')"
-      >
+      <v-card v-if="profile" :title="$t('profile.unblock')" :text="$t('profile.unblockConfirm')">
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="confirmBlock = false">{{ $t('common.cancel') }}</v-btn>
@@ -359,7 +358,8 @@ import type { FeedPage } from '@/lib/useFeed'
 import { toggleFollow, toggleMute, toggleBlock, unfollowByDid } from '@/lib/actions'
 import AddToListDialog from '@/components/lists/AddToListDialog.vue'
 import MuteDurationDialog from '@/components/common/MuteDurationDialog.vue'
-import { isSoftMuted, muteExpiryOf, muteFor, setMuteExpiry, setSoftMute } from '@/lib/mutes'
+import BlockDialog from '@/components/common/BlockDialog.vue'
+import { blockExpiryOf, blockFor, isSoftMuted, muteExpiryOf, muteFor, setBlockExpiry, setMuteExpiry, setSoftMute } from '@/lib/mutes'
 import type { MuteDuration } from '@/lib/mutes'
 import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
 import { formatCount, formatJoinedMonth } from '@/lib/format'
@@ -656,12 +656,39 @@ function onSoftMute() {
   toast.success(t(on ? 'moderationPlus.softMuted' : 'moderationPlus.softUnmuted'))
 }
 
+// ブロックは期間を選ぶダイアログ (#107)、解除は確認ダイアログを開く
+const choosingBlock = ref(false)
+const blockExpiry = computed(() =>
+  profile.value?.viewer?.blocking && settings.features.timedBlock ? blockExpiryOf(accounts.activeDid, profile.value.did) : null,
+)
+const blockExpiryText = computed(() =>
+  blockExpiry.value ? t('smallProfile.block.until', { time: new Date(blockExpiry.value.until).toLocaleString(locale.value) }) : undefined,
+)
+
+function onBlock() {
+  if (profile.value?.viewer?.blocking) confirmBlock.value = true
+  else choosingBlock.value = true
+}
+
+function onBlockFor(duration: MuteDuration) {
+  const target = profile.value
+  const myDid = accounts.activeDid
+  if (!target || !myDid) return
+  run(async () => {
+    await blockFor(myDid, target, duration)
+    toast.success(t('smallProfile.block.done'))
+    await load()
+  })
+}
+
+/** ブロックを解除する */
 async function doBlock() {
   confirmBlock.value = false
   const target = profile.value
-  if (!target) return
+  if (!target?.viewer?.blocking) return
   await run(async () => {
     await toggleBlock(target)
+    setBlockExpiry(accounts.activeDid, target, null)
     await load()
   })
 }
