@@ -64,6 +64,11 @@
             <p>{{ translated }}</p>
           </div>
           <PostEmbed v-if="post.embed" :embed="post.embed" :media-ui="mediaUi" />
+          <div v-if="tags.length" class="post-item__tags" role="group" :aria-label="$t('smallPost.tags.title')">
+            <router-link v-for="tag in tags" :key="tag" :to="{ name: 'search', query: { q: `#${tag}` } }" class="post-item__tag"
+              >#{{ tag }}</router-link
+            >
+          </div>
         </ContentWarning>
 
         <div v-if="main" class="post-item__meta text-medium-emphasis">
@@ -94,6 +99,7 @@ import { translate } from '@/lib/translate'
 import { useCatchError } from '@/common/catchError'
 import { recordOf } from '@/lib/post'
 import { selfLabelKey, selfLabelValues } from '@/lib/selfLabels'
+import { postTags } from '@/lib/postTags'
 import { useSettingsStore } from '@/stores/settings'
 import { AppBskyFeedDefs } from '@atproto/api'
 import type { FeedViewPost, PostView } from '@/types'
@@ -141,6 +147,8 @@ const selfLabelNames = computed(() => {
 })
 
 const record = computed(() => recordOf(props.post))
+// 投稿タグ (本文の外に付けたタグ) (#96)
+const tags = computed(() => (settings.features.postTags ? postTags(props.post.record) : []))
 const createdAt = computed(() => record.value?.createdAt ?? props.post.indexedAt)
 const authorName = computed(() => props.post.author.displayName || props.post.author.handle)
 
@@ -283,6 +291,28 @@ async function doTranslate() {
   flex-wrap: wrap;
   gap: 4px;
   margin: 4px 0;
+}
+
+.post-item__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.post-item__tag {
+  max-width: 100%;
+  padding: 0 8px;
+  border: 1px solid var(--dads-border);
+  border-radius: 999px;
+  font-size: var(--font-size-14);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.post-item__tag:hover {
+  text-decoration: underline;
 }
 
 .post-item__translation {

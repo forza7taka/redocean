@@ -160,6 +160,8 @@ export const useSettingsStore = defineStore('settings', {
       composeLabels: true,
       /** 画像・動画にラベルを付けていないときに、付け忘れの注意を出す (投稿は止めない) */
       composeLabelReminder: true,
+      /** 投稿タグ (本文の外に付けるタグ、最大 8 個) の付与と、投稿に付いたタグの表示 */
+      postTags: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -233,6 +235,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'emojiAutocomplete',
       'composeLabels',
       'composeLabelReminder',
+      'postTags',
     ],
   },
   {

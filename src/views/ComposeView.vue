@@ -130,11 +130,53 @@
             {{ remaining }}
           </span>
         </div>
+        <template v-if="settings.features.postTags && (tagsOpen || tags.length)">
+          <div class="compose__tags">
+            <v-text-field
+              v-model="tagInput"
+              :label="$t('smallPost.tags.label')"
+              prepend-inner-icon="mdi-pound"
+              density="compact"
+              variant="outlined"
+              :hint="$t('smallPost.tags.hint', { n: MAX_TAGS })"
+              :error-messages="tagError ? $t(`smallPost.tags.problem.${tagError}`, { n: MAX_TAGS }) : undefined"
+              :disabled="tags.length >= MAX_TAGS"
+              maxlength="640"
+              class="compose__tag-input"
+              @update:model-value="tagError = null"
+              @keydown.enter="onTagEnter"
+            />
+            <v-btn variant="outlined" class="compose__tag-add" :disabled="!tagInput.trim()" @click="addTagFromInput">{{
+              $t('smallPost.tags.add')
+            }}</v-btn>
+          </div>
+          <div v-if="tags.length" class="compose__tag-chips" role="group" :aria-label="$t('smallPost.tags.title')">
+            <v-chip
+              v-for="(tag, i) in tags"
+              :key="tag"
+              size="small"
+              closable
+              :close-label="$t('smallPost.tags.remove', { tag })"
+              @click:close="tags.splice(i, 1)"
+              >#{{ tag }}</v-chip
+            >
+          </div>
+        </template>
         <p v-if="labelReminder" class="compose__hint text-body-small">
           <v-icon icon="mdi-information-outline" size="16" />
           <span>{{ $t('smallPost.labels.reminder') }}</span>
         </p>
         <div class="compose__options">
+          <v-btn
+            v-if="settings.features.postTags"
+            variant="text"
+            size="small"
+            prepend-icon="mdi-pound"
+            :aria-expanded="tagsOpen || tags.length > 0"
+            @click="tagsOpen = !tagsOpen"
+          >
+            {{ tags.length ? $t('smallPost.tags.buttonWith', { n: tags.length }) : $t('smallPost.tags.button') }}
+          </v-btn>
           <v-btn
             v-if="settings.features.composeLabels && hasMedia"
             variant="text"
@@ -330,6 +372,8 @@ import { LANGUAGE_OPTIONS } from '@/lib/languages'
 import { ADULT_LABELS, buildSelfLabels, GRAPHIC_LABEL, isAdultLabel, labelValues, NO_LABELS, shouldRemindLabels } from '@/lib/postLabels'
 import type { ContentLabels } from '@/lib/postLabels'
 import { BUILTIN_LABEL_KEYS } from '@/lib/moderation'
+import { addTag, MAX_TAGS } from '@/lib/postTags'
+import type { TagProblem } from '@/lib/postTags'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
@@ -389,6 +433,27 @@ const labelReminder = computed(
   () =>
     settings.features.composeLabels && settings.features.composeLabelReminder && shouldRemindLabels(contentLabels.value, hasMedia.value),
 )
+// 投稿タグ (本文の外に付けるタグ、最大 8 個) (#96)
+const tags = ref<string[]>([])
+const tagsOpen = ref(false)
+const tagInput = ref('')
+const tagError = ref<TagProblem | null>(null)
+/** 入力中のタグを足す。足せなければ false (理由を表示する) */
+function addTagFromInput(): boolean {
+  if (!tagInput.value.trim()) return true
+  const { tags: next, problem } = addTag(tags.value, tagInput.value)
+  tagError.value = problem
+  if (problem) return false
+  tags.value = next
+  tagInput.value = ''
+  return true
+}
+/** Enter でタグを足す (日本語入力の変換確定の Enter では足さない) */
+function onTagEnter(e: KeyboardEvent) {
+  if (e.isComposing || e.keyCode === 229) return
+  e.preventDefault()
+  addTagFromInput()
+}
 // 下書き (サーバ保存)
 const draftId = ref<string | undefined>(undefined)
 const drafts = ref<DraftView[]>([])
@@ -674,6 +739,8 @@ async function uploadImages() {
 
 async function send() {
   if (!canSend.value) return
+  // 入力途中のタグも付ける (付けられないときは送らずに理由を表示する)
+  if (settings.features.postTags && !addTagFromInput()) return
   sending.value = true
   try {
     const agent = useAgent()
@@ -712,6 +779,7 @@ async function send() {
     }
     const selfLabels = settings.features.composeLabels ? buildSelfLabels(contentLabels.value, Boolean(media)) : undefined
     if (selfLabels) record.labels = selfLabels
+    if (settings.features.postTags && tags.value.length) record.tags = [...tags.value]
 
     const created = await agent.post(record)
     // 返信・引用の制限 (threadgate / postgate) を設定する。
@@ -823,6 +891,34 @@ async function send() {
   align-items: center;
   gap: 4px 8px;
   margin-top: 8px;
+}
+
+.compose__tags {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.compose__tag-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.compose__tag-add {
+  flex-shrink: 0;
+  height: 40px !important;
+}
+
+.compose__tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.compose__tag-chips .v-chip {
+  max-width: 100%;
 }
 
 .compose__hint {
