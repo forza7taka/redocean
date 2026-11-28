@@ -77,6 +77,12 @@
                     @click="addingToList = true"
                   />
                   <v-list-item
+                    v-if="settings.features.profileNotes"
+                    prepend-icon="mdi-note-edit-outline"
+                    :title="note ? $t('displayPlus.notes.edit') : $t('displayPlus.notes.add')"
+                    @click="openNote"
+                  />
+                  <v-list-item
                     :prepend-icon="profile.viewer?.muted ? 'mdi-volume-high' : 'mdi-volume-off'"
                     :title="profile.viewer?.muted ? $t('profile.unmute') : $t('profile.mute')"
                     :subtitle="muteExpiryText"
@@ -125,6 +131,16 @@
               c
             }}</v-chip>
           </div>
+          <!-- 自分用メモ (#52。自分だけに表示) -->
+          <section v-if="note" class="profile__note" :aria-labelledby="`${uid}-note`">
+            <div class="profile__note-head">
+              <h3 :id="`${uid}-note`" class="profile__note-title">
+                <v-icon icon="mdi-note-text-outline" size="16" /> {{ $t('displayPlus.notes.title') }}
+              </h3>
+              <v-btn icon="mdi-pencil" size="x-small" variant="text" :aria-label="$t('displayPlus.notes.edit')" @click="openNote" />
+            </div>
+            <p class="profile__note-text">{{ note }}</p>
+          </section>
           <ul class="profile__stats">
             <li>
               <router-link :to="{ name: 'followers', params: { handle: profile.handle } }"
@@ -275,6 +291,28 @@
 
     <AddToListDialog v-if="profile && settings.features.lists" v-model="addingToList" :profile="profile" />
     <MuteDurationDialog v-if="profile" v-model="choosingMute" :handle="profile.handle" @select="onMuteFor" />
+    <v-dialog v-model="noteDialog" max-width="480">
+      <v-card :title="note ? $t('displayPlus.notes.edit') : $t('displayPlus.notes.add')">
+        <v-card-text>
+          <p class="text-body-small text-medium-emphasis mb-3">{{ $t('displayPlus.notes.private') }}</p>
+          <v-textarea
+            v-model="noteDraft"
+            :label="$t('displayPlus.notes.label')"
+            :counter="MAX_NOTE_LENGTH"
+            :maxlength="MAX_NOTE_LENGTH"
+            variant="outlined"
+            rows="4"
+            auto-grow
+          />
+        </v-card-text>
+        <v-card-actions class="flex-wrap">
+          <v-btn v-if="note" color="error" variant="text" @click="saveNote('')">{{ $t('displayPlus.notes.delete') }}</v-btn>
+          <v-spacer />
+          <v-btn variant="text" @click="noteDialog = false">{{ $t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" @click="saveNote(noteDraft)">{{ $t('displayPlus.notes.save') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <v-dialog v-model="confirmBlock" max-width="420">
       <v-card
@@ -294,7 +332,7 @@
 
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
-import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onActivated, onMounted, reactive, ref, useId, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { isChatPermissionError, useChatAgent } from '@/lib/chat'
 import { useBskyStore } from '@/stores/bsky'
@@ -321,6 +359,7 @@ import { isSoftMuted, muteExpiryOf, muteFor, setMuteExpiry, setSoftMute } from '
 import type { MuteDuration } from '@/lib/mutes'
 import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
 import { formatCount } from '@/lib/format'
+import { getNote, MAX_NOTE_LENGTH, normalizeNote } from '@/lib/profileNotes'
 import { bskyAppUrl, paramString, safeHttpUrl } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
@@ -351,6 +390,25 @@ const tab = ref<Tab>('posts')
 const confirmBlock = ref(false)
 
 const isMe = computed(() => profile.value?.did === accounts.activeDid)
+// 自分用メモ (この端末だけに保存する)
+const uid = useId()
+const note = computed(() =>
+  settings.features.profileNotes && !isMe.value ? getNote(settings.profileNotes, accounts.activeDid, profile.value?.did) : '',
+)
+const noteDialog = ref(false)
+const noteDraft = ref('')
+function openNote() {
+  noteDraft.value = note.value
+  noteDialog.value = true
+}
+function saveNote(text: string) {
+  const did = profile.value?.did
+  if (!did) return
+  settings.setProfileNote(accounts.activeDid, did, text)
+  noteDialog.value = false
+  toast.success(t(normalizeNote(text) ? 'displayPlus.notes.saved' : 'displayPlus.notes.deleted'))
+}
+
 const gridAvailable = computed(() => settings.features.mediaGrid && (tab.value === 'media' || tab.value === 'videos'))
 const decision = computed(() => profileModeration(profile.value))
 const bannerUi = computed(() => uiOf(decision.value, 'banner'))
@@ -779,6 +837,33 @@ onActivated(async () => {
 
 .profile__tabs {
   border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
+}
+
+.profile__note {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-left: 3px solid rgb(var(--v-theme-primary));
+  background: rgb(var(--v-theme-on-surface), 0.04);
+  border-radius: 4px;
+}
+
+.profile__note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.profile__note-title {
+  font-size: var(--font-size-14);
+  font-weight: bold;
+  margin: 0;
+}
+
+.profile__note-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .profile__view-mode {

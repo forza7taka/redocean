@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import type { AccountPrefs, AppLocale, Handed, PushPrefs } from '@/types'
 import type { DeckColumn } from '@/lib/deck'
+import { withNote } from '@/lib/profileNotes'
+import type { ProfileNotes } from '@/lib/profileNotes'
 
 export interface SyncState {
   /** Bluesky のアカウントに設定を保存して、他の端末と同期する */
@@ -140,6 +142,8 @@ export const useSettingsStore = defineStore('settings', {
       collapseReplies: true,
       /** プロフィールのメディア・動画タブのグリッド表示 (一覧との切り替え) */
       mediaGrid: true,
+      /** プロフィールへの自分用メモ (この端末だけに保存し、同期しない) */
+      profileNotes: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -158,6 +162,11 @@ export const useSettingsStore = defineStore('settings', {
     accountPrefs: {} as Record<string, Partial<AccountPrefs>>,
     /** デッキ表示の列 (アカウントごと。キーは DID)。検索語などを含むため設定の同期には含めない */
     deck: {} as Record<string, DeckColumn[]>,
+    /**
+     * プロフィールへの自分用メモ (自分の DID → 相手の DID → メモ)。
+     * 非公開のため、設定の同期 (公開レコード) やファイルの書き出しには含めない。
+     */
+    profileNotes: {} as ProfileNotes,
   }),
   getters: {
     prefsFor:
@@ -176,6 +185,11 @@ export const useSettingsStore = defineStore('settings', {
       if (!did) return
       const current = this.prefsFor(did)
       this.accountPrefs[did] = { ...current, ...patch }
+    },
+    /** 自分用メモを保存する (空文字なら消す) */
+    setProfileNote(owner: string | null, target: string, text: string) {
+      if (!owner) return
+      this.profileNotes = withNote(this.profileNotes, owner, target, text)
     },
   },
   persist: {
@@ -221,7 +235,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'collapseReplies',
     ],
   },
-  { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker', 'mediaGrid'] },
+  { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker', 'mediaGrid', 'profileNotes'] },
   { label: 'chat', keys: ['chat'] },
   { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload', 'videoDownload'] },
