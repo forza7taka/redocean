@@ -188,6 +188,11 @@ async function install(page, { log = [] } = {}) {
       case 'com.atproto.repo.deleteRecord': {
         const body = JSON.parse(req.postData() || '{}'); calls.push({ nsid, body }); return json({})
       }
+      case 'com.atproto.repo.deleteRecord':
+        return json({})
+      case 'com.atproto.server.getServiceAuth':
+        calls.push({ nsid, params: Object.fromEntries(url.searchParams) })
+        return json({ token: `service-${url.searchParams.get('lxm')}` })
       case 'com.atproto.repo.uploadBlob':
         return json({ blob: { $type: 'blob', ref: { $link: 'bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku' }, mimeType: 'image/jpeg', size: 1000 } })
       case 'com.atproto.identity.resolveHandle': {

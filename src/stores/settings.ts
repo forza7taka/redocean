@@ -124,6 +124,8 @@ export const useSettingsStore = defineStore('settings', {
       deck: true,
       /** 上限以下の JPEG / PNG は再圧縮せずに送る (画質と PNG の透過を保つ。位置情報などは取り除く) */
       keepOriginalImage: true,
+      /** 動画・GIF の投稿 (動画サービス video.bsky.app を使う) */
+      videoUpload: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -203,6 +205,6 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
   },
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },
   { label: 'chat', keys: ['chat'] },
-  { label: 'video', keys: ['rememberVideoVolume', 'videoAlt'] },
+  { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload'] },
   { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute'] },
 ]
