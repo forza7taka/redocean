@@ -77,6 +77,18 @@ const routes = [
     meta: { ...auth, kind: 'suggestions', titleKey: 'nav.suggestions' },
   },
   {
+    path: '/starter-pack/:handle/:rkey',
+    name: 'starterPack',
+    component: () => import('@/views/StarterPackView.vue'),
+    meta: { ...auth, titleKey: 'starterPack.title' },
+  },
+  {
+    path: '/starter-pack-edit/:rkey?',
+    name: 'starterPackEdit',
+    component: () => import('@/views/StarterPackEditView.vue'),
+    meta: { ...auth, titleKey: 'starterPack.edit' },
+  },
+  {
     path: '/bookmarks',
     name: 'bookmarks',
     component: () => import('@/views/PostListView.vue'),

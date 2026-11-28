@@ -163,8 +163,24 @@
           <v-tab value="media">{{ $t('profile.tabs.media') }}</v-tab>
           <v-tab value="videos">{{ $t('profile.tabs.videos') }}</v-tab>
           <v-tab v-if="isMe" value="likes">{{ $t('profile.tabs.likes') }}</v-tab>
+          <v-tab v-if="isMe || profile.associated?.starterPacks" value="starterPacks">{{ $t('profile.tabs.starterPacks') }}</v-tab>
         </v-tabs>
+        <template v-if="tab === 'starterPacks'">
+          <div v-if="isMe" class="pa-3">
+            <v-btn variant="outlined" prepend-icon="mdi-plus" :to="{ name: 'starterPackEdit' }">{{ $t('starterPack.create') }}</v-btn>
+          </div>
+          <StarterPackItem v-for="sp in starterPacks" :key="sp.uri" :pack="sp" />
+          <InfiniteLoader
+            :loading="spLoading"
+            :done="spDone"
+            :error="spError"
+            :empty="starterPacks.length === 0"
+            :empty-text="$t('starterPack.none')"
+            @load="loadStarterPacks"
+          />
+        </template>
         <FeedList
+          v-else
           :key="tab"
           :items="items"
           :loading="loading"
@@ -207,6 +223,9 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 import VerifiedBadge from '@/components/common/VerifiedBadge.vue'
 import RichTextView from '@/components/post/RichTextView.vue'
 import FeedList from '@/components/post/FeedList.vue'
+import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
+import StarterPackItem from '@/components/common/StarterPackItem.vue'
+import type { StarterPackViewBasic } from '@/lib/starterPack'
 import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
 import type { FeedPage } from '@/lib/useFeed'
@@ -220,7 +239,7 @@ import { useToast } from '@/common/toast'
 import { asError } from '@/types'
 import type { FeedViewPost, ProfileViewDetailed } from '@/types'
 
-type Tab = 'posts' | 'replies' | 'media' | 'videos' | 'likes'
+type Tab = 'posts' | 'replies' | 'media' | 'videos' | 'likes' | 'starterPacks'
 
 // スマートフォンではタブの左右矢印を出さず、スワイプで横スクロールさせる
 const { mdAndUp } = useDisplay()
@@ -358,7 +377,7 @@ async function saveSubscription() {
   })
 }
 
-const FILTERS: Record<Exclude<Tab, 'likes'>, AppBskyFeedGetAuthorFeed.QueryParams['filter']> = {
+const FILTERS: Record<Exclude<Tab, 'likes' | 'starterPacks'>, AppBskyFeedGetAuthorFeed.QueryParams['filter']> = {
   posts: 'posts_and_author_threads',
   replies: 'posts_with_replies',
   media: 'posts_with_media',
@@ -377,6 +396,7 @@ const {
   const agent = useAgent()
   const did = profile.value?.did
   if (!did) return { items: [] }
+  if (tab.value === 'starterPacks') return { items: [] }
   if (tab.value === 'likes') {
     const { data } = await agent.app.bsky.feed.getActorLikes({ actor: did, cursor, limit: 30 })
     return { items: data.feed, cursor: data.cursor }
@@ -390,6 +410,23 @@ const {
   })
   return { items: data.feed, cursor: data.cursor }
 })
+
+const {
+  items: starterPacks,
+  loading: spLoading,
+  done: spDone,
+  error: spError,
+  loadMore: loadStarterPacks,
+  reset: resetStarterPacks,
+} = useFeed<StarterPackViewBasic>(
+  async (cursor) => {
+    const did = profile.value?.did
+    if (!did) return { items: [] }
+    const { data } = await useAgent().app.bsky.graph.getActorStarterPacks({ actor: did, cursor, limit: 30 })
+    return { items: data.starterPacks, cursor: data.cursor }
+  },
+  { keyOf: (sp) => sp.uri },
+)
 
 async function load() {
   error.value = ''
@@ -437,7 +474,11 @@ async function copyLink() {
   toast.success(t('common.copied'))
 }
 
-watch(tab, () => profile.value && reset())
+watch(tab, (v) => {
+  if (!profile.value) return
+  if (v === 'starterPacks') resetStarterPacks()
+  else reset()
+})
 onMounted(load)
 // KeepAlive から戻ったとき (プロフィール編集後など) はプロフィール欄だけ取り直す
 let activatedOnce = false
