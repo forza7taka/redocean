@@ -7,7 +7,15 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 は typescript-eslint (peer: <6.1) と vue-tsc が未対応のため、対応するまでメジャー更新を見送る (TODO #87)
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    # アクションの更新は 1 本の PR (1 本のブランチ) にまとめる
+    groups:
+      github-actions:
+        patterns: ['*']
