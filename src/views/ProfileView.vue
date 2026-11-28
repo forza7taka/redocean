@@ -149,7 +149,7 @@
         {{ profile.viewer?.blocking ? $t('profile.youBlocked') : $t('profile.blockedYou') }}
       </v-alert>
       <template v-else>
-        <v-tabs v-model="tab" show-arrows class="profile__tabs" :aria-label="$t('profile.tabsLabel')">
+        <v-tabs v-model="tab" :show-arrows="mdAndUp" class="profile__tabs" :aria-label="$t('profile.tabsLabel')">
           <v-tab value="posts">{{ $t('profile.tabs.posts') }}</v-tab>
           <v-tab value="replies">{{ $t('profile.tabs.replies') }}</v-tab>
           <v-tab value="media">{{ $t('profile.tabs.media') }}</v-tab>
@@ -185,6 +185,7 @@
 </template>
 
 <script setup lang="ts">
+import { useDisplay } from 'vuetify'
 import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -211,6 +212,8 @@ import type { FeedViewPost, ProfileViewDetailed } from '@/types'
 
 type Tab = 'posts' | 'replies' | 'media' | 'videos' | 'likes'
 
+// スマートフォンではタブの左右矢印を出さず、スワイプで横スクロールさせる
+const { mdAndUp } = useDisplay()
 const route = useRoute()
 const { t, locale } = useI18n()
 const accounts = useAccountsStore()
@@ -437,7 +440,11 @@ onActivated(async () => {
 
 .profile__buttons {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
+  /* アイコンはバナーに重ねるが、ボタンはバナーの下に置く (ヘッダーはバナーから 44px 上に食い込んでいる) */
+  padding-top: 52px;
 }
 
 .profile__info {

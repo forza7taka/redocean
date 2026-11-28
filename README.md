@@ -1,21 +1,60 @@
 # redocean
 
 [Bluesky](https://bsky.social/)（AT Protocol）の Web クライアントです。
-画面デザインは[デジタル庁デザインシステム](https://design.digital.go.jp/)（DADS）に準拠しています。
+
+**公開サイト: https://redocean.forza7.org/**
+
+![redocean の画面（上: PC、下: スマートフォンのホーム・投稿・プロフィール）](./docs/images/screenshot.png)
+
+## 特長
+
+- **Bluesky の公式仕様に準拠** — 公式 SDK [@atproto/api](https://github.com/bluesky-social/atproto/tree/main/packages/api) を使い、
+  リッチテキスト・埋め込み・モデレーション（ラベル・ミュートワード）を公式クライアントと同じロジックで扱います。
+- **見やすく使いやすいデザイン** — [デジタル庁デザインシステム](https://design.digital.go.jp/)（DADS）に準拠し、
+  WCAG 2.2 AA を目安にアクセシビリティを確認しています（axe-core で主要画面の違反 0 件）。
+- **名前にちなんだ「夕焼けの海」の配色** — ヘッダーは赤から紺へのグラデーション、キーカラーは深紅です。
+- **スマートフォン対応** — 幅 320px から PC まで同じ画面で使え、PWA としてホーム画面に追加できます。
+- **安全なログイン** — パスワードは保存せず、Bluesky が発行するセッションのみを端末に保存します。
 
 ## 主な機能
 
+**タイムライン・フィード**
+
+- ホーム（ピン留めしたフィードをタブで表示）、カスタムフィードの検索・保存・並べ替え
+- 新着は読み進めている途中なら「新しい投稿 n 件」ボタンに保留（表示位置がずれない）
+- スレッド表示（親投稿のたどり、返信の並び順設定）
+- 検索（投稿・ユーザー）とトレンド
+
+**投稿**
+
+- 投稿・返信・引用（画像 4 枚まで、ALT テキスト、投稿言語、300 文字のカウント）
+- 返信できる人・引用の制限（Bluesky の「投稿の既定設定」を初期値に）
+- 下書き（Bluesky のサーバに保存され、他の端末からも開ける）
+- いいね・リポスト・ブックマーク、スレッドの通知ミュート、プロフィールへの固定
+- いいね・リポストしたユーザー、引用した投稿の一覧
+
+**プロフィール・ユーザー**
+
+- 認証バッジ、代名詞、Web サイト・リンク、ライブ配信中の表示
+- 「フォロー中の○○さんがフォローしています」、新着投稿の通知の購読
+- フォロー・ミュート・ブロック・通報、プロフィール編集
+
+**通知・設定**
+
+- 通知一覧とブラウザ通知（種類ごとにオン / オフ）
+- Bluesky 公式のモデレーション設定（成人向けコンテンツ・ラベル・ミュートワード）
 - 複数アカウントの切り替え（アカウントごとの識別色）
-- ホーム（ピン留めしたフィードをタブで表示）・カスタムフィードの検索 / 保存 / 並べ替え
-- スレッド表示、投稿・返信・引用（画像 4 枚まで・ALT テキスト・投稿言語）
-- いいね・リポスト・ブックマーク・フォロー・ミュート・ブロック・通報
-- 返信できる人・引用の制限、下書き (サーバ保存)、プロフィールへの固定、スレッドのミュート
-- 認証バッジ・ライブ表示・新着投稿の通知・トレンド
-- 投稿 / ユーザー検索、通知（ブラウザ通知にも対応）
-- Bluesky 公式のモデレーション設定（ラベル・成人向けコンテンツ・ミュートワード）
-- Google Cloud Translation API による翻訳（任意）
+- 表示言語（日本語 / English）、投稿ボタンの左右位置
+- Google Cloud Translation API による翻訳（任意、API キーが必要）
 - Parse Server による設定の同期（任意）
-- PWA（オフラインでもアプリシェルを表示）
+
+## 使い方
+
+1. https://redocean.forza7.org/ を開きます。
+2. Bluesky の設定画面で[アプリパスワード](https://bsky.app/settings/app-passwords)を作成します。
+3. ハンドル（例: `alice.bsky.social`）とアプリパスワードでログインします。
+   独自サーバ（PDS）のアカウントは、ハンドルから自動で接続先を判定します（「詳細設定」で指定も可）。
+4. ほかのアカウントを追加する場合は、右上のアイコン →「アカウントを追加」から行えます。
 
 ## 開発
 
@@ -29,44 +68,64 @@ npm run lint           # ESLint + Stylelint
 npm run format         # Prettier で書式を整える (format:check で確認のみ)
 npm run typecheck      # vue-tsc による型チェック (strict)
 npm test               # Vitest
-npm run build          # 型チェック後、dist/ に本番ビルドを出力 (GitHub Pages 用)
+npm run build          # 型チェック後、dist/ に本番ビルドを出力
 npm run preview        # ビルド結果の確認
 ```
 
 ### 環境変数
 
-| 変数 | 用途 |
-| --- | --- |
-| `VITE_GA_TRACKING_ID` | Google Analytics 4 の測定 ID（未設定なら読み込まない） |
-| `VITE_PARSE_APP_ID` / `VITE_PARSE_JAVASCRIPT_KEY` / `VITE_PARSE_SERVER_URI` | 設定同期用の Parse Server（未設定なら同期機能を無効化） |
+| 変数                                                                        | 用途                                                           |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `VITE_GA_TRACKING_ID`                                                       | Google Analytics 4 の測定 ID（未設定なら読み込まない）         |
+| `VITE_PARSE_APP_ID` / `VITE_PARSE_JAVASCRIPT_KEY` / `VITE_PARSE_SERVER_URI` | 設定同期用の Parse Server（未設定なら同期機能を無効化）        |
 
-GitHub Actions（`.github/workflows/static.yml`）では同名のリポジトリシークレット（`GA_TRACKING_ID` など）から渡します。
+### デプロイ
 
-## 構成
+`main` ブランチへのプッシュで GitHub Actions（`.github/workflows/static.yml`）が
+lint・書式チェック・テスト・ビルドを行い、GitHub Pages に公開します。
 
-| 技術 | 用途 |
-| --- | --- |
-| [TypeScript](https://www.typescriptlang.org/) (strict) | 言語 |
-| [Vite](https://vite.dev/) | ビルド |
-| [Vue 3](https://vuejs.org/) / [vue-router](https://router.vuejs.org/) / [Pinia](https://pinia.vuejs.org/) | UI・ルーティング・状態管理 |
-| [Vuetify 4](https://vuetifyjs.com/) | UI コンポーネント（DADS のテーマを適用） |
-| [@atproto/api](https://github.com/bluesky-social/atproto/tree/main/packages/api) | Bluesky API・RichText・モデレーション判定 |
-| [@digital-go-jp/design-tokens](https://github.com/digital-go-jp/design-tokens) | DADS のデザイントークン |
+- リポジトリの Settings → Pages で、公開元（Source）を **GitHub Actions** にしてください。
+- 環境変数は同名のリポジトリシークレット（`GA_TRACKING_ID`、`PARSE_APP_ID` など）から渡します。
+
+### 構成
+
+| 技術                                                                                                       | 用途                                       |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [TypeScript](https://www.typescriptlang.org/)（strict）                                                    | 言語                                       |
+| [Vite](https://vite.dev/) / [vite-plugin-pwa](https://vite-pwa-org.netlify.app/)                           | ビルド・PWA                                |
+| [Vue 3](https://vuejs.org/) / [vue-router](https://router.vuejs.org/) / [Pinia](https://pinia.vuejs.org/) | UI・ルーティング・状態管理                 |
+| [Vuetify 4](https://vuetifyjs.com/)                                                                        | UI コンポーネント（DADS のテーマを適用）   |
+| [@atproto/api](https://github.com/bluesky-social/atproto/tree/main/packages/api)                           | Bluesky API・RichText・モデレーション判定  |
+| [@digital-go-jp/design-tokens](https://github.com/digital-go-jp/design-tokens)                             | DADS のデザイントークン                    |
+| [Vitest](https://vitest.dev/) / ESLint / Stylelint / Prettier                                              | テスト・静的解析・書式                     |
 
 ```
 src/
   views/        画面 (ルートごと)
   components/   部品 (common / post / layout)
-  lib/          Bluesky 連携・フィード取得・モデレーションなどのロジック
+  lib/          Bluesky 連携・フィード取得・モデレーション・投稿の制限・下書きなどのロジック
   stores/       Pinia ストア (accounts / settings / bsky)
-  styles/       共通スタイルと DADS 用の上書き
+  styles/       共通スタイルと DADS 用の上書き (配色は styles/dads.css と plugins/vuetify.ts)
   lang/         表示文言 (日本語 / 英語)
   types.ts      共通の型定義
+public/
+  logo.svg      ロゴ (アイコン類はここから生成)
 tests/          ユニットテスト
 docs/
   todo.md       TODO (通し番号で管理)
   minutes/      議事録 (議題ごとに 1 ファイル)
 ```
+
+### デザイン
+
+- レイアウト・文字・フォーカス表示・コントラストは DADS に従います（本文 Noto Sans JP 16px / 行間 1.7）。
+- 配色: ヘッダーは「夕焼けの海」（`#CE0000` → `#6C0030` → `#000060`）、キーカラーは深紅 `#A90000`、
+  リンクは紺 `#00118F`（赤いエラー表示と区別しやすくするため）。
+- ロゴは「夕焼けの海に沈む太陽」（`public/logo.svg`）。
+
+### 作業の記録
+
+TODO は [docs/todo.md](./docs/todo.md)、経緯と判断は [docs/minutes/](./docs/minutes/README.md)（議題ごとの議事録）にまとめています。
 
 ## セキュリティ
 
@@ -74,8 +133,9 @@ docs/
   Bluesky が発行するセッショントークンのみをブラウザの localStorage に保存します。
   旧バージョン（0.1.x）が保存していたパスワードは起動時に削除されます。
 - 本番ビルドには Content-Security-Policy を設定しています。インラインスクリプトは使用できません。
+- アクセス解析にはハンドル・投稿 URI・検索語などを含む URL を送りません。
 - 脆弱性の報告は GitHub の Security Advisories からお願いします。
 
 ## ライセンス
 
-[LICENSE](./LICENSE) を参照してください。
+MIT License。詳細は [LICENSE](./LICENSE) を参照してください。
