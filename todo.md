@@ -12,10 +12,9 @@
 - [x] #5 UI 改善: 新着の保留表示、日付表示の短縮、モバイルでの表示名 — `01b106f`
 - [x] #6 不具合修正: セッション失効時の処理、起動時の再開失敗の再試行、通知の二重取得 — `01b106f`
 - [x] #7 README を現行の構成に合わせて更新 — `01b106f`
-
-- [x] #8 TypeScript へ移行 (strict、全 .js → .ts、`<script setup lang="ts">`、vue-tsc の型チェックをビルドに組み込み)
-- [x] #9 第三者視点のコードレビュー (バグ探し) の指摘 10 件を修正
-- [x] #16 TODO 管理 (todo.md) と作業記録 (minutes.md) を追加
+- [x] #8 TypeScript へ移行 (strict、全 .js → .ts、`<script setup lang="ts">`、vue-tsc の型チェックをビルドに組み込み) — `6909bbe`
+- [x] #9 第三者視点のコードレビュー (バグ探し) の指摘 10 件を修正 — `6909bbe`
+- [x] #16 TODO 管理 (todo.md) と作業記録 (minutes.md) を追加 — `d75464b`
 
 ## 作業中
 
