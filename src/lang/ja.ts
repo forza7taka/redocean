@@ -497,6 +497,7 @@ const ja = {
       composeLabelReminder: '画像・動画にラベルがないときに、付け忘れの注意を出す',
       postTags: '投稿タグ（本文の外に付けるタグ、最大 8 個）の付与と表示',
       altFromMetadata: '画像の埋め込み情報（Exif の説明など）から ALT の初期値を入れる',
+      profileJoinedDate: 'プロフィールに登録日（アカウントを作った月）を表示',
     },
     locale: '表示言語',
     localeAuto: '端末の設定に合わせる',
@@ -980,6 +981,9 @@ const ja = {
     altFromMetadata: {
       filled: '画像の情報から入力しました',
     },
+  },
+  smallProfile: {
+    joined: '{date}に登録',
   },
 }
 

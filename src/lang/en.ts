@@ -499,6 +499,7 @@ const en: Messages = {
       composeLabelReminder: 'Remind me when images or videos have no content label',
       postTags: 'Add and show post tags (up to 8, outside the text)',
       altFromMetadata: 'Prefill ALT text from image metadata (such as the Exif description)',
+      profileJoinedDate: 'Show the join date (month the account was created) on profiles',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -983,6 +984,9 @@ const en: Messages = {
     altFromMetadata: {
       filled: 'Filled from image metadata',
     },
+  },
+  smallProfile: {
+    joined: 'Joined {date}',
   },
 }
 

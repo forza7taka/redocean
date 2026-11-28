@@ -498,6 +498,7 @@ const ko: Messages = {
       composeLabelReminder: '이미지·동영상에 라벨이 없으면 알림 표시',
       postTags: '게시물 태그(본문 밖, 최대 8개) 붙이기와 표시',
       altFromMetadata: '이미지 메타데이터(Exif 설명 등)로 ALT 미리 채우기',
+      profileJoinedDate: '프로필에 가입일(계정을 만든 달) 표시',
     },
     locale: '표시 언어',
     localeAuto: '기기 설정 사용',
@@ -979,6 +980,9 @@ const ko: Messages = {
     altFromMetadata: {
       filled: '이미지 정보에서 입력함',
     },
+  },
+  smallProfile: {
+    joined: '{date}에 가입',
   },
 }
 

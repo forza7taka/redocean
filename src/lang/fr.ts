@@ -508,6 +508,7 @@ const fr: Messages = {
       composeLabelReminder: 'Me rappeler quand des images ou vidéos n’ont pas d’étiquette',
       postTags: 'Ajouter et afficher des tags de post (jusqu’à 8, hors du texte)',
       altFromMetadata: 'Préremplir le texte ALT depuis les métadonnées de l’image (description Exif, etc.)',
+      profileJoinedDate: 'Afficher la date d’inscription (mois de création du compte) sur les profils',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -998,6 +999,9 @@ const fr: Messages = {
     altFromMetadata: {
       filled: 'Repris des métadonnées',
     },
+  },
+  smallProfile: {
+    joined: 'Membre depuis {date}',
   },
 }
 

@@ -141,6 +141,10 @@
             </div>
             <p class="profile__note-text">{{ note }}</p>
           </section>
+          <p v-if="joinedText" class="profile__joined">
+            <v-icon icon="mdi-calendar-month-outline" size="16" />
+            <time :datetime="profile.createdAt">{{ joinedText }}</time>
+          </p>
           <ul class="profile__stats">
             <li>
               <router-link :to="{ name: 'followers', params: { handle: profile.handle } }"
@@ -358,7 +362,7 @@ import MuteDurationDialog from '@/components/common/MuteDurationDialog.vue'
 import { isSoftMuted, muteExpiryOf, muteFor, setMuteExpiry, setSoftMute } from '@/lib/mutes'
 import type { MuteDuration } from '@/lib/mutes'
 import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatJoinedMonth } from '@/lib/format'
 import { getNote, MAX_NOTE_LENGTH, normalizeNote } from '@/lib/profileNotes'
 import { bskyAppUrl, paramString, safeHttpUrl } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
@@ -435,6 +439,13 @@ const liveEmbed = computed(() => {
 })
 const liveUrl = computed(() => (isLive.value ? safeHttpUrl(liveEmbed.value?.uri) : null))
 const liveTitle = computed(() => liveEmbed.value?.title ?? '')
+
+// 登録日 (#102。getProfile の createdAt を表示言語で「2023年4月」のように表示する)
+const joinedText = computed(() => {
+  if (!settings.features.profileJoinedDate) return ''
+  const month = formatJoinedMonth(profile.value?.createdAt, locale.value)
+  return month ? t('smallProfile.joined', { date: month }) : ''
+})
 
 // Web サイト (profile.website) とリンク (app.bsky.actor.link)
 const websites = computed(() => {
@@ -756,6 +767,15 @@ onActivated(async () => {
 
 .profile__handle {
   opacity: 0.8;
+}
+
+.profile__joined {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 0;
+  font-size: var(--font-size-14);
+  color: var(--dads-text-sub);
 }
 
 .profile__stats {

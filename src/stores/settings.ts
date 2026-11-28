@@ -164,6 +164,8 @@ export const useSettingsStore = defineStore('settings', {
       postTags: true,
       /** 画像の埋め込み情報 (Exif の ImageDescription など) から ALT の初期値を入れる */
       altFromMetadata: true,
+      /** プロフィールに登録日 (getProfile の createdAt。年と月) を表示する */
+      profileJoinedDate: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -264,7 +266,16 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
   },
   {
     label: 'profile',
-    keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker', 'mediaGrid', 'profileNotes', 'profileLinks'],
+    keys: [
+      'knownFollowers',
+      'activitySubscription',
+      'starterPacks',
+      'unfollowBlocker',
+      'mediaGrid',
+      'profileNotes',
+      'profileLinks',
+      'profileJoinedDate',
+    ],
   },
   { label: 'chat', keys: ['chat', 'chatEmbedGuard'] },
   { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute', 'ageAssurance'] },

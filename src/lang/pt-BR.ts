@@ -500,6 +500,7 @@ const ptBr: Messages = {
       composeLabelReminder: 'Lembrar quando imagens ou vídeos estiverem sem rótulo',
       postTags: 'Adicionar e mostrar tags de post (até 8, fora do texto)',
       altFromMetadata: 'Preencher o texto ALT com os metadados da imagem (como a descrição Exif)',
+      profileJoinedDate: 'Mostrar a data de entrada (mês em que a conta foi criada) nos perfis',
     },
     locale: 'Idioma de exibição',
     localeAuto: 'Usar a configuração do dispositivo',
@@ -988,6 +989,9 @@ const ptBr: Messages = {
     altFromMetadata: {
       filled: 'Preenchido pelos metadados',
     },
+  },
+  smallProfile: {
+    joined: 'Entrou em {date}',
   },
 }
 

@@ -507,6 +507,7 @@ const de: Messages = {
       composeLabelReminder: 'Erinnern, wenn Bilder oder Videos kein Label haben',
       postTags: 'Post-Tags hinzufügen und anzeigen (bis zu 8, außerhalb des Textes)',
       altFromMetadata: 'ALT-Text aus Bild-Metadaten vorausfüllen (z. B. Exif-Beschreibung)',
+      profileJoinedDate: 'Beitrittsdatum (Monat der Kontoerstellung) im Profil anzeigen',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -998,6 +999,9 @@ const de: Messages = {
     altFromMetadata: {
       filled: 'Aus Bild-Metadaten übernommen',
     },
+  },
+  smallProfile: {
+    joined: 'Dabei seit {date}',
   },
 }
 
