@@ -73,6 +73,8 @@
         @update:model-value="(v) => update({ postLangs: v.slice(0, 3) })"
       />
 
+      <ChatSettings />
+
       <h3 class="subsection-title">{{ $t('settings.push') }}</h3>
       <v-switch
         :model-value="prefs.push.enable"
@@ -136,6 +138,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import ChatSettings from '@/components/chat/ChatSettings.vue'
 import { useSettingsStore } from '@/stores/settings'
 import { useAccountsStore } from '@/stores/accounts'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'

@@ -26,6 +26,14 @@
               >
                 {{ profile.viewer?.following ? $t('profile.unfollow') : $t('profile.follow') }}
               </v-btn>
+              <v-btn
+                v-if="canMessage"
+                icon="mdi-message-outline"
+                variant="outlined"
+                :loading="openingChat"
+                :aria-label="$t('chat.messageUser')"
+                @click="openChat"
+              />
               <v-menu v-if="canSubscribe" :close-on-content-click="false">
                 <template #activator="{ props: menuProps }">
                   <v-btn
@@ -187,7 +195,9 @@
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
 import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { isChatPermissionError, useChatAgent } from '@/lib/chat'
+import { useBskyStore } from '@/stores/bsky'
 import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
 import { RichText } from '@atproto/api'
@@ -215,6 +225,8 @@ type Tab = 'posts' | 'replies' | 'media' | 'videos' | 'likes'
 // スマートフォンではタブの左右矢印を出さず、スワイプで横スクロールさせる
 const { mdAndUp } = useDisplay()
 const route = useRoute()
+const router = useRouter()
+const bsky = useBskyStore()
 const { t, locale } = useI18n()
 const accounts = useAccountsStore()
 const { catchError } = useCatchError()
@@ -277,6 +289,42 @@ const knownFollowersText = computed(() => {
     ? t('profile.knownFollowersMore', { names: names.join('、'), n: rest })
     : t('profile.knownFollowers', { names: names.join('、') })
 })
+
+// DM を送れるか (相手の chat.bsky.actor.declaration: all / following / none。未設定は following)
+const canMessage = computed(() => {
+  const p = profile.value
+  if (!p || isMe.value || p.viewer?.blocking || p.viewer?.blockedBy || bsky.chatUnavailable) return false
+  const allow = p.associated?.chat?.allowIncoming ?? 'following'
+  if (allow === 'none') return false
+  if (allow === 'following') return Boolean(p.viewer?.followedBy)
+  return true
+})
+const openingChat = ref(false)
+
+async function openChat() {
+  const p = profile.value
+  if (!p) return
+  openingChat.value = true
+  try {
+    const chat = useChatAgent()
+    const { data } = await chat.chat.bsky.convo.getConvoAvailability({ members: [p.did] })
+    if (!data.canChat) {
+      toast.error(t('chat.cannotMessage', { handle: p.handle }))
+      return
+    }
+    const convo = data.convo ?? (await chat.chat.bsky.convo.getConvoForMembers({ members: [p.did] })).data.convo
+    router.push({ name: 'chatConvo', params: { convoId: convo.id } })
+  } catch (e) {
+    if (isChatPermissionError(e)) {
+      bsky.chatUnavailable = true
+      toast.error(t('chat.unavailable'))
+    } else {
+      catchError(e)
+    }
+  } finally {
+    openingChat.value = false
+  }
+}
 
 // 新着投稿の通知 (app.bsky.notification.putActivitySubscription)
 const subscription = reactive({ post: false, reply: false })

@@ -19,3 +19,5 @@
 | 13 | 2026-11-28 | [Bluesky の新機能への対応](./13-new-bluesky-features.md) | #23〜#32 |
 | 14 | 2026-11-28 | [デザインを名前「redocean」に合わせる](./14-redocean-theme.md) | #33 |
 | 15 | 2026-11-28 | [PR #110 マージ後のデプロイ失敗](./15-deploy-lint-failure.md) | #37 |
+| 16 | 2026-11-28 | [DM / グループチャット](./16-direct-messages.md) | #31 |
+| 17 | 2026-11-28 | [Bluesky クライアントへの機能要望の調査](./17-feature-requests.md) | #38〜#53 |

@@ -39,6 +39,11 @@
 - 「フォロー中の○○さんがフォローしています」、新着投稿の通知の購読
 - フォロー・ミュート・ブロック・通報、プロフィール編集
 
+**メッセージ**
+
+- DM・グループチャット（リクエストの承認、リアクション、ミュート、受信設定）
+- 利用には「ダイレクトメッセージへのアクセスを許可」したアプリパスワードが必要です
+
 **通知・設定**
 
 - 通知一覧とブラウザ通知（種類ごとにオン / オフ）
@@ -103,7 +108,7 @@ lint・書式チェック・テスト・ビルドを行い、GitHub Pages に公
 ```
 src/
   views/        画面 (ルートごと)
-  components/   部品 (common / post / layout)
+  components/   部品 (common / post / chat / layout)
   lib/          Bluesky 連携・フィード取得・モデレーション・投稿の制限・下書きなどのロジック
   stores/       Pinia ストア (accounts / settings / bsky)
   styles/       共通スタイルと DADS 用の上書き (配色は styles/dads.css と plugins/vuetify.ts)

@@ -58,6 +58,8 @@ export function useNotificationPoller(interval = 30_000) {
     try {
       const before = bsky.unreadCount
       const count = await bsky.refreshUnreadCount()
+      // DM の未読数 (取得できなくても通知の確認は続ける)
+      bsky.refreshChatUnread()
       // 取得中にアカウントが切り替わった場合は結果を使わない
       if (did !== accounts.activeDid) return
       if (count > before || !primed) await notify(did)

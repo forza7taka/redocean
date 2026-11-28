@@ -101,6 +101,18 @@ const routes = [
     meta: { ...auth, kind: 'postReposts', titleKey: 'post.repostedByList' },
   },
   {
+    path: '/messages',
+    name: 'chat',
+    component: () => import('@/views/ChatListView.vue'),
+    meta: { ...auth, titleKey: 'chat.title' },
+  },
+  {
+    path: '/messages/:convoId',
+    name: 'chatConvo',
+    component: () => import('@/views/ChatConvoView.vue'),
+    meta: { ...auth, titleKey: 'chat.title' },
+  },
+  {
     path: '/notification',
     name: 'notification',
     component: () => import('@/views/NotificationView.vue'),

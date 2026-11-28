@@ -17,6 +17,9 @@
               :aria-label="$t('notification.unread', { n: bsky.unreadCount })"
             />
           </template>
+          <template v-else-if="item.name === 'chat' && bsky.chatUnread" #append>
+            <v-badge :content="bsky.chatUnread" color="error" inline :aria-label="$t('chat.unreadConvos', { n: bsky.chatUnread })" />
+          </template>
         </v-list-item>
       </template>
     </v-list>
@@ -34,6 +37,7 @@ const items = [
   { name: 'home', icon: 'mdi-home-outline', label: 'nav.home', auth: true },
   { name: 'search', icon: 'mdi-magnify', label: 'nav.search', auth: true },
   { name: 'notification', icon: 'mdi-bell-outline', label: 'nav.notifications', auth: true },
+  { name: 'chat', icon: 'mdi-message-outline', label: 'nav.chat', auth: true },
   { name: 'bookmarks', icon: 'mdi-bookmark-outline', label: 'nav.bookmarks', auth: true },
   { name: 'customFeed', icon: 'mdi-pound', label: 'nav.feeds', auth: true },
   { name: 'popular', icon: 'mdi-fire', label: 'nav.popular', auth: true },
