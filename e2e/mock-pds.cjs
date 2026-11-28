@@ -54,6 +54,20 @@ async function install(page, { log = [] } = {}) {
         ] })
       case 'app.bsky.actor.putPreferences':
         return json({})
+      // リスト (#38)
+      case 'app.bsky.graph.muteActorList':
+      case 'app.bsky.graph.unmuteActorList': {
+        const body = JSON.parse(req.postData() || '{}'); calls.push({ nsid, body }); return json({})
+      }
+      case 'app.bsky.graph.getListMutes':
+      case 'app.bsky.graph.getListBlocks':
+        return json({ lists: [] })
+      case 'app.bsky.graph.getListsWithMembership': {
+        // 認証が必要な API のため、自分のリストを公開 AppView から取り、メンバーではない扱いで返す
+        const r = await fetch(`https://public.api.bsky.app/xrpc/app.bsky.graph.getLists?actor=${ME}&limit=50&purposes=curatelist&purposes=modlist`)
+        const { lists = [] } = await r.json()
+        return json({ listsWithMembership: lists.map((list) => ({ list })) })
+      }
       case 'app.bsky.notification.getUnreadCount':
         return json({ count: 3 })
       case 'app.bsky.notification.updateSeen':
@@ -162,8 +176,9 @@ async function install(page, { log = [] } = {}) {
         posted.push(body)
         return json({ uri: `at://${ME}/${body.collection}/3kxxxxxxxxx2a`, cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm' })
       }
-      case 'com.atproto.repo.deleteRecord':
-        return json({})
+      case 'com.atproto.repo.deleteRecord': {
+        const body = JSON.parse(req.postData() || '{}'); calls.push({ nsid, body }); return json({})
+      }
       case 'com.atproto.repo.uploadBlob':
         return json({ blob: { $type: 'blob', ref: { $link: 'bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku' }, mimeType: 'image/jpeg', size: 1000 } })
       case 'com.atproto.identity.resolveHandle': {

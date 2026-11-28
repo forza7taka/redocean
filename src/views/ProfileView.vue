@@ -71,6 +71,12 @@
                 <v-list density="compact">
                   <v-list-item prepend-icon="mdi-link-variant" :title="$t('post.copyLink')" @click="copyLink" />
                   <v-list-item
+                    v-if="settings.features.lists"
+                    prepend-icon="mdi-playlist-plus"
+                    :title="$t('lists.addToList')"
+                    @click="addingToList = true"
+                  />
+                  <v-list-item
                     :prepend-icon="profile.viewer?.muted ? 'mdi-volume-high' : 'mdi-volume-off'"
                     :title="profile.viewer?.muted ? $t('profile.unmute') : $t('profile.mute')"
                     @click="onMute"
@@ -151,6 +157,7 @@
             {{ knownFollowersText }}
           </router-link>
           <div v-if="isMe" class="profile__links">
+            <router-link v-if="settings.features.lists" :to="{ name: 'lists' }">{{ $t('lists.title') }}</router-link>
             <router-link :to="{ name: 'mutes' }">{{ $t('nav.mutes') }}</router-link>
             <router-link :to="{ name: 'blocks' }">{{ $t('nav.blocks') }}</router-link>
           </div>
@@ -211,6 +218,8 @@
       </template>
     </template>
 
+    <AddToListDialog v-if="profile && settings.features.lists" v-model="addingToList" :profile="profile" />
+
     <v-dialog v-model="confirmBlock" max-width="420">
       <v-card
         v-if="profile"
@@ -249,6 +258,7 @@ import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
 import type { FeedPage } from '@/lib/useFeed'
 import { toggleFollow, toggleMute, toggleBlock, unfollowByDid } from '@/lib/actions'
+import AddToListDialog from '@/components/lists/AddToListDialog.vue'
 import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
 import { formatCount } from '@/lib/format'
 import { bskyAppUrl, paramString, safeHttpUrl } from '@/lib/uri'
@@ -473,6 +483,8 @@ function onFollow() {
   const target = profile.value
   if (target) run(() => toggleFollow(target))
 }
+
+const addingToList = ref(false)
 
 function onMute() {
   const target = profile.value

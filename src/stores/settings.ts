@@ -96,6 +96,8 @@ export const useSettingsStore = defineStore('settings', {
       searchBuilder: true,
       /** 外部サイトから開くリンク (/intent/follow・/intent/compose) */
       intentLinks: true,
+      /** リスト (作成・管理・リストのタイムライン・ミュート / ブロックリストの購読・プロフィールからの追加) */
+      lists: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -156,4 +158,5 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },
   { label: 'chat', keys: ['chat'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt'] },
+  { label: 'moderation', keys: ['lists'] },
 ]

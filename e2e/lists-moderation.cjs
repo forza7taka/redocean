@@ -1,0 +1,107 @@
+// リスト (#38) の動作確認
+// 使い方: BASE_URL=http://127.0.0.1:4173 node e2e/lists-moderation.cjs
+const { chromium } = require('playwright')
+const { lexicons } = require('@atproto/api')
+const { BASE, OUT, login, audit } = require('./helpers.cjs')
+const { posted, calls } = require('./mock-pds.cjs')
+
+let failed = 0
+function check(ok, label, extra = '') {
+  if (!ok) failed++
+  console.log(`${ok ? 'OK ' : 'NG '} ${label}`, extra)
+}
+
+;(async () => {
+  const browser = await chromium.launch()
+  for (const [width, mobile, tag] of [
+    [1280, false, 'pc'],
+    [320, true, 'sp320'],
+  ]) {
+    const { page, errors } = await login(browser, { width, mobile })
+
+    // ---- #38 リストの作成 ----
+    await page.goto(BASE + '/lists')
+    await page.waitForTimeout(2000)
+    await page.getByRole('button', { name: 'リストを作成' }).click()
+    await page.getByLabel('名前').fill('あ'.repeat(22))
+    await page.waitForTimeout(300)
+    check(await page.getByText('名前が長すぎます').isVisible(), `${tag} 名前の上限 (64 バイト) を超えると警告`)
+    await page.getByLabel('名前').fill('友達')
+    await page.getByLabel('説明').fill('テスト用のリスト https://example.com')
+    await page.getByText('モデレーションリスト').click()
+    await page.screenshot({ path: `${OUT}/lists-${tag}-create-dialog.png` })
+    const before = posted.length
+    await page.getByRole('button', { name: '保存' }).click()
+    await page.waitForTimeout(1500)
+    const created = posted.slice(before).find((p) => p.collection === 'app.bsky.graph.list')
+    check(Boolean(created), `${tag} list レコードを作成`)
+    if (created) {
+      let valid = true
+      try {
+        lexicons.assertValidRecord('app.bsky.graph.list', created.record)
+      } catch (e) {
+        valid = false
+        console.log(e.message)
+      }
+      check(valid && created.record.purpose === 'app.bsky.graph.defs#modlist', `${tag} list レコードが lexicon の検証を通る`)
+    }
+
+    // ---- #38 リストの表示 (公開されているユーザーリスト・モデレーションリスト) ----
+    await page.goto(BASE + '/list/bsky.app/3lvpca43j5z26')
+    await page.waitForTimeout(3000)
+    check(await page.getByRole('tab', { name: 'メンバー' }).isVisible(), `${tag} ユーザーリストに投稿とメンバーのタブ`)
+    await page.goto(BASE + '/list/skywatch.blue/3lrty3hyc5u22')
+    await page.waitForTimeout(3000)
+    await page.getByRole('button', { name: 'リストをミュート' }).click()
+    await page.screenshot({ path: `${OUT}/lists-${tag}-mute-confirm.png` })
+    await page.getByRole('button', { name: 'OK' }).click()
+    await page.waitForTimeout(1000)
+    check(
+      calls.some((c) => c.nsid === 'app.bsky.graph.muteActorList'),
+      `${tag} モデレーションリストをミュート (muteActorList)`,
+    )
+    const beforeBlock = posted.length
+    await page.getByRole('button', { name: 'リストをブロック' }).click()
+    await page.getByRole('button', { name: 'OK' }).click()
+    await page.waitForTimeout(1000)
+    const block = posted.slice(beforeBlock).find((p) => p.collection === 'app.bsky.graph.listblock')
+    let blockValid = Boolean(block)
+    try {
+      if (block) lexicons.assertValidRecord('app.bsky.graph.listblock', block.record)
+    } catch {
+      blockValid = false
+    }
+    check(blockValid, `${tag} モデレーションリストをブロック (listblock が lexicon の検証を通る)`)
+
+    // ---- #38 プロフィールからリストに追加 ----
+    await page.goto(BASE + '/profile/atproto.com')
+    await page.waitForTimeout(2500)
+    await page.getByRole('button', { name: 'その他' }).first().click()
+    await page.getByText('リストに追加・削除').click()
+    await page.waitForTimeout(2000)
+    await page.screenshot({ path: `${OUT}/lists-${tag}-add-to-list.png` })
+    const beforeItem = posted.length
+    await page.getByRole('checkbox', { name: /Community Showcase/ }).click()
+    await page.waitForTimeout(1000)
+    const item = posted.slice(beforeItem).find((p) => p.collection === 'app.bsky.graph.listitem')
+    let itemValid = Boolean(item)
+    try {
+      if (item) lexicons.assertValidRecord('app.bsky.graph.listitem', item.record)
+    } catch {
+      itemValid = false
+    }
+    check(itemValid, `${tag} listitem を作成 (lexicon の検証を通る)`)
+    check((await audit(page)).length === 0, `${tag} リストに追加のダイアログで axe の違反なし`)
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(500)
+
+    check(errors.length === 0, `${tag} JS エラーなし`, errors)
+    await page.context().close()
+  }
+  await browser.close()
+  console.log(failed ? `\n${failed} problem(s)` : '\nall OK')
+  process.exit(failed ? 1 : 0)
+})().catch((e) => {
+  console.error(e)
+  process.exit(1)
+})

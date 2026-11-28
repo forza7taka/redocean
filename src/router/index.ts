@@ -88,6 +88,13 @@ const routes = [
     component: () => import('@/views/StarterPackEditView.vue'),
     meta: { ...auth, titleKey: 'starterPack.edit' },
   },
+  { path: '/lists', name: 'lists', component: () => import('@/views/ListsView.vue'), meta: { ...auth, titleKey: 'lists.title' } },
+  {
+    path: '/list/:handle/:rkey',
+    name: 'list',
+    component: () => import('@/views/ListDetailView.vue'),
+    meta: { ...auth, titleKey: 'lists.title', fab: true },
+  },
   {
     path: '/bookmarks',
     name: 'bookmarks',

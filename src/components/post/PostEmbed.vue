@@ -56,7 +56,10 @@
       <div v-else-if="record.kind === 'list'" class="quote-card quote-card--row">
         <v-icon icon="mdi-format-list-bulleted" />
         <div>
-          <strong>{{ record.view.name }}</strong>
+          <router-link v-if="settings.features.lists" :to="listRoute(record.view)" class="font-weight-bold">{{
+            record.view.name
+          }}</router-link>
+          <strong v-else>{{ record.view.name }}</strong>
           <div class="text-medium-emphasis text-body-small">
             {{ $t('post.listBy', { handle: record.view.creator?.handle }) }}
             <template v-if="record.view.listItemCount !== undefined && settings.features.listMemberCount">
@@ -108,6 +111,7 @@ import { recordOf } from '@/lib/post'
 import { useSettingsStore } from '@/stores/settings'
 import { useRouter } from 'vue-router'
 import { safeHttpUrl, threadRoute } from '@/lib/uri'
+import { listRoute } from '@/lib/lists'
 import type { DisplayImage, PostView } from '@/types'
 
 type EmbedView = NonNullable<PostView['embed']>
