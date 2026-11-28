@@ -71,7 +71,7 @@ export default defineConfig({
     extensions: ['.mjs', '.js', '.ts', '.json', '.vue'],
   },
   build: {
-    outDir: 'docs',
+    outDir: 'dist',
     sourcemap: false,
   },
   test: {

@@ -26,7 +26,7 @@ npm run dev            # 開発サーバ (http://localhost:5173)
 npm run lint           # ESLint
 npm run typecheck      # vue-tsc による型チェック (strict)
 npm test               # Vitest
-npm run build          # 型チェック後、docs/ に本番ビルドを出力 (GitHub Pages 用)
+npm run build          # 型チェック後、dist/ に本番ビルドを出力 (GitHub Pages 用)
 npm run preview        # ビルド結果の確認
 ```
 
@@ -60,6 +60,9 @@ src/
   lang/         表示文言 (日本語 / 英語)
   types.ts      共通の型定義
 tests/          ユニットテスト
+docs/
+  todo.md       TODO (通し番号で管理)
+  minutes/      議事録 (議題ごとに 1 ファイル)
 ```
 
 ## セキュリティ

@@ -1,7 +1,7 @@
 # TODO
 
 番号は通し番号で、完了しても振り直さない。状態: `[ ]` 未着手 / `[~]` 作業中 / `[x]` 完了 / `[-]` 見送り
-作業の経緯は [minutes.md](./minutes.md) を参照。
+作業の経緯は [議事録](./minutes/README.md) を参照。
 
 ## 完了
 
@@ -16,6 +16,8 @@
 - [x] #9 第三者視点のコードレビュー (バグ探し) の指摘 10 件を修正 — `6909bbe`
 - [x] #10 GitHub へのプッシュ (Claude GitHub App を redocean に設定後に成功)
 - [x] #16 TODO 管理 (todo.md) と作業記録 (minutes.md) を追加 — `d75464b`
+- [x] #17 TODO と議事録を docs/ に移動し、議事録を議題ごとのファイルに分割 (ビルド出力先は dist/ に変更)
+- [x] #18 Pages デプロイ失敗 ("No artifacts named github-pages") を修正: ビルドとデプロイをジョブ分割
 
 ## 作業中
 
