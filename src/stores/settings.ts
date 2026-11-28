@@ -94,6 +94,8 @@ export const useSettingsStore = defineStore('settings', {
       searchTabs: true,
       /** 検索画面の「詳細検索」(from:・since:・lang: などの入力補助) */
       searchBuilder: true,
+      /** 外部サイトから開くリンク (/intent/follow・/intent/compose) */
+      intentLinks: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -148,6 +150,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'mergedFeed',
       'searchTabs',
       'searchBuilder',
+      'intentLinks',
     ],
   },
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },

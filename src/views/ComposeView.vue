@@ -159,6 +159,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
 import { paramString } from '@/lib/uri'
+import { composeIntentText } from '@/lib/intent'
 import { recordOf } from '@/lib/post'
 import type { PostRecord } from '@/lib/post'
 import type { $Typed, AppBskyEmbedImages } from '@atproto/api'
@@ -178,7 +179,8 @@ const toast = useToast()
 const textareaId = useId()
 
 const mode = route.name === 'reply' ? 'reply' : route.name === 'quote' ? 'quote' : 'post'
-const text = ref('')
+// 外部サイトからのリンク (/intent/compose?text=…) で開いたときは本文を入れておく (送信は利用者が行う)
+const text = ref(mode === 'post' && settings.features.intentLinks ? composeIntentText(route.query) : '')
 interface DraftImage {
   file: File
   url: string

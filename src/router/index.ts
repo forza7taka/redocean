@@ -131,6 +131,19 @@ const routes = [
     meta: { ...auth, titleKey: 'notification.title' },
   },
   { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue'), meta: { ...auth, titleKey: 'search.title' } },
+  // 外部サイトから開くリンク (設定の features.intentLinks でオン / オフ)
+  {
+    path: '/intent/follow',
+    name: 'intentFollow',
+    component: () => import('@/views/IntentView.vue'),
+    meta: { ...auth, intent: 'follow', titleKey: 'feedsPlus.intentFollowTitle' },
+  },
+  {
+    path: '/intent/compose',
+    name: 'intentCompose',
+    component: () => import('@/views/IntentView.vue'),
+    meta: { ...auth, intent: 'compose', titleKey: 'compose.title.post' },
+  },
   { path: '/post', name: 'post', component: () => import('@/views/ComposeView.vue'), meta: { ...auth, titleKey: 'compose.title.post' } },
   {
     path: '/reply/:uri',
