@@ -21,6 +21,7 @@ Bluesky (AT Protocol) の Web クライアント。Vue 3 + TypeScript (strict) +
   - 過去にこれを怠り、デプロイが失敗した (議事録 15)。
 - **基本機能以外の機能は、設定でオン / オフできるようにする**。`settings.features` に追加し、`FEATURE_GROUPS` と文言 (ja / en) も足す。
   テストで漏れを検出する。詳細は 04 章。
+- **コミットは TODO 1 件ごと**。1 行目の先頭に TODO 番号を書く (例: `#42 コードのシンタックスハイライト`)。
 - **TODO と議事録を残す**。
   - TODO は `docs/todo.md`。通し番号で、振り直さない。
   - 議事録は `docs/minutes/NN-*.md`。議題ごとに 1 ファイルで、`docs/minutes/README.md` の索引にも追加する。
