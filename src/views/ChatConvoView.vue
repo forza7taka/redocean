@@ -72,7 +72,14 @@
               </div>
               <div v-else class="chat-bubble" :class="{ 'chat-bubble--mine': m.sender.did === accounts.activeDid }">
                 <RichTextView v-if="m.text" :text="m.text" :facets="m.facets" />
-                <PostEmbed v-if="m.embed && m.embed.$type === 'app.bsky.embed.record#view'" :embed="m.embed" />
+                <template v-if="m.embed && m.embed.$type === 'app.bsky.embed.record#view'">
+                  <div v-if="isEmbedGuarded(m)" class="chat-embed-guard">
+                    <v-icon icon="mdi-image-off-outline" size="small" aria-hidden="true" />
+                    <span>{{ $t('chat.embedHidden') }}</span>
+                    <v-btn size="small" variant="outlined" @click="revealEmbed(m.id)">{{ $t('chat.showEmbed') }}</v-btn>
+                  </div>
+                  <PostEmbed v-else :embed="m.embed" />
+                </template>
               </div>
               <div v-if="m.$type === 'chat.bsky.convo.defs#messageView' && m.reactions?.length" class="chat-reactions">
                 <button
@@ -204,7 +211,16 @@ import RichTextView from '@/components/post/RichTextView.vue'
 import PostEmbed from '@/components/post/PostEmbed.vue'
 import EmojiAutocomplete from '@/components/post/EmojiAutocomplete.vue'
 import { useAgent } from '@/lib/agent'
-import { convoTitle, groupInfo, isGroup, MAX_MESSAGE_GRAPHEMES, otherMembers, QUICK_REACTIONS, useChatAgent } from '@/lib/chat'
+import {
+  convoTitle,
+  groupInfo,
+  isGroup,
+  MAX_MESSAGE_GRAPHEMES,
+  otherMembers,
+  QUICK_REACTIONS,
+  shouldGuardChatEmbed,
+  useChatAgent,
+} from '@/lib/chat'
 import type { ChatItem, ChatMember, ConvoView, MessageView } from '@/lib/chat'
 import { paramString, profileRoute } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
@@ -241,6 +257,15 @@ const sending = ref(false)
 const busy = ref(false)
 const leaveOpen = ref(false)
 const membersOpen = ref(false)
+// フォローしていない相手からの画像・動画入りの埋め込みを隠す (TODO #97)。表示したメッセージは覚えておく
+const revealedEmbeds = ref(new Set<string>())
+function isEmbedGuarded(m: MessageView): boolean {
+  if (!settings.features.chatEmbedGuard || revealedEmbeds.value.has(m.id)) return false
+  return shouldGuardChatEmbed(m.sender.did, accounts.activeDid, profiles.value.get(m.sender.did), m.embed)
+}
+function revealEmbed(id: string) {
+  revealedEmbeds.value = new Set(revealedEmbeds.value).add(id)
+}
 const bottomEl = ref<HTMLElement | null>(null)
 
 const locked = computed(() => {
@@ -589,6 +614,20 @@ const formatTime = (iso: string) => new Intl.DateTimeFormat(locale.value, { time
 /* 自分のメッセージ内のリンクは白地に紺だと読めないため白にする */
 .chat-bubble--mine :deep(a) {
   color: var(--color-neutral-white) !important;
+}
+
+.chat-embed-guard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px dashed var(--dads-border);
+  border-radius: 8px;
+  font-size: var(--font-size-14);
+  color: var(--dads-text-sub);
+  overflow-wrap: anywhere;
 }
 
 .chat-bubble--deleted {

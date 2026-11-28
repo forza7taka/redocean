@@ -82,3 +82,37 @@ export function lastMessageAt(convo: ConvoView): string | undefined {
   const last = convo.lastMessage as { sentAt?: string } | undefined
   return last?.sentAt
 }
+
+/** 埋め込みの中に画像・動画・リンクカードのサムネイルがあるか (ネストした引用は 1 段まで見る) */
+export function embedHasMedia(embed: unknown, depth = 0): boolean {
+  if (!embed || typeof embed !== 'object') return false
+  const e = embed as { $type?: unknown; record?: unknown; media?: unknown; external?: { thumb?: unknown } }
+  switch (e.$type) {
+    case 'app.bsky.embed.images#view':
+    case 'app.bsky.embed.video#view':
+    case 'app.bsky.embed.gallery#view':
+      return true
+    case 'app.bsky.embed.external#view':
+      return typeof e.external?.thumb === 'string' && e.external.thumb !== ''
+    case 'app.bsky.embed.recordWithMedia#view':
+      return true
+    case 'app.bsky.embed.record#view': {
+      if (depth > 1) return false
+      const r = e.record as { $type?: unknown; embeds?: unknown[] } | undefined
+      if (!r || r.$type !== 'app.bsky.embed.record#viewRecord') return false
+      return (r.embeds ?? []).some((x) => embedHasMedia(x, depth + 1))
+    }
+    default:
+      return false
+  }
+}
+
+/**
+ * DM の埋め込み (投稿) を隠すか。フォローしていない相手が送った、画像・動画を含む埋め込みを隠す (TODO #97)。
+ * 自分が送ったもの・フォロー中の相手のものは隠さない。送り主の情報がないときは安全側に倒して隠す。
+ */
+export function shouldGuardChatEmbed(senderDid: string, myDid: string | null, sender: ChatMember | undefined, embed: unknown): boolean {
+  if (senderDid === myDid) return false
+  if (!embedHasMedia(embed)) return false
+  return !sender?.viewer?.following
+}

@@ -59,6 +59,8 @@ const de: Messages = {
     unreadConvos: '{n} Unterhaltungen mit ungelesenen Nachrichten',
     youPrefix: 'Du: {text}',
     deletedMessage: 'Gelöschte Nachricht',
+    embedHidden: 'Dieser Beitrag mit Bildern oder Video stammt von jemandem, dem du nicht folgst',
+    showEmbed: 'Anzeigen',
     systemMessage: 'Hinweis',
     unavailableTitle: 'Nachrichten benötigen eine zusätzliche Berechtigung',
     unavailable:
@@ -469,6 +471,7 @@ const de: Messages = {
       activitySubscription: 'Mitteilungen bei neuen Beiträgen (Glocke im Profil)',
       starterPacks: 'Startpakete',
       chat: 'Nachrichten (DM) im Menü anzeigen',
+      chatEmbedGuard: 'Bilder und Videos in DMs von Personen ausblenden, denen du nicht folgst',
       rememberVideoVolume: 'Videolautstärke und Stummschaltung merken',
       videoAlt: 'Schaltfläche für den Alt-Text von Videos anzeigen',
       permalink: '„Permanenten Link kopieren“ im Beitragsmenü anzeigen',

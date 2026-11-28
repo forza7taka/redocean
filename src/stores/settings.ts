@@ -94,6 +94,8 @@ export const useSettingsStore = defineStore('settings', {
       starterPacks: true,
       /** メニューに「メッセージ」(DM) を表示する */
       chat: true,
+      /** DM で、フォローしていない相手が送った画像・動画入りの埋め込みを隠し、ボタンで表示する */
+      chatEmbedGuard: true,
       /** 動画の音量・ミュートを覚えて次の動画にも使う */
       rememberVideoVolume: true,
       /** 動画の ALT を表示するボタン */
@@ -249,7 +251,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
     label: 'profile',
     keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker', 'mediaGrid', 'profileNotes', 'profileLinks'],
   },
-  { label: 'chat', keys: ['chat'] },
+  { label: 'chat', keys: ['chat', 'chatEmbedGuard'] },
   { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute', 'ageAssurance'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload', 'videoDownload'] },
 ]
