@@ -27,7 +27,15 @@ export interface Account {
   service: string
   displayName?: string
   avatar?: string
+  /** アプリパスワードでログインしたときのセッション */
   session?: AtpSessionData
+  /** OAuth でログインしている (トークンは OAuth クライアントが IndexedDB に保存する) */
+  oauth?: boolean
+}
+
+/** ログイン中 (アプリパスワードまたは OAuth) のアカウントか */
+export function isSignedIn(account: Pick<Account, 'session' | 'oauth'> | null | undefined): boolean {
+  return Boolean(account?.session || account?.oauth)
 }
 
 export interface PushPrefs {

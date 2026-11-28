@@ -14,7 +14,7 @@
   WCAG 2.2 AA を目安にアクセシビリティを確認しています（axe-core で主要画面の違反 0 件）。
 - **名前にちなんだ「夕焼けの海」の配色** — ヘッダーは赤から紺へのグラデーション、キーカラーは深紅です。
 - **スマートフォン対応** — 幅 320px から PC まで同じ画面で使え、PWA としてホーム画面に追加できます。
-- **安全なログイン** — パスワードは保存せず、Bluesky が発行するセッションのみを端末に保存します。
+- **安全なログイン** — Bluesky の OAuth に対応し、パスワードを入力せずにログインできます。トークンのみを端末に保存します。
 
 ## 主な機能
 
@@ -59,8 +59,9 @@
 ## 使い方
 
 1. https://redocean.forza7.org/ を開きます。
-2. Bluesky の設定画面で[アプリパスワード](https://bsky.app/settings/app-passwords)を作成します。
-3. ハンドル（例: `alice.bsky.social`）とアプリパスワードでログインします。
+2. 「Bluesky でログイン」にハンドル（例: `alice.bsky.social`）を入れ、Bluesky の画面で許可します（おすすめ。redocean にパスワードを入力しません）。
+3. アプリパスワードでもログインできます。Bluesky の設定画面で[アプリパスワード](https://bsky.app/settings/app-passwords)を作成し、
+   ハンドルとアプリパスワードを入力します（DM を使う場合は「ダイレクトメッセージへのアクセスを許可」をオンにして作成）。
    独自サーバ（PDS）のアカウントは、ハンドルから自動で接続先を判定します（「詳細設定」で指定も可）。
 4. ほかのアカウントを追加する場合は、右上のアイコン →「アカウントを追加」から行えます。
 
@@ -92,9 +93,12 @@ npm run e2e            # モック PDS の E2E (先にビルドし、vite previe
 
 `main` ブランチへのプッシュで GitHub Actions（`.github/workflows/static.yml`）が
 lint・書式チェック・テスト・ビルドを行い、GitHub Pages に公開します。
+PR と `main` へのプッシュでは、`.github/workflows/e2e.yml` がチェックとモック PDS の E2E を実行します。
 
 - リポジトリの Settings → Pages で、公開元（Source）を **GitHub Actions** にしてください。
 - 環境変数は同名のリポジトリシークレット（`GA_TRACKING_ID`）から渡します。
+- OAuth の client_id は `https://redocean.forza7.org/client-metadata.json`（`public/client-metadata.json`）です。
+  公開 URL を変える場合は、このファイルと `src/lib/oauth-env.ts` を合わせて変更してください。
 
 ### 構成
 
@@ -141,7 +145,8 @@ TODO は [docs/todo.md](./docs/todo.md)、経緯と判断は [docs/minutes/](./d
 
 ## セキュリティ
 
-- ログインには Bluesky の**アプリパスワード**を使ってください。パスワードは保存せず、
+- ログインは Bluesky の **OAuth**（おすすめ）または**アプリパスワード**で行います。パスワードは保存せず、
+  OAuth のトークンと鍵は IndexedDB に、アプリパスワードの場合は
   Bluesky が発行するセッショントークンのみをブラウザの localStorage に保存します。
   旧バージョン（0.1.x）が保存していたパスワードは起動時に削除されます。
 - 本番ビルドには Content-Security-Policy を設定しています。インラインスクリプトは使用できません。

@@ -1,4 +1,4 @@
-import type { AtpAgent, ChatBskyActorDefs, ChatBskyConvoDefs } from '@atproto/api'
+import type { Agent, ChatBskyActorDefs, ChatBskyConvoDefs } from '@atproto/api'
 import { useAgent } from '@/lib/agent'
 import { asError } from '@/types'
 
@@ -20,10 +20,10 @@ export type ChatItem =
   | (ChatBskyConvoDefs.DeletedMessageView & { $type: 'chat.bsky.convo.defs#deletedMessageView' })
   | (ChatBskyConvoDefs.SystemMessageView & { $type: 'chat.bsky.convo.defs#systemMessageView' })
 
-const proxied = new WeakMap<AtpAgent, AtpAgent>()
+const proxied = new WeakMap<Agent, Agent>()
 
 /** チャットサービスへプロキシする Agent (アカウントごとに 1 つ) */
-export function useChatAgent(): AtpAgent {
+export function useChatAgent(): Agent {
   const agent = useAgent()
   let chat = proxied.get(agent)
   if (!chat) {

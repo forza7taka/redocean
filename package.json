@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@atproto/api": "^0.32.9",
+    "@atproto/oauth-client-browser": "^0.5.19",
     "@digital-go-jp/design-tokens": "^2.1.0",
     "@fontsource-variable/noto-sans-jp": "^5.3.1",
     "@mdi/font": "^7.4.47",

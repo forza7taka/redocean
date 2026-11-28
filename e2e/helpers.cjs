@@ -29,7 +29,7 @@ async function login(browser, { width = 1280, height = 900, mobile = false } = {
   await page.getByText('詳細設定（独自サーバ）').click()
   await page.getByRole('combobox', { name: 'サーバ（PDS）' }).fill('https://mock.pds.test')
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'ログイン' }).click()
+  await page.getByRole('button', { name: 'ログイン', exact: true }).click()
   await page.waitForURL('**/home')
   await page.waitForTimeout(2000)
   return { ctx, page, errors }

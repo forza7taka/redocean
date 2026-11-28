@@ -52,10 +52,12 @@
 - [x] #82 基本機能以外のすべての機能を設定でオン / オフできるようにした (計 20 項目、テストで漏れを検出)
 - [x] #83 方針・仕様を CLAUDE.md と docs/claude/ (章ごと) にまとめ、作業の流れをスキル (.claude/skills/) とエージェント (.claude/agents/) にした
 - [x] #84 モック PDS の E2E をリポジトリに移した (e2e/、npm run e2e。主要画面 × PC / スマートフォンで JS エラー・axe・横スクロールを確認)
+- [x] #11 OAuth ログイン (@atproto/oauth-client-browser)。本番は client_id = https://redocean.forza7.org/client-metadata.json、開発はループバック クライアント。アプリパスワードのログインも残す
+- [x] #14 PR と main へのプッシュで、チェック (npm run check) と E2E を実行する (.github/workflows/e2e.yml)
 
 ## 作業中
 
-（なし）
+- [~] #12 実アカウントでの動作確認 — 確認項目を docs/real-account-check.md にまとめた。実アカウントでの確認待ち (OAuth の戻りの処理を含む)
 
 ## 未着手
 
@@ -126,12 +128,11 @@
 参考: Bluesky Repost Hider (addons.mozilla.org/ja/firefox/addon/bluesky-repost-hider)、Skyscraper の期限付きミュート紹介記事、
 Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 
-- [ ] #11 OAuth ログイン (@atproto/oauth-client-browser) への対応を検討 — アプリパスワードより安全。公開 URL (client_id) の決定が必要
-- [ ] #12 実アカウントでの動作確認 (検証はモック PDS + 公開 AppView で実施済み。書き込み系は実サーバ未確認)
-- [ ] #13 zod 3 系の脆弱性指摘 (GHSA-mrhx-c7xc-m3w5) — @atproto/api の zod 4 対応を待って更新
-- [ ] #14 E2E を CI で実行 (リポジトリへの追加は #84 で完了。CI での Playwright の用意が残り)
 
 ## 見送り (サーバ・プロトコル側の対応待ち)
+
+- [-] #13 zod 3 系の脆弱性 (GHSA-mrhx-c7xc-m3w5、修正は zod 4.6.6 以降のみ) — 最新の @atproto/api (0.32.9) が zod 3 を要求するため、更新できない。
+  影響は「悪意あるサーバの巨大な応答で、このタブのメモリを使い切る」程度 (議事録 23)。@atproto/api が zod 4 に対応したら更新する
 
 Bluesky 側に仕組みができたら着手する (議事録 17。括弧内は social-app の issue 番号と 👍 数)。
 

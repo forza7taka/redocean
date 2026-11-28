@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAccountsStore } from '@/stores/accounts'
-import { bootstrap } from '@/lib/bootstrap'
+import { bootstrap, takeOAuthRedirect } from '@/lib/bootstrap'
 import { hasAgent, resume } from '@/lib/agent'
 import { useBskyStore } from '@/stores/bsky'
 
@@ -209,6 +209,9 @@ router.beforeEach(async (to) => {
   // 保存済みセッションの再開とサーバ設定の読み込みを最初の遷移前に済ませる
   await bootstrap()
   const accounts = useAccountsStore()
+  // OAuth でログインした直後は、ログイン前に開こうとしていた画面へ
+  const afterOAuth = takeOAuthRedirect()
+  if (afterOAuth && accounts.isLoggedIn) return afterOAuth
   // 起動時のセッション再開が (オフライン等で) 失敗していた場合はここで再試行する
   if (to.meta.auth && accounts.isLoggedIn && !hasAgent()) {
     try {

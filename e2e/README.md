@@ -15,7 +15,8 @@ npx vite preview --port 4173 &   # 別ターミナルでも可
 npm run e2e                       # = node e2e/smoke.cjs (スクリーンショットは e2e/out/)
 ```
 
-- Playwright は devDependencies に入れていない (環境に合ったものを別途用意する)。
+- Playwright は devDependencies に入れていない (環境に合ったものを別途用意する)。CI は `.github/workflows/e2e.yml` で版を固定して入れる。
+- ログインはアプリパスワード (モック) で行う。OAuth は実際の認可画面が必要なため対象外。
 - ログインはモックなので、実アカウントでの書き込み確認 (TODO #12) の代わりにはならない。
 - 機能ごとの確認スクリプトは、必要に応じてこのディレクトリに追加する。
   - 例: 書き込んだレコードを `lexicons.assertValidRecord` で検証する。

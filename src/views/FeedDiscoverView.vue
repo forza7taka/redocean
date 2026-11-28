@@ -59,7 +59,7 @@ import { useFeed } from '@/lib/useFeed'
 import { toggleLike } from '@/lib/actions'
 import { useBskyStore } from '@/stores/bsky'
 import { useCatchError } from '@/common/catchError'
-import type { AtpAgent } from '@atproto/api'
+import type { Agent } from '@atproto/api'
 import type { GeneratorView } from '@/types'
 
 const bsky = useBskyStore()
@@ -81,7 +81,7 @@ function clearQuery() {
 
 const savedOf = (uri: string) => bsky.savedFeeds.find((s) => s.type === 'feed' && s.value === uri)
 
-async function run(fn: (agent: AtpAgent) => Promise<unknown>) {
+async function run(fn: (agent: Agent) => Promise<unknown>) {
   try {
     await fn(useAgent())
     await bsky.loadPreferences()

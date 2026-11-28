@@ -1,16 +1,23 @@
-import { AtpAgent, BSKY_LABELER_DID } from '@atproto/api'
+import { Agent, AtpAgent, BSKY_LABELER_DID } from '@atproto/api'
 import type { AtpSessionData, AtpSessionEvent } from '@atproto/api'
 import { useAccountsStore } from '@/stores/accounts'
-import { asError } from '@/types'
+import { asError, isSignedIn } from '@/types'
 
 // Bluesky 公式モデレーションラベラーを既定で有効にする (公式クライアントと同じ挙動)
-AtpAgent.configure({ appLabelers: [BSKY_LABELER_DID] })
+Agent.configure({ appLabelers: [BSKY_LABELER_DID] })
 
 export const DEFAULT_SERVICE = 'https://bsky.social'
 const PUBLIC_APPVIEW = 'https://public.api.bsky.app'
 
-/** DID -> AtpAgent */
-const agents = new Map<string, AtpAgent>()
+/**
+ * DID -> Agent。
+ * アプリパスワードのアカウントは AtpAgent、OAuth のアカウントは OAuthSession を使う Agent。
+ * 画面側は共通の Agent として扱う (did は agent.did / agent.assertDid で得る)。
+ */
+const agents = new Map<string, Agent>()
+
+/** OAuth のモジュールは大きいので、必要になったときだけ読み込む */
+const loadOAuth = () => import('@/lib/oauth')
 
 /**
  * @param knownDid 再開時など、事前に分かっている DID。
@@ -118,6 +125,7 @@ export async function login({ service, identifier, password, authFactorToken }: 
     handle: session.handle,
     service: serviceUrl,
     session: { ...session },
+    oauth: false,
   })
   agents.set(session.did, agent)
   try {
@@ -147,21 +155,24 @@ function isAuthError(e: unknown): boolean {
  * オフライン等で失敗した場合も Agent は登録したままにし (保存済みトークンで後から通信できる)、
  * 認証エラーのときだけセッションを破棄する。
  */
-export async function resume(did: string | null): Promise<AtpAgent | null> {
+export async function resume(did: string | null): Promise<Agent | null> {
   if (!did) return null
   const accounts = useAccountsStore()
   const account = accounts.accounts.find((a) => a.did === did)
-  if (!account?.session) {
+  if (!account || !(account.session || account.oauth)) {
     return null
   }
   const existing = agents.get(did)
   if (existing) {
     return existing
   }
+  if (account.oauth) return resumeOAuth(did)
+  const session = account.session
+  if (!session) return null
   const agent = createAgent(account.service || DEFAULT_SERVICE, did)
   agents.set(did, agent)
   try {
-    await agent.resumeSession(account.session)
+    await agent.resumeSession(session)
     return agent
   } catch (e) {
     if (isAuthError(e)) {
@@ -175,20 +186,22 @@ export async function resume(did: string | null): Promise<AtpAgent | null> {
 export async function logout(did: string): Promise<void> {
   const accounts = useAccountsStore()
   const agent = agents.get(did)
+  const account = accounts.accounts.find((a) => a.did === did)
   try {
-    await agent?.logout()
+    if (account?.oauth) await (await loadOAuth()).revokeOAuthSession(did)
+    else if (agent instanceof AtpAgent) await agent.logout()
   } catch {
     // サーバ側でセッションが既に無効でもローカルの情報は消す
   }
   agents.delete(did)
   accounts.clearSession(did)
   if (accounts.activeDid === did) {
-    accounts.setActive(accounts.accounts.find((a) => a.session)?.did ?? null)
+    accounts.setActive(accounts.accounts.find(isSignedIn)?.did ?? null)
   }
 }
 
 /** アクティブアカウントの Agent を返す。未ログインなら例外。 */
-export function useAgent(): AtpAgent {
+export function useAgent(): Agent {
   const accounts = useAccountsStore()
   const agent = accounts.activeDid ? agents.get(accounts.activeDid) : undefined
   if (!agent) {
@@ -200,4 +213,73 @@ export function useAgent(): AtpAgent {
 export function hasAgent(): boolean {
   const accounts = useAccountsStore()
   return Boolean(accounts.activeDid && agents.has(accounts.activeDid))
+}
+
+// ---- OAuth ----
+
+let oauthHandlerRegistered = false
+
+async function oauthModule() {
+  const mod = await loadOAuth()
+  if (!oauthHandlerRegistered) {
+    oauthHandlerRegistered = true
+    // 失効・取り消しされた OAuth セッションはログアウト扱いにする
+    mod.onOAuthSessionDeleted((did) => {
+      agents.delete(did)
+      useAccountsStore().clearSession(did)
+    })
+  }
+  return mod
+}
+
+async function resumeOAuth(did: string): Promise<Agent> {
+  const accounts = useAccountsStore()
+  const mod = await oauthModule()
+  try {
+    const session = await mod.restoreOAuthSession(did)
+    const agent = new Agent(session)
+    agents.set(did, agent)
+    return agent
+  } catch (e) {
+    // 保存したセッションがない・更新できない場合はログアウト扱い (ネットワークエラーは残す)
+    if (!(e instanceof TypeError)) accounts.clearSession(did)
+    throw e
+  }
+}
+
+/** Bluesky の画面で許可してもらう OAuth ログインを始める (このページから移動する) */
+export async function loginWithOAuth(handle: string, redirectAfter: string, locale: string): Promise<never> {
+  const mod = await oauthModule()
+  return mod.startOAuthLogin(normalizeIdentifier(handle), redirectAfter, locale)
+}
+
+/**
+ * OAuth の認可画面から戻ってきたときの処理。アカウントを登録して DID と戻り先を返す。
+ * 戻りでなければ null。
+ */
+export async function handleOAuthCallback(): Promise<{ did: string; redirect: string } | null> {
+  if (!/[#?&](code|error)=/.test(window.location.hash + window.location.search)) return null
+  const mod = await oauthModule()
+  const result = await mod.completeOAuthCallback()
+  if (!result) return null
+  const { session, redirect } = result
+  const agent = new Agent(session)
+  const did = session.did
+  agents.set(did, agent)
+  const accounts = useAccountsStore()
+  const existing = accounts.accounts.find((a) => a.did === did)
+  accounts.upsertAccount({
+    did,
+    handle: existing?.handle ?? did,
+    service: session.serverMetadata.issuer,
+    oauth: true,
+    session: undefined,
+  })
+  try {
+    const { data } = await agent.getProfile({ actor: did })
+    accounts.setProfile(did, data)
+  } catch {
+    // プロフィール未作成でもログインは成功させる
+  }
+  return { did, redirect }
 }
