@@ -19,6 +19,7 @@ import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
 import type { FeedPage } from '@/lib/useFeed'
 import { useBskyStore } from '@/stores/bsky'
+import { useSettingsStore } from '@/stores/settings'
 import type { FeedViewPost, SavedFeed } from '@/types'
 
 const props = defineProps<{
@@ -26,6 +27,7 @@ const props = defineProps<{
   feed: SavedFeed
 }>()
 const bsky = useBskyStore()
+const settings = useSettingsStore()
 const isFollowing = props.feed.type === 'timeline'
 
 async function fetchPage(cursor?: string): Promise<FeedPage<FeedViewPost>> {
@@ -40,6 +42,9 @@ async function fetchPage(cursor?: string): Promise<FeedPage<FeedViewPost>> {
   return { items: data.feed, cursor: data.cursor }
 }
 
-const { items, pending, loading, done, error, loadMore, showPending, remove } = useFeed(fetchPage, { refreshInterval: 60_000 })
+const { items, pending, loading, done, error, loadMore, showPending, remove } = useFeed(fetchPage, {
+  refreshInterval: 60_000,
+  holdNew: () => settings.display.keepScrollOnNew,
+})
 onMounted(loadMore)
 </script>

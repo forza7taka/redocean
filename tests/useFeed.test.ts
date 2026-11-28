@@ -61,6 +61,23 @@ describe('useFeed', () => {
     expect(feed.pending.value).toEqual([])
   })
 
+  it('holdNew がオンなら、画面上部にいても新着を保留する (読んでいた位置を保つ)', async () => {
+    let head: Item[] = [item('old')]
+    let hold = true
+    const feed = useFeed<Item>(async () => ({ items: head }), { keyOf: (i) => i.uri, holdNew: () => hold })
+    await feed.loadMore()
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(0)
+    head = [item('new'), item('old')]
+    await feed.refresh()
+    expect(feed.items.value.map((i) => i.uri)).toEqual(['old'])
+    expect(feed.pending.value.map((i) => i.uri)).toEqual(['new'])
+    // オフに戻すと、次の新着で保留分もまとめて表示する
+    hold = false
+    head = [item('newer'), item('new'), item('old')]
+    await feed.refresh()
+    expect(feed.items.value.map((i) => i.uri)).toEqual(['newer', 'new', 'old'])
+  })
+
   it('remove は保留中の新着からも取り除く', async () => {
     let head: Item[] = [item('old')]
     const feed = useFeed<Item>(async () => ({ items: head }), { keyOf: (i) => i.uri })

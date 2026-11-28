@@ -27,12 +27,14 @@ export interface UseFeedOptions<T> {
   keyOf?: (item: T) => string
   /** 定期的に新着を確認する間隔 (ミリ秒)。0 なら確認しない */
   refreshInterval?: number
+  /** true を返す間は、画面上部にいても新着を自動で差し込まず pending に保留する (読んでいた位置を保つ) */
+  holdNew?: () => boolean
 }
 
 /**
  * カーソル方式の一覧取得 (無限スクロール + 定期的な新着取得) を扱う。
  */
-export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0 }: UseFeedOptions<T> = {}) {
+export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0, holdNew }: UseFeedOptions<T> = {}) {
   const keyFn = keyOf ?? ((item: T) => feedItemKey(item as FeedKeyable))
   const items = ref([]) as Ref<T[]>
   /** 読み込み済みだが、スクロール位置を保つためにまだ表示していない新着 */
@@ -83,7 +85,7 @@ export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0
       const fresh = res.items.filter((item) => !seen.has(keyFn(item)))
       fresh.forEach((item) => seen.add(keyFn(item)))
       if (!fresh.length) return
-      if (window.scrollY < 120) {
+      if (!holdNew?.() && window.scrollY < 120) {
         // 保留中の新着より新しいものが上に来るよう、まとめて先頭に追加する
         items.value.unshift(...fresh, ...pending.value)
         pending.value = []

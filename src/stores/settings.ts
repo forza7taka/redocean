@@ -37,6 +37,8 @@ export const useSettingsStore = defineStore('settings', {
       hideNoAltImages: false,
       /** いいね・リポスト・返信の数を隠す */
       hideCounts: false,
+      /** 新着を自動で先頭に差し込まず、読んでいた位置を保つ (「新しい投稿」ボタンで表示する) */
+      keepScrollOnNew: false,
     },
     /** 機能ごとのオン / オフ */
     features: {

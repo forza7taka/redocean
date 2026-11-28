@@ -31,6 +31,7 @@
       />
       <v-switch v-model="settings.display.hideNoAltImages" :label="$t('settings.hideNoAltImages')" color="primary" hide-details inset />
       <v-switch v-model="settings.display.hideCounts" :label="$t('settings.hideCounts')" color="primary" hide-details inset />
+      <FeedReadingSettings />
     </section>
 
     <section class="settings-section">
@@ -171,6 +172,7 @@
 
 <script setup lang="ts">
 import SettingsSyncPanel from '@/components/settings/SettingsSyncPanel.vue'
+import FeedReadingSettings from '@/components/settings/FeedReadingSettings.vue'
 import { FEATURE_GROUPS } from '@/stores/settings'
 import { computed } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
