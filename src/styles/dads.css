@@ -12,10 +12,16 @@
   --dads-link: var(--color-primitive-blue-1000);
   --dads-link-hover: var(--color-primitive-blue-1100);
   --dads-link-visited: var(--color-primitive-magenta-1000);
-  --dads-key: var(--color-key-900);
-  --dads-key-hover: var(--color-key-1000);
-  --dads-key-active: var(--color-key-1200);
-  --dads-key-bg: var(--color-key-50);
+
+  /* キーカラー: 深紅 (redocean = 赤い海)。リンクは紺にしてエラー表示 (赤) と区別しやすくする */
+  --dads-key: var(--color-primitive-red-1000);
+  --dads-key-hover: var(--color-primitive-red-1100);
+  --dads-key-active: var(--color-primitive-red-1200);
+  --dads-key-bg: var(--color-primitive-red-50);
+  --dads-ocean: var(--color-primitive-blue-1200);
+
+  /* ヘッダー: 夕焼けの海 (赤 → 深紅 → 紺) */
+  --redocean-sunset: linear-gradient(90deg, var(--color-primitive-red-900) 0%, #6c0030 45%, var(--color-primitive-blue-1200) 100%);
   --dads-focus: var(--color-primitive-yellow-300);
 }
 
@@ -130,7 +136,7 @@ h3 {
 }
 
 .dads-btn.v-btn--variant-outlined.text-primary:hover {
-  background: var(--color-key-50);
+  background: var(--dads-key-bg);
 }
 
 .dads-btn.v-btn--variant-outlined:not(.text-primary) {
@@ -166,7 +172,28 @@ h3 {
   font-size: var(--font-size-14) !important;
   font-weight: var(--font-weight-400);
   color: var(--dads-text-sub);
-  min-width: 56px;
+  min-width: 48px;
+}
+
+/* 狭い画面では 5 つの操作ボタンを 1 行に収める */
+@media (width < 600px) {
+  .post-actions {
+    gap: 0 !important;
+  }
+
+  .post-actions .v-btn:not(.v-btn--icon) {
+    min-width: 0;
+    padding: 0 6px;
+  }
+
+  .post-actions .v-btn:not(.v-btn--icon) .v-btn__prepend {
+    margin-inline-end: 4px;
+  }
+
+  .post-actions .v-btn--icon {
+    width: 40px !important;
+    min-width: 40px !important;
+  }
 }
 
 /* 入力欄: 枠線 solid-gray-600、エラーは red-800 */
@@ -230,21 +257,34 @@ h3 {
   letter-spacing: 0.02em;
 }
 
-/* ヘッダー */
+/* ヘッダー: 夕焼けの海のグラデーション。文字とアイコンは白 (どの位置でもコントラスト 5.6:1 以上) */
 .app-bar.v-app-bar {
-  background: var(--color-neutral-white) !important;
-  color: var(--dads-text) !important;
-  border-bottom: 1px solid var(--dads-divider);
+  background: var(--redocean-sunset) !important;
+  color: var(--color-neutral-white) !important;
+}
+
+.app-bar.v-app-bar .v-btn {
+  color: var(--color-neutral-white) !important;
 }
 
 .app-bar__brand {
-  color: var(--color-neutral-solid-gray-900);
+  color: var(--color-neutral-white);
   font-size: var(--font-size-20);
   letter-spacing: 0.04em;
 }
 
-.app-bar__brand-mark {
-  color: var(--dads-key);
+.app-bar__brand-logo {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+/* 濃い背景の上ではフォーカスリングの黒が見えにくいため、白い外枠にする */
+@layer dads-a11y {
+  .app-bar :where(a, button):focus-visible,
+  .app-bar .v-btn:focus-visible {
+    outline-color: var(--color-neutral-white) !important;
+  }
 }
 
 /* ナビゲーションドロワー・下部ナビ */

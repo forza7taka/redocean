@@ -5,9 +5,7 @@
     <v-app-bar flat density="comfortable" class="app-bar" :style="accentStyle">
       <v-app-bar-nav-icon v-if="!mdAndUp" :aria-label="$t('nav.menu')" @click="drawer = !drawer" />
       <v-app-bar-title>
-        <router-link :to="{ name: accounts.isLoggedIn ? 'home' : 'login' }" class="app-bar__brand"
-          ><v-icon icon="mdi-waves" class="app-bar__brand-mark" size="24" /> redocean</router-link
-        >
+        <router-link :to="{ name: accounts.isLoggedIn ? 'home' : 'login' }" class="app-bar__brand"><BrandLogo /> redocean</router-link>
       </v-app-bar-title>
       <template #append>
         <!-- スマートフォンでは検索・通知は下部ナビにあるため、ヘッダーには出さない -->
@@ -86,6 +84,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useDisplay, useLocale } from 'vuetify'
 import { useI18n } from 'vue-i18n'
 import AppNav from '@/components/layout/AppNav.vue'
+import BrandLogo from '@/components/layout/BrandLogo.vue'
 import AccountMenu from '@/components/layout/AccountMenu.vue'
 import { toastQueue, useToast } from '@/common/toast'
 import { useNotificationPoller } from '@/lib/useNotificationPoller'

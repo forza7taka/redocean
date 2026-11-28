@@ -6,6 +6,9 @@ import { ja, en } from 'vuetify/locale'
 /**
  * デジタル庁デザインシステム (DADS) のデザイントークンに合わせた Vuetify テーマ。
  * 色の値は @digital-go-jp/design-tokens の primitive / semantic トークンに対応する。
+ *
+ * キーカラーは名前「redocean (赤い海)」に合わせ、DADS の red-1000 (深紅) を使う。
+ * ヘッダーの赤→紺のグラデーション (夕焼けの海) は styles/dads.css で定義する。
  */
 const dadsLight = {
   dark: false,
@@ -18,10 +21,10 @@ const dadsLight = {
     'on-surface-variant': '#333333',
     'on-background': '#1a1a1a', // solid-gray-900
     'on-surface': '#1a1a1a',
-    primary: '#0017c1', // key / blue-900
-    'primary-darken-1': '#00118f', // blue-1000
+    primary: '#a90000', // key / red-1000 (白背景とのコントラスト 7.6:1)
+    'primary-darken-1': '#850000', // red-1100
     'on-primary': '#ffffff',
-    secondary: '#00118f', // blue-1000
+    secondary: '#000060', // 深い海の紺 / blue-1200
     'on-secondary': '#ffffff',
     error: '#ec0000', // semantic-error-1 / red-800
     'on-error': '#ffffff',
@@ -29,7 +32,7 @@ const dadsLight = {
     'on-success': '#ffffff',
     warning: '#c74700', // semantic-warning-orange-2 / orange-800
     'on-warning': '#ffffff',
-    info: '#0017c1',
+    info: '#00118f', // blue-1000
     'on-info': '#ffffff',
   },
   variables: {
