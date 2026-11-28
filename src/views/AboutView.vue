@@ -14,12 +14,10 @@
         </p>
         <h2>設定の同期（任意）</h2>
         <p>
-          「設定の同期」画面から Google アカウントでサインインすると、redocean のアプリ設定（表示設定・アカウントの色・投稿言語・翻訳 API
-          キーなど）を
-          <a href="https://parseplatform.org/" target="_blank" rel="noopener noreferrer">Parse Server</a>
-          に保存し、他の端末と同期できます。Bluesky のログイン情報は送信しません。
+          設定画面で「設定の同期」をオンにすると、redocean の設定（表示・機能のオン / オフ、アカウントの色、投稿言語など）を あなたの
+          Bluesky アカウントのデータ（<code>org.forza7.redocean.settings</code>）に保存し、他の端末でも読み込めます。 このデータは Bluesky
+          の仕組み上、誰でも見られる公開データです。翻訳の API キーは保存しません。
         </p>
-        <p>Google OAuth のプロジェクト ID は <strong>redocean-385711</strong> です。</p>
       </template>
       <template v-else>
         <p>
@@ -33,11 +31,10 @@
         </p>
         <h2>Settings sync (optional)</h2>
         <p>
-          On the Sync screen you can sign in with Google to store redocean's app settings (display settings, account colors, post languages,
-          translation API key, etc.) on <a href="https://parseplatform.org/" target="_blank" rel="noopener noreferrer">Parse Server</a> and
-          sync them across devices. Bluesky credentials are never sent.
+          When you turn on settings sync, redocean's settings (display and feature switches, account color, post languages, etc.) are saved
+          to your own Bluesky account data (<code>org.forza7.redocean.settings</code>) so other devices can load them. Like all Bluesky
+          data, this record is public. The translation API key is never saved.
         </p>
-        <p>The Google OAuth project ID is <strong>redocean-385711</strong>.</p>
       </template>
       <p class="text-medium-emphasis">v{{ version }}</p>
     </article>

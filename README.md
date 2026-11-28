@@ -53,7 +53,8 @@
 - 表示言語（日本語 / English）、投稿ボタンの左右位置
 - 表示の設定（同じ投稿のリポストをまとめる、ALT のない画像を隠す、いいね数などを隠す）
 - Google Cloud Translation API による翻訳（任意、API キーが必要）
-- Parse Server による設定の同期（任意）
+- 設定の同期（Bluesky のアカウントに保存して他の端末で読み込む、ファイルへの書き出し・読み込み）
+- 新しい機能は設定でオン / オフを切り替え可能
 
 ## 使い方
 
@@ -85,7 +86,6 @@ npm run check          # CI と同じチェック (lint・書式・テスト・�
 | 変数                                                                        | 用途                                                           |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | `VITE_GA_TRACKING_ID`                                                       | Google Analytics 4 の測定 ID（未設定なら読み込まない）         |
-| `VITE_PARSE_APP_ID` / `VITE_PARSE_JAVASCRIPT_KEY` / `VITE_PARSE_SERVER_URI` | 設定同期用の Parse Server（未設定なら同期機能を無効化）        |
 
 ### デプロイ
 
@@ -93,7 +93,7 @@ npm run check          # CI と同じチェック (lint・書式・テスト・�
 lint・書式チェック・テスト・ビルドを行い、GitHub Pages に公開します。
 
 - リポジトリの Settings → Pages で、公開元（Source）を **GitHub Actions** にしてください。
-- 環境変数は同名のリポジトリシークレット（`GA_TRACKING_ID`、`PARSE_APP_ID` など）から渡します。
+- 環境変数は同名のリポジトリシークレット（`GA_TRACKING_ID`）から渡します。
 
 ### 構成
 
@@ -142,6 +142,8 @@ TODO は [docs/todo.md](./docs/todo.md)、経緯と判断は [docs/minutes/](./d
   旧バージョン（0.1.x）が保存していたパスワードは起動時に削除されます。
 - 本番ビルドには Content-Security-Policy を設定しています。インラインスクリプトは使用できません。
 - アクセス解析にはハンドル・投稿 URI・検索語などを含む URL を送りません。
+- 設定の同期は、あなたの Bluesky アカウントに `org.forza7.redocean.settings` レコードとして保存します（運営者のサーバは使いません）。
+  Bluesky のデータは公開されるため、翻訳の API キーなど秘密にすべき情報は保存しません。
 - 脆弱性の報告は GitHub の Security Advisories からお願いします。
 
 ## ライセンス

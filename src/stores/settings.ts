@@ -1,6 +1,13 @@
 import { defineStore } from 'pinia'
 import type { AccountPrefs, AppLocale, Handed, PushPrefs } from '@/types'
 
+export interface SyncState {
+  /** Bluesky のアカウントに設定を保存して、他の端末と同期する */
+  enabled: boolean
+  /** 最後に保存 / 読み込みした設定の更新日時 (同期レコードの updatedAt) */
+  syncedAt: string | null
+}
+
 export const DEFAULT_PUSH: PushPrefs = {
   enable: false,
   follow: true,
@@ -31,6 +38,25 @@ export const useSettingsStore = defineStore('settings', {
       /** いいね・リポスト・返信の数を隠す */
       hideCounts: false,
     },
+    /** 機能ごとのオン / オフ */
+    features: {
+      /** メニューに「メッセージ」(DM) を表示する */
+      chat: true,
+      /** 動画の音量・ミュートを覚えて次の動画にも使う */
+      rememberVideoVolume: true,
+      /** 動画の ALT を表示するボタン */
+      videoAlt: true,
+      /** 投稿メニューの「変わらないリンクをコピー (DID 形式)」 */
+      permalink: true,
+      /** 検索結果の「画像・動画のみ」 */
+      searchMediaFilter: true,
+      /** 埋め込まれたリストのメンバー数 */
+      listMemberCount: true,
+      /** ブロックしてきた相手のフォロー解除ボタン */
+      unfollowBlocker: true,
+    },
+    /** 設定の同期 (アカウントごと。キーは DID) */
+    sync: {} as Record<string, SyncState>,
     /** 動画の音量 (前回の値を次の動画にも使う) */
     video: { volume: 1, muted: false },
     /** アカウントごとの設定 (キーは DID) */

@@ -156,7 +156,7 @@
       <v-alert v-if="profile.viewer?.blocking || profile.viewer?.blockedBy" type="info" variant="tonal" class="ma-4">
         {{ profile.viewer?.blocking ? $t('profile.youBlocked') : $t('profile.blockedYou') }}
         <!-- ブロックされても自分のフォローは残るため、解除できるようにする -->
-        <div v-if="profile.viewer?.blockedBy && !isMe" class="mt-3">
+        <div v-if="profile.viewer?.blockedBy && !isMe && settings.features.unfollowBlocker" class="mt-3">
           <v-btn
             variant="outlined"
             size="small"
@@ -247,6 +247,7 @@ import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
 import { formatCount } from '@/lib/format'
 import { bskyAppUrl, paramString, safeHttpUrl } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
+import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
 import { asError } from '@/types'
@@ -261,6 +262,7 @@ const router = useRouter()
 const bsky = useBskyStore()
 const { t, locale } = useI18n()
 const accounts = useAccountsStore()
+const settings = useSettingsStore()
 const { catchError } = useCatchError()
 const toast = useToast()
 const { copy } = useClipboard({ legacy: true })
@@ -325,7 +327,7 @@ const knownFollowersText = computed(() => {
 // DM を送れるか (相手の chat.bsky.actor.declaration: all / following / none。未設定は following)
 const canMessage = computed(() => {
   const p = profile.value
-  if (!p || isMe.value || p.viewer?.blocking || p.viewer?.blockedBy || bsky.chatUnavailable) return false
+  if (!p || isMe.value || p.viewer?.blocking || p.viewer?.blockedBy || bsky.chatUnavailable || !settings.features.chat) return false
   const allow = p.associated?.chat?.allowIncoming ?? 'following'
   if (allow === 'none') return false
   if (allow === 'following') return Boolean(p.viewer?.followedBy)

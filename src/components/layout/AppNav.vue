@@ -1,7 +1,7 @@
 <template>
   <nav :aria-label="$t('nav.main')">
     <v-list nav density="comfortable" class="app-nav" role="none">
-      <template v-for="item in items" :key="item.name">
+      <template v-for="item in visibleItems" :key="item.name">
         <v-list-item
           v-if="!item.auth || accounts.isLoggedIn"
           :to="{ name: item.name }"
@@ -29,8 +29,11 @@
 <script setup lang="ts">
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
+import { useSettingsStore } from '@/stores/settings'
+import { computed } from 'vue'
 
 const accounts = useAccountsStore()
+const settings = useSettingsStore()
 const bsky = useBskyStore()
 
 const items = [
@@ -48,4 +51,6 @@ const items = [
   { name: 'about', icon: 'mdi-information-outline', label: 'nav.about' },
   { name: 'privacypolicy', icon: 'mdi-shield-account-outline', label: 'nav.privacy' },
 ]
+// 設定で DM を使わない場合はメニューから外す
+const visibleItems = computed(() => items.filter((i) => i.name !== 'chat' || settings.features.chat))
 </script>

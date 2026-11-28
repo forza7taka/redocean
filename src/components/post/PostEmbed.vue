@@ -59,7 +59,7 @@
           <strong>{{ record.view.name }}</strong>
           <div class="text-medium-emphasis text-body-small">
             {{ $t('post.listBy', { handle: record.view.creator?.handle }) }}
-            <template v-if="record.view.listItemCount !== undefined">
+            <template v-if="record.view.listItemCount !== undefined && settings.features.listMemberCount">
               · {{ $t('post.listMembers', { n: record.view.listItemCount }) }}</template
             >
           </div>
@@ -105,6 +105,7 @@ import StarterPackItem from '@/components/common/StarterPackItem.vue'
 import { postModeration, uiOf } from '@/lib/moderation'
 import type { ModerationUILike } from '@/lib/moderation'
 import { recordOf } from '@/lib/post'
+import { useSettingsStore } from '@/stores/settings'
 import { useRouter } from 'vue-router'
 import { safeHttpUrl, threadRoute } from '@/lib/uri'
 import type { DisplayImage, PostView } from '@/types'
@@ -123,6 +124,7 @@ type QuotedRecord =
   | { kind: 'starterPack'; view: AppBskyGraphDefs.StarterPackViewBasic }
   | { kind: 'notFound' | 'blocked' | 'detached' | 'other' }
 
+const settings = useSettingsStore()
 const props = withDefaults(
   defineProps<{
     embed?: EmbedView | { $type: string } | null

@@ -82,7 +82,12 @@
           @click="$emit('translate')"
         />
         <v-list-item prepend-icon="mdi-link-variant" :title="$t('post.copyLink')" @click="copyLink(false)" />
-        <v-list-item prepend-icon="mdi-link-lock" :title="$t('post.copyPermalink')" @click="copyLink(true)" />
+        <v-list-item
+          v-if="settings.features.permalink"
+          prepend-icon="mdi-link-lock"
+          :title="$t('post.copyPermalink')"
+          @click="copyLink(true)"
+        />
         <v-list-item prepend-icon="mdi-heart-outline" :title="$t('post.likedBy')" :to="{ name: 'postLikes', params: { uri: post.uri } }" />
         <v-list-item
           prepend-icon="mdi-repeat"

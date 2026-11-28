@@ -34,6 +34,25 @@
     </section>
 
     <section class="settings-section">
+      <h2 class="section-title">{{ $t('settings.features') }}</h2>
+      <p class="text-body-small text-medium-emphasis">{{ $t('settings.featuresHelp') }}</p>
+      <v-switch
+        v-for="key in FEATURE_KEYS"
+        :key="key"
+        v-model="settings.features[key]"
+        :label="$t(`settings.feature.${key}`)"
+        color="primary"
+        hide-details
+        inset
+      />
+    </section>
+
+    <section v-if="accounts.isLoggedIn" id="settings-sync" class="settings-section">
+      <h2 class="section-title">{{ $t('settingsSync.title') }}</h2>
+      <SettingsSyncPanel />
+    </section>
+
+    <section class="settings-section">
       <h2 class="section-title">{{ $t('settings.translation') }}</h2>
       <p class="text-body-medium mb-4">{{ $t('settings.translationHelp') }}</p>
       <v-text-field
@@ -130,7 +149,6 @@
     <section class="settings-section">
       <h2 class="section-title">{{ $t('settings.other') }}</h2>
       <v-list role="none">
-        <v-list-item :to="{ name: 'sync' }" prepend-icon="mdi-sync" :title="$t('nav.sync')" append-icon="mdi-chevron-right" />
         <v-list-item
           :to="{ name: 'about' }"
           prepend-icon="mdi-information-outline"
@@ -149,6 +167,7 @@
 </template>
 
 <script setup lang="ts">
+import SettingsSyncPanel from '@/components/settings/SettingsSyncPanel.vue'
 import { computed } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ChatSettings from '@/components/chat/ChatSettings.vue'
@@ -161,6 +180,7 @@ import type { AccountPrefs } from '@/types'
 const PUSH_KEYS = ['follow', 'like', 'repost', 'reply', 'mention', 'quote'] as const
 
 const settings = useSettingsStore()
+const FEATURE_KEYS = Object.keys(settings.features) as (keyof typeof settings.features)[]
 const accounts = useAccountsStore()
 const prefs = computed(() => settings.prefsFor(accounts.activeDid))
 

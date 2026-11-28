@@ -12,7 +12,7 @@
     />
   </div>
   <!-- 動画の ALT (代替テキスト) は画面にも出せるようにする -->
-  <div v-if="video.alt" class="video-alt">
+  <div v-if="video.alt && settings.features.videoAlt" class="video-alt">
     <v-btn size="x-small" variant="tonal" :aria-expanded="showAlt" @click.stop="showAlt = !showAlt">ALT</v-btn>
     <p v-if="showAlt" class="video-alt__text">{{ video.alt }}</p>
   </div>
@@ -44,8 +44,10 @@ async function attach() {
   const video = el.value
   if (!video) return
   // 前回の音量・ミュートを引き継ぐ
-  video.volume = settings.video.volume
-  video.muted = settings.video.muted
+  if (settings.features.rememberVideoVolume) {
+    video.volume = settings.video.volume
+    video.muted = settings.video.muted
+  }
   if (video.canPlayType('application/vnd.apple.mpegurl')) {
     video.src = props.video.playlist
     video.play()
@@ -62,7 +64,7 @@ async function attach() {
 
 function saveVolume() {
   const video = el.value
-  if (!video || !attached) return
+  if (!video || !attached || !settings.features.rememberVideoVolume) return
   settings.video = { volume: video.volume, muted: video.muted }
 }
 

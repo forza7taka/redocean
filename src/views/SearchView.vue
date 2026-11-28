@@ -50,7 +50,7 @@
           @load="users.loadMore"
         />
       </template>
-      <div v-if="tab !== 'users'" class="px-4 pt-2">
+      <div v-if="tab !== 'users' && settings.features.searchMediaFilter" class="px-4 pt-2">
         <v-btn
           size="small"
           rounded="pill"
@@ -65,7 +65,7 @@
       </div>
       <FeedList
         v-if="tab !== 'users'"
-        :items="mediaOnly ? posts.items.value.filter((i) => hasMedia(i.post)) : posts.items.value"
+        :items="mediaOnly && settings.features.searchMediaFilter ? posts.items.value.filter((i) => hasMedia(i.post)) : posts.items.value"
         :loading="posts.loading.value"
         :done="posts.done.value"
         :error="posts.error.value"
@@ -88,6 +88,7 @@ import ActorItem from '@/components/common/ActorItem.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
 import FeedList from '@/components/post/FeedList.vue'
 import { hasMedia } from '@/lib/post'
+import { useSettingsStore } from '@/stores/settings'
 import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
 import type { FeedPage } from '@/lib/useFeed'
@@ -132,6 +133,7 @@ onMounted(async () => {
 
 // 検索結果を画像・動画付きの投稿に絞る (端末側で絞り込む)
 const mediaOnly = ref(false)
+const settings = useSettingsStore()
 
 const posts = useFeed<FeedViewPost>(async (cursor): Promise<FeedPage<FeedViewPost>> => {
   const sort = tab.value === 'latest' ? 'latest' : 'top'

@@ -45,6 +45,10 @@
 - [x] #72 DID 形式の共有リンク (投稿メニュー「変わらないリンクをコピー」)
 - [x] #74 検索結果を画像・動画付きの投稿に絞るボタン
 - [x] #75 リストの埋め込みにメンバー数を表示。自己ラベルの常時表示は #78 に分離
+- [x] #79 新しく追加した機能を設定でオン / オフできるようにした (表示 3 項目・機能 7 項目)
+- [x] #80 設定の同期: Bluesky のアカウント (org.forza7.redocean.settings レコード) に保存し、他の端末で読み込む。JSON ファイルの書き出し / 読み込みも追加
+- [x] #81 Parse Server による設定の同期を廃止 (画面・依存パッケージ・環境変数・CI のシークレット)
+- [-] #15 Parse Server 側の OAuth の state の確認 — #81 で Parse Server を廃止したため不要
 
 ## 作業中
 
@@ -123,7 +127,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #12 実アカウントでの動作確認 (検証はモック PDS + 公開 AppView で実施済み。書き込み系は実サーバ未確認)
 - [ ] #13 zod 3 系の脆弱性指摘 (GHSA-mrhx-c7xc-m3w5) — @atproto/api の zod 4 対応を待って更新
 - [ ] #14 Playwright による E2E テストをリポジトリに追加し CI で実行 (現在はローカルのスクリプトのみ)
-- [ ] #15 Parse Server 側 (Cloud Code: GoogleSignIn / GoogleGetID) が OAuth の state を返す/保持するか確認
 
 ## 見送り (サーバ・プロトコル側の対応待ち)
 
