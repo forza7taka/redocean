@@ -52,6 +52,8 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,ico,png,svg}', 'assets/materialdesignicons*.woff2'],
+        // 旧 Service Worker 解除用のスクリプトはキャッシュしない
+        globIgnores: ['service-worker.js', 'spa-404.js', '404.html'],
         // 日本語フォントは文字範囲ごとに分割されているため、使用した分だけ実行時にキャッシュする
         runtimeCaching: [
           {

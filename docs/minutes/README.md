@@ -14,3 +14,4 @@
 | 8 | 2026-11-28 | [GitHub へのプッシュ](./08-github-push.md) | #10 |
 | 9 | 2026-11-28 | [TODO と議事録の docs ディレクトリへの移動](./09-docs-reorganization.md) | #17 |
 | 10 | 2026-11-28 | [GitHub Pages のデプロイ失敗の修正](./10-pages-deploy-fix.md) | #18 |
+| 11 | 2026-11-28 | [旧 Service Worker の自動解除](./11-old-service-worker.md) | #19 |
