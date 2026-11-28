@@ -130,6 +130,8 @@ export const useSettingsStore = defineStore('settings', {
       scheduledPosts: true,
       /** 投稿メニューの「動画をダウンロード」(投稿者の PDS から元の mp4 を取得する) */
       videoDownload: true,
+      /** 本文中のコード (``` と `) の表示とシンタックスハイライト */
+      codeHighlight: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -206,6 +208,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'searchBuilder',
       'intentLinks',
       'deck',
+      'codeHighlight',
     ],
   },
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },

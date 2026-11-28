@@ -478,6 +478,7 @@ const ja = {
       videoUpload: '動画・GIF の投稿',
       scheduledPosts: '予約投稿（redocean を開いている間に投稿します）',
       videoDownload: '投稿メニューに「動画をダウンロード」を表示する',
+      codeHighlight: '本文中のコード（``` で囲んだ部分）に色を付けて表示する',
     },
     locale: '表示言語',
     localeAuto: '端末の設定に合わせる',
@@ -749,6 +750,10 @@ const ja = {
     widths: { narrow: '狭い', medium: '標準', wide: '広い' },
     remove: '列を削除',
     removed: '列を削除しました',
+  },
+  displayPlus: {
+    codeBlock: 'コード',
+    codeBlockLang: 'コード（{lang}）',
   },
   notFound: {
     title: 'ページが見つかりません',
@@ -1277,6 +1282,7 @@ const en = {
       videoUpload: 'Post videos and GIFs',
       scheduledPosts: 'Scheduled posts (posted while redocean is open)',
       videoDownload: 'Show “Download video” in the post menu',
+      codeHighlight: 'Highlight code in posts (text wrapped in ```)',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -1548,6 +1554,10 @@ const en = {
     widths: { narrow: 'Narrow', medium: 'Standard', wide: 'Wide' },
     remove: 'Remove column',
     removed: 'Column removed',
+  },
+  displayPlus: {
+    codeBlock: 'Code',
+    codeBlockLang: 'Code ({lang})',
   },
   notFound: {
     title: 'Page not found',
