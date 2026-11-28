@@ -7,6 +7,19 @@ const PENDING = 'pending'
 
 type Likeable = PostView | GeneratorView
 
+/** 処理中のプロフィール (フォロー・ミュート・ブロックの連打による二重実行を防ぐ) */
+const inFlight = new WeakSet<object>()
+
+async function exclusive(subject: object, fn: () => Promise<void>): Promise<void> {
+  if (inFlight.has(subject)) return
+  inFlight.add(subject)
+  try {
+    await fn()
+  } finally {
+    inFlight.delete(subject)
+  }
+}
+
 function viewerOf<T extends { viewer?: object }>(subject: T): NonNullable<T['viewer']> {
   if (!subject.viewer) subject.viewer = {} as NonNullable<T['viewer']>
   return subject.viewer as NonNullable<T['viewer']>
@@ -75,7 +88,11 @@ export async function deletePost(uri: string): Promise<void> {
   await useAgent().deletePost(uri)
 }
 
-export async function toggleFollow(profile: AnyProfileView): Promise<void> {
+export function toggleFollow(profile: AnyProfileView): Promise<void> {
+  return exclusive(profile, () => doToggleFollow(profile))
+}
+
+async function doToggleFollow(profile: AnyProfileView): Promise<void> {
   const agent = useAgent()
   const viewer = viewerOf(profile)
   const counted = profile as { followersCount?: number }
@@ -97,7 +114,11 @@ export async function toggleFollow(profile: AnyProfileView): Promise<void> {
   }
 }
 
-export async function toggleMute(profile: AnyProfileView): Promise<void> {
+export function toggleMute(profile: AnyProfileView): Promise<void> {
+  return exclusive(profile, () => doToggleMute(profile))
+}
+
+async function doToggleMute(profile: AnyProfileView): Promise<void> {
   const agent = useAgent()
   const viewer = viewerOf(profile)
   if (viewer.muted) {
@@ -109,7 +130,11 @@ export async function toggleMute(profile: AnyProfileView): Promise<void> {
   }
 }
 
-export async function toggleBlock(profile: AnyProfileView): Promise<void> {
+export function toggleBlock(profile: AnyProfileView): Promise<void> {
+  return exclusive(profile, () => doToggleBlock(profile))
+}
+
+async function doToggleBlock(profile: AnyProfileView): Promise<void> {
   const agent = useAgent()
   const viewer = viewerOf(profile)
   const repo = agent.session?.did
@@ -122,4 +147,52 @@ export async function toggleBlock(profile: AnyProfileView): Promise<void> {
     const res = await agent.app.bsky.graph.block.create({ repo }, { subject: profile.did, createdAt: new Date().toISOString() })
     viewer.blocking = res.uri
   }
+}
+
+/** ブックマークの切り替え (app.bsky.bookmark) */
+export async function toggleBookmark(post: PostView): Promise<void> {
+  const agent = useAgent()
+  const viewer = viewerOf(post)
+  const before = Boolean(viewer.bookmarked)
+  viewer.bookmarked = !before
+  try {
+    if (before) {
+      await agent.app.bsky.bookmark.deleteBookmark({ uri: post.uri })
+    } else {
+      await agent.app.bsky.bookmark.createBookmark({ uri: post.uri, cid: post.cid })
+    }
+  } catch (e) {
+    viewer.bookmarked = before
+    throw e
+  }
+}
+
+/** スレッドのミュート (スレッドの起点の投稿 URI に対して行う) */
+export async function toggleThreadMute(post: PostView, rootUri: string): Promise<void> {
+  const agent = useAgent()
+  const viewer = viewerOf(post)
+  if (viewer.threadMuted) {
+    await agent.app.bsky.graph.unmuteThread({ root: rootUri })
+    viewer.threadMuted = false
+  } else {
+    await agent.app.bsky.graph.muteThread({ root: rootUri })
+    viewer.threadMuted = true
+  }
+}
+
+/** 自分の投稿をプロフィールに固定する / 固定を外す (app.bsky.actor.profile#pinnedPost) */
+export async function togglePinPost(post: PostView): Promise<void> {
+  const agent = useAgent()
+  const viewer = viewerOf(post)
+  const pin = !viewer.pinned
+  await agent.upsertProfile((existing) => {
+    const next = { ...(existing ?? {}) }
+    if (pin) {
+      next.pinnedPost = { uri: post.uri, cid: post.cid }
+    } else {
+      delete next.pinnedPost
+    }
+    return next
+  })
+  viewer.pinned = pin
 }

@@ -6,13 +6,24 @@
       <template v-else>
         <p class="text-body-medium mb-4">{{ $t('sync.help') }}</p>
         <template v-if="!user">
-          <v-btn color="primary" variant="flat" prepend-icon="mdi-google" :loading="busy" @click="signIn">{{ $t('sync.signInGoogle') }}</v-btn>
+          <v-btn color="primary" variant="flat" prepend-icon="mdi-google" :loading="busy" @click="signIn">{{
+            $t('sync.signInGoogle')
+          }}</v-btn>
         </template>
         <template v-else>
           <p class="mb-4">{{ $t('sync.signedIn') }}</p>
           <div class="d-flex flex-wrap ga-2">
-            <v-btn variant="flat" color="primary" prepend-icon="mdi-cloud-upload-outline" :loading="busy" @click="run(upload, 'sync.uploaded')">{{ $t('sync.upload') }}</v-btn>
-            <v-btn variant="outlined" prepend-icon="mdi-cloud-download-outline" :loading="busy" @click="run(download, 'sync.downloaded')">{{ $t('sync.download') }}</v-btn>
+            <v-btn
+              variant="flat"
+              color="primary"
+              prepend-icon="mdi-cloud-upload-outline"
+              :loading="busy"
+              @click="run(upload, 'sync.uploaded')"
+              >{{ $t('sync.upload') }}</v-btn
+            >
+            <v-btn variant="outlined" prepend-icon="mdi-cloud-download-outline" :loading="busy" @click="run(download, 'sync.downloaded')">{{
+              $t('sync.download')
+            }}</v-btn>
             <v-btn variant="text" prepend-icon="mdi-logout" @click="signOut">{{ $t('sync.signOut') }}</v-btn>
           </div>
         </template>

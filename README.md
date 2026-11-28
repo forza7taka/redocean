@@ -8,7 +8,9 @@
 - 複数アカウントの切り替え（アカウントごとの識別色）
 - ホーム（ピン留めしたフィードをタブで表示）・カスタムフィードの検索 / 保存 / 並べ替え
 - スレッド表示、投稿・返信・引用（画像 4 枚まで・ALT テキスト・投稿言語）
-- いいね・リポスト・フォロー・ミュート・ブロック・通報
+- いいね・リポスト・ブックマーク・フォロー・ミュート・ブロック・通報
+- 返信できる人・引用の制限、下書き (サーバ保存)、プロフィールへの固定、スレッドのミュート
+- 認証バッジ・ライブ表示・新着投稿の通知・トレンド
 - 投稿 / ユーザー検索、通知（ブラウザ通知にも対応）
 - Bluesky 公式のモデレーション設定（ラベル・成人向けコンテンツ・ミュートワード）
 - Google Cloud Translation API による翻訳（任意）
@@ -23,7 +25,8 @@ Node.js 20.19 以上が必要です。
 npm ci
 cp .env.example .env   # 必要に応じて値を設定
 npm run dev            # 開発サーバ (http://localhost:5173)
-npm run lint           # ESLint
+npm run lint           # ESLint + Stylelint
+npm run format         # Prettier で書式を整える (format:check で確認のみ)
 npm run typecheck      # vue-tsc による型チェック (strict)
 npm test               # Vitest
 npm run build          # 型チェック後、dist/ に本番ビルドを出力 (GitHub Pages 用)

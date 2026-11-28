@@ -99,6 +99,7 @@ export interface LoginParams {
 
 /**
  * アプリパスワードでログインする。サーバ未指定時はハンドルから PDS を解決する。
+ * アクティブなアカウントの切り替えは呼び出し側 (lib/session.ts の activateAccount) で行う。
  * 2 段階認証が必要な場合は error.error === 'AuthFactorTokenRequired' が投げられる。
  */
 export async function login({ service, identifier, password, authFactorToken }: LoginParams): Promise<AtpAgent> {
@@ -118,7 +119,6 @@ export async function login({ service, identifier, password, authFactorToken }: 
     service: serviceUrl,
     session: { ...session },
   })
-  accounts.setActive(session.did)
   agents.set(session.did, agent)
   try {
     const { data } = await agent.getProfile({ actor: session.did })
@@ -170,15 +170,6 @@ export async function resume(did: string | null): Promise<AtpAgent | null> {
     }
     throw e
   }
-}
-
-export async function switchAccount(did: string): Promise<AtpAgent | null> {
-  const accounts = useAccountsStore()
-  const agent = await resume(did)
-  if (agent) {
-    accounts.setActive(did)
-  }
-  return agent
 }
 
 export async function logout(did: string): Promise<void> {

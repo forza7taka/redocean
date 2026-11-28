@@ -10,7 +10,12 @@
           :exact="item.exact"
         >
           <template v-if="item.name === 'notification' && bsky.unreadCount" #append>
-            <v-badge :content="bsky.unreadCount > 99 ? '99+' : bsky.unreadCount" color="error" inline :aria-label="$t('notification.unread', { n: bsky.unreadCount })" />
+            <v-badge
+              :content="bsky.unreadCount > 99 ? '99+' : bsky.unreadCount"
+              color="error"
+              inline
+              :aria-label="$t('notification.unread', { n: bsky.unreadCount })"
+            />
           </template>
         </v-list-item>
       </template>
@@ -29,6 +34,7 @@ const items = [
   { name: 'home', icon: 'mdi-home-outline', label: 'nav.home', auth: true },
   { name: 'search', icon: 'mdi-magnify', label: 'nav.search', auth: true },
   { name: 'notification', icon: 'mdi-bell-outline', label: 'nav.notifications', auth: true },
+  { name: 'bookmarks', icon: 'mdi-bookmark-outline', label: 'nav.bookmarks', auth: true },
   { name: 'customFeed', icon: 'mdi-pound', label: 'nav.feeds', auth: true },
   { name: 'popular', icon: 'mdi-fire', label: 'nav.popular', auth: true },
   { name: 'profile', icon: 'mdi-account-outline', label: 'nav.profile', auth: true, exact: true },

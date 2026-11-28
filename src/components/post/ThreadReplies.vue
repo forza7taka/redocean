@@ -2,7 +2,12 @@
   <div class="thread-replies" :class="{ 'thread-replies--nested': depth > 0 }">
     <template v-for="node in sorted" :key="node.key">
       <template v-if="node.thread">
-        <PostItem :post="node.thread.post" in-thread :thread-line="Boolean(node.thread.replies?.length) && depth < maxDepth" @deleted="$emit('deleted', $event)" />
+        <PostItem
+          :post="node.thread.post"
+          in-thread
+          :thread-line="Boolean(node.thread.replies?.length) && depth < maxDepth"
+          @deleted="$emit('deleted', $event)"
+        />
         <ThreadReplies
           v-if="node.thread.replies?.length && depth < maxDepth"
           :replies="node.thread.replies"
@@ -71,13 +76,23 @@ const sorted = computed(() => {
 <style scoped>
 .thread-replies--nested {
   margin-left: 24px;
-  border-left: 2px solid rgba(var(--v-border-color), 0.15);
+  min-width: 0;
+  border-left: 2px solid rgb(var(--v-border-color), 0.15);
 }
+
 .thread-replies__more {
   display: block;
   padding: 8px 16px 12px 70px;
 }
+
 .thread-replies__missing {
   padding: 12px 16px;
+}
+
+/* 狭い画面では入れ子の字下げを小さくして横にはみ出さないようにする */
+@media (width < 600px) {
+  .thread-replies--nested {
+    margin-left: 8px;
+  }
 }
 </style>

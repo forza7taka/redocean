@@ -32,12 +32,7 @@ const framed = window.top !== window.self
 if (framed) {
   document.getElementById('app')!.textContent = 'redocean cannot be displayed in a frame.'
 } else {
-  createApp(App)
-    .use(pinia)
-    .use(router)
-    .use(vuetify)
-    .use(i18n)
-    .mount('#app')
+  createApp(App).use(pinia).use(router).use(vuetify).use(i18n).mount('#app')
 }
 
 if (!framed) installAnalytics(router, import.meta.env.VITE_GA_TRACKING_ID)

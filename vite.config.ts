@@ -31,7 +31,10 @@ function cspPlugin(): Plugin {
     name: 'redocean-csp',
     apply: 'build',
     transformIndexHtml(html: string) {
-      return html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n    <meta http-equiv="Content-Security-Policy" content="${CSP}">`)
+      return html.replace(
+        '<meta charset="utf-8">',
+        `<meta charset="utf-8">\n    <meta http-equiv="Content-Security-Policy" content="${CSP}">`,
+      )
     },
   }
 }

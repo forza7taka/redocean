@@ -15,7 +15,9 @@
         </v-radio>
       </v-radio-group>
       <v-textarea v-model="details" :label="$t('report.details')" variant="outlined" maxlength="2000" counter="2000" rows="3" auto-grow />
-      <v-btn type="submit" color="error" variant="flat" :disabled="!reason || !(subjectPost || subjectProfile)" :loading="busy">{{ $t('report.submit') }}</v-btn>
+      <v-btn type="submit" color="error" variant="flat" :disabled="!reason || !(subjectPost || subjectProfile)" :loading="busy">{{
+        $t('report.submit')
+      }}</v-btn>
     </v-form>
   </div>
 </template>
@@ -99,6 +101,6 @@ async function submit() {
 <style scoped>
 .report__subject {
   pointer-events: none;
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 }
 </style>

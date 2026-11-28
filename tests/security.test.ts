@@ -41,7 +41,15 @@ describe('旧データの移行', () => {
     translationLang: 'en',
     handed: false,
     users: [
-      { did: 'did:plc:aaa', handle: 'a.test', server: 'https://pds.example', password: 'abcd-efgh-ijkl-mnop', color: '#3460FB', langs: ['ja', '', 'en'], push: { enable: true, enableLiked: false } },
+      {
+        did: 'did:plc:aaa',
+        handle: 'a.test',
+        server: 'https://pds.example',
+        password: 'abcd-efgh-ijkl-mnop',
+        color: '#3460FB',
+        langs: ['ja', '', 'en'],
+        push: { enable: true, enableLiked: false },
+      },
       { did: null, handle: 'broken' },
     ],
   }

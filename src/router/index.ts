@@ -9,9 +9,25 @@ const auth = { auth: true }
 const routes = [
   { path: '/', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { titleKey: 'login.title' } },
   { path: '/home', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { ...auth, titleKey: 'nav.home', fab: true } },
-  { path: '/customFeed', name: 'customFeed', component: () => import('@/views/HomeView.vue'), props: { all: true }, meta: { ...auth, titleKey: 'nav.feeds', fab: true } },
-  { path: '/customFeedList', name: 'customFeedList', component: () => import('@/views/FeedDiscoverView.vue'), meta: { ...auth, titleKey: 'feeds.discover' } },
-  { path: '/customFeedSort', name: 'customFeedSort', component: () => import('@/views/FeedSortView.vue'), meta: { ...auth, titleKey: 'feeds.manage' } },
+  {
+    path: '/customFeed',
+    name: 'customFeed',
+    component: () => import('@/views/HomeView.vue'),
+    props: { all: true },
+    meta: { ...auth, titleKey: 'nav.feeds', fab: true },
+  },
+  {
+    path: '/customFeedList',
+    name: 'customFeedList',
+    component: () => import('@/views/FeedDiscoverView.vue'),
+    meta: { ...auth, titleKey: 'feeds.discover' },
+  },
+  {
+    path: '/customFeedSort',
+    name: 'customFeedSort',
+    component: () => import('@/views/FeedSortView.vue'),
+    meta: { ...auth, titleKey: 'feeds.manage' },
+  },
   { path: '/feed/:uri', name: 'feed', component: () => import('@/views/FeedView.vue'), meta: { ...auth, fab: true } },
   {
     path: '/popular',
@@ -23,25 +39,120 @@ const routes = [
   },
   { path: '/thread/:uri', name: 'thread', component: () => import('@/views/ThreadView.vue'), meta: { ...auth, fab: true } },
   { path: '/profile/:handle?', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { ...auth, fab: true } },
-  { path: '/profileEdit', name: 'profileEdit', component: () => import('@/views/ProfileEditView.vue'), meta: { ...auth, titleKey: 'profile.edit' } },
-  { path: '/followers/:handle', name: 'followers', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'followers' } },
+  {
+    path: '/profileEdit',
+    name: 'profileEdit',
+    component: () => import('@/views/ProfileEditView.vue'),
+    meta: { ...auth, titleKey: 'profile.edit' },
+  },
+  {
+    path: '/followers/:handle',
+    name: 'followers',
+    component: () => import('@/views/ActorListView.vue'),
+    meta: { ...auth, kind: 'followers' },
+  },
   { path: '/follows/:handle', name: 'follows', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'follows' } },
-  { path: '/mutes', name: 'mutes', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'mutes', titleKey: 'nav.mutes' } },
-  { path: '/blocks', name: 'blocks', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'blocks', titleKey: 'nav.blocks' } },
-  { path: '/suggestions', name: 'suggestions', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'suggestions', titleKey: 'nav.suggestions' } },
-  { path: '/notification', name: 'notification', component: () => import('@/views/NotificationView.vue'), meta: { ...auth, titleKey: 'notification.title' } },
+  {
+    path: '/knownFollowers/:handle',
+    name: 'knownFollowers',
+    component: () => import('@/views/ActorListView.vue'),
+    meta: { ...auth, kind: 'knownFollowers', titleKey: 'profile.knownFollowersTitle' },
+  },
+  {
+    path: '/mutes',
+    name: 'mutes',
+    component: () => import('@/views/ActorListView.vue'),
+    meta: { ...auth, kind: 'mutes', titleKey: 'nav.mutes' },
+  },
+  {
+    path: '/blocks',
+    name: 'blocks',
+    component: () => import('@/views/ActorListView.vue'),
+    meta: { ...auth, kind: 'blocks', titleKey: 'nav.blocks' },
+  },
+  {
+    path: '/suggestions',
+    name: 'suggestions',
+    component: () => import('@/views/ActorListView.vue'),
+    meta: { ...auth, kind: 'suggestions', titleKey: 'nav.suggestions' },
+  },
+  {
+    path: '/bookmarks',
+    name: 'bookmarks',
+    component: () => import('@/views/PostListView.vue'),
+    meta: { ...auth, kind: 'bookmarks', titleKey: 'nav.bookmarks', fab: true },
+  },
+  {
+    path: '/post/:uri/quotes',
+    name: 'postQuotes',
+    component: () => import('@/views/PostListView.vue'),
+    meta: { ...auth, kind: 'quotes', titleKey: 'post.quotes' },
+  },
+  {
+    path: '/post/:uri/likes',
+    name: 'postLikes',
+    component: () => import('@/views/ActorListView.vue'),
+    meta: { ...auth, kind: 'postLikes', titleKey: 'post.likedBy' },
+  },
+  {
+    path: '/post/:uri/reposts',
+    name: 'postReposts',
+    component: () => import('@/views/ActorListView.vue'),
+    meta: { ...auth, kind: 'postReposts', titleKey: 'post.repostedByList' },
+  },
+  {
+    path: '/notification',
+    name: 'notification',
+    component: () => import('@/views/NotificationView.vue'),
+    meta: { ...auth, titleKey: 'notification.title' },
+  },
   { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue'), meta: { ...auth, titleKey: 'search.title' } },
   { path: '/post', name: 'post', component: () => import('@/views/ComposeView.vue'), meta: { ...auth, titleKey: 'compose.title.post' } },
-  { path: '/reply/:uri', name: 'reply', component: () => import('@/views/ComposeView.vue'), meta: { ...auth, titleKey: 'compose.title.reply' } },
-  { path: '/quoteRepost/:uri', name: 'quote', component: () => import('@/views/ComposeView.vue'), meta: { ...auth, titleKey: 'compose.title.quote' } },
-  { path: '/reportPost/:uri', name: 'reportPost', component: () => import('@/views/ReportView.vue'), meta: { ...auth, titleKey: 'report.titlePost' } },
-  { path: '/reportUser/:handle', name: 'reportUser', component: () => import('@/views/ReportView.vue'), meta: { ...auth, titleKey: 'report.titleUser' } },
+  {
+    path: '/reply/:uri',
+    name: 'reply',
+    component: () => import('@/views/ComposeView.vue'),
+    meta: { ...auth, titleKey: 'compose.title.reply' },
+  },
+  {
+    path: '/quoteRepost/:uri',
+    name: 'quote',
+    component: () => import('@/views/ComposeView.vue'),
+    meta: { ...auth, titleKey: 'compose.title.quote' },
+  },
+  {
+    path: '/reportPost/:uri',
+    name: 'reportPost',
+    component: () => import('@/views/ReportView.vue'),
+    meta: { ...auth, titleKey: 'report.titlePost' },
+  },
+  {
+    path: '/reportUser/:handle',
+    name: 'reportUser',
+    component: () => import('@/views/ReportView.vue'),
+    meta: { ...auth, titleKey: 'report.titleUser' },
+  },
   { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { titleKey: 'settings.title' } },
-  { path: '/settings/moderation', name: 'moderationSettings', component: () => import('@/views/ModerationSettingsView.vue'), meta: { ...auth, titleKey: 'settings.moderation' } },
-  { path: '/settings/mutedWords', name: 'mutedWords', component: () => import('@/views/MutedWordsView.vue'), meta: { ...auth, titleKey: 'settings.mutedWords' } },
+  {
+    path: '/settings/moderation',
+    name: 'moderationSettings',
+    component: () => import('@/views/ModerationSettingsView.vue'),
+    meta: { ...auth, titleKey: 'settings.moderation' },
+  },
+  {
+    path: '/settings/mutedWords',
+    name: 'mutedWords',
+    component: () => import('@/views/MutedWordsView.vue'),
+    meta: { ...auth, titleKey: 'settings.mutedWords' },
+  },
   { path: '/sync', name: 'sync', component: () => import('@/views/SyncView.vue'), meta: { titleKey: 'sync.title' } },
   { path: '/about', name: 'about', component: () => import('@/views/AboutView.vue'), meta: { titleKey: 'nav.about' } },
-  { path: '/privacypolicy', name: 'privacypolicy', component: () => import('@/views/PrivacyPolicyView.vue'), meta: { titleKey: 'nav.privacy' } },
+  {
+    path: '/privacypolicy',
+    name: 'privacypolicy',
+    component: () => import('@/views/PrivacyPolicyView.vue'),
+    meta: { titleKey: 'nav.privacy' },
+  },
 
   // 旧 URL との互換
   { path: '/timeline/:uri?', redirect: { name: 'home' } },
@@ -77,11 +188,14 @@ router.beforeEach(async (to) => {
   if (to.meta.auth && accounts.isLoggedIn && !hasAgent()) {
     try {
       await resume(accounts.activeDid)
-      const bsky = useBskyStore()
-      if (!bsky.prefs) await bsky.loadPreferences()
     } catch {
       return { name: 'login', query: { redirect: to.fullPath } }
     }
+  }
+  // preferences が未取得だとモデレーション (ラベル・ミュートワード) が効かないため、取得できるまで再試行する
+  const bsky = useBskyStore()
+  if (to.meta.auth && accounts.isLoggedIn && hasAgent() && !bsky.prefs) {
+    await bsky.loadPreferences().catch((e: unknown) => console.warn('Failed to load preferences', e))
   }
   if (to.meta.auth && !accounts.isLoggedIn) {
     return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : undefined }

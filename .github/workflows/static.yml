@@ -5,7 +5,7 @@ name: Deploy static content to Pages
 
 on:
   push:
-    branches: ["main"]
+    branches: ['main']
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: 'pages'
   cancel-in-progress: false
 
 jobs:
@@ -31,7 +31,10 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - run: npm ci
+      # ESLint + Stylelint
       - run: npm run lint
+      # Prettier による書式チェック
+      - run: npm run format:check
       - run: npm test --if-present
       - name: Build
         # 値はログに出さず、ビルド時の環境変数としてのみ渡す

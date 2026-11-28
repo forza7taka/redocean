@@ -14,7 +14,10 @@
           @click="a.session ? choose(a.did) : prefill(a)"
         >
           <template #prepend>
-            <v-avatar :style="colorOf(a.did) ? { outline: `3px solid ${colorOf(a.did)}`, outlineOffset: '2px' } : null" color="surface-variant">
+            <v-avatar
+              :style="colorOf(a.did) ? { outline: `3px solid ${colorOf(a.did)}`, outlineOffset: '2px' } : null"
+              color="surface-variant"
+            >
               <v-img v-if="a.avatar" :src="a.avatar" alt="" cover />
               <v-icon v-else icon="mdi-account" />
             </v-avatar>
@@ -23,13 +26,29 @@
             <v-chip v-if="!a.session" size="small" class="mr-2">{{ $t('login.signedOut') }}</v-chip>
             <v-menu>
               <template #activator="{ props: menuProps }">
-                <v-btn v-bind="menuProps" icon="mdi-dots-vertical" variant="text" :aria-label="$t('login.accountMenu', { handle: a.handle })" @click.stop />
+                <v-btn
+                  v-bind="menuProps"
+                  icon="mdi-dots-vertical"
+                  variant="text"
+                  :aria-label="$t('login.accountMenu', { handle: a.handle })"
+                  @click.stop
+                />
               </template>
               <v-list density="compact">
                 <v-list-item v-if="i > 0" prepend-icon="mdi-arrow-up" :title="$t('login.moveUp')" @click="accounts.move(i, i - 1)" />
-                <v-list-item v-if="i < accounts.accounts.length - 1" prepend-icon="mdi-arrow-down" :title="$t('login.moveDown')" @click="accounts.move(i, i + 1)" />
+                <v-list-item
+                  v-if="i < accounts.accounts.length - 1"
+                  prepend-icon="mdi-arrow-down"
+                  :title="$t('login.moveDown')"
+                  @click="accounts.move(i, i + 1)"
+                />
                 <v-list-item v-if="a.session" prepend-icon="mdi-logout" :title="$t('login.logout')" @click="signOut(a.did)" />
-                <v-list-item prepend-icon="mdi-delete-outline" base-color="error" :title="$t('login.remove')" @click="removeAccount(a.did)" />
+                <v-list-item
+                  prepend-icon="mdi-delete-outline"
+                  base-color="error"
+                  :title="$t('login.remove')"
+                  @click="removeAccount(a.did)"
+                />
               </v-list>
             </v-menu>
           </template>
@@ -103,10 +122,10 @@ import { computed, ref, useId } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
-import { login, logout, switchAccount } from '@/lib/agent'
+import { login } from '@/lib/agent'
+import { activateAccount, signOutAccount } from '@/lib/session'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
-import { useBskyStore } from '@/stores/bsky'
 import { useCatchError } from '@/common/catchError'
 import type { VForm } from 'vuetify/components'
 import { asError } from '@/types'
@@ -117,7 +136,6 @@ const route = useRoute()
 const { t } = useI18n()
 const accounts = useAccountsStore()
 const settings = useSettingsStore()
-const bsky = useBskyStore()
 const { catchError } = useCatchError()
 const uid = useId()
 
@@ -139,10 +157,11 @@ function prefill(account: Account) {
   service.value = account.service === 'https://bsky.social' ? '' : account.service
 }
 
-async function afterLogin() {
-  bsky.reset()
-  await bsky.loadPreferences()
-  const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') && !route.query.redirect.startsWith('//') ? route.query.redirect : '/home'
+function goNext() {
+  const redirect =
+    typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') && !route.query.redirect.startsWith('//')
+      ? route.query.redirect
+      : '/home'
   router.push(redirect)
 }
 
@@ -154,7 +173,7 @@ async function submit() {
   busy.value = true
   error.value = ''
   try {
-    await login({
+    const agent = await login({
       service: service.value,
       identifier: identifier.value,
       password: password.value,
@@ -163,7 +182,8 @@ async function submit() {
     password.value = ''
     authFactorToken.value = ''
     needsAuthFactor.value = false
-    await afterLogin()
+    await activateAccount(agent.session!.did)
+    goNext()
   } catch (e) {
     const err = asError(e)
     if (err.error === 'AuthFactorTokenRequired') {
@@ -181,20 +201,19 @@ async function submit() {
 
 async function choose(did: string) {
   try {
-    await switchAccount(did)
-    await afterLogin()
+    await activateAccount(did)
+    goNext()
   } catch (e) {
     catchError(e)
   }
 }
 
 async function signOut(did: string) {
-  await logout(did)
-  if (!accounts.isLoggedIn) bsky.reset()
+  await signOutAccount(did)
 }
 
 async function removeAccount(did: string) {
-  await logout(did)
+  await signOutAccount(did)
   accounts.removeAccount(did)
   delete settings.accountPrefs[did]
 }

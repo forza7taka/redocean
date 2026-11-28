@@ -2,13 +2,18 @@
   <div class="page">
     <PageHeader :title="title">
       <template #actions>
+        <template v-if="mode === 'post'">
+          <v-btn variant="text" :aria-label="$t('drafts.open')" prepend-icon="mdi-file-document-edit-outline" @click="openDrafts">
+            <span class="d-none d-sm-inline">{{ $t('drafts.open') }}</span>
+          </v-btn>
+        </template>
         <v-btn color="primary" variant="flat" :loading="sending" :disabled="!canSend" @click="send">
           {{ mode === 'reply' ? $t('compose.reply') : $t('compose.post') }}
         </v-btn>
       </template>
     </PageHeader>
 
-    <div v-if="target" class="compose__target">
+    <div v-if="target" class="compose__target" inert>
       <PostItem :post="target" />
     </div>
 
@@ -32,13 +37,33 @@
         <div v-if="images.length" class="compose__images">
           <figure v-for="(img, i) in images" :key="img.url" class="compose__image">
             <img :src="img.url" :alt="img.alt" />
-            <v-btn icon="mdi-close" size="x-small" class="compose__image-remove" :aria-label="$t('compose.removeImage')" @click="removeImage(i)" />
-            <v-text-field v-model="img.alt" :label="$t('compose.altText')" density="compact" variant="outlined" hide-details maxlength="2000" class="mt-1" />
+            <v-btn
+              icon="mdi-close"
+              size="x-small"
+              class="compose__image-remove"
+              :aria-label="$t('compose.removeImage')"
+              @click="removeImage(i)"
+            />
+            <v-text-field
+              v-model="img.alt"
+              :label="$t('compose.altText')"
+              density="compact"
+              variant="outlined"
+              hide-details
+              maxlength="2000"
+              class="mt-1"
+            />
           </figure>
         </div>
 
         <div class="compose__toolbar">
-          <v-btn icon="mdi-image-plus-outline" variant="text" :disabled="images.length >= MAX_IMAGES" :aria-label="$t('compose.addImage')" @click="openFiles()" />
+          <v-btn
+            icon="mdi-image-plus-outline"
+            variant="text"
+            :disabled="images.length >= MAX_IMAGES"
+            :aria-label="$t('compose.addImage')"
+            @click="openFiles()"
+          />
           <v-select
             v-model="langs"
             :items="LANGUAGE_OPTIONS"
@@ -58,13 +83,56 @@
             {{ remaining }}
           </span>
         </div>
+        <div class="compose__options">
+          <InteractionSettingsDialog v-model="interaction" :can-restrict-replies="mode !== 'reply'" />
+          <v-btn
+            v-if="mode === 'post'"
+            variant="text"
+            size="small"
+            prepend-icon="mdi-content-save-outline"
+            :loading="savingDraft"
+            :disabled="!text.trim()"
+            @click="saveAsDraft"
+          >
+            {{ $t('drafts.save') }}
+          </v-btn>
+        </div>
       </div>
     </div>
+
+    <v-dialog v-model="draftsOpen" max-width="520" scrollable>
+      <v-card :title="$t('drafts.title')">
+        <v-card-text>
+          <div v-if="draftsLoading" class="d-flex justify-center pa-4">
+            <v-progress-circular indeterminate :aria-label="$t('common.loading')" />
+          </div>
+          <p v-else-if="!drafts.length" class="text-medium-emphasis">{{ $t('drafts.empty') }}</p>
+          <v-list v-else lines="three">
+            <v-list-item
+              v-for="d in drafts"
+              :key="d.id"
+              :title="draftTitle(d)"
+              :subtitle="$t('drafts.updatedAt', { date: formatDate(d.updatedAt, locale) })"
+              @click="loadDraft(d)"
+            >
+              <template #append>
+                <v-btn icon="mdi-delete-outline" variant="text" :aria-label="$t('drafts.delete')" @click.stop="removeDraft(d)" />
+              </template>
+            </v-list-item>
+          </v-list>
+          <p class="text-body-small text-medium-emphasis mt-2">{{ $t('drafts.mediaNotSaved') }}</p>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="draftsOpen = false">{{ $t('common.close') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useFileDialog } from '@vueuse/core'
@@ -72,6 +140,13 @@ import { RichText } from '@atproto/api'
 import PageHeader from '@/components/common/PageHeader.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import PostItem from '@/components/post/PostItem.vue'
+import InteractionSettingsDialog from '@/components/post/InteractionSettingsDialog.vue'
+import { applyInteractionSettings, DEFAULT_INTERACTION, interactionFromPrefs } from '@/lib/postGates'
+import type { InteractionSettings } from '@/lib/postGates'
+import { deleteDraft, fromDraft, listDrafts, saveDraft } from '@/lib/drafts'
+import type { DraftView } from '@/lib/drafts'
+import { formatDate } from '@/lib/format'
+import { useBskyStore } from '@/stores/bsky'
 import { useAgent } from '@/lib/agent'
 import { prepareImage, MAX_IMAGES } from '@/lib/image'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
@@ -90,7 +165,8 @@ const MAX_GRAPHEMES = 300
 
 const route = useRoute()
 const router = useRouter()
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const bsky = useBskyStore()
 const accounts = useAccountsStore()
 const settings = useSettingsStore()
 const { catchError } = useCatchError()
@@ -109,6 +185,65 @@ const images = ref<DraftImage[]>([])
 const langs = ref([...settings.prefsFor(accounts.activeDid).postLangs].filter(Boolean).slice(0, 3))
 const target = ref<PostView | null>(null)
 const sending = ref(false)
+// 返信・引用の設定 (Bluesky の「投稿の既定設定」を初期値にする)
+const interaction = ref<InteractionSettings>(
+  bsky.prefs ? interactionFromPrefs(bsky.prefs.postInteractionSettings) : { ...DEFAULT_INTERACTION },
+)
+// 下書き (サーバ保存)
+const draftId = ref<string | undefined>(undefined)
+const drafts = ref<DraftView[]>([])
+const draftsOpen = ref(false)
+const draftsLoading = ref(false)
+const savingDraft = ref(false)
+
+async function openDrafts() {
+  draftsOpen.value = true
+  draftsLoading.value = true
+  try {
+    drafts.value = await listDrafts()
+  } catch (e) {
+    catchError(e)
+  } finally {
+    draftsLoading.value = false
+  }
+}
+
+function draftTitle(d: DraftView) {
+  const first = d.draft.posts[0]?.text ?? ''
+  return first.length > 60 ? `${first.slice(0, 60)}…` : first || '—'
+}
+
+function loadDraft(d: DraftView) {
+  const content = fromDraft(d.draft)
+  text.value = content.text
+  langs.value = content.langs.slice(0, 3)
+  interaction.value = content.interaction
+  draftId.value = d.id
+  draftsOpen.value = false
+}
+
+async function removeDraft(d: DraftView) {
+  try {
+    await deleteDraft(d.id)
+    drafts.value = drafts.value.filter((x) => x.id !== d.id)
+    if (draftId.value === d.id) draftId.value = undefined
+    toast.success(t('drafts.deleted'))
+  } catch (e) {
+    catchError(e)
+  }
+}
+
+async function saveAsDraft() {
+  savingDraft.value = true
+  try {
+    draftId.value = await saveDraft({ text: text.value, langs: langs.value, interaction: interaction.value }, draftId.value)
+    toast.success(t('drafts.saved'))
+  } catch (e) {
+    catchError(e)
+  } finally {
+    savingDraft.value = false
+  }
+}
 
 const title = computed(() => t(`compose.title.${mode}`))
 const graphemes = computed(() => new RichText({ text: text.value }).graphemeLength)
@@ -137,6 +272,9 @@ function removeImage(index: number) {
   URL.revokeObjectURL(images.value[index].url)
   images.value.splice(index, 1)
 }
+
+// 画面を離れたらプレビュー用の Object URL を解放する
+onBeforeUnmount(() => images.value.forEach((img) => URL.revokeObjectURL(img.url)))
 
 onMounted(async () => {
   if (mode === 'post') return
@@ -196,7 +334,16 @@ async function send() {
       record.embed = media
     }
 
-    await agent.post(record)
+    const created = await agent.post(record)
+    // 返信・引用の制限 (threadgate / postgate) を設定する。
+    // 投稿自体は完了しているため、失敗しても画面を閉じる (再送信による二重投稿を防ぐ)
+    try {
+      await applyInteractionSettings(agent, created.uri, interaction.value, { isRoot: mode !== 'reply' })
+    } catch {
+      toast.error(t('compose.gateFailed'))
+    }
+    // 下書きから投稿した場合は下書きを削除する (失敗しても投稿は完了しているので無視)
+    if (draftId.value) await deleteDraft(draftId.value).catch(() => undefined)
     images.value.forEach((img) => URL.revokeObjectURL(img.url))
     toast.success(t('compose.sent'))
     if (window.history.state?.back) router.back()
@@ -214,25 +361,30 @@ async function send() {
   opacity: 0.9;
   pointer-events: none;
 }
+
 .compose {
   display: flex;
   gap: 12px;
   padding: 16px;
 }
+
 .compose__main {
   flex: 1;
   min-width: 0;
 }
+
 .compose__images {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 8px;
   margin-top: 12px;
 }
+
 .compose__image {
   position: relative;
   margin: 0;
 }
+
 .compose__image img {
   width: 100%;
   aspect-ratio: 1;
@@ -240,21 +392,34 @@ async function send() {
   border-radius: 8px;
   display: block;
 }
+
 .compose__image-remove {
   position: absolute;
   top: 4px;
   right: 4px;
 }
+
 .compose__toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 12px;
 }
+
 .compose__langs {
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
 }
+
+.compose__options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+}
+
 .compose__counter {
   min-width: 3ch;
   text-align: right;

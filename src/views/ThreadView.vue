@@ -13,7 +13,12 @@
       <div ref="mainEl">
         <PostItem :post="thread.post" main @deleted="onMainDeleted" />
       </div>
-      <ThreadReplies v-if="thread.replies?.length" :replies="thread.replies" :sort="bsky.prefs?.threadViewPrefs?.sort ?? 'hotness'" @deleted="load" />
+      <ThreadReplies
+        v-if="thread.replies?.length"
+        :replies="thread.replies"
+        :sort="bsky.prefs?.threadViewPrefs?.sort ?? 'hotness'"
+        @deleted="load"
+      />
     </template>
   </div>
 </template>

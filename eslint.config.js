@@ -2,6 +2,7 @@ import js from '@eslint/js'
 import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript'
+import eslintConfigPrettier from 'eslint-config-prettier'
 
 export default defineConfigWithVueTs(
   { ignores: ['dist/**', 'node_modules/**'] },
@@ -25,4 +26,6 @@ export default defineConfigWithVueTs(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
+  // 書式は Prettier に任せ、ESLint の書式系ルールは無効にする
+  eslintConfigPrettier,
 )

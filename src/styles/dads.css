@@ -12,10 +12,16 @@
   --dads-link: var(--color-primitive-blue-1000);
   --dads-link-hover: var(--color-primitive-blue-1100);
   --dads-link-visited: var(--color-primitive-magenta-1000);
-  --dads-key: var(--color-key-900);
-  --dads-key-hover: var(--color-key-1000);
-  --dads-key-active: var(--color-key-1200);
-  --dads-key-bg: var(--color-key-50);
+
+  /* キーカラー: 深紅 (redocean = 赤い海)。リンクは紺にしてエラー表示 (赤) と区別しやすくする */
+  --dads-key: var(--color-primitive-red-1000);
+  --dads-key-hover: var(--color-primitive-red-1100);
+  --dads-key-active: var(--color-primitive-red-1200);
+  --dads-key-bg: var(--color-primitive-red-50);
+  --dads-ocean: var(--color-primitive-blue-1200);
+
+  /* ヘッダー: 夕焼けの海 (赤 → 深紅 → 紺) */
+  --redocean-sunset: linear-gradient(90deg, var(--color-primitive-red-900) 0%, #6c0030 45%, var(--color-primitive-blue-1200) 100%);
   --dads-focus: var(--color-primitive-yellow-300);
 }
 
@@ -28,17 +34,21 @@ body,
   font-size: 100%;
   letter-spacing: 0.02em;
 }
+
 .v-application {
   line-height: var(--line-height-170);
 }
+
 .v-application [class*='text-'] {
   font-family: inherit;
   letter-spacing: inherit;
 }
+
 .text-medium-emphasis {
   color: var(--dads-text-sub) !important;
   opacity: 1 !important;
 }
+
 h1,
 h2,
 h3 {
@@ -48,22 +58,37 @@ h3 {
 }
 
 /* リンク: 下線あり・訪問済みは別色 */
-.v-application a:not(.v-btn):not(.v-list-item):not(.v-tab):not([class*='__']):not(.app-bar__brand) {
+.v-application a:not(.v-btn, .v-list-item, .v-tab, [class*='__'], .app-bar__brand) {
   color: var(--dads-link);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.v-application a:not(.v-btn):not(.v-list-item):not(.v-tab):not([class*='__']):not(.app-bar__brand):hover {
+
+.v-application a:not(.v-btn, .v-list-item, .v-tab, [class*='__'], .app-bar__brand):hover {
   color: var(--dads-link-hover);
   text-decoration-thickness: 3px;
 }
+
 .rich-text a:visited {
   color: var(--dads-link-visited);
 }
 
 /* フォーカスリング: 黒 4px のアウトライン + 黄色 (yellow-300) 2px のリング */
 @layer dads-a11y {
-  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+  /* 入力欄は枠 (.v-field) 全体にリングを付け、内側の input には付けない */
+  .v-field input:focus-visible,
+  .v-field textarea:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .v-field:has(input:focus-visible, textarea:focus-visible) {
+    outline: 4px solid var(--color-neutral-black) !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 2px var(--dads-focus) !important;
+  }
+
+  :where(a, button, select, summary, [tabindex]):focus-visible,
   .v-btn:focus-visible,
   .v-list-item:focus-visible,
   .v-tab:focus-visible {
@@ -71,11 +96,13 @@ h3 {
     outline-offset: 2px !important;
     box-shadow: 0 0 0 2px var(--dads-focus) !important;
   }
+
   .v-btn:focus-visible > .v-btn__overlay,
   .v-list-item:focus-visible > .v-list-item__overlay {
     opacity: 0 !important;
   }
 }
+
 .v-field--focused .v-field__outline {
   --v-field-border-width: 2px;
 }
@@ -86,40 +113,50 @@ h3 {
   letter-spacing: 0.02em;
   text-transform: none;
 }
+
 .dads-btn.v-btn--variant-flat.bg-primary:hover,
 .dads-btn.v-btn--variant-elevated.bg-primary:hover {
   background-color: var(--dads-key-hover) !important;
 }
+
 .dads-btn.v-btn--variant-flat.bg-primary:active {
   background-color: var(--dads-key-active) !important;
 }
+
 .dads-btn.v-btn--variant-flat:not(.v-btn--icon):hover .v-btn__content,
 .dads-btn.v-btn--variant-outlined:not(.v-btn--icon):hover .v-btn__content,
 .dads-btn.v-btn--variant-text:not(.v-btn--icon):hover .v-btn__content {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+
 .dads-btn.v-btn--variant-outlined.text-primary {
   border-color: var(--dads-key);
   background: var(--color-neutral-white);
 }
+
 .dads-btn.v-btn--variant-outlined.text-primary:hover {
-  background: var(--color-key-50);
+  background: var(--dads-key-bg);
 }
+
 .dads-btn.v-btn--variant-outlined:not(.text-primary) {
   border-color: var(--dads-border);
 }
+
 .dads-btn.v-btn--size-default:not(.v-btn--icon) {
   min-height: 48px;
 }
+
 .dads-btn.v-btn--size-large:not(.v-btn--icon) {
   min-height: 56px;
 }
+
 .v-btn--disabled.v-btn--variant-flat {
   background: var(--color-neutral-solid-gray-300) !important;
   color: var(--color-neutral-white) !important;
   opacity: 1 !important;
 }
+
 .v-btn--disabled.v-btn--variant-flat .v-btn__overlay {
   opacity: 0 !important;
 }
@@ -128,27 +165,55 @@ h3 {
 .post-actions .v-btn:hover .v-btn__content {
   text-decoration: none !important;
 }
+
 .post-actions .v-btn {
+  /* タップしやすいよう高さ 40px を確保する */
+  min-height: 40px;
   font-size: var(--font-size-14) !important;
   font-weight: var(--font-weight-400);
   color: var(--dads-text-sub);
-  min-width: 56px;
+  min-width: 48px;
+}
+
+/* 狭い画面では 5 つの操作ボタンを 1 行に収める */
+@media (width < 600px) {
+  .post-actions {
+    gap: 0 !important;
+  }
+
+  .post-actions .v-btn:not(.v-btn--icon) {
+    min-width: 0;
+    padding: 0 6px;
+  }
+
+  .post-actions .v-btn:not(.v-btn--icon) .v-btn__prepend {
+    margin-inline-end: 4px;
+  }
+
+  .post-actions .v-btn--icon {
+    width: 40px !important;
+    min-width: 40px !important;
+  }
 }
 
 /* 入力欄: 枠線 solid-gray-600、エラーは red-800 */
 .v-field--variant-outlined .v-field__outline {
   --v-field-border-opacity: 1;
 }
+
 .v-input--error .v-field__outline {
   color: var(--color-primitive-red-800) !important;
 }
+
 .v-messages__message {
   line-height: var(--line-height-150);
   font-size: var(--font-size-14);
 }
+
 .v-input--error .v-messages__message {
   color: var(--color-primitive-red-800);
 }
+
 .v-label {
   opacity: 1;
   color: var(--dads-text-sub);
@@ -158,11 +223,13 @@ h3 {
 .v-tab.v-tab--selected {
   font-weight: var(--font-weight-700);
 }
+
 .v-tab {
   text-transform: none;
   letter-spacing: 0.02em;
   font-size: var(--font-size-16);
 }
+
 .v-tabs .v-tab__slider {
   height: 4px;
 }
@@ -172,53 +239,83 @@ h3 {
   border-radius: var(--border-radius-8) !important;
   min-height: 48px;
 }
+
 .app-nav .v-list-item--active {
   background: var(--dads-key-bg);
   color: var(--dads-key) !important;
   font-weight: var(--font-weight-700);
   box-shadow: inset 4px 0 0 var(--dads-key);
 }
+
 .app-nav .v-list-item--active > .v-list-item__overlay {
   opacity: 0;
 }
+
 .app-nav .v-list-item-title {
   font-size: var(--font-size-16);
   line-height: var(--line-height-150);
   letter-spacing: 0.02em;
 }
 
-/* ヘッダー */
+/* ヘッダー: 夕焼けの海のグラデーション。文字とアイコンは白 (どの位置でもコントラスト 5.6:1 以上) */
 .app-bar.v-app-bar {
-  background: var(--color-neutral-white) !important;
-  color: var(--dads-text) !important;
-  border-bottom: 1px solid var(--dads-divider);
+  background: var(--redocean-sunset) !important;
+  color: var(--color-neutral-white) !important;
 }
+
+.app-bar.v-app-bar .v-btn {
+  color: var(--color-neutral-white) !important;
+}
+
 .app-bar__brand {
-  color: var(--color-neutral-solid-gray-900);
+  color: var(--color-neutral-white);
   font-size: var(--font-size-20);
   letter-spacing: 0.04em;
 }
-.app-bar__brand-mark {
-  color: var(--dads-key);
+
+.app-bar__brand-logo {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+/* 濃い背景の上ではフォーカスリングの黒が見えにくいため、白い外枠にする */
+@layer dads-a11y {
+  .app-bar :where(a, button):focus-visible,
+  .app-bar .v-btn:focus-visible {
+    outline-color: var(--color-neutral-white) !important;
+  }
 }
 
 /* ナビゲーションドロワー・下部ナビ */
 .v-navigation-drawer {
   border-color: var(--dads-divider) !important;
 }
+
 .v-bottom-navigation {
   border-top: 1px solid var(--dads-divider);
 }
+
 .v-bottom-navigation .v-btn {
+  min-width: 0 !important;
+  padding: 0 2px !important;
   font-size: 0.75rem !important;
-  white-space: nowrap;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   text-transform: none;
 }
+
+.bottom-nav__label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
 .v-bottom-navigation .v-btn--active {
   color: var(--dads-key);
   font-weight: var(--font-weight-700);
 }
+
 .v-bottom-navigation .v-btn--active .v-btn__overlay {
   opacity: 0;
 }
@@ -229,11 +326,13 @@ h3 {
   box-shadow: var(--elevation-2) !important;
   border-radius: var(--border-radius-8) !important;
 }
+
 .v-dialog > .v-overlay__content > .v-card {
   box-shadow: var(--elevation-4) !important;
   border-radius: var(--border-radius-16) !important;
   border: none;
 }
+
 .v-dialog > .v-overlay__content > .v-card .v-card-title {
   font-weight: var(--font-weight-700);
   white-space: normal;
@@ -268,10 +367,12 @@ h3 {
   font-size: var(--font-size-14) !important;
   line-height: var(--line-height-150) !important;
 }
+
 .text-body-medium {
   font-size: var(--font-size-16) !important;
   line-height: var(--line-height-170) !important;
 }
+
 .text-body-large {
   font-size: var(--font-size-17) !important;
   line-height: var(--line-height-170) !important;
@@ -293,9 +394,18 @@ h3 {
   border: 1px solid var(--dads-border);
   border-radius: var(--border-radius-8) !important;
 }
+
 .v-expansion-panel::after {
   display: none;
 }
+
 .v-expansion-panel-title {
   font-weight: var(--font-weight-700);
+}
+
+/* タッチ操作の端末では小さいボタンもタップしやすい高さにする */
+@media (pointer: coarse) {
+  .dads-btn.v-btn--size-small:not(.v-btn--icon) {
+    min-height: 40px;
+  }
 }

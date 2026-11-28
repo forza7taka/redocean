@@ -9,9 +9,16 @@
           <v-radio :label="$t('mutedWords.targetContent')" value="content" />
           <v-radio :label="$t('mutedWords.targetTag')" value="tag" />
         </v-radio-group>
-        <v-select v-model="duration" :items="DURATIONS.map((d) => ({ title: $t(`mutedWords.duration.${d.key}`), value: d.key }))" :label="$t('mutedWords.durationLabel')" variant="outlined" />
+        <v-select
+          v-model="duration"
+          :items="DURATIONS.map((d) => ({ title: $t(`mutedWords.duration.${d.key}`), value: d.key }))"
+          :label="$t('mutedWords.durationLabel')"
+          variant="outlined"
+        />
         <v-checkbox v-model="excludeFollowing" :label="$t('mutedWords.excludeFollowing')" hide-details />
-        <v-btn type="submit" color="primary" variant="flat" :disabled="!word.trim()" :loading="busy" class="mt-2">{{ $t('mutedWords.add') }}</v-btn>
+        <v-btn type="submit" color="primary" variant="flat" :disabled="!word.trim()" :loading="busy" class="mt-2">{{
+          $t('mutedWords.add')
+        }}</v-btn>
       </v-form>
     </section>
     <section class="settings-section">
@@ -99,6 +106,6 @@ const remove = (w: MutedWord) => withReload((agent) => agent.removeMutedWord(w))
 <style scoped>
 .settings-section {
   padding: 16px;
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 }
 </style>

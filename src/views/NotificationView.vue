@@ -2,18 +2,27 @@
   <div class="page">
     <PageHeader :title="$t('notification.title')" :back="false" />
     <template v-for="n in visible" :key="n.uri">
-      <PostItem v-if="isPostReason(n.reason) && posts[n.uri]" :post="posts[n.uri]" :class="{ 'notification--unread': !n.isRead }" hide-filtered />
+      <PostItem
+        v-if="isPostReason(n.reason) && posts[n.uri]"
+        :post="posts[n.uri]"
+        :class="{ 'notification--unread': !n.isRead }"
+        hide-filtered
+      />
       <div v-else class="notification" :class="{ 'notification--unread': !n.isRead }">
         <v-icon :icon="iconOf(n.reason)" :color="colorOf(n.reason)" class="notification__icon" />
         <div class="notification__body">
           <UserAvatar :profile="n.author" :size="32" />
           <p class="notification__text">
-            <router-link :to="profileRoute(n.author.handle)" class="font-weight-bold">{{ n.author.displayName || n.author.handle }}</router-link>
+            <router-link :to="profileRoute(n.author.handle)" class="font-weight-bold">{{
+              n.author.displayName || n.author.handle
+            }}</router-link>
             {{ textOf(n.reason) }}
-            <span class="text-medium-emphasis"> · <time :datetime="n.indexedAt">{{ formatDate(n.indexedAt, locale) }}</time></span>
+            <span class="text-medium-emphasis">
+              · <time :datetime="n.indexedAt">{{ formatDate(n.indexedAt, locale) }}</time></span
+            >
           </p>
           <router-link v-if="n.reasonSubject && posts[n.reasonSubject]" :to="threadRoute(n.reasonSubject)" class="notification__subject">
-            {{ posts[n.reasonSubject].record?.text || $t('notification.yourPost') }}
+            {{ recordOf(posts[n.reasonSubject])?.text || $t('notification.yourPost') }}
           </router-link>
         </div>
       </div>
@@ -35,6 +44,7 @@ import { formatDate } from '@/lib/format'
 import { profileRoute, threadRoute } from '@/lib/uri'
 import { useBskyStore } from '@/stores/bsky'
 import type { Notification, PostView } from '@/types'
+import { recordOf } from '@/lib/post'
 
 const { t, locale } = useI18n()
 const bsky = useBskyStore()
@@ -117,25 +127,31 @@ onActivated(async () => {
   display: flex;
   gap: 12px;
   padding: 12px 16px;
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 }
+
 .notification--unread {
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgb(var(--v-theme-primary), 0.06);
 }
+
 .notification__icon {
   width: 42px;
   flex-shrink: 0;
 }
+
 .notification__body {
   flex: 1;
   min-width: 0;
 }
+
 .notification__text {
   margin: 4px 0 0;
 }
+
 .notification__text a {
   color: inherit;
 }
+
 .notification__subject {
   display: -webkit-box;
   -webkit-line-clamp: 3;

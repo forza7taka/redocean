@@ -1,10 +1,5 @@
 // アプリ全体で使う型 (@atproto/api の生成型の再エクスポートと、アプリ固有の型)
-import type {
-  AppBskyActorDefs,
-  AppBskyFeedDefs,
-  AppBskyNotificationListNotifications,
-  AtpSessionData,
-} from '@atproto/api'
+import type { AppBskyActorDefs, AppBskyFeedDefs, AppBskyNotificationListNotifications, AtpSessionData } from '@atproto/api'
 
 export type PostView = AppBskyFeedDefs.PostView
 export type FeedViewPost = AppBskyFeedDefs.FeedViewPost

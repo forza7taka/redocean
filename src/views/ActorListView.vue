@@ -25,6 +25,7 @@ const { t } = useI18n()
 // KeepAlive で画面ごとにインスタンスが分かれるため、対象は生成時に一度だけ読む
 const kind = String(route.meta.kind ?? 'suggestions')
 const actor = paramString(route.params.handle)
+const postUri = paramString(route.params.uri)
 
 const title = computed(() => {
   const handle = actor
@@ -33,6 +34,12 @@ const title = computed(() => {
       return t('profile.followersOf', { handle })
     case 'follows':
       return t('profile.followsOf', { handle })
+    case 'knownFollowers':
+      return t('profile.knownFollowersTitle')
+    case 'postLikes':
+      return t('post.likedBy')
+    case 'postReposts':
+      return t('post.repostedByList')
     default:
       return t(`nav.${kind}`)
   }
@@ -49,6 +56,18 @@ async function fetchPage(cursor?: string): Promise<FeedPage<ProfileView>> {
     case 'follows': {
       const { data } = await agent.getFollows({ ...params, actor })
       return { items: data.follows, cursor: data.cursor }
+    }
+    case 'knownFollowers': {
+      const { data } = await agent.app.bsky.graph.getKnownFollowers({ ...params, actor })
+      return { items: data.followers, cursor: data.cursor }
+    }
+    case 'postLikes': {
+      const { data } = await agent.app.bsky.feed.getLikes({ ...params, uri: postUri })
+      return { items: data.likes.map((l) => l.actor), cursor: data.cursor }
+    }
+    case 'postReposts': {
+      const { data } = await agent.app.bsky.feed.getRepostedBy({ ...params, uri: postUri })
+      return { items: data.repostedBy, cursor: data.cursor }
     }
     case 'mutes': {
       const { data } = await agent.app.bsky.graph.getMutes(params)

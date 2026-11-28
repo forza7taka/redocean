@@ -1,21 +1,21 @@
 {
-	"folders": [
-		{
-			"path": "."
-		}
-	],
-	"settings": {
-		"editor.formatOnPaste": true,
-		"editor.formatOnSave": true
-	},
-	"launch": {
-		"configurations": [
-			{
-				"type": "chrome",
-				"name": "http://localhost:8080/",
-				"request": "launch",
-				"url": "http://localhost:8080/"
-			}
-		]
-	}
+  "folders": [
+    {
+      "path": ".",
+    },
+  ],
+  "settings": {
+    "editor.formatOnPaste": true,
+    "editor.formatOnSave": true,
+  },
+  "launch": {
+    "configurations": [
+      {
+        "type": "chrome",
+        "name": "http://localhost:8080/",
+        "request": "launch",
+        "url": "http://localhost:8080/",
+      },
+    ],
+  },
 }

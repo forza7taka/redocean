@@ -5,12 +5,18 @@
     <v-app-bar flat density="comfortable" class="app-bar" :style="accentStyle">
       <v-app-bar-nav-icon v-if="!mdAndUp" :aria-label="$t('nav.menu')" @click="drawer = !drawer" />
       <v-app-bar-title>
-        <router-link :to="{ name: accounts.isLoggedIn ? 'home' : 'login' }" class="app-bar__brand"><v-icon icon="mdi-waves" class="app-bar__brand-mark" size="24" /> redocean</router-link>
+        <router-link :to="{ name: accounts.isLoggedIn ? 'home' : 'login' }" class="app-bar__brand"><BrandLogo /> redocean</router-link>
       </v-app-bar-title>
       <template #append>
-        <template v-if="accounts.isLoggedIn">
+        <!-- スマートフォンでは検索・通知は下部ナビにあるため、ヘッダーには出さない -->
+        <template v-if="accounts.isLoggedIn && mdAndUp">
           <v-btn icon="mdi-magnify" variant="text" :to="{ name: 'search' }" :aria-label="$t('nav.search')" />
-          <v-btn icon variant="text" :to="{ name: 'notification' }" :aria-label="bsky.unreadCount ? $t('notification.unread', { n: bsky.unreadCount }) : $t('nav.notifications')">
+          <v-btn
+            icon
+            variant="text"
+            :to="{ name: 'notification' }"
+            :aria-label="bsky.unreadCount ? $t('notification.unread', { n: bsky.unreadCount }) : $t('nav.notifications')"
+          >
             <v-badge v-if="bsky.unreadCount" :content="bsky.unreadCount > 99 ? '99+' : bsky.unreadCount" color="error">
               <v-icon icon="mdi-bell-outline" />
             </v-badge>
@@ -21,7 +27,14 @@
       </template>
     </v-app-bar>
 
-    <v-navigation-drawer :model-value="mdAndUp || drawer" :permanent="mdAndUp" :temporary="!mdAndUp" :location="drawerLocation" width="264" @update:model-value="(v) => (drawer = v)">
+    <v-navigation-drawer
+      :model-value="mdAndUp || drawer"
+      :permanent="mdAndUp"
+      :temporary="!mdAndUp"
+      :location="drawerLocation"
+      width="264"
+      @update:model-value="(v) => (drawer = v)"
+    >
       <AppNav />
     </v-navigation-drawer>
 
@@ -45,14 +58,20 @@
     />
 
     <v-bottom-navigation v-if="accounts.isLoggedIn && !mdAndUp" grow :aria-label="$t('nav.main')">
-      <v-btn :to="{ name: 'home' }" :aria-label="$t('nav.home')"><v-icon icon="mdi-home-outline" /><span>{{ $t('nav.home') }}</span></v-btn>
-      <v-btn :to="{ name: 'search' }" :aria-label="$t('nav.search')"><v-icon icon="mdi-magnify" /><span>{{ $t('nav.search') }}</span></v-btn>
-      <v-btn :to="{ name: 'notification' }" :aria-label="$t('nav.notifications')">
+      <v-btn :to="{ name: 'home' }"
+        ><v-icon icon="mdi-home-outline" /><span class="bottom-nav__label">{{ $t('nav.home') }}</span></v-btn
+      >
+      <v-btn :to="{ name: 'search' }"
+        ><v-icon icon="mdi-magnify" /><span class="bottom-nav__label">{{ $t('nav.search') }}</span></v-btn
+      >
+      <v-btn :to="{ name: 'notification' }" :aria-label="bsky.unreadCount ? $t('notification.unread', { n: bsky.unreadCount }) : undefined">
         <v-badge v-if="bsky.unreadCount" dot color="error"><v-icon icon="mdi-bell-outline" /></v-badge>
         <v-icon v-else icon="mdi-bell-outline" />
-        <span>{{ $t('nav.notifications') }}</span>
+        <span class="bottom-nav__label">{{ $t('nav.notifications') }}</span>
       </v-btn>
-      <v-btn :to="{ name: 'profile' }" exact :aria-label="$t('nav.profile')"><v-icon icon="mdi-account-outline" /><span>{{ $t('nav.profile') }}</span></v-btn>
+      <v-btn :to="{ name: 'profile' }" exact
+        ><v-icon icon="mdi-account-outline" /><span class="bottom-nav__label">{{ $t('nav.profile') }}</span></v-btn
+      >
     </v-bottom-navigation>
 
     <v-snackbar-queue v-model="toastQueue" location="top right" />
@@ -65,6 +84,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useDisplay, useLocale } from 'vuetify'
 import { useI18n } from 'vue-i18n'
 import AppNav from '@/components/layout/AppNav.vue'
+import BrandLogo from '@/components/layout/BrandLogo.vue'
 import AccountMenu from '@/components/layout/AccountMenu.vue'
 import { toastQueue, useToast } from '@/common/toast'
 import { useNotificationPoller } from '@/lib/useNotificationPoller'
@@ -83,7 +103,16 @@ const settings = useSettingsStore()
 const drawer = ref(false)
 
 // 戻る操作で一覧のスクロール位置・取得済みデータを保つためにキャッシュする画面
-const cachedViews = ['HomeView', 'ProfileView', 'NotificationView', 'FeedView', 'ActorListView', 'SearchView', 'ThreadView', 'FeedDiscoverView']
+const cachedViews = [
+  'HomeView',
+  'ProfileView',
+  'NotificationView',
+  'FeedView',
+  'ActorListView',
+  'SearchView',
+  'ThreadView',
+  'FeedDiscoverView',
+]
 
 const drawerLocation = computed(() => (settings.handed === 'left' ? 'left' : mdAndUp.value ? 'left' : 'right'))
 const accentStyle = computed(() => {

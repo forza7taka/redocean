@@ -6,7 +6,7 @@
       prepend-icon="mdi-comment-outline"
       :disabled="post.viewer?.replyDisabled"
       :to="{ name: 'reply', params: { uri: post.uri } }"
-      :aria-label="$t('post.reply')"
+      :aria-label="$t('post.replyWithCount', { n: post.replyCount ?? 0 })"
     >
       {{ formatCount(post.replyCount, locale) }}
     </v-btn>
@@ -19,14 +19,18 @@
           size="small"
           prepend-icon="mdi-repeat"
           :color="post.viewer?.repost ? 'success' : undefined"
-          :aria-label="post.viewer?.repost ? $t('post.undoRepost') : $t('post.repost')"
+          :aria-label="$t(post.viewer?.repost ? 'post.undoRepostWithCount' : 'post.repostWithCount', { n: post.repostCount ?? 0 })"
           :aria-pressed="Boolean(post.viewer?.repost)"
         >
           {{ formatCount(post.repostCount, locale) }}
         </v-btn>
       </template>
       <v-list density="compact">
-        <v-list-item prepend-icon="mdi-repeat" :title="post.viewer?.repost ? $t('post.undoRepost') : $t('post.repost')" @click="run(() => toggleRepost(post))" />
+        <v-list-item
+          prepend-icon="mdi-repeat"
+          :title="post.viewer?.repost ? $t('post.undoRepost') : $t('post.repost')"
+          @click="run(() => toggleRepost(post))"
+        />
         <v-list-item
           prepend-icon="mdi-format-quote-close"
           :title="$t('post.quote')"
@@ -41,24 +45,73 @@
       size="small"
       :prepend-icon="post.viewer?.like ? 'mdi-heart' : 'mdi-heart-outline'"
       :color="post.viewer?.like ? 'error' : undefined"
-      :aria-label="post.viewer?.like ? $t('post.unlike') : $t('post.like')"
+      :aria-label="$t(post.viewer?.like ? 'post.unlikeWithCount' : 'post.likeWithCount', { n: post.likeCount ?? 0 })"
       :aria-pressed="Boolean(post.viewer?.like)"
       @click="run(() => toggleLike(post))"
     >
       {{ formatCount(post.likeCount, locale) }}
     </v-btn>
 
+    <v-btn
+      variant="text"
+      size="small"
+      :icon="post.viewer?.bookmarked ? 'mdi-bookmark' : 'mdi-bookmark-outline'"
+      :color="post.viewer?.bookmarked ? 'primary' : undefined"
+      :aria-label="post.viewer?.bookmarked ? $t('post.unbookmark') : $t('post.bookmark')"
+      :aria-pressed="Boolean(post.viewer?.bookmarked)"
+      @click="onBookmark"
+    />
+
     <v-menu>
       <template #activator="{ props: menuProps }">
         <v-btn v-bind="menuProps" variant="text" size="small" icon="mdi-dots-horizontal" :aria-label="$t('post.more')" />
       </template>
       <v-list density="compact">
-        <v-list-item v-if="settings.translation.apiKey && record?.text" prepend-icon="mdi-translate" :title="$t('post.translate')" @click="$emit('translate')" />
+        <v-list-item
+          v-if="settings.translation.apiKey && record?.text"
+          prepend-icon="mdi-translate"
+          :title="$t('post.translate')"
+          @click="$emit('translate')"
+        />
         <v-list-item prepend-icon="mdi-link-variant" :title="$t('post.copyLink')" @click="copyLink" />
-        <v-list-item prepend-icon="mdi-open-in-new" :title="$t('post.openInBsky')" :href="bskyAppUrl(post.uri, post.author.handle)" target="_blank" rel="noopener noreferrer" />
+        <v-list-item prepend-icon="mdi-heart-outline" :title="$t('post.likedBy')" :to="{ name: 'postLikes', params: { uri: post.uri } }" />
+        <v-list-item
+          prepend-icon="mdi-repeat"
+          :title="$t('post.repostedByList')"
+          :to="{ name: 'postReposts', params: { uri: post.uri } }"
+        />
+        <v-list-item
+          prepend-icon="mdi-format-quote-close"
+          :title="$t('post.quotes')"
+          :to="{ name: 'postQuotes', params: { uri: post.uri } }"
+        />
+        <v-list-item
+          :prepend-icon="post.viewer?.threadMuted ? 'mdi-bell-outline' : 'mdi-bell-off-outline'"
+          :title="post.viewer?.threadMuted ? $t('post.unmuteThread') : $t('post.muteThread')"
+          @click="onMuteThread"
+        />
+        <v-list-item
+          v-if="isMine"
+          :prepend-icon="post.viewer?.pinned ? 'mdi-pin-off-outline' : 'mdi-pin-outline'"
+          :title="post.viewer?.pinned ? $t('post.unpin') : $t('post.pin')"
+          @click="onPin"
+        />
+        <v-list-item
+          prepend-icon="mdi-open-in-new"
+          :title="$t('post.openInBsky')"
+          :href="bskyAppUrl(post.uri, post.author.handle)"
+          target="_blank"
+          rel="noopener noreferrer"
+        />
         <v-list-item prepend-icon="mdi-content-copy" :title="$t('post.copyText')" :disabled="!record?.text" @click="copyText" />
         <v-list-item prepend-icon="mdi-flag-outline" :title="$t('post.report')" :to="{ name: 'reportPost', params: { uri: post.uri } }" />
-        <v-list-item v-if="isMine" prepend-icon="mdi-delete-outline" base-color="error" :title="$t('post.delete')" @click="confirmDelete = true" />
+        <v-list-item
+          v-if="isMine"
+          prepend-icon="mdi-delete-outline"
+          base-color="error"
+          :title="$t('post.delete')"
+          @click="confirmDelete = true"
+        />
       </v-list>
     </v-menu>
 
@@ -80,7 +133,7 @@ import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
-import { toggleLike, toggleRepost, deletePost } from '@/lib/actions'
+import { toggleLike, toggleRepost, deletePost, toggleBookmark, toggleThreadMute, togglePinPost } from '@/lib/actions'
 import { formatCount } from '@/lib/format'
 import { bskyAppUrl } from '@/lib/uri'
 import { useCatchError } from '@/common/catchError'
@@ -110,6 +163,30 @@ async function run(fn: () => Promise<unknown>) {
   }
 }
 
+function onBookmark() {
+  run(async () => {
+    const adding = !props.post.viewer?.bookmarked
+    await toggleBookmark(props.post)
+    toast.success(t(adding ? 'post.bookmarked' : 'post.unbookmarked'))
+  })
+}
+
+function onMuteThread() {
+  // スレッドのミュートは起点の投稿に対して行う
+  const root = record.value?.reply?.root.uri ?? props.post.uri
+  run(async () => {
+    await toggleThreadMute(props.post, root)
+    toast.success(t(props.post.viewer?.threadMuted ? 'post.threadMuted' : 'post.threadUnmuted'))
+  })
+}
+
+function onPin() {
+  run(async () => {
+    await togglePinPost(props.post)
+    toast.success(t(props.post.viewer?.pinned ? 'post.pinnedToProfile' : 'post.unpinnedFromProfile'))
+  })
+}
+
 async function copyLink() {
   await copy(bskyAppUrl(props.post.uri, props.post.author.handle))
   toast.success(t('common.copied'))
@@ -133,8 +210,9 @@ async function doDelete() {
 <style scoped>
 .post-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 0 4px;
   margin-top: 4px;
   margin-left: -8px;
 }

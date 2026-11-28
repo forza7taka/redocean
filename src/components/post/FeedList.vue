@@ -14,7 +14,14 @@
       hide-filtered
       @deleted="$emit('deleted', $event)"
     />
-    <InfiniteLoader :loading="loading" :done="done" :error="error" :empty="visibleItems.length === 0" :empty-text="emptyText" @load="$emit('load')" />
+    <InfiniteLoader
+      :loading="loading"
+      :done="done"
+      :error="error"
+      :empty="visibleItems.length === 0"
+      :empty-text="emptyText"
+      @load="$emit('load')"
+    />
   </div>
 </template>
 
@@ -71,6 +78,7 @@ const visibleItems = computed(() => {
   height: 0;
   overflow: visible;
 }
+
 .feed-list__pending .v-btn {
   margin-top: 8px;
   box-shadow: var(--elevation-2);

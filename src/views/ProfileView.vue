@@ -1,7 +1,9 @@
 <template>
   <div class="page">
     <PageHeader :title="profile ? profile.displayName || profile.handle : ''" />
-    <div v-if="!profile && !error" class="d-flex justify-center pa-8"><v-progress-circular indeterminate :aria-label="$t('common.loading')" /></div>
+    <div v-if="!profile && !error" class="d-flex justify-center pa-8">
+      <v-progress-circular indeterminate :aria-label="$t('common.loading')" />
+    </div>
     <v-alert v-else-if="error" type="warning" variant="tonal" class="ma-4">{{ error }}</v-alert>
     <template v-else-if="profile">
       <section class="profile" :aria-label="$t('profile.title')">
@@ -24,35 +26,118 @@
               >
                 {{ profile.viewer?.following ? $t('profile.unfollow') : $t('profile.follow') }}
               </v-btn>
+              <v-menu v-if="canSubscribe" :close-on-content-click="false">
+                <template #activator="{ props: menuProps }">
+                  <v-btn
+                    v-bind="menuProps"
+                    :icon="subscribed ? 'mdi-bell-ring' : 'mdi-bell-plus-outline'"
+                    :variant="subscribed ? 'flat' : 'outlined'"
+                    :color="subscribed ? 'primary' : undefined"
+                    :aria-label="$t('profile.subscribe')"
+                  />
+                </template>
+                <v-card min-width="260" :title="$t('profile.subscribe')" :subtitle="$t('profile.subscribeHelp')">
+                  <v-card-text>
+                    <v-checkbox
+                      v-model="subscription.post"
+                      :label="$t('profile.subscribePosts')"
+                      hide-details
+                      density="compact"
+                      @update:model-value="saveSubscription"
+                    />
+                    <v-checkbox
+                      v-model="subscription.reply"
+                      :label="$t('profile.subscribeReplies')"
+                      :disabled="!subscription.post"
+                      hide-details
+                      density="compact"
+                      @update:model-value="saveSubscription"
+                    />
+                  </v-card-text>
+                </v-card>
+              </v-menu>
               <v-menu>
                 <template #activator="{ props: menuProps }">
                   <v-btn v-bind="menuProps" icon="mdi-dots-horizontal" variant="outlined" :aria-label="$t('post.more')" />
                 </template>
                 <v-list density="compact">
                   <v-list-item prepend-icon="mdi-link-variant" :title="$t('post.copyLink')" @click="copyLink" />
-                  <v-list-item :prepend-icon="profile.viewer?.muted ? 'mdi-volume-high' : 'mdi-volume-off'" :title="profile.viewer?.muted ? $t('profile.unmute') : $t('profile.mute')" @click="onMute" />
-                  <v-list-item :prepend-icon="profile.viewer?.blocking ? 'mdi-account-lock-open' : 'mdi-account-cancel'" :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')" @click="confirmBlock = true" />
-                  <v-list-item prepend-icon="mdi-flag-outline" :title="$t('profile.report')" :to="{ name: 'reportUser', params: { handle: profile.did } }" />
+                  <v-list-item
+                    :prepend-icon="profile.viewer?.muted ? 'mdi-volume-high' : 'mdi-volume-off'"
+                    :title="profile.viewer?.muted ? $t('profile.unmute') : $t('profile.mute')"
+                    @click="onMute"
+                  />
+                  <v-list-item
+                    :prepend-icon="profile.viewer?.blocking ? 'mdi-account-lock-open' : 'mdi-account-cancel'"
+                    :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')"
+                    @click="confirmBlock = true"
+                  />
+                  <v-list-item
+                    prepend-icon="mdi-flag-outline"
+                    :title="$t('profile.report')"
+                    :to="{ name: 'reportUser', params: { handle: profile.did } }"
+                  />
                 </v-list>
               </v-menu>
             </template>
           </div>
         </div>
         <div class="profile__info">
-          <h2 class="profile__name">{{ profile.displayName || profile.handle }}</h2>
+          <h2 class="profile__name">
+            {{ profile.displayName || profile.handle }}
+            <VerifiedBadge :verification="profile.verification" :size="20" />
+          </h2>
           <div class="profile__handle">
             @{{ profile.handle }}
+            <span v-if="profile.pronouns" class="profile__pronouns">{{ profile.pronouns }}</span>
             <v-chip v-if="profile.viewer?.followedBy" size="x-small" class="ml-2">{{ $t('profile.followsYou') }}</v-chip>
           </div>
+          <a v-if="liveUrl" :href="liveUrl" target="_blank" rel="noopener noreferrer" class="profile__live">
+            <v-chip color="error" variant="flat" size="small" prepend-icon="mdi-broadcast">{{ $t('profile.live') }}</v-chip>
+            <span v-if="liveTitle" class="profile__live-title">{{ liveTitle }}</span>
+          </a>
+          <v-chip v-else-if="isLive" color="error" variant="flat" size="small" prepend-icon="mdi-broadcast" class="mt-2">{{
+            $t('profile.live')
+          }}</v-chip>
           <div v-if="labelChips.length" class="d-flex flex-wrap ga-1 mt-2">
-            <v-chip v-for="c in labelChips" :key="c" size="x-small" variant="outlined" prepend-icon="mdi-information-outline">{{ c }}</v-chip>
+            <v-chip v-for="c in labelChips" :key="c" size="x-small" variant="outlined" prepend-icon="mdi-information-outline">{{
+              c
+            }}</v-chip>
           </div>
           <ul class="profile__stats">
-            <li><router-link :to="{ name: 'followers', params: { handle: profile.handle } }"><strong>{{ formatCount(profile.followersCount, locale) }}</strong> {{ $t('profile.followers') }}</router-link></li>
-            <li><router-link :to="{ name: 'follows', params: { handle: profile.handle } }"><strong>{{ formatCount(profile.followsCount, locale) }}</strong> {{ $t('profile.following') }}</router-link></li>
-            <li><strong>{{ formatCount(profile.postsCount, locale) }}</strong> {{ $t('profile.posts') }}</li>
+            <li>
+              <router-link :to="{ name: 'followers', params: { handle: profile.handle } }"
+                ><strong>{{ formatCount(profile.followersCount, locale) }}</strong> {{ $t('profile.followers') }}</router-link
+              >
+            </li>
+            <li>
+              <router-link :to="{ name: 'follows', params: { handle: profile.handle } }"
+                ><strong>{{ formatCount(profile.followsCount, locale) }}</strong> {{ $t('profile.following') }}</router-link
+              >
+            </li>
+            <li>
+              <strong>{{ formatCount(profile.postsCount, locale) }}</strong> {{ $t('profile.posts') }}
+            </li>
           </ul>
           <RichTextView v-if="profile.description" :text="description.text" :facets="description.facets" class="mt-2" />
+          <ul v-if="websites.length" class="profile__websites">
+            <li v-for="w in websites" :key="w.url">
+              <v-icon icon="mdi-link-variant" size="16" />
+              <a :href="w.url" target="_blank" rel="noopener noreferrer nofollow ugc">{{ w.title }}</a>
+            </li>
+          </ul>
+          <router-link v-if="knownFollowersText" :to="{ name: 'knownFollowers', params: { handle: profile.did } }" class="profile__known">
+            <span class="profile__known-avatars" aria-hidden="true">
+              <UserAvatar
+                v-for="f in profile.viewer?.knownFollowers?.followers.slice(0, 3)"
+                :key="f.did"
+                :profile="f"
+                :size="24"
+                :link="false"
+              />
+            </span>
+            {{ knownFollowersText }}
+          </router-link>
           <div v-if="isMe" class="profile__links">
             <router-link :to="{ name: 'mutes' }">{{ $t('nav.mutes') }}</router-link>
             <router-link :to="{ name: 'blocks' }">{{ $t('nav.blocks') }}</router-link>
@@ -64,19 +149,31 @@
         {{ profile.viewer?.blocking ? $t('profile.youBlocked') : $t('profile.blockedYou') }}
       </v-alert>
       <template v-else>
-        <v-tabs v-model="tab" show-arrows class="profile__tabs">
+        <v-tabs v-model="tab" show-arrows class="profile__tabs" :aria-label="$t('profile.tabsLabel')">
           <v-tab value="posts">{{ $t('profile.tabs.posts') }}</v-tab>
           <v-tab value="replies">{{ $t('profile.tabs.replies') }}</v-tab>
           <v-tab value="media">{{ $t('profile.tabs.media') }}</v-tab>
           <v-tab value="videos">{{ $t('profile.tabs.videos') }}</v-tab>
           <v-tab v-if="isMe" value="likes">{{ $t('profile.tabs.likes') }}</v-tab>
         </v-tabs>
-        <FeedList :key="tab" :items="items" :loading="loading" :done="done" :error="feedError" @load="loadMore" @deleted="(uri) => remove((i) => i.post.uri === uri)" />
+        <FeedList
+          :key="tab"
+          :items="items"
+          :loading="loading"
+          :done="done"
+          :error="feedError"
+          @load="loadMore"
+          @deleted="(uri) => remove((i) => i.post.uri === uri)"
+        />
       </template>
     </template>
 
     <v-dialog v-model="confirmBlock" max-width="420">
-      <v-card v-if="profile" :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')" :text="profile.viewer?.blocking ? $t('profile.unblockConfirm') : $t('profile.blockConfirm')">
+      <v-card
+        v-if="profile"
+        :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')"
+        :text="profile.viewer?.blocking ? $t('profile.unblockConfirm') : $t('profile.blockConfirm')"
+      >
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="confirmBlock = false">{{ $t('common.cancel') }}</v-btn>
@@ -88,7 +185,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
@@ -96,6 +193,7 @@ import { RichText } from '@atproto/api'
 import type { AppBskyFeedGetAuthorFeed } from '@atproto/api'
 import PageHeader from '@/components/common/PageHeader.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
+import VerifiedBadge from '@/components/common/VerifiedBadge.vue'
 import RichTextView from '@/components/post/RichTextView.vue'
 import FeedList from '@/components/post/FeedList.vue'
 import { useAgent } from '@/lib/agent'
@@ -104,7 +202,7 @@ import type { FeedPage } from '@/lib/useFeed'
 import { toggleFollow, toggleMute, toggleBlock } from '@/lib/actions'
 import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
 import { formatCount } from '@/lib/format'
-import { bskyAppUrl, paramString } from '@/lib/uri'
+import { bskyAppUrl, paramString, safeHttpUrl } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
@@ -140,6 +238,75 @@ const description = computed(() => {
   return { text: rt.text, facets: rt.facets }
 })
 
+// ライブ配信中の表示 (app.bsky.actor.status#live)
+const isLive = computed(() => {
+  const s = profile.value?.status
+  return Boolean(
+    s && s.status === 'app.bsky.actor.status#live' && s.isActive !== false && (!s.expiresAt || new Date(s.expiresAt) > new Date()),
+  )
+})
+const liveEmbed = computed(() => {
+  const embed = profile.value?.status?.embed
+  return embed && embed.$type === 'app.bsky.embed.external#view' ? (embed as { external: { uri: string; title?: string } }).external : null
+})
+const liveUrl = computed(() => (isLive.value ? safeHttpUrl(liveEmbed.value?.uri) : null))
+const liveTitle = computed(() => liveEmbed.value?.title ?? '')
+
+// Web サイト (profile.website) とリンク (app.bsky.actor.link)
+const websites = computed(() => {
+  const list: { url: string; title: string }[] = []
+  const site = safeHttpUrl(profile.value?.website)
+  if (site) list.push({ url: site, title: site.replace(/^https?:\/\//, '').replace(/\/$/, '') })
+  for (const link of profile.value?.links ?? []) {
+    const url = safeHttpUrl(link.url)
+    if (url && !list.some((w) => w.url === url)) list.push({ url, title: link.title || url.replace(/^https?:\/\//, '') })
+  }
+  return list
+})
+
+// 自分がフォローしている人のうち、このアカウントをフォローしている人
+const knownFollowersText = computed(() => {
+  const known = profile.value?.viewer?.knownFollowers
+  if (!known || !known.count || isMe.value) return ''
+  const names = known.followers.slice(0, 2).map((f) => f.displayName || f.handle)
+  const rest = known.count - names.length
+  return rest > 0
+    ? t('profile.knownFollowersMore', { names: names.join('、'), n: rest })
+    : t('profile.knownFollowers', { names: names.join('、') })
+})
+
+// 新着投稿の通知 (app.bsky.notification.putActivitySubscription)
+const subscription = reactive({ post: false, reply: false })
+watch(
+  () => profile.value?.viewer?.activitySubscription,
+  (sub) => {
+    subscription.post = Boolean(sub?.post)
+    subscription.reply = Boolean(sub?.reply)
+  },
+  { immediate: true },
+)
+const subscribed = computed(() => subscription.post || subscription.reply)
+const canSubscribe = computed(() => {
+  const p = profile.value
+  if (!p || isMe.value || p.viewer?.blocking || p.viewer?.blockedBy) return false
+  const allow = p.associated?.activitySubscription?.allowSubscriptions ?? 'followers'
+  if (allow === 'none') return false
+  if (allow === 'mutuals') return Boolean(p.viewer?.following && p.viewer?.followedBy)
+  return Boolean(p.viewer?.following)
+})
+
+async function saveSubscription() {
+  const p = profile.value
+  if (!p) return
+  if (!subscription.post) subscription.reply = false
+  const next = { post: subscription.post, reply: subscription.reply }
+  await run(async () => {
+    await useAgent().app.bsky.notification.putActivitySubscription({ subject: p.did, activitySubscription: next })
+    if (p.viewer) p.viewer.activitySubscription = next
+    toast.success(t(next.post ? 'profile.subscribed' : 'profile.unsubscribed'))
+  })
+}
+
 const FILTERS: Record<Exclude<Tab, 'likes'>, AppBskyFeedGetAuthorFeed.QueryParams['filter']> = {
   posts: 'posts_and_author_threads',
   replies: 'posts_with_replies',
@@ -147,25 +314,31 @@ const FILTERS: Record<Exclude<Tab, 'likes'>, AppBskyFeedGetAuthorFeed.QueryParam
   videos: 'posts_with_video',
 }
 
-const { items, loading, done, error: feedError, loadMore, reset, remove } = useFeed<FeedViewPost>(
-  async (cursor): Promise<FeedPage<FeedViewPost>> => {
-    const agent = useAgent()
-    const did = profile.value?.did
-    if (!did) return { items: [] }
-    if (tab.value === 'likes') {
-      const { data } = await agent.app.bsky.feed.getActorLikes({ actor: did, cursor, limit: 30 })
-      return { items: data.feed, cursor: data.cursor }
-    }
-    const { data } = await agent.getAuthorFeed({
-      actor: did,
-      filter: FILTERS[tab.value],
-      includePins: tab.value === 'posts',
-      cursor,
-      limit: 30,
-    })
+const {
+  items,
+  loading,
+  done,
+  error: feedError,
+  loadMore,
+  reset,
+  remove,
+} = useFeed<FeedViewPost>(async (cursor): Promise<FeedPage<FeedViewPost>> => {
+  const agent = useAgent()
+  const did = profile.value?.did
+  if (!did) return { items: [] }
+  if (tab.value === 'likes') {
+    const { data } = await agent.app.bsky.feed.getActorLikes({ actor: did, cursor, limit: 30 })
     return { items: data.feed, cursor: data.cursor }
-  },
-)
+  }
+  const { data } = await agent.getAuthorFeed({
+    actor: did,
+    filter: FILTERS[tab.value],
+    includePins: tab.value === 'posts',
+    cursor,
+    limit: 30,
+  })
+  return { items: data.feed, cursor: data.cursor }
+})
 
 async function load() {
   error.value = ''
@@ -215,6 +388,21 @@ async function copyLink() {
 
 watch(tab, () => profile.value && reset())
 onMounted(load)
+// KeepAlive から戻ったとき (プロフィール編集後など) はプロフィール欄だけ取り直す
+let activatedOnce = false
+onActivated(async () => {
+  if (!activatedOnce) {
+    activatedOnce = true
+    return
+  }
+  if (!profile.value) return
+  try {
+    const { data } = await useAgent().getProfile({ actor })
+    profile.value = data
+  } catch {
+    // 再取得に失敗しても表示中の内容はそのまま
+  }
+})
 </script>
 
 <style scoped>
@@ -223,15 +411,18 @@ onMounted(load)
   background: rgb(var(--v-theme-surface-variant));
   overflow: hidden;
 }
+
 .profile__banner img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
+
 .profile__banner--blur img {
   filter: blur(16px);
 }
+
 .profile__head {
   display: flex;
   justify-content: space-between;
@@ -239,24 +430,30 @@ onMounted(load)
   padding: 0 16px;
   margin-top: -44px;
 }
+
 .profile__avatar :deep(.v-avatar) {
   border: 3px solid rgb(var(--v-theme-surface));
 }
+
 .profile__buttons {
   display: flex;
   gap: 8px;
 }
+
 .profile__info {
   padding: 8px 16px 16px;
 }
+
 .profile__name {
   font-size: 1.5rem;
   line-height: 1.4;
   margin: 0;
 }
+
 .profile__handle {
   opacity: 0.8;
 }
+
 .profile__stats {
   display: flex;
   flex-wrap: wrap;
@@ -265,19 +462,69 @@ onMounted(load)
   padding: 0;
   margin: 8px 0 0;
 }
+
 .profile__stats a {
   color: inherit;
   text-decoration: none;
 }
+
 .profile__stats a:hover {
   text-decoration: underline;
 }
+
+.profile__pronouns {
+  margin-left: 8px;
+  opacity: 0.85;
+}
+
+.profile__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  max-width: 100%;
+}
+
+.profile__live-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile__websites {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  overflow-wrap: anywhere;
+}
+
+.profile__known {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--font-size-14);
+}
+
+.profile__known-avatars {
+  display: inline-flex;
+}
+
+.profile__known-avatars > * + * {
+  margin-left: -8px;
+}
+
 .profile__links {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   margin-top: 8px;
 }
+
 .profile__tabs {
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 }
 </style>
