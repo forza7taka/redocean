@@ -61,6 +61,7 @@
     </v-btn>
 
     <v-btn
+      v-if="settings.features.bookmarks"
       variant="text"
       size="small"
       :icon="post.viewer?.bookmarked ? 'mdi-bookmark' : 'mdi-bookmark-outline'"
@@ -76,7 +77,7 @@
       </template>
       <v-list density="compact">
         <v-list-item
-          v-if="settings.translation.apiKey && record?.text"
+          v-if="settings.features.translation && settings.translation.apiKey && record?.text"
           prepend-icon="mdi-translate"
           :title="$t('post.translate')"
           @click="$emit('translate')"
@@ -88,24 +89,31 @@
           :title="$t('post.copyPermalink')"
           @click="copyLink(true)"
         />
-        <v-list-item prepend-icon="mdi-heart-outline" :title="$t('post.likedBy')" :to="{ name: 'postLikes', params: { uri: post.uri } }" />
+        <template v-if="settings.features.engagementLists">
+          <v-list-item
+            prepend-icon="mdi-heart-outline"
+            :title="$t('post.likedBy')"
+            :to="{ name: 'postLikes', params: { uri: post.uri } }"
+          />
+          <v-list-item
+            prepend-icon="mdi-repeat"
+            :title="$t('post.repostedByList')"
+            :to="{ name: 'postReposts', params: { uri: post.uri } }"
+          />
+          <v-list-item
+            prepend-icon="mdi-format-quote-close"
+            :title="$t('post.quotes')"
+            :to="{ name: 'postQuotes', params: { uri: post.uri } }"
+          />
+        </template>
         <v-list-item
-          prepend-icon="mdi-repeat"
-          :title="$t('post.repostedByList')"
-          :to="{ name: 'postReposts', params: { uri: post.uri } }"
-        />
-        <v-list-item
-          prepend-icon="mdi-format-quote-close"
-          :title="$t('post.quotes')"
-          :to="{ name: 'postQuotes', params: { uri: post.uri } }"
-        />
-        <v-list-item
+          v-if="settings.features.threadMute"
           :prepend-icon="post.viewer?.threadMuted ? 'mdi-bell-outline' : 'mdi-bell-off-outline'"
           :title="post.viewer?.threadMuted ? $t('post.unmuteThread') : $t('post.muteThread')"
           @click="onMuteThread"
         />
         <v-list-item
-          v-if="isMine"
+          v-if="isMine && settings.features.pinPost"
           :prepend-icon="post.viewer?.pinned ? 'mdi-pin-off-outline' : 'mdi-pin-outline'"
           :title="post.viewer?.pinned ? $t('post.unpin') : $t('post.pin')"
           @click="onPin"

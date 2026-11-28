@@ -34,7 +34,7 @@
                 :aria-label="$t('chat.messageUser')"
                 @click="openChat"
               />
-              <v-menu v-if="canSubscribe" :close-on-content-click="false">
+              <v-menu v-if="canSubscribe && settings.features.activitySubscription" :close-on-content-click="false">
                 <template #activator="{ props: menuProps }">
                   <v-btn
                     v-bind="menuProps"
@@ -134,7 +134,11 @@
               <a :href="w.url" target="_blank" rel="noopener noreferrer nofollow ugc">{{ w.title }}</a>
             </li>
           </ul>
-          <router-link v-if="knownFollowersText" :to="{ name: 'knownFollowers', params: { handle: profile.did } }" class="profile__known">
+          <router-link
+            v-if="knownFollowersText && settings.features.knownFollowers"
+            :to="{ name: 'knownFollowers', params: { handle: profile.did } }"
+            class="profile__known"
+          >
             <span class="profile__known-avatars" aria-hidden="true">
               <UserAvatar
                 v-for="f in profile.viewer?.knownFollowers?.followers.slice(0, 3)"
@@ -176,7 +180,9 @@
           <v-tab value="media">{{ $t('profile.tabs.media') }}</v-tab>
           <v-tab value="videos">{{ $t('profile.tabs.videos') }}</v-tab>
           <v-tab v-if="isMe" value="likes">{{ $t('profile.tabs.likes') }}</v-tab>
-          <v-tab v-if="isMe || profile.associated?.starterPacks" value="starterPacks">{{ $t('profile.tabs.starterPacks') }}</v-tab>
+          <v-tab v-if="settings.features.starterPacks && (isMe || profile.associated?.starterPacks)" value="starterPacks">{{
+            $t('profile.tabs.starterPacks')
+          }}</v-tab>
         </v-tabs>
         <template v-if="tab === 'starterPacks'">
           <div v-if="isMe" class="pa-3">

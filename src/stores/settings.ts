@@ -40,6 +40,32 @@ export const useSettingsStore = defineStore('settings', {
     },
     /** 機能ごとのオン / オフ */
     features: {
+      /** ブックマーク */
+      bookmarks: true,
+      /** 下書き (投稿画面) */
+      drafts: true,
+      /** 投稿画面の「返信・引用の設定」(オフでも Bluesky の既定設定は適用する) */
+      interactionSettings: true,
+      /** スレッドの通知ミュート */
+      threadMute: true,
+      /** プロフィールへの固定 */
+      pinPost: true,
+      /** いいね・リポスト・引用の一覧 */
+      engagementLists: true,
+      /** 投稿の翻訳 (API キーも必要) */
+      translation: true,
+      /** 検索画面のトレンド */
+      trends: true,
+      /** メニューの「話題」(Discover) */
+      popular: true,
+      /** メニューの「おすすめユーザー」 */
+      suggestions: true,
+      /** プロフィールの「フォロー中の○○さんがフォロー」 */
+      knownFollowers: true,
+      /** 新着投稿の通知の購読 (プロフィールのベル) */
+      activitySubscription: true,
+      /** スターターパック (プロフィールのタブ・作成) */
+      starterPacks: true,
       /** メニューに「メッセージ」(DM) を表示する */
       chat: true,
       /** 動画の音量・ミュートを覚えて次の動画にも使う */
@@ -86,3 +112,16 @@ export const useSettingsStore = defineStore('settings', {
     storage: localStorage,
   },
 })
+
+export type FeatureKey = keyof ReturnType<typeof useSettingsStore>['features']
+/** 機能のオン / オフ (基本機能以外)。画面ではまとまりごとに並べる */
+export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
+  {
+    label: 'post',
+    keys: ['bookmarks', 'drafts', 'interactionSettings', 'threadMute', 'pinPost', 'engagementLists', 'translation', 'permalink'],
+  },
+  { label: 'browse', keys: ['trends', 'popular', 'suggestions', 'searchMediaFilter', 'listMemberCount'] },
+  { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },
+  { label: 'chat', keys: ['chat'] },
+  { label: 'video', keys: ['rememberVideoVolume', 'videoAlt'] },
+]

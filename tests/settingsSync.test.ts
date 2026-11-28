@@ -62,3 +62,22 @@ describe('settingsSync', () => {
     expect(prefs.push.enable).toBe(false)
   })
 })
+
+describe('機能のオン / オフ', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('すべての機能が設定画面のどこかのまとまりに入っていて、文言がある', async () => {
+    const { FEATURE_GROUPS } = await import('@/stores/settings')
+    const messages = (await import('@/lang/message')).default
+    const keys = Object.keys(useSettingsStore().features).sort()
+    expect(FEATURE_GROUPS.flatMap((g) => g.keys).sort()).toEqual(keys)
+    for (const lang of ['ja', 'en'] as const) {
+      const feature = (messages[lang].settings as unknown as { feature: Record<string, string> }).feature
+      for (const k of keys) expect(feature[k], `${lang}.${k}`).toBeTruthy()
+    }
+  })
+
+  it('既定ではすべての機能がオン', () => {
+    expect(Object.values(useSettingsStore().features).every(Boolean)).toBe(true)
+  })
+})

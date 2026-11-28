@@ -12,7 +12,7 @@
         autofocus
       />
     </form>
-    <section v-if="!q" class="trends" :aria-labelledby="`${uid}-trends`">
+    <section v-if="!q && settings.features.trends" class="trends" :aria-labelledby="`${uid}-trends`">
       <h2 :id="`${uid}-trends`" class="section-title px-4">{{ $t('search.trends') }}</h2>
       <div v-if="trendsLoading" class="d-flex justify-center pa-4">
         <v-progress-circular indeterminate :aria-label="$t('common.loading')" />
@@ -103,6 +103,7 @@ const router = useRouter()
 const q = paramString(route.query.q)
 const input = ref(q)
 const tab = ref<Tab>('top')
+const settings = useSettingsStore()
 const uid = useId()
 const { locale } = useI18n()
 
@@ -119,7 +120,7 @@ function trendRoute(trend: Trend): RouteLocationRaw {
 }
 
 onMounted(async () => {
-  if (q) return
+  if (q || !settings.features.trends) return
   trendsLoading.value = true
   try {
     const { data } = await useAgent().app.bsky.unspecced.getTrends({ limit: 10 })
@@ -133,7 +134,6 @@ onMounted(async () => {
 
 // 検索結果を画像・動画付きの投稿に絞る (端末側で絞り込む)
 const mediaOnly = ref(false)
-const settings = useSettingsStore()
 
 const posts = useFeed<FeedViewPost>(async (cursor): Promise<FeedPage<FeedViewPost>> => {
   const sort = tab.value === 'latest' ? 'latest' : 'top'

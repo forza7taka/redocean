@@ -36,15 +36,18 @@
     <section class="settings-section">
       <h2 class="section-title">{{ $t('settings.features') }}</h2>
       <p class="text-body-small text-medium-emphasis">{{ $t('settings.featuresHelp') }}</p>
-      <v-switch
-        v-for="key in FEATURE_KEYS"
-        :key="key"
-        v-model="settings.features[key]"
-        :label="$t(`settings.feature.${key}`)"
-        color="primary"
-        hide-details
-        inset
-      />
+      <fieldset v-for="group in FEATURE_GROUPS" :key="group.label" class="feature-group">
+        <legend class="feature-group__title">{{ $t(`settings.featureGroup.${group.label}`) }}</legend>
+        <v-switch
+          v-for="key in group.keys"
+          :key="key"
+          v-model="settings.features[key]"
+          :label="$t(`settings.feature.${key}`)"
+          color="primary"
+          hide-details
+          inset
+        />
+      </fieldset>
     </section>
 
     <section v-if="accounts.isLoggedIn" id="settings-sync" class="settings-section">
@@ -168,6 +171,7 @@
 
 <script setup lang="ts">
 import SettingsSyncPanel from '@/components/settings/SettingsSyncPanel.vue'
+import { FEATURE_GROUPS } from '@/stores/settings'
 import { computed } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ChatSettings from '@/components/chat/ChatSettings.vue'
@@ -180,7 +184,6 @@ import type { AccountPrefs } from '@/types'
 const PUSH_KEYS = ['follow', 'like', 'repost', 'reply', 'mention', 'quote'] as const
 
 const settings = useSettingsStore()
-const FEATURE_KEYS = Object.keys(settings.features) as (keyof typeof settings.features)[]
 const accounts = useAccountsStore()
 const prefs = computed(() => settings.prefsFor(accounts.activeDid))
 
@@ -228,5 +231,16 @@ async function togglePush(enable: boolean | null) {
 .color-swatch--active {
   outline: 3px solid rgb(var(--v-theme-on-surface));
   outline-offset: 2px;
+}
+
+.feature-group {
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.feature-group__title {
+  margin: 8px 0 0;
+  font-weight: 700;
 }
 </style>

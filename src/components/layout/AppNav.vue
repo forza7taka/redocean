@@ -51,6 +51,12 @@ const items = [
   { name: 'about', icon: 'mdi-information-outline', label: 'nav.about' },
   { name: 'privacypolicy', icon: 'mdi-shield-account-outline', label: 'nav.privacy' },
 ]
-// 設定で DM を使わない場合はメニューから外す
-const visibleItems = computed(() => items.filter((i) => i.name !== 'chat' || settings.features.chat))
+// 設定でオフにした機能はメニューから外す
+const FEATURE_OF: Record<string, keyof typeof settings.features> = {
+  chat: 'chat',
+  bookmarks: 'bookmarks',
+  popular: 'popular',
+  suggestions: 'suggestions',
+}
+const visibleItems = computed(() => items.filter((i) => !FEATURE_OF[i.name] || settings.features[FEATURE_OF[i.name]!]))
 </script>
