@@ -130,7 +130,21 @@
             {{ remaining }}
           </span>
         </div>
+        <p v-if="labelReminder" class="compose__hint text-body-small">
+          <v-icon icon="mdi-information-outline" size="16" />
+          <span>{{ $t('smallPost.labels.reminder') }}</span>
+        </p>
         <div class="compose__options">
+          <v-btn
+            v-if="settings.features.composeLabels && hasMedia"
+            variant="text"
+            size="small"
+            prepend-icon="mdi-shield-alert-outline"
+            class="compose__label-btn"
+            @click="labelsOpen = true"
+          >
+            <span class="text-truncate">{{ labelButtonText }}</span>
+          </v-btn>
           <InteractionSettingsDialog
             v-if="settings.features.interactionSettings"
             v-model="interaction"
@@ -163,6 +177,41 @@
         </div>
       </div>
     </div>
+
+    <v-dialog v-model="labelsOpen" max-width="480" scrollable>
+      <v-card :title="$t('smallPost.labels.title')">
+        <v-card-text>
+          <p class="text-body-small mb-2">{{ $t('smallPost.labels.help') }}</p>
+          <v-radio-group v-model="adultChoice" :label="$t('smallPost.labels.adult')" hide-details>
+            <v-radio value="" :label="$t('smallPost.labels.none')" />
+            <v-radio v-for="v in ADULT_LABELS" :key="v" :value="v">
+              <template #label>
+                <span class="compose__label-option">
+                  <strong>{{ labelName(v) }}</strong>
+                  <span class="text-body-small">{{ $t(`smallPost.labels.desc.${v}`) }}</span>
+                </span>
+              </template>
+            </v-radio>
+          </v-radio-group>
+          <h3 class="text-title-small mt-3">{{ $t('smallPost.labels.other') }}</h3>
+          <v-checkbox v-model="contentLabels.graphic" hide-details>
+            <template #label>
+              <span class="compose__label-option">
+                <strong>{{ labelName(GRAPHIC_LABEL) }}</strong>
+                <span class="text-body-small">{{ $t('smallPost.labels.desc.graphic') }}</span>
+              </span>
+            </template>
+          </v-checkbox>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn variant="text" :disabled="!labelValues(contentLabels).length" @click="contentLabels = { ...NO_LABELS }">{{
+            $t('smallPost.labels.clear')
+          }}</v-btn>
+          <v-spacer />
+          <v-btn variant="text" @click="labelsOpen = false">{{ $t('common.close') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <v-dialog v-model="scheduleOpen" max-width="520" scrollable>
       <v-card :title="$t('composePlus.scheduleTitle')">
@@ -278,6 +327,9 @@ import { prepareImage, MAX_IMAGES } from '@/lib/image'
 import { buildVideoEmbed, checkVideo, isGif, MAX_VIDEO_ALT, readVideoMeta, uploadVideo, VIDEO_TYPES, VideoUploadError } from '@/lib/video'
 import type { UploadPhase } from '@/lib/video'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
+import { ADULT_LABELS, buildSelfLabels, GRAPHIC_LABEL, isAdultLabel, labelValues, NO_LABELS, shouldRemindLabels } from '@/lib/postLabels'
+import type { ContentLabels } from '@/lib/postLabels'
+import { BUILTIN_LABEL_KEYS } from '@/lib/moderation'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
@@ -319,6 +371,23 @@ const sending = ref(false)
 // 返信・引用の設定 (Bluesky の「投稿の既定設定」を初期値にする)
 const interaction = ref<InteractionSettings>(
   bsky.prefs ? interactionFromPrefs(bsky.prefs.postInteractionSettings) : { ...DEFAULT_INTERACTION },
+)
+// 内容ラベル (自己ラベル)。画像・動画を付けたときだけ選べる (#100)
+const contentLabels = ref<ContentLabels>({ ...NO_LABELS })
+const labelsOpen = ref(false)
+const hasMedia = computed(() => images.value.length > 0 || Boolean(video.value))
+const adultChoice = computed({
+  get: () => contentLabels.value.adult ?? '',
+  set: (v: string) => (contentLabels.value = { ...contentLabels.value, adult: isAdultLabel(v) ? v : null }),
+})
+const labelName = (v: string) => (BUILTIN_LABEL_KEYS[v] ? t(BUILTIN_LABEL_KEYS[v]) : v)
+const labelButtonText = computed(() => {
+  const values = labelValues(contentLabels.value)
+  return values.length ? t('smallPost.labels.buttonWith', { labels: values.map(labelName).join('・') }) : t('smallPost.labels.button')
+})
+const labelReminder = computed(
+  () =>
+    settings.features.composeLabels && settings.features.composeLabelReminder && shouldRemindLabels(contentLabels.value, hasMedia.value),
 )
 // 下書き (サーバ保存)
 const draftId = ref<string | undefined>(undefined)
@@ -641,6 +710,8 @@ async function send() {
     } else if (media) {
       record.embed = media
     }
+    const selfLabels = settings.features.composeLabels ? buildSelfLabels(contentLabels.value, Boolean(media)) : undefined
+    if (selfLabels) record.labels = selfLabels
 
     const created = await agent.post(record)
     // 返信・引用の制限 (threadgate / postgate) を設定する。
@@ -752,6 +823,33 @@ async function send() {
   align-items: center;
   gap: 4px 8px;
   margin-top: 8px;
+}
+
+.compose__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 8px 0 0;
+  color: var(--dads-text-sub);
+}
+
+.compose__hint .v-icon {
+  margin-top: 3px;
+}
+
+/* 選んだラベルの名前が長くても、狭い画面ではみ出さないよう省略する */
+.compose__label-btn {
+  max-width: 100%;
+}
+
+.compose__label-btn :deep(.v-btn__content) {
+  min-width: 0;
+}
+
+.compose__label-option {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
 }
 
 .compose__counter {
