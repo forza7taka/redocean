@@ -81,5 +81,7 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
+    // エージェント用の作業コピー (.claude/worktrees/) と E2E は対象外
+    exclude: ['**/node_modules/**', '**/dist/**', '.claude/**', 'e2e/**'],
   },
 })
