@@ -141,9 +141,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #98 フォロー中の人をまとめてリストに追加
   - 要望: #5818 (👍 24)
   - 実装メモ: getFollows + applyWrites (listitem)
-- [ ] #99 ダークモード・アクセント色の変更
-  - 要望: #5181 (👍 21)。ダークモードは公式アプリの基本機能
-  - 実装メモ: Vuetify のテーマを追加し、DADS の配色との整合と axe のコントラストを確認する
 - [ ] #100 自分の投稿への内容ラベル (成人向け・ヌード・性的・グラフィック) と付け忘れの注意
   - 要望: #5628 (👍 16)、#5948 (👍 8)、#6815 (👍 5)、#8406 (👍 5)
   - 実装メモ: app.bsky.feed.post の labels (selfLabels)
@@ -193,6 +190,8 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #121 リスト / スターターパックの公開表示から自分を外してもらう (app.bsky.graph.referencelistoptout。#76 の一部は公式 API で可能になった)
 
 ## 見送り (サーバ・プロトコル側の対応待ち)
+
+- [-] #99 ダークモード・アクセント色の変更 (#5181: 21) — ユーザーの判断でやらない (2026-11-28)
 
 - [-] #87 TypeScript 7 への更新 (Dependabot PR #106) — typescript-eslint (peer: <6.1) と vue-tsc が未対応で、npm がインストールできない。
   Dependabot ではメジャー更新を無視する設定にした。対応したら設定を外して更新する
