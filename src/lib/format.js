@@ -8,7 +8,9 @@ export function formatDate(value, locale) {
   if (diff < 60) return rtf.format(-Math.max(0, Math.floor(diff)), 'second')
   if (diff < 3600) return rtf.format(-Math.floor(diff / 60), 'minute')
   if (diff < 86400) return rtf.format(-Math.floor(diff / 3600), 'hour')
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+  if (diff < 7 * 86400) return rtf.format(-Math.floor(diff / 86400), 'day')
+  const sameYear = date.getFullYear() === new Date().getFullYear()
+  return new Intl.DateTimeFormat(locale, sameYear ? { month: 'short', day: 'numeric' } : { dateStyle: 'medium' }).format(date)
 }
 
 /** ツールチップ等で使う完全な日時表記 */

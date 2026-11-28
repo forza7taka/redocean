@@ -20,7 +20,7 @@ const props = defineProps({
 
 const blur = computed(() => uiOf(profileModeration(props.profile), 'avatar').blur)
 const to = computed(() => (props.link && props.profile ? profileRoute(props.profile.handle || props.profile.did) : null))
-const label = computed(() => (props.profile ? `@${props.profile.handle}` : undefined))
+const label = computed(() => (to.value ? `@${props.profile.handle}` : undefined))
 </script>
 
 <style scoped>

@@ -5,7 +5,7 @@
     <v-app-bar flat density="comfortable" class="app-bar" :style="accentStyle">
       <v-app-bar-nav-icon v-if="!mdAndUp" :aria-label="$t('nav.menu')" @click="drawer = !drawer" />
       <v-app-bar-title>
-        <router-link :to="{ name: accounts.isLoggedIn ? 'home' : 'login' }" class="app-bar__brand">redocean</router-link>
+        <router-link :to="{ name: accounts.isLoggedIn ? 'home' : 'login' }" class="app-bar__brand"><v-icon icon="mdi-waves" class="app-bar__brand-mark" size="24" /> redocean</router-link>
       </v-app-bar-title>
       <template #append>
         <template v-if="accounts.isLoggedIn">
@@ -21,7 +21,7 @@
       </template>
     </v-app-bar>
 
-    <v-navigation-drawer :model-value="mdAndUp || drawer" :permanent="mdAndUp" :temporary="!mdAndUp" :location="drawerLocation" width="240" @update:model-value="(v) => (drawer = v)">
+    <v-navigation-drawer :model-value="mdAndUp || drawer" :permanent="mdAndUp" :temporary="!mdAndUp" :location="drawerLocation" width="264" @update:model-value="(v) => (drawer = v)">
       <AppNav />
     </v-navigation-drawer>
 

@@ -50,7 +50,15 @@ export default defineConfig({
       manifest: false,
       workbox: {
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg}', 'assets/materialdesignicons*.woff2'],
+        // 日本語フォントは文字範囲ごとに分割されているため、使用した分だけ実行時にキャッシュする
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes('noto-sans-jp'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'fonts', expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+          },
+        ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),

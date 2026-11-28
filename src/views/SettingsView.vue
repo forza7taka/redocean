@@ -78,7 +78,7 @@
         />
       </div>
 
-      <v-list class="mt-4" lines="two">
+      <v-list class="mt-4" lines="two" role="none">
         <v-list-item :to="{ name: 'moderationSettings' }" prepend-icon="mdi-shield-half-full" :title="$t('settings.moderation')" :subtitle="$t('settings.moderationHelp')" append-icon="mdi-chevron-right" />
         <v-list-item :to="{ name: 'mutedWords' }" prepend-icon="mdi-comment-remove-outline" :title="$t('settings.mutedWords')" :subtitle="$t('settings.mutedWordsHelp')" append-icon="mdi-chevron-right" />
         <v-list-item :to="{ name: 'customFeedSort' }" prepend-icon="mdi-sort" :title="$t('feeds.manage')" append-icon="mdi-chevron-right" />
@@ -87,7 +87,7 @@
 
     <section class="settings-section">
       <h2 class="section-title">{{ $t('settings.other') }}</h2>
-      <v-list>
+      <v-list role="none">
         <v-list-item :to="{ name: 'sync' }" prepend-icon="mdi-sync" :title="$t('nav.sync')" append-icon="mdi-chevron-right" />
         <v-list-item :to="{ name: 'about' }" prepend-icon="mdi-information-outline" :title="$t('nav.about')" append-icon="mdi-chevron-right" />
         <v-list-item :to="{ name: 'privacypolicy' }" prepend-icon="mdi-shield-account-outline" :title="$t('nav.privacy')" append-icon="mdi-chevron-right" />

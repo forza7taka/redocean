@@ -71,12 +71,16 @@
   top: 8px;
 }
 .app-bar__brand {
-  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   text-decoration: none;
   font-weight: 700;
 }
 .compose-fab {
   position: fixed !important;
+  border-radius: var(--border-radius-16) !important;
+  box-shadow: var(--elevation-3) !important;
   bottom: 88px;
   z-index: 1005;
 }

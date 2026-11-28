@@ -1,3 +1,5 @@
+// レイヤー順序の宣言は他のどの CSS よりも先に読み込む
+import '@/styles/layers.css'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
@@ -8,7 +10,10 @@ import router from './router'
 import vuetify from './plugins/vuetify'
 import { installAnalytics } from './plugins/analytics'
 import messages from '@/lang/message'
+import '@digital-go-jp/design-tokens/dist/tokens.css'
+import '@fontsource-variable/noto-sans-jp/wght.css'
 import '@/styles/main.css'
+import '@/styles/dads.css'
 
 const pinia = createPinia()
 pinia.use(piniaPluginPersistedstate)

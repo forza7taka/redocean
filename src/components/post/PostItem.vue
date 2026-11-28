@@ -24,7 +24,7 @@
       <div class="post-item__body">
         <header class="post-item__header">
           <router-link :id="`post-${uid}-author`" :to="profileRoute(post.author.handle)" class="post-item__name" @click.stop>
-            <span class="font-weight-bold text-truncate">{{ authorName }}</span>
+            <span class="post-item__display-name font-weight-bold text-truncate">{{ authorName }}</span>
             <span class="post-item__handle text-truncate">@{{ post.author.handle }}</span>
           </router-link>
           <router-link :to="threadRoute(post.uri)" class="post-item__time" :title="formatFullDate(createdAt, locale)" @click.stop>
@@ -200,6 +200,14 @@ async function doTranslate() {
 }
 .post-item__name:hover .font-weight-bold {
   text-decoration: underline;
+}
+.post-item__display-name {
+  flex: 0 1 auto;
+  max-width: 75%;
+}
+.post-item__handle {
+  flex: 1 1 0;
+  min-width: 0;
 }
 .post-item__handle,
 .post-item__time {

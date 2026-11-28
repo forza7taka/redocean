@@ -1,19 +1,21 @@
 <template>
-  <v-list nav density="comfortable" class="app-nav" :aria-label="$t('nav.main')">
-    <template v-for="item in items" :key="item.name">
-      <v-list-item
-        v-if="!item.auth || accounts.isLoggedIn"
-        :to="{ name: item.name }"
-        :prepend-icon="item.icon"
-        :title="$t(item.label)"
-        :exact="item.exact"
-      >
-        <template v-if="item.name === 'notification' && bsky.unreadCount" #append>
-          <v-badge :content="bsky.unreadCount > 99 ? '99+' : bsky.unreadCount" color="error" inline :aria-label="$t('notification.unread', { n: bsky.unreadCount })" />
-        </template>
-      </v-list-item>
-    </template>
-  </v-list>
+  <nav :aria-label="$t('nav.main')">
+    <v-list nav density="comfortable" class="app-nav" role="none">
+      <template v-for="item in items" :key="item.name">
+        <v-list-item
+          v-if="!item.auth || accounts.isLoggedIn"
+          :to="{ name: item.name }"
+          :prepend-icon="item.icon"
+          :title="$t(item.label)"
+          :exact="item.exact"
+        >
+          <template v-if="item.name === 'notification' && bsky.unreadCount" #append>
+            <v-badge :content="bsky.unreadCount > 99 ? '99+' : bsky.unreadCount" color="error" inline :aria-label="$t('notification.unread', { n: bsky.unreadCount })" />
+          </template>
+        </v-list-item>
+      </template>
+    </v-list>
+  </nav>
 </template>
 
 <script setup>
