@@ -134,6 +134,8 @@ export const useSettingsStore = defineStore('settings', {
       codeHighlight: true,
       /** 投稿者が自分で付けたラベル (自己ラベル) を常に表示する */
       selfLabels: true,
+      /** スレッドの返信の折りたたみ */
+      collapseReplies: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -212,6 +214,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'deck',
       'codeHighlight',
       'selfLabels',
+      'collapseReplies',
     ],
   },
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },

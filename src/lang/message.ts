@@ -480,6 +480,7 @@ const ja = {
       videoDownload: '投稿メニューに「動画をダウンロード」を表示する',
       codeHighlight: '本文中のコード（``` で囲んだ部分）に色を付けて表示する',
       selfLabels: '投稿者が付けたラベル（自己ラベル）を常に表示する',
+      collapseReplies: 'スレッドの返信を折りたためるようにする',
     },
     locale: '表示言語',
     localeAuto: '端末の設定に合わせる',
@@ -758,6 +759,11 @@ const ja = {
     selfLabel: {
       title: '投稿者が付けたラベル',
       noUnauthenticated: 'ログインしていない人には非表示',
+    },
+    thread: {
+      collapse: '返信を折りたたむ',
+      expand: '{n} 件の返信を表示',
+      target: '（{name} さんの投稿への返信）',
     },
   },
   notFound: {
@@ -1289,6 +1295,7 @@ const en = {
       videoDownload: 'Show “Download video” in the post menu',
       codeHighlight: 'Highlight code in posts (text wrapped in ```)',
       selfLabels: 'Always show labels the author added to their own post (self-labels)',
+      collapseReplies: 'Allow collapsing replies in threads',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -1567,6 +1574,11 @@ const en = {
     selfLabel: {
       title: 'Label added by the author',
       noUnauthenticated: 'Hidden from logged-out users',
+    },
+    thread: {
+      collapse: 'Collapse replies',
+      expand: 'Show {n} replies',
+      target: ' (replies to the post by {name})',
     },
   },
   notFound: {
