@@ -14,6 +14,7 @@
 - [x] #7 README を現行の構成に合わせて更新 — `01b106f`
 - [x] #8 TypeScript へ移行 (strict、全 .js → .ts、`<script setup lang="ts">`、vue-tsc の型チェックをビルドに組み込み) — `6909bbe`
 - [x] #9 第三者視点のコードレビュー (バグ探し) の指摘 10 件を修正 — `6909bbe`
+- [x] #10 GitHub へのプッシュ (Claude GitHub App を redocean に設定後に成功)
 - [x] #16 TODO 管理 (todo.md) と作業記録 (minutes.md) を追加 — `d75464b`
 
 ## 作業中
@@ -22,7 +23,6 @@
 
 ## 未着手
 
-- [ ] #10 GitHub へのプッシュ (このセッションに書き込み権限がなく 403。GitHub 連携の再設定待ち)
 - [ ] #11 OAuth ログイン (@atproto/oauth-client-browser) への対応を検討 — アプリパスワードより安全。公開 URL (client_id) の決定が必要
 - [ ] #12 実アカウントでの動作確認 (検証はモック PDS + 公開 AppView で実施済み。書き込み系は実サーバ未確認)
 - [ ] #13 zod 3 系の脆弱性指摘 (GHSA-mrhx-c7xc-m3w5) — @atproto/api の zod 4 対応を待って更新
