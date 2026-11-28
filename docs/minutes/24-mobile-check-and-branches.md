@@ -16,7 +16,16 @@
   - GitHub Actions の更新が 5 本。`.github/dependabot.yml` で github-actions にグループ設定がないため、アクションごとに 1 本になる。
   - npm の TypeScript 7 が 1 本。メジャー更新のため、minor / patch のグループに入らない。
 - `dev` (最終更新 2024-03) と `staging` (2023-07) は、以前の運用で使っていた古いブランチ。
-- 削除やグループ設定の変更は、ユーザーの判断を待つ。
+- ユーザーの指示で、次のとおり整理した (#88)。
+  - `.github/dependabot.yml` に GitHub Actions のグループを追加した。今後のアクションの更新は 1 本の PR になる。
+  - PR #101〜#105 (Actions の更新) の内容をこの作業の PR に取り込み、Dependabot の PR は閉じてブランチを削除した。
+    - checkout v7、setup-node v7、configure-pages v6、upload-pages-artifact v5、deploy-pages v5
+    - upload-pages-artifact v4 以降は隠しファイルを含めない。dist/ に隠しファイルがないことを確認済み。
+    - Pages のアクションは、マージ後のデプロイで動作を確認する。
+  - PR #106 (TypeScript 7) は閉じた (#87)。
+    - typescript-eslint が TypeScript 6.1 未満を要求するため、npm がインストールできない。
+    - TypeScript のメジャー更新は、Dependabot で無視する設定にした。
+  - 古い `dev` と `staging` は、ユーザーの指示で削除した。
 
 **スマートフォンでの確認の徹底**
 - これまでは、主要画面の一括確認 (smoke) と、機能ごとの PC 中心の確認だった。

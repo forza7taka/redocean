@@ -56,6 +56,7 @@
 - [x] #14 PR と main へのプッシュで、チェック (npm run check) と E2E を実行する (.github/workflows/e2e.yml)
 - [x] #85 追加・変更した画面をスマートフォン幅 (390px・320px) でも必ず確認するよう、スキル・エージェント・ガイドを変更 (npm run e2e:shots を追加)
 - [x] #86 320px でメッセージ一覧のヘッダーのボタンに余白が残る・下部ナビの「プロフィール」が切れる問題を修正
+- [x] #88 Dependabot の整理: GitHub Actions の更新を 1 本の PR にまとめる設定、Actions を最新のメジャー版へ更新 (PR #101〜#105 の内容を取り込み)、古い dev / staging ブランチの削除
 
 ## 作業中
 
@@ -132,6 +133,9 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 
 
 ## 見送り (サーバ・プロトコル側の対応待ち)
+
+- [-] #87 TypeScript 7 への更新 (Dependabot PR #106) — typescript-eslint (peer: <6.1) と vue-tsc が未対応で、npm がインストールできない。
+  Dependabot ではメジャー更新を無視する設定にした。対応したら設定を外して更新する
 
 - [-] #13 zod 3 系の脆弱性 (GHSA-mrhx-c7xc-m3w5、修正は zod 4.6.6 以降のみ) — 最新の @atproto/api (0.32.9) が zod 3 を要求するため、更新できない。
   影響は「悪意あるサーバの巨大な応答で、このタブのメモリを使い切る」程度 (議事録 23)。@atproto/api が zod 4 に対応したら更新する
