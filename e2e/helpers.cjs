@@ -3,7 +3,8 @@ const fs = require('fs')
 const path = require('path')
 const { install } = require('./mock-pds.cjs')
 
-const BASE = process.env.BASE_URL || 'http://localhost:4173'
+// OAuth (開発用ループバック) の入口は 127.0.0.1 でのみ出るため、127.0.0.1 で開く
+const BASE = process.env.BASE_URL || 'http://127.0.0.1:4173'
 const OUT = process.env.OUT || path.join(__dirname, 'out')
 fs.mkdirSync(OUT, { recursive: true })
 

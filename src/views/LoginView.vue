@@ -147,7 +147,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { login, loginWithOAuth } from '@/lib/agent'
-import { oauthAvailable } from '@/lib/oauth-env'
+import { oauthAvailable, safeRedirectPath } from '@/lib/oauth-env'
 import { takeOAuthError } from '@/lib/bootstrap'
 import { activateAccount, signOutAccount } from '@/lib/session'
 import { useAccountsStore } from '@/stores/accounts'
@@ -186,7 +186,7 @@ async function submitOAuth() {
   if (!oauthHandle.value.trim()) return
   oauthBusy.value = true
   oauthErrorText.value = ''
-  const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/home'
+  const redirect = safeRedirectPath(route.query.redirect)
   try {
     // 成功すると Bluesky の認可画面へ移動するため、ここには戻らない
     await loginWithOAuth(oauthHandle.value, redirect, locale.value)
@@ -202,15 +202,12 @@ const colorOf = (did: string) => settings.prefsFor(did).color
 
 function prefill(account: Account) {
   identifier.value = account.handle
+  oauthHandle.value = account.handle
   service.value = account.service === 'https://bsky.social' ? '' : account.service
 }
 
 function goNext() {
-  const redirect =
-    typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') && !route.query.redirect.startsWith('//')
-      ? route.query.redirect
-      : '/home'
-  router.push(redirect)
+  router.push(safeRedirectPath(route.query.redirect))
 }
 
 async function submit() {

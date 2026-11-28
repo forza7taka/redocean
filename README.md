@@ -80,7 +80,7 @@ npm test               # Vitest
 npm run build          # 型チェック後、dist/ に本番ビルドを出力
 npm run preview        # ビルド結果の確認
 npm run check          # CI と同じチェック (lint・書式・テスト・型チェック・ビルド) をまとめて実行
-npm run e2e            # モック PDS の E2E (先にビルドし、vite preview を 4173 番で起動)
+npm run e2e            # モック PDS の E2E (先にビルドし、vite preview を 127.0.0.1:4173 で起動)
 ```
 
 ### 環境変数

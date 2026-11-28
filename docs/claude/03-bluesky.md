@@ -24,7 +24,10 @@
   - 戻り先: 本番のオリジンのルート (fragment)。起動時 (bootstrap) に `#code=` を処理する。
   - 権限: `atproto transition:generic transition:chat.bsky`
     - 権限を足すときは、client-metadata とループバックの両方に反映する。
-  - 開発 (127.0.0.1 / localhost) はループバック クライアント。client_id のクエリで戻り先と権限を宣言する。
+  - 開発は 127.0.0.1 で開いたときだけループバック クライアントを使う (戻り先が 127.0.0.1 固定のため、localhost から始めると state が見えず失敗する)。
+    client_id のクエリで戻り先と権限を宣言する。
+  - 戻り先のパスは `safeRedirectPath` で検証する (`//`・`/\\` など他のオリジンへ出るものを拒否)。
+  - オフラインやサーバの一時的な不調ではログアウトにしない。失効・取り消し (`isOAuthSessionGone`) のときだけログアウト扱い。
   - トークンと DPoP の鍵は SDK が IndexedDB に保存する。アカウントには `oauth: true` だけを持つ。
 - **アプリパスワード**: `AtpAgent`。セッション (JWT) を accounts ストアに保存する。
 - 画面側は共通の `Agent` 型で扱う (`useAgent()`)。DID は `agent.did` / `agent.assertDid` で得る。

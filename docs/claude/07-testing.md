@@ -14,7 +14,7 @@
 
 ```sh
 npm run build
-npx vite preview --port 4173 &
+npx vite preview --host 127.0.0.1 --port 4173 &
 npm run e2e        # 主要画面 × PC / スマートフォン: JS エラー、axe の違反、横スクロール
 ```
 

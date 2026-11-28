@@ -34,11 +34,30 @@ export const HANDLE_RESOLVER = 'https://public.api.bsky.app'
 
 type Location = { origin: string; hostname: string }
 
+/**
+ * 開発用のループバック クライアントを使うか。
+ * 戻り先は 127.0.0.1 でなければならず、ログインを始めた画面と戻り先のオリジンが同じでないと
+ * (localhost から始めると IndexedDB の state が見えず) 失敗するため、127.0.0.1 で開いたときだけ使う。
+ */
 export function isLoopback(location: Location): boolean {
-  return ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)
+  return location.hostname === '127.0.0.1'
 }
 
 /** このオリジンで OAuth ログインを使えるか */
 export function oauthAvailable(location: Location = window.location): boolean {
   return location.origin === PRODUCTION_ORIGIN || isLoopback(location)
+}
+
+/**
+ * ログイン後に開くアプリ内のパスとして安全か。
+ * "//evil.example" や "/\\evil.example" (ブラウザは // と解釈する) など、他のオリジンへ出るものは拒否する。
+ */
+export function safeRedirectPath(value: unknown, fallback = '/home'): string {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return fallback
+  try {
+    const base = 'https://redocean.invalid'
+    return new URL(value, base).origin === base ? value : fallback
+  } catch {
+    return fallback
+  }
 }

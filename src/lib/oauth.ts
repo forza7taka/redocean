@@ -1,6 +1,12 @@
-import { BrowserOAuthClient, atprotoLoopbackClientMetadata } from '@atproto/oauth-client-browser'
+import {
+  BrowserOAuthClient,
+  TokenInvalidError,
+  TokenRefreshError,
+  TokenRevokedError,
+  atprotoLoopbackClientMetadata,
+} from '@atproto/oauth-client-browser'
 import type { OAuthSession } from '@atproto/oauth-client-browser'
-import { CLIENT_METADATA, HANDLE_RESOLVER, OAUTH_SCOPE, isLoopback } from '@/lib/oauth-env'
+import { CLIENT_METADATA, HANDLE_RESOLVER, OAUTH_SCOPE, isLoopback, safeRedirectPath } from '@/lib/oauth-env'
 
 /**
  * Bluesky (AT Protocol) の OAuth ログイン。
@@ -51,7 +57,7 @@ export async function startOAuthLogin(handle: string, redirectAfter: string, loc
   return c.signInRedirect(handle, {
     scope: OAUTH_SCOPE,
     // 戻ってきた後に開く画面 (アプリ内のパスのみ)
-    state: redirectAfter.startsWith('/') && !redirectAfter.startsWith('//') ? redirectAfter : '/home',
+    state: safeRedirectPath(redirectAfter),
     ui_locales: locale,
   })
 }
@@ -67,7 +73,7 @@ export async function completeOAuthCallback(): Promise<{ session: OAuthSession; 
   if (!params) return null
   const result = await c.initCallback(params)
   const state = result.state ?? ''
-  return { session: result.session, redirect: state.startsWith('/') && !state.startsWith('//') ? state : '/home' }
+  return { session: result.session, redirect: safeRedirectPath(state) }
 }
 
 export async function restoreOAuthSession(did: string): Promise<OAuthSession> {
@@ -78,4 +84,21 @@ export async function restoreOAuthSession(did: string): Promise<OAuthSession> {
 export async function revokeOAuthSession(did: string): Promise<void> {
   const c = await getOAuthClient()
   await c.revoke(did)
+}
+
+/**
+ * セッションそのものが使えなくなったエラーか (失効・取り消し・不正)。
+ * ネットワークエラー (オフライン・サーバの一時的な不調) は含まない。その場合はログイン状態を残す。
+ */
+export function isOAuthSessionGone(e: unknown): boolean {
+  return e instanceof TokenRefreshError || e instanceof TokenRevokedError || e instanceof TokenInvalidError
+}
+
+/** OAuth のセッションのアクセス先 (PDS の URL) */
+export async function oauthServiceUrl(session: OAuthSession): Promise<string> {
+  try {
+    return (await session.getTokenInfo(false)).aud
+  } catch {
+    return session.serverMetadata.issuer
+  }
 }

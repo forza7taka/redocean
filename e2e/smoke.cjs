@@ -1,5 +1,5 @@
 // 主要画面を PC / スマートフォン幅で開き、JS エラーと axe-core の違反を確認する
-// 使い方: npm run build && npx vite preview --port 4173 & node e2e/smoke.cjs
+// 使い方: npm run build && npx vite preview --host 127.0.0.1 --port 4173 & node e2e/smoke.cjs
 const { chromium } = require('playwright')
 const { BASE, OUT, login, audit } = require('./helpers.cjs')
 
@@ -21,6 +21,29 @@ const PAGES = [
 ;(async () => {
   const browser = await chromium.launch()
   let failed = 0
+  // ログイン前のログイン画面 (OAuth とアプリパスワードのフォーム)
+  for (const [width, mobile, tag] of [
+    [1280, false, 'pc'],
+    [390, true, 'sp'],
+  ]) {
+    const ctx = await browser.newContext({ bypassCSP: true, viewport: { width, height: 900 }, locale: 'ja-JP', isMobile: mobile })
+    const page = await ctx.newPage()
+    await page.goto(BASE + '/')
+    await page.waitForTimeout(2000)
+    const violations = await audit(page)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
+    const hasOAuth = (await page.getByRole('button', { name: 'Bluesky でログイン' }).count()) > 0
+    await page.screenshot({ path: `${OUT}/${tag}_login.png` })
+    const ok = violations.length === 0 && !overflow && hasOAuth
+    if (!ok) failed++
+    console.log(
+      `${ok ? 'OK ' : 'NG '} ${tag} / (logged out)`,
+      violations.length ? violations : '',
+      overflow ? 'horizontal-overflow' : '',
+      hasOAuth ? '' : 'no-oauth-form',
+    )
+    await ctx.close()
+  }
   for (const [width, mobile, tag] of [
     [1280, false, 'pc'],
     [390, true, 'sp'],

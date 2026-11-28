@@ -38,7 +38,7 @@ Bluesky (AT Protocol) の Web クライアント。Vue 3 + TypeScript (strict) +
 npm run dev        # 開発サーバ
 npm run check      # コミット前に必ず
 npm test           # Vitest
-npm run e2e        # モック PDS の E2E (先に npm run build && npx vite preview --port 4173)
+npm run e2e        # モック PDS の E2E (先に npm run build && npx vite preview --host 127.0.0.1 --port 4173)
 ```
 
 ## エージェントとスキル

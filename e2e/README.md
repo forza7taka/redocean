@@ -11,7 +11,7 @@ Playwright でビルド済みの redocean を開き、**モック PDS** でロ�
 
 ```sh
 npm run build
-npx vite preview --port 4173 &   # 別ターミナルでも可
+npx vite preview --host 127.0.0.1 --port 4173 &   # 別ターミナルでも可
 npm run e2e                       # = node e2e/smoke.cjs (スクリーンショットは e2e/out/)
 ```
 

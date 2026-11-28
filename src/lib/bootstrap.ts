@@ -12,6 +12,15 @@ export let oauthRedirect: string | null = null
 /** OAuth のログインが失敗・中止されたときのメッセージ (ログイン画面に出す) */
 export let oauthError: string | null = null
 
+/** 起動時に OAuth の戻り (成功・失敗) を処理した。URL の #code= / #error= を消す必要がある */
+let oauthCallbackHandled = false
+
+export function takeOAuthCallbackHandled(): boolean {
+  const v = oauthCallbackHandled
+  oauthCallbackHandled = false
+  return v
+}
+
 export function takeOAuthRedirect(): string | null {
   const r = oauthRedirect
   oauthRedirect = null
@@ -32,18 +41,27 @@ export function bootstrap(): Promise<void> {
       // 旧バージョンが平文で保存したパスワードを削除し、設定だけを引き継ぐ
       migrateLegacy({ accounts, settings: useSettingsStore() })
       // OAuth の認可画面から戻ってきた場合は、そのアカウントでログインする
+      let result: Awaited<ReturnType<typeof handleOAuthCallback>> = null
       try {
-        const result = await handleOAuthCallback()
-        if (result) {
-          await activateAccount(result.did)
-          oauthRedirect = result.redirect
-          return
-        }
+        result = await handleOAuthCallback()
       } catch (e) {
         console.warn('OAuth callback failed', e)
         oauthError = e instanceof Error ? e.message : String(e)
-        // 失敗した戻りの URL (#error=...) は残さない
-        window.history.replaceState(null, '', window.location.pathname)
+        // 失敗した戻りの URL (#error=...) は router が最初の遷移で取り除く
+        oauthCallbackHandled = true
+      }
+      if (result) {
+        oauthCallbackHandled = true
+        oauthRedirect = result.redirect
+        try {
+          await activateAccount(result.did)
+        } catch (e) {
+          // ログイン自体は成功している。設定の読み込みは画面遷移時に再試行する
+          console.warn('Failed to load preferences after OAuth', e)
+          useBskyStore().reset()
+          accounts.setActive(result.did)
+        }
+        return
       }
       if (!accounts.activeDid) return
       try {

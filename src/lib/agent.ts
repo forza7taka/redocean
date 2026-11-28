@@ -120,6 +120,8 @@ export async function login({ service, identifier, password, authFactorToken }: 
     authFactorToken: authFactorToken || undefined,
   })
   const session = agent.session!
+  // 同じアカウントに OAuth でもログインしていた場合は、そのセッションを取り消す
+  if (accounts.accounts.find((a) => a.did === session.did)?.oauth) await revokeOAuthQuietly(session.did)
   accounts.upsertAccount({
     did: session.did,
     handle: session.handle,
@@ -188,11 +190,12 @@ export async function logout(did: string): Promise<void> {
   const agent = agents.get(did)
   const account = accounts.accounts.find((a) => a.did === did)
   try {
-    if (account?.oauth) await (await loadOAuth()).revokeOAuthSession(did)
-    else if (agent instanceof AtpAgent) await agent.logout()
+    if (agent instanceof AtpAgent) await agent.logout()
   } catch {
     // サーバ側でセッションが既に無効でもローカルの情報は消す
   }
+  // OAuth のセッション (IndexedDB) は、フラグが消えていても残っている可能性があるので必ず取り消す
+  if (account?.oauth || !(agent instanceof AtpAgent)) await revokeOAuthQuietly(did)
   agents.delete(did)
   accounts.clearSession(did)
   if (accounts.activeDid === did) {
@@ -232,18 +235,36 @@ async function oauthModule() {
   return mod
 }
 
-async function resumeOAuth(did: string): Promise<Agent> {
-  const accounts = useAccountsStore()
-  const mod = await oauthModule()
+/** 同じアカウントの再開が重なったときに 1 つにまとめる */
+const resuming = new Map<string, Promise<Agent>>()
+
+function resumeOAuth(did: string): Promise<Agent> {
+  let pending = resuming.get(did)
+  if (!pending) {
+    pending = (async () => {
+      const mod = await oauthModule()
+      try {
+        const session = await mod.restoreOAuthSession(did)
+        const agent = new Agent(session)
+        agents.set(did, agent)
+        return agent
+      } catch (e) {
+        // セッションが失効・取り消しされた場合だけログアウト扱いにする。
+        // オフラインやサーバの一時的な不調ではログイン状態を残し、次の遷移で再試行する。
+        if (mod.isOAuthSessionGone(e)) useAccountsStore().clearSession(did)
+        throw e
+      }
+    })().finally(() => resuming.delete(did))
+    resuming.set(did, pending)
+  }
+  return pending
+}
+
+async function revokeOAuthQuietly(did: string) {
   try {
-    const session = await mod.restoreOAuthSession(did)
-    const agent = new Agent(session)
-    agents.set(did, agent)
-    return agent
-  } catch (e) {
-    // 保存したセッションがない・更新できない場合はログアウト扱い (ネットワークエラーは残す)
-    if (!(e instanceof TypeError)) accounts.clearSession(did)
-    throw e
+    await (await oauthModule()).revokeOAuthSession(did)
+  } catch {
+    // OAuth のセッションがない・取り消し済みでもよい
   }
 }
 
@@ -265,13 +286,18 @@ export async function handleOAuthCallback(): Promise<{ did: string; redirect: st
   const { session, redirect } = result
   const agent = new Agent(session)
   const did = session.did
-  agents.set(did, agent)
   const accounts = useAccountsStore()
   const existing = accounts.accounts.find((a) => a.did === did)
+  // 同じアカウントにアプリパスワードでもログインしていた場合は、そのセッションを終了する
+  if (existing?.session) {
+    const previous = agents.get(did)
+    if (previous instanceof AtpAgent) await previous.logout().catch(() => undefined)
+  }
+  agents.set(did, agent)
   accounts.upsertAccount({
     did,
     handle: existing?.handle ?? did,
-    service: session.serverMetadata.issuer,
+    service: await mod.oauthServiceUrl(session),
     oauth: true,
     session: undefined,
   })

@@ -11,7 +11,7 @@ description: redocean の画面をモック PDS + Playwright で開いて動作�
 
 1. ビルドしてプレビューを起動する。
    - `npm run build`
-   - `npx vite preview --port 4173` をバックグラウンドで起動する。すでに起動していれば再ビルドだけでよい。
+   - `npx vite preview --host 127.0.0.1 --port 4173` をバックグラウンドで起動する。すでに起動していれば再ビルドだけでよい。
 2. 主要画面の一括確認: `npm run e2e`
    - PC 1280px とスマートフォン 390px の両方で、次の 3 点を確認する。
      - JS エラー

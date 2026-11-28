@@ -50,8 +50,8 @@ jobs:
       - run: npm run build
       - name: Start preview server
         run: |
-          npx vite preview --port 4173 --strictPort &
-          for i in $(seq 1 30); do curl -sf http://localhost:4173/ >/dev/null && exit 0; sleep 1; done
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort > e2e-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ >/dev/null && exit 0; sleep 1; done
           echo "preview server did not start" && exit 1
       - run: npm run e2e
       - name: Upload screenshots
@@ -59,5 +59,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e2e-screenshots
-          path: e2e/out/
+          path: |
+            e2e/out/
+            e2e-preview.log
           retention-days: 7
