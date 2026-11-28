@@ -3,7 +3,7 @@
     <PageHeader :title="profile ? profile.displayName || profile.handle : ''" />
     <div v-if="!profile && !error" class="d-flex justify-center pa-8"><v-progress-circular indeterminate :aria-label="$t('common.loading')" /></div>
     <v-alert v-else-if="error" type="warning" variant="tonal" class="ma-4">{{ error }}</v-alert>
-    <template v-else>
+    <template v-else-if="profile">
       <section class="profile" :aria-label="$t('profile.title')">
         <div class="profile__banner" :class="{ 'profile__banner--blur': bannerUi.blur }">
           <img v-if="profile.banner" :src="profile.banner" alt="" />
@@ -20,7 +20,7 @@
                 :variant="profile.viewer?.following ? 'outlined' : 'flat'"
                 color="primary"
                 :prepend-icon="profile.viewer?.following ? 'mdi-account-check' : 'mdi-account-plus'"
-                @click="run(() => toggleFollow(profile))"
+                @click="onFollow"
               >
                 {{ profile.viewer?.following ? $t('profile.unfollow') : $t('profile.follow') }}
               </v-btn>
@@ -30,7 +30,7 @@
                 </template>
                 <v-list density="compact">
                   <v-list-item prepend-icon="mdi-link-variant" :title="$t('post.copyLink')" @click="copyLink" />
-                  <v-list-item :prepend-icon="profile.viewer?.muted ? 'mdi-volume-high' : 'mdi-volume-off'" :title="profile.viewer?.muted ? $t('profile.unmute') : $t('profile.mute')" @click="run(() => toggleMute(profile))" />
+                  <v-list-item :prepend-icon="profile.viewer?.muted ? 'mdi-volume-high' : 'mdi-volume-off'" :title="profile.viewer?.muted ? $t('profile.unmute') : $t('profile.mute')" @click="onMute" />
                   <v-list-item :prepend-icon="profile.viewer?.blocking ? 'mdi-account-lock-open' : 'mdi-account-cancel'" :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')" @click="confirmBlock = true" />
                   <v-list-item prepend-icon="mdi-flag-outline" :title="$t('profile.report')" :to="{ name: 'reportUser', params: { handle: profile.did } }" />
                 </v-list>
@@ -71,7 +71,7 @@
           <v-tab value="videos">{{ $t('profile.tabs.videos') }}</v-tab>
           <v-tab v-if="isMe" value="likes">{{ $t('profile.tabs.likes') }}</v-tab>
         </v-tabs>
-        <FeedList :key="tab" :items="items" :loading="loading" :done="done" @load="loadMore" @deleted="(uri) => remove((i) => i.post.uri === uri)" />
+        <FeedList :key="tab" :items="items" :loading="loading" :done="done" :error="feedError" @load="loadMore" @deleted="(uri) => remove((i) => i.post.uri === uri)" />
       </template>
     </template>
 
@@ -87,25 +87,31 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
 import { RichText } from '@atproto/api'
+import type { AppBskyFeedGetAuthorFeed } from '@atproto/api'
 import PageHeader from '@/components/common/PageHeader.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import RichTextView from '@/components/post/RichTextView.vue'
 import FeedList from '@/components/post/FeedList.vue'
 import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
+import type { FeedPage } from '@/lib/useFeed'
 import { toggleFollow, toggleMute, toggleBlock } from '@/lib/actions'
-import { profileModeration, uiOf, describeCause } from '@/lib/moderation'
+import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
 import { formatCount } from '@/lib/format'
-import { bskyAppUrl } from '@/lib/uri'
+import { bskyAppUrl, paramString } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
+import { asError } from '@/types'
+import type { FeedViewPost, ProfileViewDetailed } from '@/types'
+
+type Tab = 'posts' | 'replies' | 'media' | 'videos' | 'likes'
 
 const route = useRoute()
 const { t, locale } = useI18n()
@@ -114,67 +120,66 @@ const { catchError } = useCatchError()
 const toast = useToast()
 const { copy } = useClipboard({ legacy: true })
 
-const actor = computed(() => route.params.handle || accounts.activeDid)
-const profile = ref(null)
+// KeepAlive でプロフィールごとにインスタンスが分かれるため、対象は生成時に一度だけ読む
+const actor = paramString(route.params.handle) || accounts.activeDid || ''
+const profile = ref<ProfileViewDetailed | null>(null)
 const error = ref('')
-const tab = ref('posts')
+const tab = ref<Tab>('posts')
 const confirmBlock = ref(false)
 
 const isMe = computed(() => profile.value?.did === accounts.activeDid)
 const decision = computed(() => profileModeration(profile.value))
 const bannerUi = computed(() => uiOf(decision.value, 'banner'))
-const labelChips = computed(() => {
-  const ui = uiOf(decision.value, 'profileView')
-  return [...new Set([...ui.alerts, ...ui.informs].map((c) => describeCause(c, t, locale.value)))]
-})
+const labelChips = computed(() => causeLabels(uiOf(decision.value, 'profileView'), t, locale.value))
 
-// プロフィール文には facets が無いため、リンク・メンションをクライアント側で検出する
+// プロフィール文には facets が無いため、リンク・メンション・タグをクライアント側で検出する
+// (メンションは DID 未解決のため did にハンドルが入り、プロフィール画面へはハンドルで遷移する)
 const description = computed(() => {
   const rt = new RichText({ text: profile.value?.description ?? '' })
   rt.detectFacetsWithoutResolution()
-  // メンションは DID 未解決のためハンドルで遷移させる
-  rt.facets?.forEach((f) => f.features.forEach((feat) => {
-    if (feat.$type === 'app.bsky.richtext.facet#mention') feat.did = feat.did.replace(/^@/, '')
-  }))
   return { text: rt.text, facets: rt.facets }
 })
 
-const FILTERS = {
+const FILTERS: Record<Exclude<Tab, 'likes'>, AppBskyFeedGetAuthorFeed.QueryParams['filter']> = {
   posts: 'posts_and_author_threads',
   replies: 'posts_with_replies',
   media: 'posts_with_media',
   videos: 'posts_with_video',
 }
 
-const { items, loading, done, loadMore, reset, remove } = useFeed(async (cursor) => {
-  const agent = useAgent()
-  if (tab.value === 'likes') {
-    const { data } = await agent.app.bsky.feed.getActorLikes({ actor: profile.value.did, cursor, limit: 30 })
+const { items, loading, done, error: feedError, loadMore, reset, remove } = useFeed<FeedViewPost>(
+  async (cursor): Promise<FeedPage<FeedViewPost>> => {
+    const agent = useAgent()
+    const did = profile.value?.did
+    if (!did) return { items: [] }
+    if (tab.value === 'likes') {
+      const { data } = await agent.app.bsky.feed.getActorLikes({ actor: did, cursor, limit: 30 })
+      return { items: data.feed, cursor: data.cursor }
+    }
+    const { data } = await agent.getAuthorFeed({
+      actor: did,
+      filter: FILTERS[tab.value],
+      includePins: tab.value === 'posts',
+      cursor,
+      limit: 30,
+    })
     return { items: data.feed, cursor: data.cursor }
-  }
-  const { data } = await agent.getAuthorFeed({
-    actor: profile.value.did,
-    filter: FILTERS[tab.value],
-    includePins: tab.value === 'posts',
-    cursor,
-    limit: 30,
-  })
-  return { items: data.feed, cursor: data.cursor }
-})
+  },
+)
 
 async function load() {
   error.value = ''
   try {
-    const { data } = await useAgent().getProfile({ actor: actor.value })
+    const { data } = await useAgent().getProfile({ actor })
     profile.value = data
     if (data.did === accounts.activeDid) accounts.setProfile(data.did, data)
     if (!data.viewer?.blocking && !data.viewer?.blockedBy) reset()
   } catch (e) {
-    error.value = e?.message ?? String(e)
+    error.value = asError(e).message ?? String(e)
   }
 }
 
-async function run(fn) {
+async function run(fn: () => Promise<unknown>) {
   try {
     await fn()
   } catch (e) {
@@ -182,15 +187,28 @@ async function run(fn) {
   }
 }
 
+function onFollow() {
+  const target = profile.value
+  if (target) run(() => toggleFollow(target))
+}
+
+function onMute() {
+  const target = profile.value
+  if (target) run(() => toggleMute(target))
+}
+
 async function doBlock() {
   confirmBlock.value = false
+  const target = profile.value
+  if (!target) return
   await run(async () => {
-    await toggleBlock(profile.value)
+    await toggleBlock(target)
     await load()
   })
 }
 
 async function copyLink() {
+  if (!profile.value) return
   await copy(bskyAppUrl(`at://${profile.value.did}`, profile.value.handle))
   toast.success(t('common.copied'))
 }

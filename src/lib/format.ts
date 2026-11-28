@@ -1,8 +1,15 @@
-/** 投稿日時の表示 (1 日以内は相対表示、それ以前は日付) */
-export function formatDate(value, locale) {
-  if (!value) return ''
+type DateInput = string | number | Date | null | undefined
+
+function toDate(value: DateInput): Date | null {
+  if (!value) return null
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+/** 投稿日時の表示 (1 週間以内は相対表示、それ以前は日付) */
+export function formatDate(value: DateInput, locale: string): string {
+  const date = toDate(value)
+  if (!date) return ''
   const diff = (Date.now() - date.getTime()) / 1000
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
   if (diff < 60) return rtf.format(-Math.max(0, Math.floor(diff)), 'second')
@@ -14,13 +21,12 @@ export function formatDate(value, locale) {
 }
 
 /** ツールチップ等で使う完全な日時表記 */
-export function formatFullDate(value, locale) {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
+export function formatFullDate(value: DateInput, locale: string): string {
+  const date = toDate(value)
+  if (!date) return ''
   return new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeStyle: 'medium' }).format(date)
 }
 
-export function formatCount(value, locale) {
+export function formatCount(value: number | null | undefined, locale: string): string {
   return new Intl.NumberFormat(locale, { notation: 'compact' }).format(value ?? 0)
 }

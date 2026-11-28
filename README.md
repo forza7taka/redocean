@@ -24,8 +24,9 @@ npm ci
 cp .env.example .env   # 必要に応じて値を設定
 npm run dev            # 開発サーバ (http://localhost:5173)
 npm run lint           # ESLint
+npm run typecheck      # vue-tsc による型チェック (strict)
 npm test               # Vitest
-npm run build          # docs/ に本番ビルドを出力 (GitHub Pages 用)
+npm run build          # 型チェック後、docs/ に本番ビルドを出力 (GitHub Pages 用)
 npm run preview        # ビルド結果の確認
 ```
 
@@ -42,6 +43,7 @@ GitHub Actions（`.github/workflows/static.yml`）では同名のリポジトリ
 
 | 技術 | 用途 |
 | --- | --- |
+| [TypeScript](https://www.typescriptlang.org/) (strict) | 言語 |
 | [Vite](https://vite.dev/) | ビルド |
 | [Vue 3](https://vuejs.org/) / [vue-router](https://router.vuejs.org/) / [Pinia](https://pinia.vuejs.org/) | UI・ルーティング・状態管理 |
 | [Vuetify 4](https://vuetifyjs.com/) | UI コンポーネント（DADS のテーマを適用） |
@@ -56,6 +58,7 @@ src/
   stores/       Pinia ストア (accounts / settings / bsky)
   styles/       共通スタイルと DADS 用の上書き
   lang/         表示文言 (日本語 / 英語)
+  types.ts      共通の型定義
 tests/          ユニットテスト
 ```
 

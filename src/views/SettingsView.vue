@@ -31,7 +31,7 @@
     </section>
 
     <section v-if="accounts.isLoggedIn" class="settings-section">
-      <h2 class="section-title">{{ $t('settings.account', { handle: accounts.active.handle }) }}</h2>
+      <h2 class="section-title">{{ $t('settings.account', { handle: accounts.active?.handle }) }}</h2>
       <fieldset class="color-field">
         <legend class="text-body-medium mb-2">{{ $t('settings.color') }}</legend>
         <div class="color-swatches">
@@ -96,25 +96,26 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { useSettingsStore } from '@/stores/settings'
 import { useAccountsStore } from '@/stores/accounts'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
 import { ACCOUNT_COLORS } from '@/lib/colors'
+import type { AccountPrefs } from '@/types'
 
-const PUSH_KEYS = ['follow', 'like', 'repost', 'reply', 'mention', 'quote']
+const PUSH_KEYS = ['follow', 'like', 'repost', 'reply', 'mention', 'quote'] as const
 
 const settings = useSettingsStore()
 const accounts = useAccountsStore()
 const prefs = computed(() => settings.prefsFor(accounts.activeDid))
 
-function update(patch) {
+function update(patch: Partial<AccountPrefs>) {
   settings.updateAccountPrefs(accounts.activeDid, patch)
 }
 
-async function togglePush(enable) {
+async function togglePush(enable: boolean | null) {
   if (enable && 'Notification' in window && Notification.permission === 'default') {
     await Notification.requestPermission()
   }

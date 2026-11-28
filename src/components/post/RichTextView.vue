@@ -9,28 +9,35 @@
   </p>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { RichText } from '@atproto/api'
+import type { AppBskyRichtextFacet } from '@atproto/api'
 import { profileRoute, safeHttpUrl } from '@/lib/uri'
 
-const props = defineProps({
-  text: { type: String, default: '' },
-  facets: { type: Array, default: undefined },
-  lang: { type: String, default: '' },
+type Segment =
+  | { kind: 'text'; text: string }
+  | { kind: 'link'; text: string; href: string }
+  | { kind: 'mention'; text: string; did: string }
+  | { kind: 'tag'; text: string; tag: string }
+
+const props = withDefaults(defineProps<{ text?: string; facets?: AppBskyRichtextFacet.Main[]; lang?: string }>(), {
+  text: '',
+  facets: undefined,
+  lang: '',
 })
 
 // facets のバイト位置 (UTF-8) に従って本文を分割する
-const segments = computed(() => {
+const segments = computed<Segment[]>(() => {
   const rt = new RichText({ text: props.text ?? '', facets: props.facets })
-  const out = []
+  const out: Segment[] = []
   for (const seg of rt.segments()) {
-    if (seg.isLink()) {
-      const href = safeHttpUrl(seg.link.uri)
-      out.push(href ? { kind: 'link', text: seg.text, href } : { kind: 'text', text: seg.text })
-    } else if (seg.isMention()) {
+    const href = seg.link ? safeHttpUrl(seg.link.uri) : null
+    if (seg.link && href) {
+      out.push({ kind: 'link', text: seg.text, href })
+    } else if (seg.mention) {
       out.push({ kind: 'mention', text: seg.text, did: seg.mention.did })
-    } else if (seg.isTag()) {
+    } else if (seg.tag) {
       out.push({ kind: 'tag', text: seg.text, tag: seg.tag.tag })
     } else {
       out.push({ kind: 'text', text: seg.text })

@@ -20,7 +20,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -30,6 +30,8 @@ import PostItem from '@/components/post/PostItem.vue'
 import { useAgent } from '@/lib/agent'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
+import { paramString } from '@/lib/uri'
+import type { PostView, ProfileViewDetailed } from '@/types'
 
 // com.atproto.moderation.defs#reasonType
 const REASONS = [
@@ -48,22 +50,22 @@ const { catchError } = useCatchError()
 const toast = useToast()
 const isPost = route.name === 'reportPost'
 const reasons = REASONS
-const reason = ref(null)
+const reason = ref<string | null>(null)
 const details = ref('')
 const busy = ref(false)
-const subjectPost = ref(null)
-const subjectProfile = ref(null)
+const subjectPost = ref<PostView | null>(null)
+const subjectProfile = ref<ProfileViewDetailed | null>(null)
 
-const short = (r) => r.split('#reason')[1].toLowerCase()
+const short = (r: string) => r.split('#reason')[1].toLowerCase()
 
 onMounted(async () => {
   try {
     const agent = useAgent()
     if (isPost) {
-      const { data } = await agent.getPosts({ uris: [route.params.uri] })
+      const { data } = await agent.getPosts({ uris: [paramString(route.params.uri)] })
       subjectPost.value = data.posts[0] ?? null
     } else {
-      const { data } = await agent.getProfile({ actor: route.params.handle })
+      const { data } = await agent.getProfile({ actor: paramString(route.params.handle) })
       subjectProfile.value = data
     }
   } catch (e) {
@@ -72,11 +74,13 @@ onMounted(async () => {
 })
 
 async function submit() {
+  if (!reason.value || !(subjectPost.value || subjectProfile.value)) return
   busy.value = true
   try {
-    const subject = isPost
-      ? { $type: 'com.atproto.repo.strongRef', uri: subjectPost.value.uri, cid: subjectPost.value.cid }
-      : { $type: 'com.atproto.admin.defs#repoRef', did: subjectProfile.value.did }
+    const subject =
+      isPost && subjectPost.value
+        ? { $type: 'com.atproto.repo.strongRef', uri: subjectPost.value.uri, cid: subjectPost.value.cid }
+        : { $type: 'com.atproto.admin.defs#repoRef', did: subjectProfile.value!.did }
     await useAgent().com.atproto.moderation.createReport({
       reasonType: reason.value,
       reason: details.value.trim() || undefined,

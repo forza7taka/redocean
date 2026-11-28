@@ -1,5 +1,7 @@
+import type { Router } from 'vue-router'
+
 // Google Analytics 4 を測定 ID が設定されている場合のみ読み込む
-export function installAnalytics(router, measurementId) {
+export function installAnalytics(router: Router, measurementId: string | undefined): void {
   if (!measurementId || typeof window === 'undefined') {
     return
   }
@@ -8,9 +10,11 @@ export function installAnalytics(router, measurementId) {
   script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`
   document.head.appendChild(script)
 
-  window.dataLayer = window.dataLayer || []
-  function gtag() {
-    window.dataLayer.push(arguments)
+  const dataLayer = (window.dataLayer = window.dataLayer || [])
+  // gtag.js は配列ではなく arguments オブジェクトそのものを期待する
+  function gtag(..._args: unknown[]) {
+    // eslint-disable-next-line prefer-rest-params
+    dataLayer.push(arguments)
   }
   gtag('js', new Date())
   // 個人を特定しうる URL パラメータ (投稿 URI / ハンドル) を送らないよう page_path はルート名にする

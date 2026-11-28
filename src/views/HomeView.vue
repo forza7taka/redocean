@@ -17,12 +17,13 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SavedFeedPane from '@/components/post/SavedFeedPane.vue'
 import { useBskyStore } from '@/stores/bsky'
 import { useAgent } from '@/lib/agent'
+import type { SavedFeed } from '@/types'
 
 const props = defineProps({
   /** true: 保存済みフィードすべて / false: ピン留めのみ (ホーム) */
@@ -30,10 +31,10 @@ const props = defineProps({
 })
 const { t } = useI18n()
 const bsky = useBskyStore()
-const tab = ref(null)
-const names = reactive({})
+const tab = ref<string | null>(null)
+const names = reactive<Record<string, string>>({})
 
-const FOLLOWING = { id: 'following', type: 'timeline', value: 'following', pinned: true }
+const FOLLOWING: SavedFeed = { id: 'following', type: 'timeline', value: 'following', pinned: true }
 
 const tabs = computed(() => {
   const list = (props.all ? bsky.savedFeeds : bsky.pinnedFeeds).filter((f) => ['timeline', 'feed', 'list'].includes(f.type))
@@ -44,7 +45,7 @@ const tabs = computed(() => {
 })
 const current = computed(() => tabs.value.find((f) => f.id === tab.value) ?? tabs.value[0] ?? null)
 
-function nameOf(f) {
+function nameOf(f: SavedFeed) {
   if (f.type === 'timeline') return t('feeds.following')
   return names[f.value] ?? '…'
 }

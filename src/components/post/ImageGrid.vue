@@ -32,17 +32,15 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
+import type { DisplayImage } from '@/types'
 
-defineProps({
-  /** {thumb, fullsize, alt, aspectRatio}[] */
-  images: { type: Array, required: true },
-})
+defineProps<{ images: DisplayImage[] }>()
 const viewer = ref(false)
 const index = ref(0)
 
-function open(i) {
+function open(i: number) {
   index.value = i
   viewer.value = true
 }

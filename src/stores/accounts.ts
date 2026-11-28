@@ -1,4 +1,6 @@
 import { defineStore } from 'pinia'
+import type { AtpSessionData } from '@atproto/api'
+import type { Account, AnyProfileView } from '@/types'
 
 /**
  * ログイン済みアカウント (マルチアカウント) の一覧とアクティブアカウント。
@@ -6,18 +8,17 @@ import { defineStore } from 'pinia'
  */
 export const useAccountsStore = defineStore('accounts', {
   state: () => ({
-    /** @type {{did: string, handle: string, service: string, displayName?: string, avatar?: string, session?: object}[]} */
-    accounts: [],
-    activeDid: null,
+    accounts: [] as Account[],
+    activeDid: null as string | null,
   }),
   getters: {
-    active: (s) => s.accounts.find((a) => a.did === s.activeDid) ?? null,
-    isLoggedIn() {
+    active: (s): Account | null => s.accounts.find((a) => a.did === s.activeDid) ?? null,
+    isLoggedIn(): boolean {
       return Boolean(this.active?.session)
     },
   },
   actions: {
-    upsertAccount(account) {
+    upsertAccount(account: Account) {
       const index = this.accounts.findIndex((a) => a.did === account.did)
       if (index === -1) {
         this.accounts.push(account)
@@ -25,20 +26,20 @@ export const useAccountsStore = defineStore('accounts', {
         this.accounts[index] = { ...this.accounts[index], ...account }
       }
     },
-    setSession(did, session) {
+    setSession(did: string, session: AtpSessionData) {
       const account = this.accounts.find((a) => a.did === did)
       if (account) {
         account.session = session
         account.handle = session.handle ?? account.handle
       }
     },
-    clearSession(did) {
+    clearSession(did: string) {
       const account = this.accounts.find((a) => a.did === did)
       if (account) {
         delete account.session
       }
     },
-    setProfile(did, profile) {
+    setProfile(did: string, profile: AnyProfileView) {
       const account = this.accounts.find((a) => a.did === did)
       if (account) {
         account.displayName = profile.displayName
@@ -46,16 +47,16 @@ export const useAccountsStore = defineStore('accounts', {
         account.handle = profile.handle
       }
     },
-    removeAccount(did) {
+    removeAccount(did: string) {
       this.accounts = this.accounts.filter((a) => a.did !== did)
       if (this.activeDid === did) {
         this.activeDid = this.accounts.find((a) => a.session)?.did ?? null
       }
     },
-    setActive(did) {
+    setActive(did: string | null) {
       this.activeDid = did
     },
-    move(from, to) {
+    move(from: number, to: number) {
       if (to < 0 || to >= this.accounts.length) return
       const [item] = this.accounts.splice(from, 1)
       this.accounts.splice(to, 0, item)

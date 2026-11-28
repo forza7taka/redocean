@@ -4,10 +4,10 @@ import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
 import { migrateLegacy } from '@/lib/legacyMigration'
 
-let ready = null
+let ready: Promise<void> | null = null
 
 /** 起動時に一度だけ: アクティブアカウントのセッションを再開し、preferences を読み込む */
-export function bootstrap() {
+export function bootstrap(): Promise<void> {
   if (!ready) {
     ready = (async () => {
       const accounts = useAccountsStore()

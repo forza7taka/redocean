@@ -59,7 +59,7 @@
   </v-app>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay, useLocale } from 'vuetify'
@@ -104,7 +104,7 @@ watchEffect(() => {
 // ページタイトル
 watchEffect(() => {
   const key = route.meta.titleKey
-  document.title = key ? `${t(key)} - redocean` : 'redocean'
+  document.title = typeof key === 'string' ? `${t(key)} - redocean` : 'redocean'
 })
 
 // セッションが失効したらログイン画面へ戻す

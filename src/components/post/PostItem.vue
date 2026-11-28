@@ -37,7 +37,7 @@
         </div>
 
         <ContentWarning :ui="main ? viewUi : listUi" :allow-filter="!hideFiltered">
-          <RichTextView v-if="post.record?.text" :text="post.record.text" :facets="post.record.facets" :lang="post.record.langs?.[0]" :class="{ 'text-body-large': main }" />
+          <RichTextView v-if="record?.text" :text="record.text" :facets="record.facets" :lang="record.langs?.[0]" :class="{ 'text-body-large': main }" />
           <div v-if="translated" class="post-item__translation">
             <span class="text-medium-emphasis text-body-small"><v-icon icon="mdi-translate" size="14" /> {{ $t('post.translated') }}</span>
             <p>{{ translated }}</p>
@@ -47,7 +47,7 @@
 
         <div v-if="main" class="post-item__meta text-medium-emphasis">
           <time :datetime="createdAt">{{ formatFullDate(createdAt, locale) }}</time>
-          <span v-if="post.record?.langs?.length"> · {{ post.record.langs.join(', ') }}</span>
+          <span v-if="record?.langs?.length"> · {{ record.langs.join(', ') }}</span>
         </div>
 
         <PostActions :post="post" @deleted="$emit('deleted', $event)" @translate="doTranslate" />
@@ -56,7 +56,7 @@
   </article>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -70,22 +70,25 @@ import { formatDate, formatFullDate } from '@/lib/format'
 import { profileRoute, threadRoute } from '@/lib/uri'
 import { translate } from '@/lib/translate'
 import { useCatchError } from '@/common/catchError'
+import { recordOf } from '@/lib/post'
+import { AppBskyFeedDefs } from '@atproto/api'
+import type { FeedViewPost, PostView } from '@/types'
 
-const props = defineProps({
-  post: { type: Object, required: true },
+const props = defineProps<{
+  post: PostView
   /** app.bsky.feed.defs#reasonRepost / #reasonPin */
-  reason: { type: Object, default: null },
-  /** 返信先の投稿 (app.bsky.feed.defs#postView) */
-  parent: { type: Object, default: null },
+  reason?: FeedViewPost['reason'] | null
+  /** 返信先の投稿 */
+  parent?: PostView | null
   /** スレッド表示の中心となる投稿 */
-  main: Boolean,
+  main?: boolean
   /** contentList で filter 判定の投稿を表示しない (フィード一覧) */
-  hideFiltered: Boolean,
-  threadLine: Boolean,
+  hideFiltered?: boolean
+  threadLine?: boolean
   /** スレッド表示内 (返信先ラベルを出さない) */
-  inThread: Boolean,
-})
-defineEmits(['deleted'])
+  inThread?: boolean
+}>()
+defineEmits<{ deleted: [uri: string] }>()
 
 const uid = useId()
 const router = useRouter()
@@ -102,16 +105,17 @@ const labelChips = computed(() => {
   return [...new Set([...ui.alerts, ...ui.informs].map((c) => describeCause(c, t, locale.value)))]
 })
 
-const createdAt = computed(() => props.post.record?.createdAt ?? props.post.indexedAt)
+const record = computed(() => recordOf(props.post))
+const createdAt = computed(() => record.value?.createdAt ?? props.post.indexedAt)
 const authorName = computed(() => props.post.author.displayName || props.post.author.handle)
 
-const reasonIcon = computed(() => (props.reason?.$type === 'app.bsky.feed.defs#reasonPin' ? 'mdi-pin-outline' : 'mdi-repeat'))
+const reasonIcon = computed(() => (AppBskyFeedDefs.isReasonPin(props.reason) ? 'mdi-pin-outline' : 'mdi-repeat'))
 const reasonLabel = computed(() => {
   const r = props.reason
-  if (r?.$type === 'app.bsky.feed.defs#reasonRepost') {
+  if (AppBskyFeedDefs.isReasonRepost(r)) {
     return t('post.repostedBy', { name: r.by.displayName || r.by.handle })
   }
-  if (r?.$type === 'app.bsky.feed.defs#reasonPin') {
+  if (AppBskyFeedDefs.isReasonPin(r)) {
     return t('post.pinned')
   }
   return ''
@@ -120,23 +124,23 @@ const replyLabel = computed(() => {
   if (props.parent?.author) {
     return t('post.replyTo', { name: props.parent.author.displayName || props.parent.author.handle })
   }
-  if (props.post.record?.reply && !props.main && !props.inThread) {
+  if (record.value?.reply && !props.main && !props.inThread) {
     return t('post.replyToUnknown')
   }
   return ''
 })
 
-function openThread(event) {
+function openThread(event: MouseEvent) {
   if (props.main) return
   // テキスト選択中やリンク・ボタン操作ではスレッドに遷移しない
   if (window.getSelection()?.toString()) return
-  if (event.target.closest('a, button, video, [role="button"]')) return
+  if ((event.target as Element | null)?.closest('a, button, video, [role="button"]')) return
   router.push(threadRoute(props.post.uri))
 }
 
 async function doTranslate() {
   try {
-    translated.value = await translate(props.post.record.text)
+    translated.value = await translate(record.value?.text ?? '')
   } catch (e) {
     catchError(e)
   }

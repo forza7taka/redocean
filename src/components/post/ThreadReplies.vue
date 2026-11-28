@@ -1,51 +1,67 @@
 <template>
   <div class="thread-replies" :class="{ 'thread-replies--nested': depth > 0 }">
-    <template v-for="node in sorted" :key="node.post?.uri ?? node.uri">
-      <template v-if="node.$type === 'app.bsky.feed.defs#threadViewPost'">
-        <PostItem :post="node.post" in-thread :thread-line="Boolean(node.replies?.length) && depth < maxDepth" @deleted="$emit('deleted', $event)" />
+    <template v-for="node in sorted" :key="node.key">
+      <template v-if="node.thread">
+        <PostItem :post="node.thread.post" in-thread :thread-line="Boolean(node.thread.replies?.length) && depth < maxDepth" @deleted="$emit('deleted', $event)" />
         <ThreadReplies
-          v-if="node.replies?.length && depth < maxDepth"
-          :replies="node.replies"
+          v-if="node.thread.replies?.length && depth < maxDepth"
+          :replies="node.thread.replies"
           :depth="depth + 1"
           :sort="sort"
           @deleted="$emit('deleted', $event)"
         />
-        <router-link v-else-if="node.replies?.length" :to="threadRoute(node.post.uri)" class="thread-replies__more">
+        <router-link v-else-if="node.thread.replies?.length" :to="threadRoute(node.thread.post.uri)" class="thread-replies__more">
           {{ $t('thread.moreReplies') }}
         </router-link>
       </template>
       <div v-else class="thread-replies__missing text-medium-emphasis">
-        {{ node.$type === 'app.bsky.feed.defs#blockedPost' ? $t('thread.blocked') : $t('thread.notFound') }}
+        {{ node.blocked ? $t('thread.blocked') : $t('thread.notFound') }}
       </div>
     </template>
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import PostItem from './PostItem.vue'
 import { threadRoute } from '@/lib/uri'
+import { AppBskyFeedDefs } from '@atproto/api'
+import type { ThreadViewPost } from '@/types'
 
-const props = defineProps({
-  replies: { type: Array, required: true },
-  depth: { type: Number, default: 0 },
-  sort: { type: String, default: 'hotness' },
-  maxDepth: { type: Number, default: 4 },
+type ReplyNode = NonNullable<ThreadViewPost['replies']>[number]
+
+const props = withDefaults(defineProps<{ replies: ReplyNode[]; depth?: number; sort?: string; maxDepth?: number }>(), {
+  depth: 0,
+  sort: 'hotness',
+  maxDepth: 4,
 })
-defineEmits(['deleted'])
+defineEmits<{ deleted: [uri: string] }>()
 
-const time = (n) => new Date(n.post?.indexedAt ?? 0).getTime()
+interface Node {
+  key: string
+  thread: ThreadViewPost | null
+  blocked: boolean
+}
+
+function normalize(n: ReplyNode, i: number): Node {
+  if (AppBskyFeedDefs.isThreadViewPost(n)) return { key: n.post.uri, thread: n, blocked: false }
+  const uri = 'uri' in n && typeof n.uri === 'string' ? n.uri : String(i)
+  return { key: uri, thread: null, blocked: AppBskyFeedDefs.isBlockedPost(n) }
+}
+
+const time = (n: Node) => new Date(n.thread?.post.indexedAt ?? 0).getTime()
+const likes = (n: Node) => n.thread?.post.likeCount ?? 0
 
 // threadViewPrefs.sort に従って並べ替える
 const sorted = computed(() => {
-  const list = [...props.replies]
+  const list = props.replies.map(normalize)
   switch (props.sort) {
     case 'oldest':
       return list.sort((a, b) => time(a) - time(b))
     case 'newest':
       return list.sort((a, b) => time(b) - time(a))
     case 'most-likes':
-      return list.sort((a, b) => (b.post?.likeCount ?? 0) - (a.post?.likeCount ?? 0))
+      return list.sort((a, b) => likes(b) - likes(a))
     default:
       return list
   }

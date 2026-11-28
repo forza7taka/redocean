@@ -4,10 +4,10 @@
     <div v-if="loading" class="d-flex justify-center pa-8"><v-progress-circular indeterminate :aria-label="$t('common.loading')" /></div>
     <v-alert v-else-if="error" type="warning" variant="tonal" class="ma-4">{{ error }}</v-alert>
     <template v-else-if="thread">
-      <div v-for="(p, i) in parents" :key="p.post?.uri ?? i">
-        <PostItem v-if="p.$type === 'app.bsky.feed.defs#threadViewPost'" :post="p.post" in-thread thread-line @deleted="load" />
+      <div v-for="(p, i) in parents" :key="AppBskyFeedDefs.isThreadViewPost(p) ? p.post.uri : i">
+        <PostItem v-if="AppBskyFeedDefs.isThreadViewPost(p)" :post="p.post" in-thread thread-line @deleted="load" />
         <div v-else class="pa-4 text-medium-emphasis">
-          {{ p.$type === 'app.bsky.feed.defs#blockedPost' ? $t('thread.blocked') : $t('thread.notFound') }}
+          {{ AppBskyFeedDefs.isBlockedPost(p) ? $t('thread.blocked') : $t('thread.notFound') }}
         </div>
       </div>
       <div ref="mainEl">
@@ -18,32 +18,41 @@
   </div>
 </template>
 
-<script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { AppBskyFeedDefs } from '@atproto/api'
 import PageHeader from '@/components/common/PageHeader.vue'
 import PostItem from '@/components/post/PostItem.vue'
 import ThreadReplies from '@/components/post/ThreadReplies.vue'
 import { useAgent } from '@/lib/agent'
+import { paramString } from '@/lib/uri'
 import { useBskyStore } from '@/stores/bsky'
+import { asError } from '@/types'
+import type { ThreadViewPost } from '@/types'
+
+type ParentNode = NonNullable<ThreadViewPost['parent']>
 
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const bsky = useBskyStore()
-const thread = ref(null)
+// KeepAlive で画面ごとにインスタンスが分かれるため、URI は生成時に一度だけ読む
+// (route を監視すると、キャッシュ中の別スレッド画面まで読み込み直してしまう)
+const uri = paramString(route.params.uri)
+const thread = ref<ThreadViewPost | null>(null)
 const loading = ref(true)
 const error = ref('')
-const mainEl = ref(null)
+const mainEl = ref<HTMLElement | null>(null)
 
 // 親投稿をルートから順に並べる
 const parents = computed(() => {
-  const list = []
-  let node = thread.value?.parent
+  const list: ParentNode[] = []
+  let node: ParentNode | undefined = thread.value?.parent
   while (node) {
     list.unshift(node)
-    node = node.parent
+    node = AppBskyFeedDefs.isThreadViewPost(node) ? node.parent : undefined
   }
   return list
 })
@@ -52,17 +61,18 @@ async function load() {
   loading.value = !thread.value
   error.value = ''
   try {
-    const { data } = await useAgent().getPostThread({ uri: route.params.uri, depth: 10, parentHeight: 30 })
+    const { data } = await useAgent().getPostThread({ uri, depth: 10, parentHeight: 30 })
     const tv = data.thread
-    if (tv.$type === 'app.bsky.feed.defs#notFoundPost') {
-      error.value = t('thread.notFound')
-    } else if (tv.$type === 'app.bsky.feed.defs#blockedPost') {
+    if (AppBskyFeedDefs.isThreadViewPost(tv)) {
+      thread.value = tv
+    } else if (AppBskyFeedDefs.isBlockedPost(tv)) {
       error.value = t('thread.blocked')
     } else {
-      thread.value = tv
+      error.value = t('thread.notFound')
     }
   } catch (e) {
-    error.value = e?.error === 'NotFound' ? t('thread.notFound') : (e?.message ?? String(e))
+    const err = asError(e)
+    error.value = err.error === 'NotFound' ? t('thread.notFound') : (err.message ?? String(e))
   } finally {
     loading.value = false
     await nextTick()
@@ -75,5 +85,4 @@ function onMainDeleted() {
 }
 
 onMounted(load)
-watch(() => route.params.uri, (v) => v && route.name === 'thread' && load())
 </script>

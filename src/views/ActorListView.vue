@@ -2,11 +2,11 @@
   <div class="page">
     <PageHeader :title="title" />
     <ActorItem v-for="a in items" :key="a.did" :actor="a" />
-    <InfiniteLoader :loading="loading" :done="done" :empty="items.length === 0" @load="loadMore" />
+    <InfiniteLoader :loading="loading" :done="done" :error="error" :empty="items.length === 0" @load="loadMore" />
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -15,14 +15,19 @@ import ActorItem from '@/components/common/ActorItem.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
 import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
+import type { FeedPage } from '@/lib/useFeed'
+import { paramString } from '@/lib/uri'
+import type { ProfileView } from '@/types'
 
 // followers / follows / mutes / blocks / suggestions を共通で表示する
 const route = useRoute()
 const { t } = useI18n()
-const kind = route.meta.kind
+// KeepAlive で画面ごとにインスタンスが分かれるため、対象は生成時に一度だけ読む
+const kind = String(route.meta.kind ?? 'suggestions')
+const actor = paramString(route.params.handle)
 
 const title = computed(() => {
-  const handle = route.params.handle
+  const handle = actor
   switch (kind) {
     case 'followers':
       return t('profile.followersOf', { handle })
@@ -33,9 +38,8 @@ const title = computed(() => {
   }
 })
 
-async function fetchPage(cursor) {
+async function fetchPage(cursor?: string): Promise<FeedPage<ProfileView>> {
   const agent = useAgent()
-  const actor = route.params.handle
   const params = { cursor, limit: 50 }
   switch (kind) {
     case 'followers': {
@@ -61,6 +65,6 @@ async function fetchPage(cursor) {
   }
 }
 
-const { items, loading, done, loadMore } = useFeed(fetchPage, { keyOf: (a) => a.did })
+const { items, loading, done, error, loadMore } = useFeed(fetchPage, { keyOf: (a) => a.did })
 onMounted(loadMore)
 </script>

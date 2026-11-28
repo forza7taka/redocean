@@ -63,7 +63,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -79,6 +79,11 @@ import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
+import { paramString } from '@/lib/uri'
+import { recordOf } from '@/lib/post'
+import type { PostRecord } from '@/lib/post'
+import type { $Typed, AppBskyEmbedImages } from '@atproto/api'
+import type { PostView } from '@/types'
 
 // app.bsky.feed.post の text は 300 書記素 (grapheme) まで
 const MAX_GRAPHEMES = 300
@@ -94,16 +99,28 @@ const textareaId = useId()
 
 const mode = route.name === 'reply' ? 'reply' : route.name === 'quote' ? 'quote' : 'post'
 const text = ref('')
-const images = ref([])
+interface DraftImage {
+  file: File
+  url: string
+  alt: string
+}
+
+const images = ref<DraftImage[]>([])
 const langs = ref([...settings.prefsFor(accounts.activeDid).postLangs].filter(Boolean).slice(0, 3))
-const target = ref(null)
+const target = ref<PostView | null>(null)
 const sending = ref(false)
 
 const title = computed(() => t(`compose.title.${mode}`))
 const graphemes = computed(() => new RichText({ text: text.value }).graphemeLength)
 const remaining = computed(() => MAX_GRAPHEMES - graphemes.value)
+// lexicon 上 langs は最大 3 件。超えていると PDS に拒否されるため送信させない
 const canSend = computed(
-  () => !sending.value && remaining.value >= 0 && (text.value.trim().length > 0 || images.value.length > 0) && (mode === 'post' || target.value),
+  () =>
+    !sending.value &&
+    remaining.value >= 0 &&
+    langs.value.length <= 3 &&
+    (text.value.trim().length > 0 || images.value.length > 0) &&
+    (mode === 'post' || Boolean(target.value)),
 )
 
 const { open, onChange } = useFileDialog({ accept: 'image/*', multiple: true, reset: true })
@@ -116,7 +133,7 @@ onChange((files) => {
 })
 const openFiles = () => open()
 
-function removeImage(index) {
+function removeImage(index: number) {
   URL.revokeObjectURL(images.value[index].url)
   images.value.splice(index, 1)
 }
@@ -124,7 +141,7 @@ function removeImage(index) {
 onMounted(async () => {
   if (mode === 'post') return
   try {
-    const { data } = await useAgent().getPosts({ uris: [route.params.uri] })
+    const { data } = await useAgent().getPosts({ uris: [paramString(route.params.uri)] })
     target.value = data.posts[0] ?? null
     if (!target.value) toast.error(t('thread.notFound'))
   } catch (e) {
@@ -152,26 +169,29 @@ async function send() {
     // メンションのハンドルを DID に解決し、URL・ハッシュタグと合わせて facets を生成する
     await rt.detectFacets(agent)
 
-    const record = {
+    const parentPost = target.value
+    const record: Partial<PostRecord> & Pick<PostRecord, 'text'> = {
       text: rt.text,
       facets: rt.facets,
       langs: langs.value.length ? langs.value : undefined,
     }
 
-    const media = images.value.length ? { $type: 'app.bsky.embed.images', images: await uploadImages() } : null
+    const media: $Typed<AppBskyEmbedImages.Main> | null = images.value.length
+      ? { $type: 'app.bsky.embed.images', images: await uploadImages() }
+      : null
 
-    if (mode === 'reply') {
-      const parent = { uri: target.value.uri, cid: target.value.cid }
+    if (mode === 'reply' && parentPost) {
+      const parent = { uri: parentPost.uri, cid: parentPost.cid }
       // root は親投稿の reply.root (親がスレッドの起点ならば親自身)
-      const root = target.value.record?.reply?.root ?? parent
+      const root = recordOf(parentPost)?.reply?.root ?? parent
       record.reply = { root: { uri: root.uri, cid: root.cid }, parent }
     }
 
-    if (mode === 'quote') {
-      const quoted = { uri: target.value.uri, cid: target.value.cid }
+    if (mode === 'quote' && parentPost) {
+      const quoted = { uri: parentPost.uri, cid: parentPost.cid }
       record.embed = media
-        ? { $type: 'app.bsky.embed.recordWithMedia', record: { $type: 'app.bsky.embed.record', record: quoted }, media }
-        : { $type: 'app.bsky.embed.record', record: quoted }
+        ? { $type: 'app.bsky.embed.recordWithMedia' as const, record: { $type: 'app.bsky.embed.record' as const, record: quoted }, media }
+        : { $type: 'app.bsky.embed.record' as const, record: quoted }
     } else if (media) {
       record.embed = media
     }

@@ -1,6 +1,10 @@
 import { defineStore } from 'pinia'
 import { markRaw } from 'vue'
+import type { BskyPreferences, InterpretedLabelValueDefinition, ModerationOpts } from '@atproto/api'
 import { useAgent } from '@/lib/agent'
+import type { SavedFeed } from '@/types'
+
+const DEFAULT_HOME_VIEW_PREFS = { hideReplies: false, hideRepliesByUnfollowed: true, hideReposts: false, hideQuotePosts: false }
 
 /**
  * サーバ側 (Bluesky の preferences) から取得する設定と、
@@ -8,25 +12,23 @@ import { useAgent } from '@/lib/agent'
  */
 export const useBskyStore = defineStore('bsky', {
   state: () => ({
-    /** @type {import('@atproto/api').BskyPreferences | null} */
-    prefs: null,
-    labelDefs: {},
-    userDid: null,
+    prefs: null as BskyPreferences | null,
+    labelDefs: {} as Record<string, InterpretedLabelValueDefinition[]>,
+    userDid: null as string | null,
     unreadCount: 0,
   }),
   getters: {
-    moderationOpts: (s) =>
+    moderationOpts: (s): ModerationOpts | null =>
       s.prefs
         ? {
-            userDid: s.userDid,
+            userDid: s.userDid ?? undefined,
             prefs: s.prefs.moderationPrefs,
             labelDefs: s.labelDefs,
           }
         : null,
-    savedFeeds: (s) => s.prefs?.savedFeeds ?? [],
-    pinnedFeeds: (s) => (s.prefs?.savedFeeds ?? []).filter((f) => f.pinned),
-    homeFeedViewPrefs: (s) =>
-      s.prefs?.feedViewPrefs?.home ?? { hideReplies: false, hideRepliesByUnfollowed: true, hideReposts: false, hideQuotePosts: false },
+    savedFeeds: (s): SavedFeed[] => s.prefs?.savedFeeds ?? [],
+    pinnedFeeds: (s): SavedFeed[] => (s.prefs?.savedFeeds ?? []).filter((f) => f.pinned),
+    homeFeedViewPrefs: (s) => s.prefs?.feedViewPrefs?.home ?? DEFAULT_HOME_VIEW_PREFS,
   },
   actions: {
     async loadPreferences() {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import RichTextView from '@/components/post/RichTextView.vue'
+import type { AppBskyRichtextFacet } from '@atproto/api'
 
 const encoder = new TextEncoder()
-function facet(text, part, feature) {
+function facet(text: string, part: string, feature: { $type: string; uri: string }): AppBskyRichtextFacet.Main {
   const start = encoder.encode(text.slice(0, text.indexOf(part))).length
   return { index: { byteStart: start, byteEnd: start + encoder.encode(part).length }, features: [feature] }
 }

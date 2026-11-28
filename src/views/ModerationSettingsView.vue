@@ -49,26 +49,28 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { LABELS } from '@atproto/api'
+import type { AtpAgent, LabelPreference } from '@atproto/api'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { useAgent } from '@/lib/agent'
 import { useBskyStore } from '@/stores/bsky'
 import { useCatchError } from '@/common/catchError'
 
 // Bluesky 公式ラベラーの設定可能なラベル (app.bsky.actor.defs#contentLabelPref)
-const CONFIGURABLE = ['porn', 'sexual', 'nudity', 'graphic-media']
+const CONFIGURABLE = ['porn', 'sexual', 'nudity', 'graphic-media'] as const
+type ConfigurableLabel = (typeof CONFIGURABLE)[number]
 
 const bsky = useBskyStore()
 const { catchError } = useCatchError()
-const saving = ref(null)
+const saving = ref<string | null>(null)
 const prefs = computed(() => bsky.prefs)
 
-const isAdult = (label) => LABELS[label]?.flags?.includes('adult')
-const valueOf = (label) => prefs.value.moderationPrefs.labels[label] ?? LABELS[label]?.defaultSetting ?? 'warn'
+const isAdult = (label: ConfigurableLabel) => LABELS[label].flags.includes('adult')
+const valueOf = (label: ConfigurableLabel) => prefs.value?.moderationPrefs.labels[label] ?? LABELS[label].defaultSetting ?? 'warn'
 
-async function save(key, fn) {
+async function save(key: string, fn: (agent: AtpAgent) => Promise<unknown>) {
   saving.value = key
   try {
     await fn(useAgent())
@@ -80,8 +82,8 @@ async function save(key, fn) {
   }
 }
 
-const setAdult = (v) => save('adult', (agent) => agent.setAdultContentEnabled(Boolean(v)))
-const setLabel = (label, v) => v && save(label, (agent) => agent.setContentLabelPref(label, v))
+const setAdult = (v: boolean | null) => save('adult', (agent) => agent.setAdultContentEnabled(Boolean(v)))
+const setLabel = (label: ConfigurableLabel, v: LabelPreference | null) => v && save(label, (agent) => agent.setContentLabelPref(label, v))
 </script>
 
 <style scoped>

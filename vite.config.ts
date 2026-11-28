@@ -1,5 +1,6 @@
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
+import type { Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vuetify from 'vite-plugin-vuetify'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -25,11 +26,11 @@ const CSP = [
   'upgrade-insecure-requests',
 ].join('; ')
 
-function cspPlugin() {
+function cspPlugin(): Plugin {
   return {
     name: 'redocean-csp',
     apply: 'build',
-    transformIndexHtml(html) {
+    transformIndexHtml(html: string) {
       return html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n    <meta http-equiv="Content-Security-Policy" content="${CSP}">`)
     },
   }
@@ -67,7 +68,7 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
-    extensions: ['.mjs', '.js', '.json', '.vue'],
+    extensions: ['.mjs', '.js', '.ts', '.json', '.vue'],
   },
   build: {
     outDir: 'docs',

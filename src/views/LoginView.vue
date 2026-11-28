@@ -98,7 +98,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -108,6 +108,9 @@ import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { useBskyStore } from '@/stores/bsky'
 import { useCatchError } from '@/common/catchError'
+import type { VForm } from 'vuetify/components'
+import { asError } from '@/types'
+import type { Account } from '@/types'
 
 const router = useRouter()
 const route = useRoute()
@@ -125,13 +128,13 @@ const service = ref('')
 const needsAuthFactor = ref(false)
 const busy = ref(false)
 const error = ref('')
-const form = ref(null)
+const form = ref<VForm | null>(null)
 
-const required = (v) => Boolean(v && String(v).trim()) || t('common.required')
+const required = (v: unknown) => Boolean(v && String(v).trim()) || t('common.required')
 const looksLikeAppPassword = computed(() => !password.value || /^[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/i.test(password.value))
-const colorOf = (did) => settings.prefsFor(did).color
+const colorOf = (did: string) => settings.prefsFor(did).color
 
-function prefill(account) {
+function prefill(account: Account) {
   identifier.value = account.handle
   service.value = account.service === 'https://bsky.social' ? '' : account.service
 }
@@ -144,7 +147,9 @@ async function afterLogin() {
 }
 
 async function submit() {
-  const { valid } = await form.value.validate()
+  const result = await form.value?.validate()
+  if (!result) return
+  const { valid } = result
   if (!valid) return
   busy.value = true
   error.value = ''
@@ -160,20 +165,21 @@ async function submit() {
     needsAuthFactor.value = false
     await afterLogin()
   } catch (e) {
-    if (e?.error === 'AuthFactorTokenRequired') {
+    const err = asError(e)
+    if (err.error === 'AuthFactorTokenRequired') {
       needsAuthFactor.value = true
       error.value = t('login.authFactorRequired')
-    } else if (e?.status === 401) {
+    } else if (err.status === 401) {
       error.value = t('login.invalid')
     } else {
-      error.value = e?.message ?? String(e)
+      error.value = err.message ?? String(e)
     }
   } finally {
     busy.value = false
   }
 }
 
-async function choose(did) {
+async function choose(did: string) {
   try {
     await switchAccount(did)
     await afterLogin()
@@ -182,12 +188,12 @@ async function choose(did) {
   }
 }
 
-async function signOut(did) {
+async function signOut(did: string) {
   await logout(did)
   if (!accounts.isLoggedIn) bsky.reset()
 }
 
-async function removeAccount(did) {
+async function removeAccount(did: string) {
   await logout(did)
   accounts.removeAccount(did)
   delete settings.accountPrefs[did]

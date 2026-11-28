@@ -18,7 +18,7 @@
   </nav>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
 

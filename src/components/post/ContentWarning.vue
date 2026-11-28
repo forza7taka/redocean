@@ -3,32 +3,33 @@
     <button
       type="button"
       class="content-warning__toggle"
-      :disabled="ui.noOverride"
+      :disabled="ui?.noOverride"
       :aria-expanded="revealed"
       @click.stop="revealed = !revealed"
     >
       <v-icon icon="mdi-alert-circle-outline" size="18" />
       <span class="content-warning__label">{{ label }}</span>
-      <span v-if="!ui.noOverride" class="content-warning__action">{{ revealed ? $t('moderation.hide') : $t('moderation.show') }}</span>
+      <span v-if="!ui?.noOverride" class="content-warning__action">{{ revealed ? $t('moderation.hide') : $t('moderation.show') }}</span>
     </button>
-    <div v-if="revealed && !ui.noOverride" class="content-warning__content">
+    <div v-if="revealed && !ui?.noOverride" class="content-warning__content">
       <slot />
     </div>
   </div>
   <slot v-else />
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { describeCause } from '@/lib/moderation'
+import type { ModerationUILike } from '@/lib/moderation'
 
-const props = defineProps({
+const props = defineProps<{
   /** ModerationUI (decision.ui(context)) */
-  ui: { type: Object, default: null },
+  ui?: ModerationUILike | null
   /** filter 判定もワーニング表示として扱う (スレッド表示や引用で使用) */
-  allowFilter: { type: Boolean, default: false },
-})
+  allowFilter?: boolean
+}>()
 const { t, locale } = useI18n()
 const revealed = ref(false)
 

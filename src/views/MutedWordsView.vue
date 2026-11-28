@@ -28,7 +28,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -36,6 +36,9 @@ import { useAgent } from '@/lib/agent'
 import { formatDate } from '@/lib/format'
 import { useBskyStore } from '@/stores/bsky'
 import { useCatchError } from '@/common/catchError'
+import type { AppBskyActorDefs, AtpAgent } from '@atproto/api'
+
+type MutedWord = AppBskyActorDefs.MutedWord
 
 // ミュートワードは Bluesky の preferences (app.bsky.actor.defs#mutedWordsPref) に保存され、全クライアントで共有される
 const DURATIONS = [
@@ -56,14 +59,14 @@ const busy = ref(false)
 
 const words = computed(() => bsky.prefs?.moderationPrefs?.mutedWords ?? [])
 
-function describe(w) {
+function describe(w: MutedWord) {
   const parts = [w.targets?.includes('content') ? t('mutedWords.targetContent') : t('mutedWords.targetTag')]
   if (w.actorTarget === 'exclude-following') parts.push(t('mutedWords.excludeFollowing'))
   if (w.expiresAt) parts.push(t('mutedWords.until', { date: formatDate(w.expiresAt, locale.value) }))
   return parts.join(' · ')
 }
 
-async function withReload(fn) {
+async function withReload(fn: (agent: AtpAgent) => Promise<unknown>) {
   busy.value = true
   try {
     await fn(useAgent())
@@ -90,7 +93,7 @@ function add() {
   })
 }
 
-const remove = (w) => withReload((agent) => agent.removeMutedWord(w))
+const remove = (w: MutedWord) => withReload((agent) => agent.removeMutedWord(w))
 </script>
 
 <style scoped>

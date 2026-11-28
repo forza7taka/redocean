@@ -13,10 +13,13 @@
 - [x] #6 不具合修正: セッション失効時の処理、起動時の再開失敗の再試行、通知の二重取得 — `01b106f`
 - [x] #7 README を現行の構成に合わせて更新 — `01b106f`
 
+- [x] #8 TypeScript へ移行 (strict、全 .js → .ts、`<script setup lang="ts">`、vue-tsc の型チェックをビルドに組み込み)
+- [x] #9 第三者視点のコードレビュー (バグ探し) の指摘 10 件を修正
+- [x] #16 TODO 管理 (todo.md) と作業記録 (minutes.md) を追加
+
 ## 作業中
 
-- [~] #8 TypeScript へ移行 (tsconfig、.js → .ts、`<script setup lang="ts">`、vue-tsc による型チェックを CI に追加)
-- [~] #9 第三者視点のコードレビュー (バグ探し) の指摘を確認・修正
+（なし）
 
 ## 未着手
 

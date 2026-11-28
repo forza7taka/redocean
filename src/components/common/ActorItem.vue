@@ -4,7 +4,7 @@
     <router-link :to="profileRoute(actor.handle)" class="actor-item__body">
       <span class="font-weight-bold text-truncate d-block">{{ actor.displayName || actor.handle }}</span>
       <span class="text-medium-emphasis text-truncate d-block">@{{ actor.handle }}</span>
-      <span v-if="actor.description" class="actor-item__desc">{{ actor.description }}</span>
+      <span v-if="description" class="actor-item__desc">{{ description }}</span>
     </router-link>
     <v-btn
       v-if="actor.did !== accounts.activeDid && !actor.viewer?.blocking && !actor.viewer?.blockedBy"
@@ -19,7 +19,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import UserAvatar from './UserAvatar.vue'
 import { profileRoute } from '@/lib/uri'
@@ -27,12 +27,12 @@ import { toggleFollow } from '@/lib/actions'
 import { profileModeration, uiOf } from '@/lib/moderation'
 import { useAccountsStore } from '@/stores/accounts'
 import { useCatchError } from '@/common/catchError'
+import type { AnyProfileView } from '@/types'
 
-const props = defineProps({
-  actor: { type: Object, required: true },
-})
+const props = defineProps<{ actor: AnyProfileView }>()
 const accounts = useAccountsStore()
 const { catchError } = useCatchError()
+const description = computed(() => ('description' in props.actor ? props.actor.description : undefined))
 const ui = computed(() => uiOf(profileModeration(props.actor), 'profileList'))
 
 async function run() {

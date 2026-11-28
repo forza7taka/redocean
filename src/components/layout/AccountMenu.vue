@@ -34,13 +34,14 @@
   </v-menu>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { switchAccount } from '@/lib/agent'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
+import type { Account } from '@/types'
 
 const router = useRouter()
 const accounts = useAccountsStore()
@@ -48,12 +49,12 @@ const bsky = useBskyStore()
 const settings = useSettingsStore()
 const { catchError } = useCatchError()
 
-function ring(did) {
+function ring(did: string | null) {
   const color = settings.prefsFor(did).color
   return color ? { outline: `2px solid ${color}`, outlineOffset: '2px' } : null
 }
 
-async function choose(account) {
+async function choose(account: Account) {
   if (!account.session) {
     router.push({ name: 'login' })
     return

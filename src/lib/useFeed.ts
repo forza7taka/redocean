@@ -1,38 +1,60 @@
 import { ref, onActivated, onDeactivated, onBeforeUnmount } from 'vue'
+import type { Ref } from 'vue'
 import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
-import { useCatchError } from '@/common/catchError'
+
+export interface FeedPage<T> {
+  items: T[]
+  cursor?: string
+}
+
+export type FetchPage<T> = (cursor?: string) => Promise<FeedPage<T>>
+
+interface FeedKeyable {
+  post?: { uri: string }
+  uri?: string
+  did?: string
+  reason?: { $type?: string; by?: { did: string } }
+}
 
 /** フィードアイテムの重複判定キー (同じ投稿でもリポストは別アイテム) */
-export function feedItemKey(item) {
+export function feedItemKey(item: FeedKeyable): string {
   const reason = item.reason
   const by = reason?.by?.did ?? ''
   return `${item.post?.uri ?? item.uri ?? item.did}|${reason?.$type ?? ''}|${by}`
 }
 
+export interface UseFeedOptions<T> {
+  keyOf?: (item: T) => string
+  /** 定期的に新着を確認する間隔 (ミリ秒)。0 なら確認しない */
+  refreshInterval?: number
+}
+
 /**
  * カーソル方式の一覧取得 (無限スクロール + 定期的な新着取得) を扱う。
- * @param {(cursor?: string) => Promise<{items: any[], cursor?: string}>} fetchPage
  */
-export function useFeed(fetchPage, { keyOf = feedItemKey, refreshInterval = 0 } = {}) {
-  const items = ref([])
-  const cursor = ref(undefined)
+export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0 }: UseFeedOptions<T> = {}) {
+  const keyFn = keyOf ?? ((item: T) => feedItemKey(item as FeedKeyable))
+  const items = ref([]) as Ref<T[]>
+  /** 読み込み済みだが、スクロール位置を保つためにまだ表示していない新着 */
+  const pending = ref([]) as Ref<T[]>
+  const cursor = ref<string | undefined>(undefined)
   const loading = ref(false)
   const done = ref(false)
-  /** 読み込み済みだが、スクロール位置を保つためにまだ表示していない新着 */
-  const pending = ref([])
-  const seen = new Set()
-  const { catchError } = useCatchError()
+  /** 直近の読み込みが失敗した (再試行できる) */
+  const error = ref<string | null>(null)
+  const seen = new Set<string>()
   let generation = 0
 
   async function loadMore() {
     if (loading.value || done.value) return
     loading.value = true
+    error.value = null
     const gen = generation
     try {
       const res = await fetchPage(cursor.value)
       if (gen !== generation) return
       for (const item of res.items) {
-        const key = keyOf(item)
+        const key = keyFn(item)
         if (!seen.has(key)) {
           seen.add(key)
           items.value.push(item)
@@ -41,8 +63,8 @@ export function useFeed(fetchPage, { keyOf = feedItemKey, refreshInterval = 0 } 
       cursor.value = res.cursor
       done.value = !res.cursor || res.items.length === 0
     } catch (e) {
-      done.value = true
-      catchError(e)
+      // 一時的な失敗で以降の読み込みが止まらないよう done にはしない
+      if (gen === generation) error.value = e instanceof Error ? e.message : String(e)
     } finally {
       if (gen === generation) loading.value = false
     }
@@ -58,11 +80,13 @@ export function useFeed(fetchPage, { keyOf = feedItemKey, refreshInterval = 0 } 
     try {
       const res = await fetchPage(undefined)
       if (gen !== generation) return
-      const fresh = res.items.filter((item) => !seen.has(keyOf(item)))
-      fresh.forEach((item) => seen.add(keyOf(item)))
+      const fresh = res.items.filter((item) => !seen.has(keyFn(item)))
+      fresh.forEach((item) => seen.add(keyFn(item)))
       if (!fresh.length) return
       if (window.scrollY < 120) {
-        items.value.unshift(...fresh)
+        // 保留中の新着より新しいものが上に来るよう、まとめて先頭に追加する
+        items.value.unshift(...fresh, ...pending.value)
+        pending.value = []
       } else {
         pending.value = [...fresh, ...pending.value]
       }
@@ -88,25 +112,24 @@ export function useFeed(fetchPage, { keyOf = feedItemKey, refreshInterval = 0 } 
     cursor.value = undefined
     done.value = false
     loading.value = false
+    error.value = null
     return loadMore()
   }
 
-  function remove(predicate) {
+  function remove(predicate: (item: T) => boolean) {
     items.value = items.value.filter((item) => !predicate(item))
+    pending.value = pending.value.filter((item) => !predicate(item))
   }
 
   if (refreshInterval > 0) {
     const visibility = useDocumentVisibility()
-    const { pause, resume } = useIntervalFn(
-      () => {
-        if (visibility.value === 'visible' && items.value.length) refresh()
-      },
-      refreshInterval,
-    )
+    const { pause, resume } = useIntervalFn(() => {
+      if (visibility.value === 'visible' && items.value.length) refresh()
+    }, refreshInterval)
     onActivated(resume)
     onDeactivated(pause)
     onBeforeUnmount(pause)
   }
 
-  return { items, pending, cursor, loading, done, loadMore, refresh, showPending, reset, remove }
+  return { items, pending, cursor, loading, done, error, loadMore, refresh, showPending, reset, remove }
 }

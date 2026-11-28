@@ -2,7 +2,12 @@
 export const MAX_IMAGE_BYTES = 1_000_000
 export const MAX_IMAGES = 4
 
-function loadImage(file) {
+export interface PreparedImage {
+  blob: Blob
+  aspectRatio: { width: number; height: number }
+}
+
+function loadImage(file: Blob): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
     const img = new Image()
@@ -18,11 +23,15 @@ function loadImage(file) {
   })
 }
 
+function toBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
+}
+
 /**
  * 画像を上限サイズ以下に縮小・再圧縮し、アスペクト比とともに返す。
  * (EXIF 位置情報などのメタデータも再エンコードにより除去される)
  */
-export async function prepareImage(file, maxBytes = MAX_IMAGE_BYTES) {
+export async function prepareImage(file: Blob, maxBytes = MAX_IMAGE_BYTES): Promise<PreparedImage> {
   const img = await loadImage(file)
   let scale = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight))
   let quality = 0.9
@@ -31,8 +40,9 @@ export async function prepareImage(file, maxBytes = MAX_IMAGE_BYTES) {
     canvas.width = Math.round(img.naturalWidth * scale)
     canvas.height = Math.round(img.naturalHeight * scale)
     const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Canvas is not supported')
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
+    const blob = await toBlob(canvas, quality)
     if (blob && blob.size <= maxBytes) {
       return { blob, aspectRatio: { width: canvas.width, height: canvas.height } }
     }

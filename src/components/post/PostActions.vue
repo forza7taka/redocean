@@ -53,10 +53,10 @@
         <v-btn v-bind="menuProps" variant="text" size="small" icon="mdi-dots-horizontal" :aria-label="$t('post.more')" />
       </template>
       <v-list density="compact">
-        <v-list-item v-if="settings.translation.apiKey && post.record?.text" prepend-icon="mdi-translate" :title="$t('post.translate')" @click="$emit('translate')" />
+        <v-list-item v-if="settings.translation.apiKey && record?.text" prepend-icon="mdi-translate" :title="$t('post.translate')" @click="$emit('translate')" />
         <v-list-item prepend-icon="mdi-link-variant" :title="$t('post.copyLink')" @click="copyLink" />
         <v-list-item prepend-icon="mdi-open-in-new" :title="$t('post.openInBsky')" :href="bskyAppUrl(post.uri, post.author.handle)" target="_blank" rel="noopener noreferrer" />
-        <v-list-item prepend-icon="mdi-content-copy" :title="$t('post.copyText')" :disabled="!post.record?.text" @click="copyText" />
+        <v-list-item prepend-icon="mdi-content-copy" :title="$t('post.copyText')" :disabled="!record?.text" @click="copyText" />
         <v-list-item prepend-icon="mdi-flag-outline" :title="$t('post.report')" :to="{ name: 'reportPost', params: { uri: post.uri } }" />
         <v-list-item v-if="isMine" prepend-icon="mdi-delete-outline" base-color="error" :title="$t('post.delete')" @click="confirmDelete = true" />
       </v-list>
@@ -74,7 +74,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
@@ -85,11 +85,11 @@ import { formatCount } from '@/lib/format'
 import { bskyAppUrl } from '@/lib/uri'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
+import type { PostView } from '@/types'
+import { recordOf } from '@/lib/post'
 
-const props = defineProps({
-  post: { type: Object, required: true },
-})
-const emit = defineEmits(['deleted', 'translate'])
+const props = defineProps<{ post: PostView }>()
+const emit = defineEmits<{ deleted: [uri: string]; translate: [] }>()
 
 const { t, locale } = useI18n()
 const accounts = useAccountsStore()
@@ -99,9 +99,10 @@ const { catchError } = useCatchError()
 const toast = useToast()
 const confirmDelete = ref(false)
 
+const record = computed(() => recordOf(props.post))
 const isMine = computed(() => props.post.author.did === accounts.activeDid)
 
-async function run(fn) {
+async function run(fn: () => Promise<unknown>) {
   try {
     await fn()
   } catch (e) {
@@ -115,7 +116,7 @@ async function copyLink() {
 }
 
 async function copyText() {
-  await copy(props.post.record?.text ?? '')
+  await copy(record.value?.text ?? '')
   toast.success(t('common.copied'))
 }
 

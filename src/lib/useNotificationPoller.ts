@@ -5,8 +5,14 @@ import { useAgent, hasAgent } from '@/lib/agent'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
+import type { PushPrefs } from '@/types'
 
-const PUSH_REASON_KEYS = { follow: 'follow', like: 'like', repost: 'repost', reply: 'reply', mention: 'mention', quote: 'quote' }
+type PushReason = Exclude<keyof PushPrefs, 'enable'>
+const PUSH_REASONS: readonly string[] = ['follow', 'like', 'repost', 'reply', 'mention', 'quote'] satisfies PushReason[]
+
+function isPushReason(reason: string): reason is PushReason {
+  return PUSH_REASONS.includes(reason)
+}
 
 /** 未読数を定期取得し、設定に応じてブラウザ通知を出す */
 export function useNotificationPoller(interval = 30_000) {
@@ -15,17 +21,21 @@ export function useNotificationPoller(interval = 30_000) {
   const bsky = useBskyStore()
   const settings = useSettingsStore()
   const visibility = useDocumentVisibility()
-  const notified = new Set()
+  const notified = new Set<string>()
+  /** アカウントごとの初回確認では、既存の未読をまとめて通知しない */
+  let primed = false
 
   async function notify() {
     const prefs = settings.prefsFor(accounts.activeDid).push
-    if (!prefs.enable || !('Notification' in window) || Notification.permission !== 'granted') return
     const { data } = await useAgent().listNotifications({ limit: 20 })
+    const firstRun = !primed
+    primed = true
     for (const n of data.notifications) {
       if (n.isRead || notified.has(n.uri)) continue
       notified.add(n.uri)
-      const key = PUSH_REASON_KEYS[n.reason]
-      if (!key || !prefs[key]) continue
+      if (firstRun) continue
+      if (!prefs.enable || !('Notification' in window) || Notification.permission !== 'granted') continue
+      if (!isPushReason(n.reason) || !prefs[n.reason]) continue
       const name = n.author.displayName || n.author.handle
       const notification = new Notification('redocean', {
         body: `${name} ${t(`notification.reasons.${n.reason}`)}`,
@@ -41,11 +51,10 @@ export function useNotificationPoller(interval = 30_000) {
 
   async function tick() {
     if (!accounts.isLoggedIn || !hasAgent()) return
-    // 非表示中は通知のためだけに軽く確認する (表示中も同じ間隔)
     try {
       const before = bsky.unreadCount
       const count = await bsky.refreshUnreadCount()
-      if (count > before) await notify()
+      if (count > before || !primed) await notify()
     } catch {
       // ネットワークエラー等は次回再試行
     }
@@ -53,8 +62,12 @@ export function useNotificationPoller(interval = 30_000) {
 
   useIntervalFn(tick, interval, { immediateCallback: true })
   watch(visibility, (v) => v === 'visible' && tick())
-  watch(() => accounts.activeDid, () => {
-    notified.clear()
-    tick()
-  })
+  watch(
+    () => accounts.activeDid,
+    () => {
+      notified.clear()
+      primed = false
+      tick()
+    },
+  )
 }

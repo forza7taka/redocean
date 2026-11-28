@@ -4,6 +4,7 @@
     :pending-count="pending.length"
     :loading="loading"
     :done="done"
+    :error="error"
     :view-prefs="isFollowing ? bsky.homeFeedViewPrefs : null"
     @show-pending="showPending"
     @load="loadMore"
@@ -11,34 +12,34 @@
   />
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { onMounted } from 'vue'
 import FeedList from './FeedList.vue'
 import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
+import type { FeedPage } from '@/lib/useFeed'
 import { useBskyStore } from '@/stores/bsky'
+import type { FeedViewPost, SavedFeed } from '@/types'
 
-const props = defineProps({
-  /** app.bsky.actor.defs#savedFeed ({type: 'timeline'|'feed'|'list', value}) */
-  feed: { type: Object, required: true },
-})
+const props = defineProps<{
+  /** app.bsky.actor.defs#savedFeed ({type: 'timeline' | 'feed' | 'list', value}) */
+  feed: SavedFeed
+}>()
 const bsky = useBskyStore()
 const isFollowing = props.feed.type === 'timeline'
 
-async function fetchPage(cursor) {
+async function fetchPage(cursor?: string): Promise<FeedPage<FeedViewPost>> {
   const agent = useAgent()
   const params = { cursor, limit: 30 }
-  let data
-  if (props.feed.type === 'timeline') {
-    ;({ data } = await agent.getTimeline(params))
-  } else if (props.feed.type === 'list') {
-    ;({ data } = await agent.app.bsky.feed.getListFeed({ ...params, list: props.feed.value }))
-  } else {
-    ;({ data } = await agent.app.bsky.feed.getFeed({ ...params, feed: props.feed.value }))
-  }
+  const { data } =
+    props.feed.type === 'timeline'
+      ? await agent.getTimeline(params)
+      : props.feed.type === 'list'
+        ? await agent.app.bsky.feed.getListFeed({ ...params, list: props.feed.value })
+        : await agent.app.bsky.feed.getFeed({ ...params, feed: props.feed.value })
   return { items: data.feed, cursor: data.cursor }
 }
 
-const { items, pending, loading, done, loadMore, showPending, remove } = useFeed(fetchPage, { refreshInterval: 60_000 })
+const { items, pending, loading, done, error, loadMore, showPending, remove } = useFeed(fetchPage, { refreshInterval: 60_000 })
 onMounted(loadMore)
 </script>

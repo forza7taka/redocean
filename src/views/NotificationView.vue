@@ -18,11 +18,11 @@
         </div>
       </div>
     </template>
-    <InfiniteLoader :loading="loading" :done="done" :empty="items.length === 0" @load="loadMore" />
+    <InfiniteLoader :loading="loading" :done="done" :error="error" :empty="items.length === 0" @load="loadMore" />
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onActivated, onMounted, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -34,16 +34,17 @@ import { useFeed } from '@/lib/useFeed'
 import { formatDate } from '@/lib/format'
 import { profileRoute, threadRoute } from '@/lib/uri'
 import { useBskyStore } from '@/stores/bsky'
+import type { Notification, PostView } from '@/types'
 
 const { t, locale } = useI18n()
 const bsky = useBskyStore()
 /** URI -> postView */
-const posts = reactive({})
+const posts = reactive<Record<string, PostView>>({})
 
 const POST_REASONS = ['reply', 'mention', 'quote', 'subscribed-post']
-const isPostReason = (reason) => POST_REASONS.includes(reason)
+const isPostReason = (reason: string) => POST_REASONS.includes(reason)
 
-const ICONS = {
+const ICONS: Record<string, string> = {
   like: 'mdi-heart',
   'like-via-repost': 'mdi-heart',
   repost: 'mdi-repeat',
@@ -53,17 +54,17 @@ const ICONS = {
   verified: 'mdi-check-decagram',
   unverified: 'mdi-alert-decagram-outline',
 }
-const iconOf = (reason) => ICONS[reason] ?? 'mdi-bell-outline'
-const colorOf = (reason) => (reason.startsWith('like') ? 'error' : reason.startsWith('repost') ? 'success' : 'primary')
-const textOf = (reason) => {
+const iconOf = (reason: string) => ICONS[reason] ?? 'mdi-bell-outline'
+const colorOf = (reason: string) => (reason.startsWith('like') ? 'error' : reason.startsWith('repost') ? 'success' : 'primary')
+const textOf = (reason: string) => {
   const key = `notification.reasons.${reason}`
   const text = t(key)
   return text === key ? t('notification.reasons.other') : text
 }
 
 // 通知対象の投稿を getPosts でまとめて取得する (25 件ずつ)
-async function hydrate(list) {
-  const uris = new Set()
+async function hydrate(list: Notification[]) {
+  const uris = new Set<string>()
   for (const n of list) {
     if (isPostReason(n.reason)) uris.add(n.uri)
     else if (n.reasonSubject?.includes('/app.bsky.feed.post/')) uris.add(n.reasonSubject)
@@ -75,7 +76,7 @@ async function hydrate(list) {
   }
 }
 
-const { items, loading, done, loadMore, reset } = useFeed(
+const { items, loading, done, error, loadMore, reset } = useFeed<Notification>(
   async (cursor) => {
     const { data } = await useAgent().listNotifications({ cursor, limit: 40 })
     await hydrate(data.notifications)

@@ -30,7 +30,7 @@ const i18n = createI18n({
 const framed = window.top !== window.self
 
 if (framed) {
-  document.getElementById('app').textContent = 'redocean cannot be displayed in a frame.'
+  document.getElementById('app')!.textContent = 'redocean cannot be displayed in a frame.'
 } else {
   createApp(App)
     .use(pinia)

@@ -31,7 +31,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -39,19 +39,20 @@ import { useAgent } from '@/lib/agent'
 import { useBskyStore } from '@/stores/bsky'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
+import type { SavedFeed } from '@/types'
 
 const { t } = useI18n()
 const bsky = useBskyStore()
 const { catchError } = useCatchError()
 const toast = useToast()
-const list = ref([])
-const names = reactive({})
+const list = ref<SavedFeed[]>([])
+const names = reactive<Record<string, string>>({})
 const dirty = ref(false)
 const saving = ref(false)
 
-const nameOf = (f) => (f.type === 'timeline' ? t('feeds.following') : (names[f.value] ?? f.value))
+const nameOf = (f: SavedFeed) => (f.type === 'timeline' ? t('feeds.following') : (names[f.value] ?? f.value))
 
-function move(i, delta) {
+function move(i: number, delta: number) {
   const [item] = list.value.splice(i, 1)
   list.value.splice(i + delta, 0, item)
   dirty.value = true

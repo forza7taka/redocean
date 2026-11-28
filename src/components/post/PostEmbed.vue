@@ -30,9 +30,9 @@
               <strong class="text-truncate">{{ record.view.author.displayName || record.view.author.handle }}</strong>
               <span class="text-medium-emphasis text-truncate">@{{ record.view.author.handle }}</span>
             </span>
-            <RichTextView v-if="record.view.value?.text" :text="record.view.value.text" :facets="record.view.value.facets" />
+            <RichTextView v-if="quoteRecord?.text" :text="quoteRecord.text" :facets="quoteRecord.facets" />
           </router-link>
-          <PostEmbed v-if="depth < 1 && record.view.embeds?.length" :embed="record.view.embeds[0]" :depth="depth + 1" />
+          <PostEmbed v-if="depth < 1 && record.view.embeds?.length" :embed="record.view.embeds[0]" :media-ui="quoteMediaUi" :depth="depth + 1" />
         </ContentWarning>
       </div>
       <div v-else-if="record.kind === 'feed'" class="quote-card quote-card--row">
@@ -63,94 +63,116 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
+import {
+  AppBskyEmbedExternal,
+  AppBskyEmbedGallery,
+  AppBskyEmbedImages,
+  AppBskyEmbedRecord,
+  AppBskyEmbedRecordWithMedia,
+  AppBskyEmbedVideo,
+  AppBskyFeedDefs,
+  AppBskyGraphDefs,
+} from '@atproto/api'
+import type { $Typed } from '@atproto/api'
 import ImageGrid from './ImageGrid.vue'
 import VideoPlayer from './VideoPlayer.vue'
 import RichTextView from './RichTextView.vue'
 import ContentWarning from './ContentWarning.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import { postModeration, uiOf } from '@/lib/moderation'
+import type { ModerationUILike } from '@/lib/moderation'
+import { recordOf } from '@/lib/post'
 import { safeHttpUrl, threadRoute } from '@/lib/uri'
+import type { DisplayImage, PostView } from '@/types'
 
-const props = defineProps({
-  embed: { type: Object, default: null },
-  /** 親投稿のメディア用モデレーション UI (contentMedia) */
-  mediaUi: { type: Object, default: null },
-  depth: { type: Number, default: 0 },
-})
+type EmbedView = NonNullable<PostView['embed']>
 
-function toMedia(view) {
-  if (!view) return null
-  switch (view.$type) {
+type Media =
+  | { kind: 'images'; images: DisplayImage[] }
+  | { kind: 'video'; video: AppBskyEmbedVideo.View }
+  | { kind: 'external'; external: AppBskyEmbedExternal.ViewExternal }
+
+type QuotedRecord =
+  | { kind: 'post'; view: AppBskyEmbedRecord.ViewRecord }
+  | { kind: 'feed'; view: AppBskyFeedDefs.GeneratorView }
+  | { kind: 'list'; view: AppBskyGraphDefs.ListView }
+  | { kind: 'notFound' | 'blocked' | 'detached' | 'other' }
+
+const props = withDefaults(
+  defineProps<{
+    embed?: EmbedView | { $type: string } | null
+    /** 親投稿のメディア用モデレーション UI (contentMedia) */
+    mediaUi?: ModerationUILike | null
+    depth?: number
+  }>(),
+  { embed: null, mediaUi: null, depth: 0 },
+)
+
+function toMedia(view: { $type?: string } | null | undefined): Media | null {
+  switch (view?.$type) {
     case 'app.bsky.embed.images#view':
-      return { kind: 'images', images: view.images }
+      return { kind: 'images', images: (view as AppBskyEmbedImages.View).images }
     case 'app.bsky.embed.gallery#view':
       return {
         kind: 'images',
-        images: (view.items ?? [])
-          .filter((i) => i.fullsize)
+        images: (view as AppBskyEmbedGallery.View).items
+          .filter((i): i is $Typed<AppBskyEmbedGallery.ViewImage> => i.$type === 'app.bsky.embed.gallery#viewImage')
           .map((i) => ({ thumb: i.thumbnail, fullsize: i.fullsize, alt: i.alt, aspectRatio: i.aspectRatio })),
       }
     case 'app.bsky.embed.video#view':
-      return { kind: 'video', video: view }
+      return { kind: 'video', video: view as AppBskyEmbedVideo.View }
     case 'app.bsky.embed.external#view':
-      return { kind: 'external', external: view.external }
+      return { kind: 'external', external: (view as AppBskyEmbedExternal.View).external }
     default:
       return null
   }
 }
 
-function toRecord(view) {
-  if (!view) return null
+function toRecord(view: AppBskyEmbedRecord.View): QuotedRecord {
   const r = view.record
-  switch (r?.$type) {
-    case 'app.bsky.embed.record#viewRecord':
-      return { kind: 'post', view: r }
-    case 'app.bsky.embed.record#viewNotFound':
-      return { kind: 'notFound' }
-    case 'app.bsky.embed.record#viewBlocked':
-      return { kind: 'blocked' }
-    case 'app.bsky.embed.record#viewDetached':
-      return { kind: 'detached' }
-    case 'app.bsky.feed.defs#generatorView':
-      return { kind: 'feed', view: r }
-    case 'app.bsky.graph.defs#listView':
-      return { kind: 'list', view: r }
-    default:
-      return { kind: 'other' }
-  }
+  if (AppBskyEmbedRecord.isViewRecord(r)) return { kind: 'post', view: r }
+  if (AppBskyEmbedRecord.isViewNotFound(r)) return { kind: 'notFound' }
+  if (AppBskyEmbedRecord.isViewBlocked(r)) return { kind: 'blocked' }
+  if (AppBskyEmbedRecord.isViewDetached(r)) return { kind: 'detached' }
+  if (AppBskyFeedDefs.isGeneratorView(r)) return { kind: 'feed', view: r }
+  if (AppBskyGraphDefs.isListView(r)) return { kind: 'list', view: r }
+  return { kind: 'other' }
 }
 
-const media = computed(() => {
+const media = computed<Media | null>(() => {
   const e = props.embed
-  if (e?.$type === 'app.bsky.embed.recordWithMedia#view') return toMedia(e.media)
+  if (AppBskyEmbedRecordWithMedia.isView(e)) return toMedia(e.media)
   return toMedia(e)
 })
 
-const record = computed(() => {
+const record = computed<QuotedRecord | null>(() => {
   const e = props.embed
-  if (e?.$type === 'app.bsky.embed.record#view') return toRecord(e)
-  if (e?.$type === 'app.bsky.embed.recordWithMedia#view') return toRecord(e.record)
+  if (AppBskyEmbedRecord.isView(e)) return toRecord(e)
+  if (AppBskyEmbedRecordWithMedia.isView(e)) return toRecord(e.record)
   return null
 })
 
 const externalHref = computed(() => (media.value?.kind === 'external' ? safeHttpUrl(media.value.external.uri) : null))
 const externalHost = computed(() => {
   try {
-    return new URL(externalHref.value).hostname
+    return externalHref.value ? new URL(externalHref.value).hostname : ''
   } catch {
     return ''
   }
 })
 
-// 引用投稿にも公式のモデレーション判定を適用する
-const quoteUi = computed(() => {
+// 引用投稿にも公式のモデレーション判定を適用する (本文: contentList、画像など: contentMedia)
+const quoteDecision = computed(() => {
   if (record.value?.kind !== 'post') return null
   const v = record.value.view
-  const decision = postModeration({ ...v, $type: 'app.bsky.feed.defs#postView', record: v.value })
-  return uiOf(decision, 'contentList')
+  const asPost: PostView = { $type: 'app.bsky.feed.defs#postView', uri: v.uri, cid: v.cid, author: v.author, record: v.value, labels: v.labels, indexedAt: v.indexedAt }
+  return postModeration(asPost)
 })
+const quoteUi = computed(() => uiOf(quoteDecision.value, 'contentList'))
+const quoteMediaUi = computed(() => uiOf(quoteDecision.value, 'contentMedia'))
+const quoteRecord = computed(() => (record.value?.kind === 'post' ? recordOf(record.value.view) : null))
 </script>
 
 <style scoped>

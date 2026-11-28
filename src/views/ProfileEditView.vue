@@ -22,7 +22,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -47,10 +47,10 @@ const displayName = ref('')
 const description = ref('')
 const avatarUrl = ref('')
 const bannerUrl = ref('')
-const avatarFile = ref(null)
-const bannerFile = ref(null)
+const avatarFile = ref<File | null>(null)
+const bannerFile = ref<File | null>(null)
 
-const graphemes = (v) => new RichText({ text: v ?? '' }).graphemeLength
+const graphemes = (v: string | null | undefined) => new RichText({ text: v ?? '' }).graphemeLength
 
 const avatarDialog = useFileDialog({ accept: 'image/png,image/jpeg', multiple: false, reset: true })
 const bannerDialog = useFileDialog({ accept: 'image/png,image/jpeg', multiple: false, reset: true })
@@ -71,7 +71,7 @@ bannerDialog.onChange((files) => {
 
 onMounted(async () => {
   try {
-    const { data } = await useAgent().getProfile({ actor: accounts.activeDid })
+    const { data } = await useAgent().getProfile({ actor: accounts.activeDid ?? '' })
     displayName.value = data.displayName ?? ''
     description.value = data.description ?? ''
     avatarUrl.value = data.avatar ?? ''
@@ -82,7 +82,7 @@ onMounted(async () => {
   }
 })
 
-async function upload(file) {
+async function upload(file: File) {
   // app.bsky.actor.profile の avatar / banner は 1,000,000 bytes まで
   const { blob } = await prepareImage(file)
   const { data } = await useAgent().uploadBlob(blob, { encoding: blob.type })

@@ -7,20 +7,23 @@
   </component>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { profileModeration, uiOf } from '@/lib/moderation'
 import { profileRoute } from '@/lib/uri'
+import type { Account, AnyProfileView } from '@/types'
 
-const props = defineProps({
-  profile: { type: Object, default: null },
-  size: { type: [Number, String], default: 40 },
-  link: { type: Boolean, default: true },
+const props = withDefaults(defineProps<{ profile?: AnyProfileView | Account | null; size?: number | string; link?: boolean }>(), {
+  profile: null,
+  size: 40,
+  link: true,
 })
 
-const blur = computed(() => uiOf(profileModeration(props.profile), 'avatar').blur)
+// ログイン中アカウント (Account) はモデレーション対象外
+const blur = computed(() => (props.profile && 'session' in props.profile ? false : uiOf(profileModeration(props.profile as AnyProfileView | null), 'avatar').blur))
 const to = computed(() => (props.link && props.profile ? profileRoute(props.profile.handle || props.profile.did) : null))
-const label = computed(() => (to.value ? `@${props.profile.handle}` : undefined))
+const handle = computed(() => props.profile?.handle)
+const label = computed(() => (to.value && handle.value ? `@${handle.value}` : undefined))
 </script>
 
 <style scoped>

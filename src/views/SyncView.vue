@@ -21,7 +21,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -38,10 +38,10 @@ const { catchError } = useCatchError()
 const toast = useToast()
 const { upload, download } = useParseSettings()
 const enabled = parseEnabled()
-const user = ref(null)
+const user = ref<Parse.User | null>(null)
 const busy = ref(false)
 
-async function run(fn, messageKey) {
+async function run(fn: () => Promise<unknown>, messageKey: string) {
   busy.value = true
   try {
     await fn()
@@ -63,7 +63,7 @@ async function signIn() {
       throw new Error('Unexpected sign-in URL')
     }
     if (!target.searchParams.has('state')) target.searchParams.set('state', crypto.randomUUID())
-    sessionStorage.setItem('redocean-oauth-state', target.searchParams.get('state'))
+    sessionStorage.setItem('redocean-oauth-state', target.searchParams.get('state') ?? '')
     window.location.href = target.href
   } catch (e) {
     busy.value = false

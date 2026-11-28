@@ -45,11 +45,11 @@
         </v-btn>
       </div>
     </FeedGeneratorItem>
-    <InfiniteLoader :loading="loading" :done="done" :empty="items.length === 0" @load="loadMore" />
+    <InfiniteLoader :loading="loading" :done="done" :error="error" :empty="items.length === 0" @load="loadMore" />
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import FeedGeneratorItem from '@/components/common/FeedGeneratorItem.vue'
@@ -59,12 +59,14 @@ import { useFeed } from '@/lib/useFeed'
 import { toggleLike } from '@/lib/actions'
 import { useBskyStore } from '@/stores/bsky'
 import { useCatchError } from '@/common/catchError'
+import type { AtpAgent } from '@atproto/api'
+import type { GeneratorView } from '@/types'
 
 const bsky = useBskyStore()
 const { catchError } = useCatchError()
 const query = ref('')
 
-const { items, loading, done, loadMore, reset } = useFeed(
+const { items, loading, done, error, loadMore, reset } = useFeed<GeneratorView>(
   async (cursor) => {
     const { data } = await useAgent().app.bsky.unspecced.getPopularFeedGenerators({ cursor, limit: 30, query: query.value || undefined })
     return { items: data.feeds, cursor: data.cursor }
@@ -72,9 +74,9 @@ const { items, loading, done, loadMore, reset } = useFeed(
   { keyOf: (f) => f.uri },
 )
 
-const savedOf = (uri) => bsky.savedFeeds.find((s) => s.type === 'feed' && s.value === uri)
+const savedOf = (uri: string) => bsky.savedFeeds.find((s) => s.type === 'feed' && s.value === uri)
 
-async function run(fn) {
+async function run(fn: (agent: AtpAgent) => Promise<unknown>) {
   try {
     await fn(useAgent())
     await bsky.loadPreferences()
@@ -84,19 +86,19 @@ async function run(fn) {
 }
 
 // 保存済みフィードは savedFeedsPrefV2 (id / type / value / pinned) で管理する
-function toggleSaved(f) {
+function toggleSaved(f: GeneratorView) {
   const saved = savedOf(f.uri)
   return run((agent) => (saved ? agent.removeSavedFeeds([saved.id]) : agent.addSavedFeeds([{ type: 'feed', value: f.uri, pinned: false }])))
 }
 
-function togglePinned(f) {
+function togglePinned(f: GeneratorView) {
   const saved = savedOf(f.uri)
   return run((agent) =>
     saved ? agent.updateSavedFeeds([{ ...saved, pinned: !saved.pinned }]) : agent.addSavedFeeds([{ type: 'feed', value: f.uri, pinned: true }]),
   )
 }
 
-async function like(f) {
+async function like(f: GeneratorView) {
   try {
     await toggleLike(f)
   } catch (e) {

@@ -1,4 +1,5 @@
 import Parse from 'parse'
+import type { AppLocale } from '@/types'
 import { useSettingsStore } from '@/stores/settings'
 import { useAccountsStore } from '@/stores/accounts'
 
@@ -9,23 +10,23 @@ import { useAccountsStore } from '@/stores/accounts'
  */
 let initialized = false
 
-export function parseEnabled() {
+export function parseEnabled(): boolean {
   return Boolean(import.meta.env.VITE_PARSE_APP_ID && import.meta.env.VITE_PARSE_SERVER_URI)
 }
 
-export function initParse() {
+export function initParse(): boolean {
   if (initialized || !parseEnabled()) return initialized
-  Parse.initialize(import.meta.env.VITE_PARSE_APP_ID, import.meta.env.VITE_PARSE_JAVASCRIPT_KEY)
-  Parse.serverURL = import.meta.env.VITE_PARSE_SERVER_URI
+  Parse.initialize(import.meta.env.VITE_PARSE_APP_ID!, import.meta.env.VITE_PARSE_JAVASCRIPT_KEY ?? '')
+  Parse.serverURL = import.meta.env.VITE_PARSE_SERVER_URI!
   initialized = true
   return true
 }
 
-export function currentParseUser() {
-  return initParse() ? Parse.User.current() : null
+export function currentParseUser(): Parse.User | null {
+  return initParse() ? (Parse.User.current() ?? null) : null
 }
 
-function privateAcl(user) {
+function privateAcl(user: Parse.User): Parse.ACL {
   return new Parse.ACL(user)
 }
 
@@ -37,8 +38,7 @@ export function useParseSettings() {
     const accounts = useAccountsStore()
 
     const Setting = Parse.Object.extend('setting')
-    let setting = await new Parse.Query(Setting).equalTo('userId', user.id).first()
-    if (!setting) setting = new Setting()
+    const setting = (await new Parse.Query(Setting).equalTo('userId', user.id).first()) ?? new Setting()
     setting.setACL(privateAcl(user))
     setting.set('userId', user.id)
     setting.set('translationApiKey', settings.translation.apiKey || null)
@@ -93,7 +93,7 @@ export function useParseSettings() {
     settings.translation.apiKey = setting.get('translationApiKey') ?? ''
     settings.translation.targetLang = setting.get('translationLang') ?? 'ja'
     settings.handed = setting.get('handed') === false ? 'left' : 'right'
-    if (setting.get('locale') !== undefined) settings.locale = setting.get('locale')
+    if (setting.get('locale') !== undefined) settings.locale = setting.get('locale') as AppLocale | null
 
     const AccountSetting = Parse.Object.extend('accountSetting')
     const rows = await new Parse.Query(AccountSetting).equalTo('parent', setting).ascending('index').limit(1000).find()

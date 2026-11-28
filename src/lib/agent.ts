@@ -1,5 +1,7 @@
 import { AtpAgent, BSKY_LABELER_DID } from '@atproto/api'
+import type { AtpSessionData, AtpSessionEvent } from '@atproto/api'
 import { useAccountsStore } from '@/stores/accounts'
+import { asError } from '@/types'
 
 // Bluesky 公式モデレーションラベラーを既定で有効にする (公式クライアントと同じ挙動)
 AtpAgent.configure({ appLabelers: [BSKY_LABELER_DID] })
@@ -8,21 +10,26 @@ export const DEFAULT_SERVICE = 'https://bsky.social'
 const PUBLIC_APPVIEW = 'https://public.api.bsky.app'
 
 /** DID -> AtpAgent */
-const agents = new Map()
+const agents = new Map<string, AtpAgent>()
 
-function createAgent(service) {
+/**
+ * @param knownDid 再開時など、事前に分かっている DID。
+ *   SDK は失効時に session を undefined にしてから 'expired' を通知するため、
+ *   どのアカウントが失効したかをクロージャで保持しておく。
+ */
+function createAgent(service: string, knownDid?: string): AtpAgent {
   const accounts = useAccountsStore()
-  const agent = new AtpAgent({
+  let did = knownDid
+  const agent: AtpAgent = new AtpAgent({
     service,
-    // @atproto/api がトークンの更新・失効を通知してくる
-    persistSession: (event, session) => {
+    persistSession: (event: AtpSessionEvent, session: AtpSessionData | undefined) => {
       if ((event === 'create' || event === 'update') && session) {
+        did = session.did
         accounts.setSession(session.did, { ...session })
       } else if (event === 'expired' || event === 'create-failed') {
-        const did = session?.did ?? agent.session?.did
         if (did) {
           accounts.clearSession(did)
-          agents.delete(did)
+          if (agents.get(did) === agent) agents.delete(did)
         }
       }
     },
@@ -31,15 +38,19 @@ function createAgent(service) {
 }
 
 /** 入力値の正規化: "@alice.bsky.social" -> "alice.bsky.social" */
-export function normalizeIdentifier(identifier) {
+export function normalizeIdentifier(identifier: string): string {
   return identifier.trim().replace(/^@/, '')
+}
+
+interface DidDocument {
+  service?: { id: string; type: string; serviceEndpoint: string }[]
 }
 
 /**
  * ハンドル / DID から、そのアカウントが所属する PDS の URL を解決する。
  * (atproto の identity 仕様: handle -> DID -> DID document の #atproto_pds サービス)
  */
-export async function resolvePds(identifier) {
+export async function resolvePds(identifier: string): Promise<string> {
   const id = normalizeIdentifier(identifier)
   let did = id
   if (!id.startsWith('did:')) {
@@ -53,9 +64,9 @@ export async function resolvePds(identifier) {
     if (!res.ok) {
       throw new Error(`Unable to resolve handle: ${id}`)
     }
-    did = (await res.json()).did
+    did = ((await res.json()) as { did: string }).did
   }
-  let docUrl
+  let docUrl: string
   if (did.startsWith('did:plc:')) {
     docUrl = `https://plc.directory/${encodeURIComponent(did)}`
   } else if (did.startsWith('did:web:')) {
@@ -71,7 +82,7 @@ export async function resolvePds(identifier) {
   if (!res.ok) {
     throw new Error(`Unable to resolve DID document: ${did}`)
   }
-  const doc = await res.json()
+  const doc = (await res.json()) as DidDocument
   const pds = doc.service?.find((s) => s.id === '#atproto_pds' || s.id === `${did}#atproto_pds`)
   if (!pds?.serviceEndpoint || !/^https:\/\//.test(pds.serviceEndpoint)) {
     throw new Error(`PDS not found for ${did}`)
@@ -79,11 +90,18 @@ export async function resolvePds(identifier) {
   return pds.serviceEndpoint
 }
 
+export interface LoginParams {
+  service?: string | null
+  identifier: string
+  password: string
+  authFactorToken?: string
+}
+
 /**
  * アプリパスワードでログインする。サーバ未指定時はハンドルから PDS を解決する。
  * 2 段階認証が必要な場合は error.error === 'AuthFactorTokenRequired' が投げられる。
  */
-export async function login({ service, identifier, password, authFactorToken }) {
+export async function login({ service, identifier, password, authFactorToken }: LoginParams): Promise<AtpAgent> {
   const accounts = useAccountsStore()
   const id = normalizeIdentifier(identifier)
   const serviceUrl = service?.trim() || (await resolvePds(id).catch(() => DEFAULT_SERVICE))
@@ -93,7 +111,7 @@ export async function login({ service, identifier, password, authFactorToken }) 
     password,
     authFactorToken: authFactorToken || undefined,
   })
-  const session = agent.session
+  const session = agent.session!
   accounts.upsertAccount({
     did: session.did,
     handle: session.handle,
@@ -111,31 +129,50 @@ export async function login({ service, identifier, password, authFactorToken }) 
   return agent
 }
 
-/** 保存済みセッションから再開する。失敗時はセッションを破棄して null を返す。 */
-export async function resume(did) {
+/** 認証情報そのものが無効になったことを示すエラーか (ネットワークエラーとは区別する) */
+function isAuthError(e: unknown): boolean {
+  const err = asError(e)
+  return (
+    err.status === 400 ||
+    err.status === 401 ||
+    err.error === 'ExpiredToken' ||
+    err.error === 'InvalidToken' ||
+    err.error === 'AuthenticationRequired' ||
+    err.error === 'AccountTakedown'
+  )
+}
+
+/**
+ * 保存済みセッションから再開する。
+ * オフライン等で失敗した場合も Agent は登録したままにし (保存済みトークンで後から通信できる)、
+ * 認証エラーのときだけセッションを破棄する。
+ */
+export async function resume(did: string | null): Promise<AtpAgent | null> {
+  if (!did) return null
   const accounts = useAccountsStore()
   const account = accounts.accounts.find((a) => a.did === did)
   if (!account?.session) {
     return null
   }
-  if (agents.has(did)) {
-    return agents.get(did)
+  const existing = agents.get(did)
+  if (existing) {
+    return existing
   }
-  const agent = createAgent(account.service || DEFAULT_SERVICE)
+  const agent = createAgent(account.service || DEFAULT_SERVICE, did)
+  agents.set(did, agent)
   try {
     await agent.resumeSession(account.session)
-    agents.set(did, agent)
     return agent
   } catch (e) {
-    // ネットワークエラー以外 (トークン失効など) はセッションを破棄
-    if (e?.status && e.status < 500) {
+    if (isAuthError(e)) {
+      agents.delete(did)
       accounts.clearSession(did)
     }
     throw e
   }
 }
 
-export async function switchAccount(did) {
+export async function switchAccount(did: string): Promise<AtpAgent | null> {
   const accounts = useAccountsStore()
   const agent = await resume(did)
   if (agent) {
@@ -144,7 +181,7 @@ export async function switchAccount(did) {
   return agent
 }
 
-export async function logout(did) {
+export async function logout(did: string): Promise<void> {
   const accounts = useAccountsStore()
   const agent = agents.get(did)
   try {
@@ -160,16 +197,16 @@ export async function logout(did) {
 }
 
 /** アクティブアカウントの Agent を返す。未ログインなら例外。 */
-export function useAgent() {
+export function useAgent(): AtpAgent {
   const accounts = useAccountsStore()
-  const agent = agents.get(accounts.activeDid)
+  const agent = accounts.activeDid ? agents.get(accounts.activeDid) : undefined
   if (!agent) {
     throw new Error('Not logged in')
   }
   return agent
 }
 
-export function hasAgent() {
+export function hasAgent(): boolean {
   const accounts = useAccountsStore()
-  return agents.has(accounts.activeDid)
+  return Boolean(accounts.activeDid && agents.has(accounts.activeDid))
 }

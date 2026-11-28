@@ -12,15 +12,14 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
+import type { AppBskyEmbedVideo } from '@atproto/api'
+import type Hls from 'hls.js'
 
-const props = defineProps({
-  /** app.bsky.embed.video#view */
-  video: { type: Object, required: true },
-})
-const el = ref(null)
-let hls = null
+const props = defineProps<{ video: AppBskyEmbedVideo.View }>()
+const el = ref<HTMLVideoElement | null>(null)
+let hls: Hls | null = null
 let attached = false
 
 const aspect = computed(() =>
@@ -32,17 +31,18 @@ async function attach() {
   if (attached) return
   attached = true
   const video = el.value
+  if (!video) return
   if (video.canPlayType('application/vnd.apple.mpegurl')) {
     video.src = props.video.playlist
     video.play()
     return
   }
-  const { default: Hls } = await import('hls.js')
-  if (Hls.isSupported()) {
-    hls = new Hls()
+  const { default: HlsClass } = await import('hls.js')
+  if (HlsClass.isSupported()) {
+    hls = new HlsClass()
     hls.loadSource(props.video.playlist)
     hls.attachMedia(video)
-    hls.on(Hls.Events.MANIFEST_PARSED, () => video.play())
+    hls.on(HlsClass.Events.MANIFEST_PARSED, () => video.play())
   }
 }
 

@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { safeHttpUrl, rkeyOf, bskyAppUrl } from '@/lib/uri'
 import { extractLegacySettings, purgeLegacyStorage } from '@/lib/legacyMigration'
 
-function memoryStorage(init = {}) {
-  const data = new Map(Object.entries(init))
+function memoryStorage(init: Record<string, string> = {}) {
+  const data = new Map<string, string>(Object.entries(init))
   return {
-    getItem: (k) => (data.has(k) ? data.get(k) : null),
-    setItem: (k, v) => data.set(k, String(v)),
-    removeItem: (k) => data.delete(k),
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, String(v)),
+    removeItem: (k: string) => void data.delete(k),
     keys: () => [...data.keys()],
   }
 }
@@ -47,7 +47,7 @@ describe('旧データの移行', () => {
   }
 
   it('パスワードを引き継がない', () => {
-    const extracted = extractLegacySettings(legacy)
+    const extracted = extractLegacySettings(legacy)!
     expect(JSON.stringify(extracted)).not.toContain('abcd-efgh-ijkl-mnop')
     expect(extracted.accounts).toEqual([{ did: 'did:plc:aaa', handle: 'a.test', service: 'https://pds.example', avatar: undefined }])
     expect(extracted.accountPrefs['did:plc:aaa'].postLangs).toEqual(['ja', 'en'])
@@ -63,7 +63,7 @@ describe('旧データの移行', () => {
       'redocean-settings': '{}',
     })
     const session = memoryStorage({ vuex: '{"accessJwt":"x"}' })
-    const extracted = purgeLegacyStorage(local, session)
+    const extracted = purgeLegacyStorage(local, session)!
     expect(extracted.accounts).toHaveLength(1)
     expect(local.keys()).toEqual(['redocean-settings'])
     expect(session.keys()).toEqual([])
@@ -71,7 +71,7 @@ describe('旧データの移行', () => {
 
   it('不正なデータでも例外にならない', () => {
     expect(extractLegacySettings(null)).toBeNull()
-    expect(extractLegacySettings({ users: 'x' }).accounts).toEqual([])
+    expect(extractLegacySettings({ users: 'x' })?.accounts).toEqual([])
     expect(purgeLegacyStorage(memoryStorage({ redocean: '{broken' }), memoryStorage())).toBeNull()
   })
 })
