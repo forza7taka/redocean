@@ -1,10 +1,10 @@
 // プロフィール・モデレーションの小さな機能の動作確認
-// #102 登録日 / #105 アカウントの自己ラベル / #107 期限付きブロック / #109 通知からミュート・ブロック
+// #102 登録日 / #105 アカウントの自己ラベル / #107 期限付きブロック / #109 通知からミュート・ブロック / #121 スターターパックから外してもらう
 // 使い方: BASE_URL=http://127.0.0.1:4173 node e2e/small-profile.cjs
 const { chromium } = require('playwright')
 const { lexicons, jsonToLex } = require('@atproto/api')
 const { BASE, OUT, login, audit } = require('./helpers.cjs')
-const { calls, records, posted, blockRecords, notifications } = require('./mock-pds.cjs')
+const { calls, records, posted, blockRecords, notifications, optOuts, MOCK_PACK, MOCK_LIST } = require('./mock-pds.cjs')
 
 const ALICE = 'did:plc:ewvi7nxzyoun6zhxrhs64oiz'
 
@@ -219,6 +219,52 @@ async function notificationBlock(page, tag) {
   notifications.length = 0
 }
 
+// #121 スターターパックの公開の表示から自分を外してもらう
+async function starterPackOptOut(page, tag) {
+  for (const k of Object.keys(optOuts)) delete optOuts[k]
+  const open = async () => {
+    await page.goto(`${BASE}/starter-pack/${ALICE}/${MOCK_PACK.rkey}`)
+    await page.waitForTimeout(2500)
+    await page.getByRole('button', { name: 'その他の操作' }).first().click()
+    await page.waitForTimeout(600)
+  }
+  await open()
+  const item = page.locator('.v-overlay--active .v-list-item').filter({ hasText: 'このスターターパックから自分を外す' })
+  check(await item.isVisible(), `${tag} メンバーのとき「自分を外す」を出す`)
+  await page.screenshot({ path: `${OUT}/small-${tag}-optout-menu.png` })
+  await item.click()
+  await page.waitForTimeout(500)
+  const dialog = page.getByRole('dialog')
+  check(await dialog.getByText('公開のレコードとして保存').isVisible(), `${tag} 何をするかを説明する`)
+  await page.screenshot({ path: `${OUT}/small-${tag}-optout-dialog.png` })
+  await a11y(page, tag, '外してもらうダイアログ')
+  const before = posted.length
+  await dialog.getByRole('button', { name: '外してもらう' }).click()
+  await page.waitForTimeout(1500)
+  const rec = posted.slice(before).find((p) => p.collection === 'app.bsky.graph.referencelistoptout')
+  check(
+    rec?.record.subject === MOCK_LIST && valid('app.bsky.graph.referencelistoptout', rec.record),
+    `${tag} referencelistoptout を作る`,
+    rec?.record,
+  )
+  check(await page.getByText('自分を外すよう求めています').isVisible(), `${tag} 申請中の案内を表示`)
+  await page.screenshot({ path: `${OUT}/small-${tag}-optout-done.png` })
+  await a11y(page, tag, 'スターターパック')
+
+  // 開き直すと viewer.referenceListOptOut から申請中と分かり、取り消せる
+  await open()
+  const undo = page.locator('.v-overlay--active .v-list-item').filter({ hasText: '自分を外す申請を取り消す' })
+  check(await undo.isVisible(), `${tag} 取り消しを出す`)
+  await undo.click()
+  await page.waitForTimeout(500)
+  const before2 = calls.length
+  await page.getByRole('dialog').getByRole('button', { name: '取り消す' }).click()
+  await page.waitForTimeout(1500)
+  const del = calls.slice(before2).find((c) => c.nsid === 'com.atproto.repo.deleteRecord')
+  check(del?.body.collection === 'app.bsky.graph.referencelistoptout' && !optOuts[MOCK_LIST], `${tag} 取り消すとレコードを消す`, del?.body)
+  check(!(await page.getByText('自分を外すよう求めています').isVisible()), `${tag} 取り消すと案内を消す`)
+}
+
 ;(async () => {
   const browser = await chromium.launch()
   for (const [width, mobile, tag] of [
@@ -231,6 +277,7 @@ async function notificationBlock(page, tag) {
     await selfLabels(page, tag)
     await timedBlock(page, tag)
     await notificationBlock(page, tag)
+    await starterPackOptOut(page, tag)
     check(errors.length === 0, `${tag} JS エラーなし`, errors)
     await page.context().close()
   }

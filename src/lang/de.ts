@@ -511,6 +511,7 @@ const de: Messages = {
       profileSelfLabels: 'Selbst-Labels beim Bearbeiten des Profils (Konto als Inhalte für Erwachsene kennzeichnen)',
       timedBlock: 'Zeitlich begrenztes Blockieren (wenn aus, endet auch das automatische Entblocken)',
       notificationBlock: 'Direkt aus Mitteilungen stummschalten oder blockieren (Menü der Mitteilung)',
+      starterPackOptOut: 'Aus der öffentlichen Ansicht von Startpaketen entfernen lassen (wenn du als Mitglied hinzugefügt wurdest)',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -1029,6 +1030,20 @@ const de: Messages = {
       actions: 'Aktionen für {name}',
       muteAuthor: 'Verfasser*in stummschalten',
       blockAuthor: 'Verfasser*in blockieren',
+    },
+    optOut: {
+      menu: 'Mich aus diesem Startpaket entfernen',
+      title: 'Mich aus diesem Startpaket entfernen',
+      text: 'Du bleibst auf der Liste der Erstellerin oder des Erstellers, aber Bluesky wird gebeten, dich in der öffentlichen Ansicht dieses Startpakets (z. B. der Mitgliederliste) wegzulassen.',
+      note: 'Die Anfrage wird als öffentlicher Datensatz in deinem Konto gespeichert. Sie gilt nur für Referenzlisten (Startpakete), und ob sie umgesetzt wird, hängt von Bluesky ab. Du kannst sie später zurücknehmen.',
+      confirm: 'Entfernen lassen',
+      done: 'Entfernung aus der öffentlichen Ansicht angefragt',
+      notice: 'Du hast angefragt, in der öffentlichen Ansicht dieses Startpakets weggelassen zu werden',
+      undoMenu: 'Meine Anfrage zurücknehmen',
+      undoText:
+        'Der Datensatz der Anfrage wird gelöscht. Danach kannst du wieder in der öffentlichen Ansicht dieses Startpakets erscheinen.',
+      undoConfirm: 'Zurücknehmen',
+      undone: 'Anfrage zurückgenommen',
     },
   },
 }

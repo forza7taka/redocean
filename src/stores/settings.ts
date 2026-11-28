@@ -177,6 +177,8 @@ export const useSettingsStore = defineStore('settings', {
       timedBlock: true,
       /** 通知の画面から、通知の相手をそのままミュート・ブロックする */
       notificationBlock: true,
+      /** メンバーに入れられたスターターパックの公開の表示から、自分を外してもらう (app.bsky.graph.referencelistoptout) */
+      starterPackOptOut: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -292,6 +294,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'profileLinks',
       'profileJoinedDate',
       'profileSelfLabels',
+      'starterPackOptOut',
     ],
   },
   { label: 'chat', keys: ['chat', 'chatEmbedGuard'] },

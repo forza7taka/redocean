@@ -512,6 +512,7 @@ const fr: Messages = {
       profileSelfLabels: 'Auto-étiquettes dans la modification du profil (signaler votre compte comme contenu pour adultes)',
       timedBlock: 'Blocages temporaires (désactiver ceci arrête aussi le déblocage automatique)',
       notificationBlock: 'Masquer ou bloquer directement depuis les notifications (menu de la notification)',
+      starterPackOptOut: 'Demander à être retiré de l’affichage public des kits de démarrage (si l’on vous y a ajouté)',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -1029,6 +1030,20 @@ const fr: Messages = {
       actions: 'Actions pour {name}',
       muteAuthor: 'Masquer l’auteur',
       blockAuthor: 'Bloquer l’auteur',
+    },
+    optOut: {
+      menu: 'Me retirer de ce kit de démarrage',
+      title: 'Me retirer de ce kit de démarrage',
+      text: 'Vous restez dans la liste de la personne qui l’a créé, mais Bluesky est invité à ne pas vous montrer dans l’affichage public de ce kit de démarrage (liste des membres, etc.).',
+      note: 'Cette demande est enregistrée comme un enregistrement public dans votre compte. Elle ne s’applique qu’aux listes de référence (kits de démarrage), et sa prise en compte dépend de Bluesky. Vous pourrez l’annuler.',
+      confirm: 'Me retirer',
+      done: 'Retrait de l’affichage public demandé',
+      notice: 'Vous avez demandé à ne pas apparaître dans l’affichage public de ce kit de démarrage',
+      undoMenu: 'Annuler ma demande de retrait',
+      undoText:
+        'L’enregistrement de la demande sera supprimé. Vous pourrez de nouveau apparaître dans l’affichage public de ce kit de démarrage.',
+      undoConfirm: 'Annuler la demande',
+      undone: 'Demande annulée',
     },
   },
 }
