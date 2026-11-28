@@ -18,6 +18,7 @@
 - [x] #16 TODO 管理 (todo.md) と作業記録 (minutes.md) を追加 — `d75464b`
 - [x] #17 TODO と議事録を docs/ に移動し、議事録を議題ごとのファイルに分割 (ビルド出力先は dist/ に変更)
 - [x] #18 Pages デプロイ失敗 ("No artifacts named github-pages") を修正: ビルドとデプロイをジョブ分割 — PR #107、デプロイ成功を確認
+- [x] #19 旧バージョンの Service Worker を自動解除し、新版へ移行させる (public/service-worker.js)
 
 ## 作業中
 
