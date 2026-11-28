@@ -26,12 +26,14 @@
         @deleted="$emit('deleted', $event)"
       />
     </template>
+    <p v-if="paused && !done" class="feed-list__paused text-body-small text-medium-emphasis">{{ $t('feedReading.paused') }}</p>
     <InfiniteLoader
       :loading="loading"
       :done="done"
       :error="error"
       :empty="visibleItems.length === 0"
       :empty-text="emptyText"
+      :auto="paused ? false : undefined"
       @load="$emit('load')"
     />
   </div>
@@ -108,6 +110,8 @@ const reading = useReadMarker({
   items: () => visibleItems.value,
   root,
 })
+/** 既読の投稿まで読み込んだので、自動の読み込みを止めている */
+const paused = computed(() => settings.display.stopAtLastRead && reading.enabled.value && reading.dividerAt.value >= 0)
 const resuming = ref(false)
 
 function onShowPending() {
@@ -173,6 +177,11 @@ async function resume() {
 .feed-list__divider:focus-visible {
   outline: 2px solid currentcolor;
   outline-offset: -2px;
+}
+
+.feed-list__paused {
+  margin: 16px 16px 0;
+  text-align: center;
 }
 
 .feed-list__pending {
