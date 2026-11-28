@@ -502,6 +502,7 @@ const de: Messages = {
       keyboardShortcuts: 'Tastenkürzel (j / k zum Wechseln, ? für die Liste)',
       profileLinks: 'Links in deinem Profil bearbeiten (Profil bearbeiten)',
       ageAssurance: 'Altersverifizierung (in den Einstellungen prüfen und starten)',
+      externalDetails: 'Veröffentlichungsdatum, Lesezeit, Quelle und Autor:innen auf Link-Karten anzeigen',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -949,6 +950,13 @@ const de: Messages = {
       regionNotSupported: 'Für dieses Land bzw. diese Region kann keine Altersverifizierung gestartet werden',
       invalidInitiation: 'Die Altersverifizierung kann gerade nicht gestartet werden. Bitte versuche es später erneut.',
       unknown: 'Die Altersverifizierung konnte nicht gestartet werden. Bitte versuche es später erneut.',
+    },
+  },
+  smallPost: {
+    external: {
+      readingTime: '{n} Min. Lesezeit',
+      by: 'Von {names}',
+      byMore: 'Von {names} und {n} weiteren',
     },
   },
 }

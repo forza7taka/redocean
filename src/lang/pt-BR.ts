@@ -495,6 +495,7 @@ const ptBr: Messages = {
       keyboardShortcuts: 'Atalhos de teclado (j / k para mover, ? para a lista)',
       profileLinks: 'Editar os links do seu perfil (tela de edição do perfil)',
       ageAssurance: 'Verificação de idade (verificar e iniciar nas configurações)',
+      externalDetails: 'Mostrar data de publicação, tempo de leitura, fonte e autores nos cartões de link',
     },
     locale: 'Idioma de exibição',
     localeAuto: 'Usar a configuração do dispositivo',
@@ -939,6 +940,13 @@ const ptBr: Messages = {
       regionNotSupported: 'Não é possível iniciar a verificação de idade para este país ou região',
       invalidInitiation: 'Não é possível iniciar a verificação de idade agora. Tente novamente mais tarde.',
       unknown: 'Não foi possível iniciar a verificação de idade. Tente novamente mais tarde.',
+    },
+  },
+  smallPost: {
+    external: {
+      readingTime: '{n} min de leitura',
+      by: 'Por {names}',
+      byMore: 'Por {names} e mais {n}',
     },
   },
 }

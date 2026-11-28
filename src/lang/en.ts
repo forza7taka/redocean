@@ -494,6 +494,7 @@ const en: Messages = {
       keyboardShortcuts: 'Keyboard shortcuts (j / k to move, ? for the list)',
       profileLinks: 'Edit the links on your profile (profile edit screen)',
       ageAssurance: 'Age assurance (check and start it in settings)',
+      externalDetails: 'Show the published date, reading time, source and authors on article link cards',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -934,6 +935,13 @@ const en: Messages = {
       regionNotSupported: 'Age assurance cannot be started for this country or region',
       invalidInitiation: 'Age assurance cannot be started right now. Please try again later.',
       unknown: 'Could not start age assurance. Please try again later.',
+    },
+  },
+  smallPost: {
+    external: {
+      readingTime: '{n} min read',
+      by: 'By {names}',
+      byMore: 'By {names} and {n} more',
     },
   },
 }

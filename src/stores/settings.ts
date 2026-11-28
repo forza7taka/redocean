@@ -154,6 +154,8 @@ export const useSettingsStore = defineStore('settings', {
       profileLinks: true,
       /** 年齢確認 (Age Assurance) の状態の確認と開始 (設定画面。国・地域は状態の計算のために Bluesky に送る) */
       ageAssurance: true,
+      /** 記事リンクカードに公開日・読了時間・配信元・書き手を表示する (AppView が返すときだけ) */
+      externalDetails: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -245,6 +247,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'selfLabels',
       'collapseReplies',
       'keyboardShortcuts',
+      'externalDetails',
     ],
   },
   {

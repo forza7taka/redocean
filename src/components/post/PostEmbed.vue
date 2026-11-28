@@ -15,6 +15,24 @@
         <span class="external-card__body">
           <span class="external-card__title">{{ media.external.title || externalHost }}</span>
           <span v-if="media.external.description" class="external-card__desc">{{ media.external.description }}</span>
+          <span v-if="details" class="external-card__details">
+            <span v-if="details.source" class="external-card__source">
+              <img v-if="details.sourceIcon" :src="details.sourceIcon" alt="" loading="lazy" class="external-card__icon" />
+              <span class="text-truncate">{{ details.source }}</span>
+            </span>
+            <time v-if="details.publishedAt" :datetime="details.publishedAt">{{ formatPublishedDate(details.publishedAt, locale) }}</time>
+            <span v-if="details.readingTime">{{ $t('smallPost.external.readingTime', { n: details.readingTime }) }}</span>
+          </span>
+          <span v-if="details?.authors.length" class="external-card__details">
+            <span v-if="details.authors.some((a) => a.avatar)" class="external-card__avatars" aria-hidden="true">
+              <img v-for="a in details.authors.filter((x) => x.avatar)" :key="a.did" :src="a.avatar ?? ''" alt="" loading="lazy" />
+            </span>
+            <span class="external-card__authors">{{
+              details.moreAuthors
+                ? $t('smallPost.external.byMore', { names: details.authors.map((a) => a.name).join(', '), n: details.moreAuthors })
+                : $t('smallPost.external.by', { names: details.authors.map((a) => a.name).join(', ') })
+            }}</span>
+          </span>
           <span class="external-card__host"><v-icon icon="mdi-open-in-new" size="14" /> {{ externalHost }}</span>
         </span>
       </a>
@@ -112,6 +130,8 @@ import { useSettingsStore } from '@/stores/settings'
 import { useRouter } from 'vue-router'
 import { safeHttpUrl, threadRoute } from '@/lib/uri'
 import { listRoute } from '@/lib/lists'
+import { externalDetails, formatPublishedDate } from '@/lib/externalDetails'
+import { useI18n } from 'vue-i18n'
 import type { DisplayImage, PostView } from '@/types'
 
 type EmbedView = NonNullable<PostView['embed']>
@@ -129,6 +149,7 @@ type QuotedRecord =
   | { kind: 'notFound' | 'blocked' | 'detached' | 'other' }
 
 const settings = useSettingsStore()
+const { locale } = useI18n()
 const props = withDefaults(
   defineProps<{
     embed?: EmbedView | { $type: string } | null
@@ -192,6 +213,11 @@ const externalHost = computed(() => {
     return ''
   }
 })
+
+// 記事リンクカードの詳細 (公開日・読了時間・配信元・書き手) (#113)
+const details = computed(() =>
+  settings.features.externalDetails && media.value?.kind === 'external' ? externalDetails(media.value.external) : null,
+)
 
 // 引用投稿にも公式のモデレーション判定を適用する (本文: contentList、画像など: contentMedia)
 const quoteDecision = computed(() => {
@@ -265,6 +291,53 @@ const quoteRecord = computed(() => (record.value?.kind === 'post' ? recordOf(rec
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 0.875rem;
+}
+
+.external-card__details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-width: 0;
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.external-card__source {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  font-weight: 700;
+}
+
+.external-card__icon {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.external-card__avatars {
+  display: inline-flex;
+}
+
+.external-card__avatars img {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.external-card__avatars img + img {
+  margin-left: -4px;
+}
+
+.external-card__authors {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .external-card__host {

@@ -493,6 +493,7 @@ const ko: Messages = {
       keyboardShortcuts: '키보드 단축키 (j / k로 이동, ?로 목록)',
       profileLinks: '프로필 링크 편집 (프로필 편집 화면)',
       ageAssurance: '연령 확인 (설정에서 확인 및 시작)',
+      externalDetails: '링크 카드에 게시일·읽는 시간·출처·작성자 표시',
     },
     locale: '표시 언어',
     localeAuto: '기기 설정 사용',
@@ -930,6 +931,13 @@ const ko: Messages = {
       regionNotSupported: '이 국가 또는 지역에서는 연령 확인을 시작할 수 없어요',
       invalidInitiation: '지금은 연령 확인을 시작할 수 없어요. 나중에 다시 시도해 주세요.',
       unknown: '연령 확인을 시작하지 못했어요. 나중에 다시 시도해 주세요.',
+    },
+  },
+  smallPost: {
+    external: {
+      readingTime: '{n}분 분량',
+      by: '작성자: {names}',
+      byMore: '작성자: {names} 외 {n}명',
     },
   },
 }

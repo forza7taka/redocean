@@ -503,6 +503,7 @@ const fr: Messages = {
       keyboardShortcuts: 'Raccourcis clavier (j / k pour se déplacer, ? pour la liste)',
       profileLinks: 'Modifier les liens de votre profil (écran de modification du profil)',
       ageAssurance: 'Vérification de l’âge (à consulter et lancer dans les paramètres)',
+      externalDetails: 'Afficher la date de publication, le temps de lecture, la source et les auteurs sur les cartes de lien',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -949,6 +950,13 @@ const fr: Messages = {
       regionNotSupported: 'La vérification de l’âge ne peut pas être lancée pour ce pays ou cette région',
       invalidInitiation: 'La vérification de l’âge ne peut pas être lancée pour le moment. Veuillez réessayer plus tard.',
       unknown: 'Impossible de lancer la vérification de l’âge. Veuillez réessayer plus tard.',
+    },
+  },
+  smallPost: {
+    external: {
+      readingTime: '{n} min de lecture',
+      by: 'Par {names}',
+      byMore: 'Par {names} et {n} autres',
     },
   },
 }

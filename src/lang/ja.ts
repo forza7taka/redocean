@@ -492,6 +492,7 @@ const ja = {
       keyboardShortcuts: 'キーボードショートカット（j / k で移動、? で一覧）',
       profileLinks: 'プロフィールのリンクの編集（プロフィール編集画面）',
       ageAssurance: '年齢確認（設定画面で状態の確認と開始）',
+      externalDetails: '記事リンクカードに公開日・読了時間・配信元・書き手を表示する',
     },
     locale: '表示言語',
     localeAuto: '端末の設定に合わせる',
@@ -931,6 +932,13 @@ const ja = {
       regionNotSupported: 'この国・地域では、年齢確認を始められません',
       invalidInitiation: '今は年齢確認を始められません。時間をおいてもう一度お試しください。',
       unknown: '年齢確認を始められませんでした。時間をおいてもう一度お試しください。',
+    },
+  },
+  smallPost: {
+    external: {
+      readingTime: '{n} 分で読めます',
+      by: '書き手: {names}',
+      byMore: '書き手: {names} ほか {n} 人',
     },
   },
 }
