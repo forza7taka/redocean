@@ -123,7 +123,7 @@ import RichTextView from './RichTextView.vue'
 import ContentWarning from './ContentWarning.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import StarterPackItem from '@/components/common/StarterPackItem.vue'
-import { postModeration, uiOf } from '@/lib/moderation'
+import { postModeration, profileModeration, uiOf } from '@/lib/moderation'
 import type { ModerationUILike } from '@/lib/moderation'
 import { recordOf } from '@/lib/post'
 import { useSettingsStore } from '@/stores/settings'
@@ -132,7 +132,7 @@ import { safeHttpUrl, threadRoute } from '@/lib/uri'
 import { listRoute } from '@/lib/lists'
 import { externalDetails, formatPublishedDate } from '@/lib/externalDetails'
 import { useI18n } from 'vue-i18n'
-import type { DisplayImage, PostView } from '@/types'
+import type { AnyProfileView, DisplayImage, PostView } from '@/types'
 
 type EmbedView = NonNullable<PostView['embed']>
 
@@ -216,7 +216,15 @@ const externalHost = computed(() => {
 
 // 記事リンクカードの詳細 (公開日・読了時間・配信元・書き手) (#113)
 const details = computed(() =>
-  settings.features.externalDetails && media.value?.kind === 'external' ? externalDetails(media.value.external) : null,
+  settings.features.externalDetails && media.value?.kind === 'external'
+    ? externalDetails(media.value.external, {
+        // ラベルでアバターをぼかす・隠す人のアバターは出さない (UserAvatar と同じ判定)
+        hideAvatar: (p) => {
+          const ui = uiOf(profileModeration(p as AnyProfileView), 'avatar')
+          return ui.blur || ui.filter
+        },
+      })
+    : null,
 )
 
 // 引用投稿にも公式のモデレーション判定を適用する (本文: contentList、画像など: contentMedia)

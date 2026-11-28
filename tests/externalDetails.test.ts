@@ -57,6 +57,37 @@ describe('記事リンクカードの詳細 (#113)', () => {
     expect(d?.moreAuthors).toBe(2)
   })
 
+  it('ブロックしている・されている書き手は出さず、ミュート・ラベルで隠す人はアバターを出さない', () => {
+    const av = (x: string) => `https://cdn.example/${x}.jpg`
+    const profiles = [
+      { did: 'did:plc:blocking', handle: 'blocking.test', avatar: av('1'), viewer: { blocking: 'at://did:plc:me/app.bsky.graph.block/1' } },
+      { did: 'did:plc:blockedby', handle: 'blockedby.test', avatar: av('2'), viewer: { blockedBy: true } },
+      { did: 'did:plc:muted', handle: 'muted.test', avatar: av('3'), viewer: { muted: true } },
+      { did: 'did:plc:labeled', handle: 'labeled.test', avatar: av('4'), labels: [{ val: 'porn' }] },
+      { did: 'did:plc:ok', handle: 'ok.test', avatar: av('5'), viewer: { muted: false, blockedBy: false } },
+    ]
+    const hidden: string[] = []
+    const d = externalDetails(
+      { ...base, associatedProfiles: profiles },
+      {
+        hideAvatar: (p) => {
+          const labels = (p as { labels?: { val: string }[] }).labels ?? []
+          if (labels.length) hidden.push((p as { did: string }).did)
+          return labels.length > 0
+        },
+      },
+    )
+    expect(d?.authors.map((a) => [a.handle, a.avatar])).toEqual([
+      ['muted.test', null],
+      ['labeled.test', null],
+      ['ok.test', av('5')],
+    ])
+    expect(d?.moreAuthors).toBe(0)
+    expect(hidden).toEqual(['did:plc:labeled'])
+    // 全員ブロック関係なら書き手の欄自体を出さない
+    expect(externalDetails({ ...base, associatedProfiles: profiles.slice(0, 2) })).toBeNull()
+  })
+
   it('長い名前は切り詰める', () => {
     const d = externalDetails({ ...base, source: { title: 'x'.repeat(300) } })
     expect(d?.source?.length).toBe(101)

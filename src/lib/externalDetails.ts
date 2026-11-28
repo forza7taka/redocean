@@ -54,8 +54,22 @@ function validDate(v: unknown): string | null {
   return Number.isNaN(d.getTime()) ? null : v
 }
 
-/** 詳細を取り出す。表示するものがなければ null */
-export function externalDetails(value: unknown): ExternalDetails | null {
+export interface ExternalDetailsOptions {
+  /** 書き手のアバターを隠すか (ラベルによるモデレーション。呼び出し側で profileModeration の avatar を判定する) */
+  hideAvatar?: (profile: object) => boolean
+}
+
+interface ViewerLike {
+  blocking?: unknown
+  blockedBy?: unknown
+  muted?: unknown
+}
+
+/**
+ * 詳細を取り出す。表示するものがなければ null。
+ * 書き手のうち、ブロックしている・されている人は出さない。ミュートしている人は名前だけ (アバターなし) にする。
+ */
+export function externalDetails(value: unknown, options: ExternalDetailsOptions = {}): ExternalDetails | null {
   if (!value || typeof value !== 'object') return null
   const view = value as ViewExternalLike
   const src = view.source && typeof view.source === 'object' ? (view.source as { title?: unknown; icon?: unknown }) : null
@@ -68,13 +82,16 @@ export function externalDetails(value: unknown): ExternalDetails | null {
   const all: ExternalAuthor[] = []
   const seen = new Set<string>()
   for (const p of Array.isArray(view.associatedProfiles) ? view.associatedProfiles : []) {
-    const prof = p as { did?: unknown; handle?: unknown; displayName?: unknown; avatar?: unknown } | null
+    const prof = p as { did?: unknown; handle?: unknown; displayName?: unknown; avatar?: unknown; viewer?: unknown } | null
     if (!prof || typeof prof.did !== 'string' || !prof.did.startsWith('did:') || seen.has(prof.did)) continue
+    const viewer = prof.viewer && typeof prof.viewer === 'object' ? (prof.viewer as ViewerLike) : {}
+    if (viewer.blocking || viewer.blockedBy) continue
     const handle = typeof prof.handle === 'string' ? prof.handle : ''
     const name = text(prof.displayName) ?? text(handle)
     if (!name) continue
     seen.add(prof.did)
-    all.push({ did: prof.did, name, handle, avatar: typeof prof.avatar === 'string' ? safeHttpUrl(prof.avatar) : null })
+    const hidden = Boolean(viewer.muted) || Boolean(options.hideAvatar?.(prof))
+    all.push({ did: prof.did, name, handle, avatar: !hidden && typeof prof.avatar === 'string' ? safeHttpUrl(prof.avatar) : null })
   }
   const authors = all.slice(0, MAX_AUTHORS)
   if (!source && !publishedAt && !readingTime && !authors.length) return null
