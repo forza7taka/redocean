@@ -18,14 +18,16 @@
 - `dev` (最終更新 2024-03) と `staging` (2023-07) は、以前の運用で使っていた古いブランチ。
 - ユーザーの指示で、次のとおり整理した (#88)。
   - `.github/dependabot.yml` に GitHub Actions のグループを追加した。今後のアクションの更新は 1 本の PR になる。
-  - PR #101〜#105 (Actions の更新) の内容をこの作業の PR に取り込み、Dependabot の PR は閉じてブランチを削除した。
+  - PR #101〜#105 (Actions の更新) の内容をこの作業の PR に取り込み、Dependabot の PR は閉じた。
+    - ブランチは Dependabot が閉じた PR の分を自動で削除する (6 本中 4 本は削除済み。残り 2 本も自動で消える見込み)。
     - checkout v7、setup-node v7、configure-pages v6、upload-pages-artifact v5、deploy-pages v5
     - upload-pages-artifact v4 以降は隠しファイルを含めない。dist/ に隠しファイルがないことを確認済み。
     - Pages のアクションは、マージ後のデプロイで動作を確認する。
   - PR #106 (TypeScript 7) は閉じた (#87)。
     - typescript-eslint が TypeScript 6.1 未満を要求するため、npm がインストールできない。
     - TypeScript のメジャー更新は、Dependabot で無視する設定にした。
-  - 古い `dev` と `staging` は、ユーザーの指示で削除した。
+  - 古い `dev` と `staging` は、main に含まれていない変更がないことを確認した (未取り込みのコミット 0 件)。
+    - Claude の環境からはブランチを削除できない (GitHub への書き込みが作業ブランチに限られる) ため、削除はユーザーが GitHub で行う。
 
 **スマートフォンでの確認の徹底**
 - これまでは、主要画面の一括確認 (smoke) と、機能ごとの PC 中心の確認だった。

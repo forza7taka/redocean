@@ -56,7 +56,7 @@
 - [x] #14 PR と main へのプッシュで、チェック (npm run check) と E2E を実行する (.github/workflows/e2e.yml)
 - [x] #85 追加・変更した画面をスマートフォン幅 (390px・320px) でも必ず確認するよう、スキル・エージェント・ガイドを変更 (npm run e2e:shots を追加)
 - [x] #86 320px でメッセージ一覧のヘッダーのボタンに余白が残る・下部ナビの「プロフィール」が切れる問題を修正
-- [x] #88 Dependabot の整理: GitHub Actions の更新を 1 本の PR にまとめる設定、Actions を最新のメジャー版へ更新 (PR #101〜#105 の内容を取り込み)、古い dev / staging ブランチの削除
+- [x] #88 Dependabot の整理: GitHub Actions の更新を 1 本の PR にまとめる設定、Actions を最新のメジャー版へ更新 (PR #101〜#105 の内容を取り込み、PR は閉じた)
 
 ## 作業中
 
@@ -64,6 +64,7 @@
 
 ## 未着手
 
+- [ ] #89 古い dev / staging ブランチの削除 (main に含まれていない変更なし。Claude の環境からは削除できないため、GitHub の Branches 画面で削除する)
 - [ ] #30 新機能: 動画・GIF の投稿 (app.bsky.video の分割アップロード + 動画サービスの認証。要望: 画像 4 枚のみでは不足)
 
 ユーザー要望から (議事録 17。括弧内は social-app の issue 番号と 👍 数):
