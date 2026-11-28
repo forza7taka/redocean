@@ -496,7 +496,7 @@ const ja = {
       composeLabels: '投稿の画像・動画に内容ラベル（成人向け・刺激の強いメディア）を付ける',
       composeLabelReminder: '画像・動画にラベルがないときに、付け忘れの注意を出す',
       postTags: '投稿タグ（本文の外に付けるタグ、最大 8 個）の付与と表示',
-      altFromMetadata: '画像の埋め込み情報（Exif の説明など）から ALT の初期値を入れる',
+      altFromMetadata: '画像の埋め込み情報（Exif の説明など）を ALT の候補として示す',
       profileJoinedDate: 'プロフィールに登録日（アカウントを作った月）を表示',
       profileSelfLabels: 'プロフィール編集画面の自己ラベル（自分のアカウントを成人向けと申告）',
       timedBlock: '期限付きブロック（オフにすると期限での解除も止まります）',
@@ -983,7 +983,9 @@ const ja = {
       },
     },
     altFromMetadata: {
-      filled: '画像の情報から入力しました',
+      suggestion: '画像の埋め込み情報に説明があります（ALT は公開されます）',
+      use: '埋め込み情報の説明を使う',
+      filled: '埋め込み情報の説明を入れました',
     },
   },
   smallProfile: {

@@ -507,7 +507,7 @@ const fr: Messages = {
       composeLabels: 'Ajouter des étiquettes de contenu (adulte, médias choquants) aux images et vidéos',
       composeLabelReminder: 'Me rappeler quand des images ou vidéos n’ont pas d’étiquette',
       postTags: 'Ajouter et afficher des tags de post (jusqu’à 8, hors du texte)',
-      altFromMetadata: 'Préremplir le texte ALT depuis les métadonnées de l’image (description Exif, etc.)',
+      altFromMetadata: 'Suggérer un texte ALT depuis les métadonnées de l’image (description Exif, etc.)',
       profileJoinedDate: 'Afficher la date d’inscription (mois de création du compte) sur les profils',
       profileSelfLabels: 'Auto-étiquettes dans la modification du profil (signaler votre compte comme contenu pour adultes)',
       timedBlock: 'Blocages temporaires (désactiver ceci arrête aussi le déblocage automatique)',
@@ -1001,7 +1001,9 @@ const fr: Messages = {
       },
     },
     altFromMetadata: {
-      filled: 'Repris des métadonnées',
+      suggestion: 'Les métadonnées de l’image contiennent une description (le texte ALT est public)',
+      use: 'Utiliser la description intégrée',
+      filled: 'Repris de la description intégrée',
     },
   },
   smallProfile: {

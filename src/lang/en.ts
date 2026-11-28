@@ -498,7 +498,7 @@ const en: Messages = {
       composeLabels: 'Add content labels (adult, graphic media) to images and videos in posts',
       composeLabelReminder: 'Remind me when images or videos have no content label',
       postTags: 'Add and show post tags (up to 8, outside the text)',
-      altFromMetadata: 'Prefill ALT text from image metadata (such as the Exif description)',
+      altFromMetadata: 'Suggest ALT text from image metadata (such as the Exif description)',
       profileJoinedDate: 'Show the join date (month the account was created) on profiles',
       profileSelfLabels: 'Self-labels on the profile edit screen (mark your account as adult content)',
       timedBlock: 'Timed blocks (turning this off also stops automatic unblocking)',
@@ -986,7 +986,9 @@ const en: Messages = {
       },
     },
     altFromMetadata: {
-      filled: 'Filled from image metadata',
+      suggestion: 'The image metadata contains a description (ALT text is public)',
+      use: 'Use the embedded description',
+      filled: 'Filled from the embedded description',
     },
   },
   smallProfile: {

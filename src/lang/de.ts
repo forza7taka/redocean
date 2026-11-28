@@ -506,7 +506,7 @@ const de: Messages = {
       composeLabels: 'Inhaltslabels (für Erwachsene, drastische Medien) zu Bildern und Videos hinzufügen',
       composeLabelReminder: 'Erinnern, wenn Bilder oder Videos kein Label haben',
       postTags: 'Post-Tags hinzufügen und anzeigen (bis zu 8, außerhalb des Textes)',
-      altFromMetadata: 'ALT-Text aus Bild-Metadaten vorausfüllen (z. B. Exif-Beschreibung)',
+      altFromMetadata: 'ALT-Text aus Bild-Metadaten vorschlagen (z. B. Exif-Beschreibung)',
       profileJoinedDate: 'Beitrittsdatum (Monat der Kontoerstellung) im Profil anzeigen',
       profileSelfLabels: 'Selbst-Labels beim Bearbeiten des Profils (Konto als Inhalte für Erwachsene kennzeichnen)',
       timedBlock: 'Zeitlich begrenztes Blockieren (wenn aus, endet auch das automatische Entblocken)',
@@ -1001,7 +1001,9 @@ const de: Messages = {
       },
     },
     altFromMetadata: {
-      filled: 'Aus Bild-Metadaten übernommen',
+      suggestion: 'Die Bild-Metadaten enthalten eine Beschreibung (ALT-Text ist öffentlich)',
+      use: 'Eingebettete Beschreibung verwenden',
+      filled: 'Aus der eingebetteten Beschreibung übernommen',
     },
   },
   smallProfile: {

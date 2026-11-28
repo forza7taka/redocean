@@ -499,7 +499,7 @@ const ptBr: Messages = {
       composeLabels: 'Adicionar rótulos de conteúdo (adulto, mídia explícita) a imagens e vídeos',
       composeLabelReminder: 'Lembrar quando imagens ou vídeos estiverem sem rótulo',
       postTags: 'Adicionar e mostrar tags de post (até 8, fora do texto)',
-      altFromMetadata: 'Preencher o texto ALT com os metadados da imagem (como a descrição Exif)',
+      altFromMetadata: 'Sugerir texto ALT a partir dos metadados da imagem (como a descrição Exif)',
       profileJoinedDate: 'Mostrar a data de entrada (mês em que a conta foi criada) nos perfis',
       profileSelfLabels: 'Autorrótulos na edição do perfil (marcar sua conta como conteúdo adulto)',
       timedBlock: 'Bloqueio temporário (desativar isto também interrompe o desbloqueio automático)',
@@ -991,7 +991,9 @@ const ptBr: Messages = {
       },
     },
     altFromMetadata: {
-      filled: 'Preenchido pelos metadados',
+      suggestion: 'Os metadados da imagem contêm uma descrição (o texto ALT é público)',
+      use: 'Usar a descrição incorporada',
+      filled: 'Preenchido com a descrição incorporada',
     },
   },
   smallProfile: {

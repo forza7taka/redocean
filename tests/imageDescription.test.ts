@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { cleanDescription, MAX_ALT_LENGTH, readImageDescription, tiffDescription, xmpDescription } from '@/lib/imageDescription'
+import {
+  cleanDescription,
+  descriptionFromFile,
+  HEAD_BYTES,
+  MAX_ALT_LENGTH,
+  MAX_TEXT_LENGTH,
+  readImageDescription,
+  tiffDescription,
+  xmpDescription,
+} from '@/lib/imageDescription'
 import { stripJpegMetadata, stripPngMetadata } from '@/lib/image'
 
 const enc = new TextEncoder()
@@ -63,7 +72,7 @@ function png(...chunks: number[][]): Uint8Array {
   ])
 }
 
-describe('画像の埋め込み情報から ALT の初期値 (#108)', () => {
+describe('画像の埋め込み情報から ALT の候補 (#108)', () => {
   it('JPEG の Exif ImageDescription を読む (UTF-8・リトルエンディアン / ビッグエンディアン)', () => {
     expect(readImageDescription(jpeg(seg(0xe1, [...latin('Exif\0\0'), ...tiff('夕焼けの海と灯台')])))).toBe('夕焼けの海と灯台')
     expect(readImageDescription(jpeg(seg(0xe1, [...latin('Exif\0\0'), ...tiff('A cat on a sofa', false)])))).toBe('A cat on a sofa')
@@ -138,5 +147,83 @@ describe('画像の埋め込み情報から ALT の初期値 (#108)', () => {
     expect(readImageDescription(stripJpegMetadata(j)!.bytes)).toBeNull()
     const p = png(chunk('tEXt', latin('Description\0Secret')))
     expect(readImageDescription(stripPngMetadata(p)!.bytes)).toBeNull()
+  })
+})
+
+describe('埋め込み情報の解析の DoS 対策 (#108 セキュリティレビュー)', () => {
+  const elapsed = (fn: () => unknown) => {
+    const t = performance.now()
+    fn()
+    return performance.now() - t
+  }
+
+  it('閉じていない dc:description を大量に並べても、すぐに終わり null を返す', () => {
+    const evil = '<dc:description'.repeat(200_000)
+    // 上限を超える長さは読まない
+    let result: ReturnType<typeof xmpDescription> | null = null
+    expect(elapsed(() => (result = xmpDescription(evil)))).toBeLessThan(200)
+    expect(result).toEqual({ description: null, title: null })
+    // 上限ちょうどまでの長さでも線形時間で処理する
+    const justUnder = '<dc:description>'.repeat(Math.floor(MAX_TEXT_LENGTH / 16))
+    expect(elapsed(() => (result = xmpDescription(justUnder)))).toBeLessThan(200)
+    expect(result).toEqual({ description: null, title: null })
+    const attrs = 'dc:description="'.repeat(Math.floor(MAX_TEXT_LENGTH / 16))
+    expect(elapsed(() => (result = xmpDescription(attrs)))).toBeLessThan(200)
+    const lis = `<dc:description>${'<rdf:li>'.repeat(30_000)}</dc:description>`
+    expect(elapsed(() => (result = xmpDescription(lis)))).toBeLessThan(200)
+    const tags = `<dc:description>${'<'.repeat(200_000)}</dc:description>`
+    expect(elapsed(() => (result = xmpDescription(tags)))).toBeLessThan(200)
+    expect(result).toEqual({ description: null, title: null })
+  })
+
+  it('PNG の長すぎるテキストのチャンクは読まない', () => {
+    const big = png(chunk('tEXt', latin('Description\0' + 'a'.repeat(MAX_TEXT_LENGTH + 1))))
+    expect(readImageDescription(big)).toBeNull()
+    const evil = png(chunk('iTXt', [...latin('XML:com.adobe.xmp'), 0, 0, 0, 0, 0, ...latin('<dc:description'.repeat(16_000))]))
+    expect(elapsed(() => readImageDescription(evil))).toBeLessThan(200)
+  })
+
+  it('XMP の閉じタグのない要素・自己終了タグ・似た名前のタグを正しく扱う', () => {
+    expect(xmpDescription(xmp('<dc:descriptions>違う</dc:descriptions><dc:description>正しい</dc:description>')).description).toBe('正しい')
+    expect(xmpDescription(xmp('<dc:description/><dc:title>題名</dc:title>'))).toEqual({ description: null, title: '題名' })
+    expect(xmpDescription('<dc:description>閉じていない').description).toBeNull()
+    expect(xmpDescription("<x dc:description='属性の値'/>").description).toBe('属性の値')
+  })
+
+  it('ファイルは先頭だけを読む。PNG で画素データの後ろにある説明は末尾から探す', async () => {
+    const pad = (n: number) => chunk('IDAT', new Array(n).fill(7))
+    const ihdr = chunk('IHDR', [0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0])
+    const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+    // 先頭にあるもの
+    const head = new Uint8Array([...sig, ...ihdr, ...chunk('tEXt', latin('Description\0At the head')), ...pad(10), ...chunk('IEND', [])])
+    expect(await descriptionFromFile(new Blob([head], { type: 'image/png' }))).toBe('At the head')
+    // 先頭の読む範囲 (HEAD_BYTES) を超えた後ろにあるもの
+    const filler = new Uint8Array(HEAD_BYTES + 1000).fill(7)
+    const tail = new Blob(
+      [
+        new Uint8Array([...sig, ...ihdr]),
+        new Uint8Array(chunk('IDAT', []).slice(0, 8)),
+        filler,
+        new Uint8Array([...chunk('tEXt', latin('Description\0At the tail')), ...chunk('IEND', [])]),
+      ],
+      { type: 'image/png' },
+    )
+    expect(await descriptionFromFile(tail)).toBe('At the tail')
+    // JPEG
+    const j = jpeg(seg(0xe1, [...latin('Exif\0\0'), ...tiff('JPEG の説明')]))
+    expect(await descriptionFromFile(new Blob([new Uint8Array(j), filler], { type: 'image/jpeg' }))).toBe('JPEG の説明')
+    expect(await descriptionFromFile(new Blob([new Uint8Array(j)], { type: 'image/gif' }))).toBeNull()
+  })
+
+  it('末尾の探索は、偽の候補を大量に並べても時間がかからない', async () => {
+    const be = (n: number) => [n >>> 24, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff]
+    const fake = [...be(200_000), ...latin('tEXt')]
+    const many = new Uint8Array(512 * 1024)
+    for (let i = 0; i + fake.length <= many.length; i += fake.length) many.set(fake, i)
+    const sig = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    const file = new Blob([sig, new Uint8Array(HEAD_BYTES), many], { type: 'image/png' })
+    const t = performance.now()
+    expect(await descriptionFromFile(file)).toBeNull()
+    expect(performance.now() - t).toBeLessThan(1000)
   })
 })

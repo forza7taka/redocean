@@ -510,7 +510,7 @@ const es: Messages = {
       composeLabels: 'Añadir etiquetas de contenido (adultos, contenido gráfico) a imágenes y vídeos',
       composeLabelReminder: 'Avisarme si las imágenes o vídeos no tienen etiqueta',
       postTags: 'Añadir y mostrar etiquetas de publicación (hasta 8, fuera del texto)',
-      altFromMetadata: 'Rellenar el texto ALT con los metadatos de la imagen (como la descripción Exif)',
+      altFromMetadata: 'Sugerir texto ALT a partir de los metadatos de la imagen (como la descripción Exif)',
       profileJoinedDate: 'Mostrar la fecha de registro (mes en que se creó la cuenta) en los perfiles',
       profileSelfLabels: 'Autoetiquetas en la edición del perfil (marcar tu cuenta como contenido para adultos)',
       timedBlock: 'Bloqueos temporales (al desactivarlo también se detiene el desbloqueo automático)',
@@ -1004,7 +1004,9 @@ const es: Messages = {
       },
     },
     altFromMetadata: {
-      filled: 'Tomado de los metadatos',
+      suggestion: 'Los metadatos de la imagen incluyen una descripción (el texto ALT es público)',
+      use: 'Usar la descripción incrustada',
+      filled: 'Tomado de la descripción incrustada',
     },
   },
   smallProfile: {

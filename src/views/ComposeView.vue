@@ -54,7 +54,21 @@
               maxlength="2000"
               class="mt-1"
             />
-            <p v-if="img.altFromMetadata && img.alt === img.altFromMetadata" class="compose__alt-source text-body-small">
+            <!-- 埋め込み情報の説明は公開される ALT に自動では入れず、候補として示して利用者が選ぶ (#108) -->
+            <div v-if="img.altSuggestion && !img.alt.trim()" class="compose__alt-suggestion">
+              <p class="compose__alt-suggestion-label text-body-small">{{ $t('smallPost.altFromMetadata.suggestion') }}</p>
+              <p class="compose__alt-suggestion-text text-body-small">{{ img.altSuggestion }}</p>
+              <v-btn
+                size="small"
+                variant="tonal"
+                class="compose__alt-use"
+                prepend-icon="mdi-text-box-check-outline"
+                @click="img.alt = img.altSuggestion"
+              >
+                {{ $t('smallPost.altFromMetadata.use') }}
+              </v-btn>
+            </div>
+            <p v-else-if="img.altSuggestion && img.alt === img.altSuggestion" class="compose__alt-source text-body-small">
               {{ $t('smallPost.altFromMetadata.filled') }}
             </p>
           </figure>
@@ -410,8 +424,8 @@ interface DraftImage {
   file: File
   url: string
   alt: string
-  /** 画像の埋め込み情報から入れた ALT の初期値 (#108) */
-  altFromMetadata?: string
+  /** 画像の埋め込み情報にあった説明 (ALT の候補。利用者がボタンで選んだときだけ入れる) (#108) */
+  altSuggestion?: string
 }
 
 const images = ref<DraftImage[]>([])
@@ -602,16 +616,19 @@ onChange((files) => {
     if (images.value.length >= MAX_IMAGES) break
     if (!file.type.startsWith('image/')) continue
     images.value.push({ file, url: URL.createObjectURL(file), alt: '' })
-    if (settings.features.altFromMetadata) prefillAlt(images.value[images.value.length - 1])
+    if (settings.features.altFromMetadata) suggestAlt(images.value[images.value.length - 1])
   }
 })
 
-/** 画像の埋め込み情報 (Exif・XMP・PNG のテキスト) の説明文を、ALT が空なら初期値として入れる (#108) */
-async function prefillAlt(img: DraftImage) {
+/**
+ * 画像の埋め込み情報 (Exif・XMP・PNG のテキスト) の説明文を、ALT の候補として示す (#108)。
+ * 埋め込み情報には撮影場所などの本人が意図しない内容もあり得るため、公開される ALT には自動で入れない。
+ */
+async function suggestAlt(img: DraftImage) {
   const description = await descriptionFromFile(img.file)
-  if (!description || img.alt.trim() || !images.value.includes(img)) return
-  img.alt = description
-  img.altFromMetadata = description
+  const current = images.value.find((i) => i.url === img.url)
+  if (!description || !current) return
+  current.altSuggestion = description
 }
 const openFiles = () => open()
 
@@ -846,6 +863,7 @@ async function send() {
 .compose__image {
   position: relative;
   margin: 0;
+  min-width: 0;
 }
 
 .compose__image img {
@@ -865,6 +883,41 @@ async function send() {
 .compose__alt-source {
   margin: 2px 0 0;
   color: var(--dads-text-sub);
+}
+
+.compose__alt-suggestion {
+  margin-top: 4px;
+  min-width: 0;
+}
+
+.compose__alt-use {
+  max-width: 100%;
+  height: auto !important;
+  min-height: 32px;
+  padding-block: 4px;
+  white-space: normal;
+  text-align: start;
+}
+
+.compose__alt-use :deep(.v-btn__content) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.compose__alt-suggestion-label {
+  margin: 0;
+  color: var(--dads-text-sub);
+}
+
+.compose__alt-suggestion-text {
+  margin: 2px 0 4px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .compose__video {

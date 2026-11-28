@@ -167,7 +167,7 @@ export const useSettingsStore = defineStore('settings', {
       composeLabelReminder: true,
       /** 投稿タグ (本文の外に付けるタグ、最大 8 個) の付与と、投稿に付いたタグの表示 */
       postTags: true,
-      /** 画像の埋め込み情報 (Exif の ImageDescription など) から ALT の初期値を入れる */
+      /** 画像の埋め込み情報 (Exif の ImageDescription など) を ALT の候補として示す (自動では入れない) */
       altFromMetadata: true,
       /** プロフィールに登録日 (getProfile の createdAt。年と月) を表示する */
       profileJoinedDate: true,

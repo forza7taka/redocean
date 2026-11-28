@@ -1,5 +1,5 @@
 // 投稿まわりの小さな機能の確認 (モック PDS):
-//   #108 画像の埋め込み情報から ALT の初期値、#100 内容ラベル、#96 投稿タグ (付与と表示)、
+//   #108 画像の埋め込み情報から ALT の候補、#100 内容ラベル、#96 投稿タグ (付与と表示)、
 //   #113 記事リンクカードの詳細 (#97 は e2e/chat-embed-guard.cjs)
 // PC 1280px・390px・320px で確かめ、スクリーンショット (e2e/out/small-post-*.png) と axe の結果を出す
 // 使い方: node e2e/small-post.cjs (先に npm run build && npx vite preview --host 127.0.0.1 --port 4173)
@@ -151,7 +151,7 @@ async function audited(page, label) {
       }),
     )
 
-    // ---- #108 ALT の初期値 ----
+    // ---- #108 ALT の候補 (自動では入れず、ボタンで選んだときだけ入れる) ----
     await page.goto(BASE + '/post')
     await page.waitForTimeout(1000)
     const jpeg = withExif(await makeImage(page, 'image/jpeg'), '夕焼けの海に浮かぶ小さな船')
@@ -167,11 +167,32 @@ async function audited(page, label) {
       { name: 'plain.jpg', mimeType: 'image/jpeg', buffer: plain },
     ])
     await page.waitForTimeout(800)
-    const alts = await page.getByLabel('代替テキスト (ALT)').evaluateAll((els) => els.map((e) => e.value))
-    check(alts[0] === '夕焼けの海に浮かぶ小さな船', `JPEG の Exif から ALT (${alts[0]})`)
-    check(alts[1] === 'A red square drawn on a canvas', `PNG の tEXt から ALT (${alts[1]})`)
+    const altValues = () => page.getByLabel('代替テキスト (ALT)').evaluateAll((els) => els.map((e) => e.value))
+    let alts = await altValues()
+    check(
+      alts.every((a) => a === ''),
+      `埋め込み情報の説明を ALT に自動では入れない (${JSON.stringify(alts)})`,
+    )
+    const useButtons = page.getByRole('button', { name: '埋め込み情報の説明を使う' })
+    check((await useButtons.count()) === 2, `説明のある 2 枚に候補のボタンを表示 (${await useButtons.count()})`)
+    check(await page.getByText('夕焼けの海に浮かぶ小さな船').isVisible(), 'JPEG の Exif の説明を候補として表示')
+    check(await page.getByText('A red square drawn on a canvas').isVisible(), 'PNG の tEXt の説明を候補として表示')
+    await audited(page, 'ALT の候補')
+    await shot('alt-suggestion')
+    for (const b of await useButtons.all()) {
+      const box = await b.boundingBox()
+      check(
+        box && box.x >= 0 && box.x + box.width <= width,
+        `候補のボタンが画面からはみ出さない (${box && Math.round(box.x + box.width)}px)`,
+      )
+    }
+    await useButtons.first().click()
+    alts = await altValues()
+    check(alts[0] === '夕焼けの海に浮かぶ小さな船', `ボタンで JPEG の説明を ALT に入れる (${alts[0]})`)
+    check(alts[1] === '', '押していない画像の ALT は空のまま')
     check(alts[2] === '', '埋め込み情報のない画像は空のまま')
-    check((await page.getByText('画像の情報から入力しました').count()) === 2, '初期値を入れたことを表示')
+    check((await useButtons.count()) === 1, '入れた画像の候補のボタンは消える')
+    check((await page.getByText('埋め込み情報の説明を入れました').count()) === 1, '説明を入れたことを表示')
 
     // ---- #100 内容ラベル ----
     check(await page.getByText('「ラベル」から内容ラベルを付けてください').isVisible(), 'ラベルの付け忘れの注意を表示')
@@ -224,7 +245,7 @@ async function audited(page, label) {
         JSON.stringify({ $type: 'com.atproto.label.defs#selfLabels', values: [{ val: 'nudity' }, { val: 'graphic-media' }] }),
       `labels (selfLabels) を書く (${JSON.stringify(record?.labels)})`,
     )
-    check(record?.embed?.images?.[0]?.alt === '夕焼けの海に浮かぶ小さな船', 'ALT の初期値がそのまま投稿される')
+    check(record?.embed?.images?.[0]?.alt === '夕焼けの海に浮かぶ小さな船', '選んだ ALT の候補が投稿される')
     try {
       lexicons.assertValidRecord('app.bsky.feed.post', jsonToLex(record))
       check(true, 'タグ・ラベル付きの投稿レコードは lexicon に合う')

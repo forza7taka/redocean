@@ -497,7 +497,7 @@ const ko: Messages = {
       composeLabels: '게시물의 이미지·동영상에 콘텐츠 라벨(성인용·자극적인 미디어) 붙이기',
       composeLabelReminder: '이미지·동영상에 라벨이 없으면 알림 표시',
       postTags: '게시물 태그(본문 밖, 최대 8개) 붙이기와 표시',
-      altFromMetadata: '이미지 메타데이터(Exif 설명 등)로 ALT 미리 채우기',
+      altFromMetadata: '이미지 메타데이터(Exif 설명 등)를 ALT 후보로 제안',
       profileJoinedDate: '프로필에 가입일(계정을 만든 달) 표시',
       profileSelfLabels: '프로필 편집 화면의 자체 라벨 (내 계정을 성인 콘텐츠로 표시)',
       timedBlock: '기간 지정 차단 (끄면 자동 차단 해제도 멈춰요)',
@@ -982,7 +982,9 @@ const ko: Messages = {
       },
     },
     altFromMetadata: {
-      filled: '이미지 정보에서 입력함',
+      suggestion: '이미지 메타데이터에 설명이 있습니다(ALT는 공개됩니다)',
+      use: '메타데이터의 설명 사용',
+      filled: '메타데이터의 설명을 입력함',
     },
   },
   smallProfile: {
