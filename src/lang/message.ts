@@ -477,6 +477,7 @@ const ja = {
       keepOriginalImage: '1MB 以下の画像は再圧縮せずに送る（画質と PNG の透過を保ちます。位置情報などは取り除きます）',
       videoUpload: '動画・GIF の投稿',
       scheduledPosts: '予約投稿（redocean を開いている間に投稿します）',
+      emojiAutocomplete: '入力欄で「:」に続けて打つと絵文字の候補を出す（例: :smile・:わら）',
       videoDownload: '投稿メニューに「動画をダウンロード」を表示する',
       codeHighlight: '本文中のコード（``` で囲んだ部分）に色を付けて表示する',
       selfLabels: '投稿者が付けたラベル（自己ラベル）を常に表示する',
@@ -851,6 +852,11 @@ const ja = {
     intentDisabled: '外部サイトから開くリンクは、設定でオフになっています',
     viewProfile: 'プロフィールを見る',
     toHome: 'ホームへ',
+  },
+  emojiPicker: {
+    listLabel: '絵文字の候補',
+    count: '絵文字の候補が {n} 件あります。上下の矢印キーで選び、Enter で入力します',
+    inserted: '{name} を入力しました',
   },
 }
 
@@ -1332,6 +1338,7 @@ const en = {
       keepOriginalImage: 'Send images under 1 MB without recompressing (keeps quality and PNG transparency; location data is removed)',
       videoUpload: 'Post videos and GIFs',
       scheduledPosts: 'Scheduled posts (posted while redocean is open)',
+      emojiAutocomplete: 'Suggest emoji when you type “:” followed by a name in text boxes (e.g. :smile)',
       videoDownload: 'Show “Download video” in the post menu',
       codeHighlight: 'Highlight code in posts (text wrapped in ```)',
       selfLabels: 'Always show labels the author added to their own post (self-labels)',
@@ -1706,6 +1713,11 @@ const en = {
     intentDisabled: 'Links from other sites are turned off in settings',
     viewProfile: 'View profile',
     toHome: 'Go home',
+  },
+  emojiPicker: {
+    listLabel: 'Emoji suggestions',
+    count: '{n} emoji suggestions. Use the up and down arrow keys to choose and Enter to insert',
+    inserted: 'Inserted {name}',
   },
 }
 

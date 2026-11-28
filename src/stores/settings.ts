@@ -132,6 +132,8 @@ export const useSettingsStore = defineStore('settings', {
       videoUpload: true,
       /** 予約投稿 (この端末に保存し、タブを開いている間に投稿する) */
       scheduledPosts: true,
+      /** 投稿・DM の入力欄で「:」に続けて打つと絵文字の候補を出す (例: :smile・:わら) */
+      emojiAutocomplete: true,
       /** 投稿メニューの「動画をダウンロード」(投稿者の PDS から元の mp4 を取得する) */
       videoDownload: true,
       /** 本文中のコード (``` と `) の表示とシンタックスハイライト */
@@ -216,6 +218,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'permalink',
       'keepOriginalImage',
       'scheduledPosts',
+      'emojiAutocomplete',
     ],
   },
   {
