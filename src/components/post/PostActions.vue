@@ -52,6 +52,16 @@
       {{ formatCount(post.likeCount, locale) }}
     </v-btn>
 
+    <v-btn
+      variant="text"
+      size="small"
+      :icon="post.viewer?.bookmarked ? 'mdi-bookmark' : 'mdi-bookmark-outline'"
+      :color="post.viewer?.bookmarked ? 'primary' : undefined"
+      :aria-label="post.viewer?.bookmarked ? $t('post.unbookmark') : $t('post.bookmark')"
+      :aria-pressed="Boolean(post.viewer?.bookmarked)"
+      @click="onBookmark"
+    />
+
     <v-menu>
       <template #activator="{ props: menuProps }">
         <v-btn v-bind="menuProps" variant="text" size="small" icon="mdi-dots-horizontal" :aria-label="$t('post.more')" />
@@ -64,6 +74,28 @@
           @click="$emit('translate')"
         />
         <v-list-item prepend-icon="mdi-link-variant" :title="$t('post.copyLink')" @click="copyLink" />
+        <v-list-item prepend-icon="mdi-heart-outline" :title="$t('post.likedBy')" :to="{ name: 'postLikes', params: { uri: post.uri } }" />
+        <v-list-item
+          prepend-icon="mdi-repeat"
+          :title="$t('post.repostedByList')"
+          :to="{ name: 'postReposts', params: { uri: post.uri } }"
+        />
+        <v-list-item
+          prepend-icon="mdi-format-quote-close"
+          :title="$t('post.quotes')"
+          :to="{ name: 'postQuotes', params: { uri: post.uri } }"
+        />
+        <v-list-item
+          :prepend-icon="post.viewer?.threadMuted ? 'mdi-bell-outline' : 'mdi-bell-off-outline'"
+          :title="post.viewer?.threadMuted ? $t('post.unmuteThread') : $t('post.muteThread')"
+          @click="onMuteThread"
+        />
+        <v-list-item
+          v-if="isMine"
+          :prepend-icon="post.viewer?.pinned ? 'mdi-pin-off-outline' : 'mdi-pin-outline'"
+          :title="post.viewer?.pinned ? $t('post.unpin') : $t('post.pin')"
+          @click="onPin"
+        />
         <v-list-item
           prepend-icon="mdi-open-in-new"
           :title="$t('post.openInBsky')"
@@ -101,7 +133,7 @@ import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
-import { toggleLike, toggleRepost, deletePost } from '@/lib/actions'
+import { toggleLike, toggleRepost, deletePost, toggleBookmark, toggleThreadMute, togglePinPost } from '@/lib/actions'
 import { formatCount } from '@/lib/format'
 import { bskyAppUrl } from '@/lib/uri'
 import { useCatchError } from '@/common/catchError'
@@ -129,6 +161,30 @@ async function run(fn: () => Promise<unknown>) {
   } catch (e) {
     catchError(e)
   }
+}
+
+function onBookmark() {
+  run(async () => {
+    const adding = !props.post.viewer?.bookmarked
+    await toggleBookmark(props.post)
+    toast.success(t(adding ? 'post.bookmarked' : 'post.unbookmarked'))
+  })
+}
+
+function onMuteThread() {
+  // スレッドのミュートは起点の投稿に対して行う
+  const root = record.value?.reply?.root.uri ?? props.post.uri
+  run(async () => {
+    await toggleThreadMute(props.post, root)
+    toast.success(t(props.post.viewer?.threadMuted ? 'post.threadMuted' : 'post.threadUnmuted'))
+  })
+}
+
+function onPin() {
+  run(async () => {
+    await togglePinPost(props.post)
+    toast.success(t(props.post.viewer?.pinned ? 'post.pinnedToProfile' : 'post.unpinnedFromProfile'))
+  })
 }
 
 async function copyLink() {

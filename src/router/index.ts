@@ -53,6 +53,12 @@ const routes = [
   },
   { path: '/follows/:handle', name: 'follows', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'follows' } },
   {
+    path: '/knownFollowers/:handle',
+    name: 'knownFollowers',
+    component: () => import('@/views/ActorListView.vue'),
+    meta: { ...auth, kind: 'knownFollowers', titleKey: 'profile.knownFollowersTitle' },
+  },
+  {
     path: '/mutes',
     name: 'mutes',
     component: () => import('@/views/ActorListView.vue'),
@@ -69,6 +75,30 @@ const routes = [
     name: 'suggestions',
     component: () => import('@/views/ActorListView.vue'),
     meta: { ...auth, kind: 'suggestions', titleKey: 'nav.suggestions' },
+  },
+  {
+    path: '/bookmarks',
+    name: 'bookmarks',
+    component: () => import('@/views/PostListView.vue'),
+    meta: { ...auth, kind: 'bookmarks', titleKey: 'nav.bookmarks', fab: true },
+  },
+  {
+    path: '/post/:uri/quotes',
+    name: 'postQuotes',
+    component: () => import('@/views/PostListView.vue'),
+    meta: { ...auth, kind: 'quotes', titleKey: 'post.quotes' },
+  },
+  {
+    path: '/post/:uri/likes',
+    name: 'postLikes',
+    component: () => import('@/views/ActorListView.vue'),
+    meta: { ...auth, kind: 'postLikes', titleKey: 'post.likedBy' },
+  },
+  {
+    path: '/post/:uri/reposts',
+    name: 'postReposts',
+    component: () => import('@/views/ActorListView.vue'),
+    meta: { ...auth, kind: 'postReposts', titleKey: 'post.repostedByList' },
   },
   {
     path: '/notification',

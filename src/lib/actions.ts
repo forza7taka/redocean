@@ -148,3 +148,51 @@ async function doToggleBlock(profile: AnyProfileView): Promise<void> {
     viewer.blocking = res.uri
   }
 }
+
+/** ブックマークの切り替え (app.bsky.bookmark) */
+export async function toggleBookmark(post: PostView): Promise<void> {
+  const agent = useAgent()
+  const viewer = viewerOf(post)
+  const before = Boolean(viewer.bookmarked)
+  viewer.bookmarked = !before
+  try {
+    if (before) {
+      await agent.app.bsky.bookmark.deleteBookmark({ uri: post.uri })
+    } else {
+      await agent.app.bsky.bookmark.createBookmark({ uri: post.uri, cid: post.cid })
+    }
+  } catch (e) {
+    viewer.bookmarked = before
+    throw e
+  }
+}
+
+/** スレッドのミュート (スレッドの起点の投稿 URI に対して行う) */
+export async function toggleThreadMute(post: PostView, rootUri: string): Promise<void> {
+  const agent = useAgent()
+  const viewer = viewerOf(post)
+  if (viewer.threadMuted) {
+    await agent.app.bsky.graph.unmuteThread({ root: rootUri })
+    viewer.threadMuted = false
+  } else {
+    await agent.app.bsky.graph.muteThread({ root: rootUri })
+    viewer.threadMuted = true
+  }
+}
+
+/** 自分の投稿をプロフィールに固定する / 固定を外す (app.bsky.actor.profile#pinnedPost) */
+export async function togglePinPost(post: PostView): Promise<void> {
+  const agent = useAgent()
+  const viewer = viewerOf(post)
+  const pin = !viewer.pinned
+  await agent.upsertProfile((existing) => {
+    const next = { ...(existing ?? {}) }
+    if (pin) {
+      next.pinnedPost = { uri: post.uri, cid: post.cid }
+    } else {
+      delete next.pinnedPost
+    }
+    return next
+  })
+  viewer.pinned = pin
+}

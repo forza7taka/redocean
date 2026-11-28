@@ -25,6 +25,7 @@
         <header class="post-item__header">
           <router-link :id="`post-${uid}-author`" :to="profileRoute(post.author.handle)" class="post-item__name" @click.stop>
             <span class="post-item__display-name font-weight-bold text-truncate">{{ authorName }}</span>
+            <VerifiedBadge :verification="post.author.verification" :size="14" />
             <span class="post-item__handle text-truncate">@{{ post.author.handle }}</span>
           </router-link>
           <router-link :to="threadRoute(post.uri)" class="post-item__time" :title="formatFullDate(createdAt, locale)" @click.stop>
@@ -69,6 +70,7 @@ import { computed, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import UserAvatar from '@/components/common/UserAvatar.vue'
+import VerifiedBadge from '@/components/common/VerifiedBadge.vue'
 import RichTextView from './RichTextView.vue'
 import PostEmbed from './PostEmbed.vue'
 import PostActions from './PostActions.vue'

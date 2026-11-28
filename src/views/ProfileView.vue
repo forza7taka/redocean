@@ -26,6 +26,36 @@
               >
                 {{ profile.viewer?.following ? $t('profile.unfollow') : $t('profile.follow') }}
               </v-btn>
+              <v-menu v-if="canSubscribe" :close-on-content-click="false">
+                <template #activator="{ props: menuProps }">
+                  <v-btn
+                    v-bind="menuProps"
+                    :icon="subscribed ? 'mdi-bell-ring' : 'mdi-bell-plus-outline'"
+                    :variant="subscribed ? 'flat' : 'outlined'"
+                    :color="subscribed ? 'primary' : undefined"
+                    :aria-label="$t('profile.subscribe')"
+                  />
+                </template>
+                <v-card min-width="260" :title="$t('profile.subscribe')" :subtitle="$t('profile.subscribeHelp')">
+                  <v-card-text>
+                    <v-checkbox
+                      v-model="subscription.post"
+                      :label="$t('profile.subscribePosts')"
+                      hide-details
+                      density="compact"
+                      @update:model-value="saveSubscription"
+                    />
+                    <v-checkbox
+                      v-model="subscription.reply"
+                      :label="$t('profile.subscribeReplies')"
+                      :disabled="!subscription.post"
+                      hide-details
+                      density="compact"
+                      @update:model-value="saveSubscription"
+                    />
+                  </v-card-text>
+                </v-card>
+              </v-menu>
               <v-menu>
                 <template #activator="{ props: menuProps }">
                   <v-btn v-bind="menuProps" icon="mdi-dots-horizontal" variant="outlined" :aria-label="$t('post.more')" />
@@ -53,11 +83,22 @@
           </div>
         </div>
         <div class="profile__info">
-          <h2 class="profile__name">{{ profile.displayName || profile.handle }}</h2>
+          <h2 class="profile__name">
+            {{ profile.displayName || profile.handle }}
+            <VerifiedBadge :verification="profile.verification" :size="20" />
+          </h2>
           <div class="profile__handle">
             @{{ profile.handle }}
+            <span v-if="profile.pronouns" class="profile__pronouns">{{ profile.pronouns }}</span>
             <v-chip v-if="profile.viewer?.followedBy" size="x-small" class="ml-2">{{ $t('profile.followsYou') }}</v-chip>
           </div>
+          <a v-if="liveUrl" :href="liveUrl" target="_blank" rel="noopener noreferrer" class="profile__live">
+            <v-chip color="error" variant="flat" size="small" prepend-icon="mdi-broadcast">{{ $t('profile.live') }}</v-chip>
+            <span v-if="liveTitle" class="profile__live-title">{{ liveTitle }}</span>
+          </a>
+          <v-chip v-else-if="isLive" color="error" variant="flat" size="small" prepend-icon="mdi-broadcast" class="mt-2">{{
+            $t('profile.live')
+          }}</v-chip>
           <div v-if="labelChips.length" class="d-flex flex-wrap ga-1 mt-2">
             <v-chip v-for="c in labelChips" :key="c" size="x-small" variant="outlined" prepend-icon="mdi-information-outline">{{
               c
@@ -79,6 +120,24 @@
             </li>
           </ul>
           <RichTextView v-if="profile.description" :text="description.text" :facets="description.facets" class="mt-2" />
+          <ul v-if="websites.length" class="profile__websites">
+            <li v-for="w in websites" :key="w.url">
+              <v-icon icon="mdi-link-variant" size="16" />
+              <a :href="w.url" target="_blank" rel="noopener noreferrer nofollow ugc">{{ w.title }}</a>
+            </li>
+          </ul>
+          <router-link v-if="knownFollowersText" :to="{ name: 'knownFollowers', params: { handle: profile.did } }" class="profile__known">
+            <span class="profile__known-avatars" aria-hidden="true">
+              <UserAvatar
+                v-for="f in profile.viewer?.knownFollowers?.followers.slice(0, 3)"
+                :key="f.did"
+                :profile="f"
+                :size="24"
+                :link="false"
+              />
+            </span>
+            {{ knownFollowersText }}
+          </router-link>
           <div v-if="isMe" class="profile__links">
             <router-link :to="{ name: 'mutes' }">{{ $t('nav.mutes') }}</router-link>
             <router-link :to="{ name: 'blocks' }">{{ $t('nav.blocks') }}</router-link>
@@ -126,7 +185,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, onMounted, ref, watch } from 'vue'
+import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
@@ -134,6 +193,7 @@ import { RichText } from '@atproto/api'
 import type { AppBskyFeedGetAuthorFeed } from '@atproto/api'
 import PageHeader from '@/components/common/PageHeader.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
+import VerifiedBadge from '@/components/common/VerifiedBadge.vue'
 import RichTextView from '@/components/post/RichTextView.vue'
 import FeedList from '@/components/post/FeedList.vue'
 import { useAgent } from '@/lib/agent'
@@ -142,7 +202,7 @@ import type { FeedPage } from '@/lib/useFeed'
 import { toggleFollow, toggleMute, toggleBlock } from '@/lib/actions'
 import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
 import { formatCount } from '@/lib/format'
-import { bskyAppUrl, paramString } from '@/lib/uri'
+import { bskyAppUrl, paramString, safeHttpUrl } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
@@ -177,6 +237,75 @@ const description = computed(() => {
   rt.detectFacetsWithoutResolution()
   return { text: rt.text, facets: rt.facets }
 })
+
+// ライブ配信中の表示 (app.bsky.actor.status#live)
+const isLive = computed(() => {
+  const s = profile.value?.status
+  return Boolean(
+    s && s.status === 'app.bsky.actor.status#live' && s.isActive !== false && (!s.expiresAt || new Date(s.expiresAt) > new Date()),
+  )
+})
+const liveEmbed = computed(() => {
+  const embed = profile.value?.status?.embed
+  return embed && embed.$type === 'app.bsky.embed.external#view' ? (embed as { external: { uri: string; title?: string } }).external : null
+})
+const liveUrl = computed(() => (isLive.value ? safeHttpUrl(liveEmbed.value?.uri) : null))
+const liveTitle = computed(() => liveEmbed.value?.title ?? '')
+
+// Web サイト (profile.website) とリンク (app.bsky.actor.link)
+const websites = computed(() => {
+  const list: { url: string; title: string }[] = []
+  const site = safeHttpUrl(profile.value?.website)
+  if (site) list.push({ url: site, title: site.replace(/^https?:\/\//, '').replace(/\/$/, '') })
+  for (const link of profile.value?.links ?? []) {
+    const url = safeHttpUrl(link.url)
+    if (url && !list.some((w) => w.url === url)) list.push({ url, title: link.title || url.replace(/^https?:\/\//, '') })
+  }
+  return list
+})
+
+// 自分がフォローしている人のうち、このアカウントをフォローしている人
+const knownFollowersText = computed(() => {
+  const known = profile.value?.viewer?.knownFollowers
+  if (!known || !known.count || isMe.value) return ''
+  const names = known.followers.slice(0, 2).map((f) => f.displayName || f.handle)
+  const rest = known.count - names.length
+  return rest > 0
+    ? t('profile.knownFollowersMore', { names: names.join('、'), n: rest })
+    : t('profile.knownFollowers', { names: names.join('、') })
+})
+
+// 新着投稿の通知 (app.bsky.notification.putActivitySubscription)
+const subscription = reactive({ post: false, reply: false })
+watch(
+  () => profile.value?.viewer?.activitySubscription,
+  (sub) => {
+    subscription.post = Boolean(sub?.post)
+    subscription.reply = Boolean(sub?.reply)
+  },
+  { immediate: true },
+)
+const subscribed = computed(() => subscription.post || subscription.reply)
+const canSubscribe = computed(() => {
+  const p = profile.value
+  if (!p || isMe.value || p.viewer?.blocking || p.viewer?.blockedBy) return false
+  const allow = p.associated?.activitySubscription?.allowSubscriptions ?? 'followers'
+  if (allow === 'none') return false
+  if (allow === 'mutuals') return Boolean(p.viewer?.following && p.viewer?.followedBy)
+  return Boolean(p.viewer?.following)
+})
+
+async function saveSubscription() {
+  const p = profile.value
+  if (!p) return
+  if (!subscription.post) subscription.reply = false
+  const next = { post: subscription.post, reply: subscription.reply }
+  await run(async () => {
+    await useAgent().app.bsky.notification.putActivitySubscription({ subject: p.did, activitySubscription: next })
+    if (p.viewer) p.viewer.activitySubscription = next
+    toast.success(t(next.post ? 'profile.subscribed' : 'profile.unsubscribed'))
+  })
+}
 
 const FILTERS: Record<Exclude<Tab, 'likes'>, AppBskyFeedGetAuthorFeed.QueryParams['filter']> = {
   posts: 'posts_and_author_threads',
@@ -341,6 +470,51 @@ onActivated(async () => {
 
 .profile__stats a:hover {
   text-decoration: underline;
+}
+
+.profile__pronouns {
+  margin-left: 8px;
+  opacity: 0.85;
+}
+
+.profile__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  max-width: 100%;
+}
+
+.profile__live-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile__websites {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  overflow-wrap: anywhere;
+}
+
+.profile__known {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--font-size-14);
+}
+
+.profile__known-avatars {
+  display: inline-flex;
+}
+
+.profile__known-avatars > * + * {
+  margin-left: -8px;
 }
 
 .profile__links {

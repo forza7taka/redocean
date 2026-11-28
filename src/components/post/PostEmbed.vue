@@ -270,6 +270,12 @@ const quoteRecord = computed(() => (record.value?.kind === 'post' ? recordOf(rec
   align-items: center;
 }
 
+/* 長いハンドルやフィード名で横にはみ出さないよう、折り返しを許可する */
+.quote-card--row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .quote-card--muted {
   display: flex;
   gap: 8px;

@@ -25,6 +25,16 @@
         :counter="64"
         :rules="[(v) => graphemes(v) <= 64 || $t('common.tooLong')]"
       />
+      <v-text-field
+        v-model="pronouns"
+        :label="$t('profile.pronouns')"
+        :hint="$t('profile.pronounsHint')"
+        persistent-hint
+        variant="outlined"
+        :counter="20"
+        :rules="[(v) => graphemes(v) <= 20 || $t('common.tooLong')]"
+        class="mb-4"
+      />
       <v-textarea
         v-model="description"
         :label="$t('profile.description')"
@@ -61,6 +71,7 @@ const loaded = ref(false)
 const busy = ref(false)
 const displayName = ref('')
 const description = ref('')
+const pronouns = ref('')
 const avatarUrl = ref('')
 const bannerUrl = ref('')
 const avatarFile = ref<File | null>(null)
@@ -98,6 +109,7 @@ onMounted(async () => {
     const { data } = await useAgent().getProfile({ actor: accounts.activeDid ?? '' })
     displayName.value = data.displayName ?? ''
     description.value = data.description ?? ''
+    pronouns.value = data.pronouns ?? ''
     avatarUrl.value = data.avatar ?? ''
     bannerUrl.value = data.banner ?? ''
     loaded.value = true
@@ -114,7 +126,7 @@ async function upload(file: File) {
 }
 
 async function save() {
-  if (graphemes(displayName.value) > 64 || graphemes(description.value) > 256) return
+  if (graphemes(displayName.value) > 64 || graphemes(description.value) > 256 || graphemes(pronouns.value) > 20) return
   busy.value = true
   try {
     const avatar = avatarFile.value ? await upload(avatarFile.value) : undefined
@@ -124,6 +136,7 @@ async function save() {
       ...(existing ?? {}),
       displayName: displayName.value.trim(),
       description: description.value.trim(),
+      pronouns: pronouns.value.trim() || undefined,
       ...(avatar ? { avatar } : {}),
       ...(banner ? { banner } : {}),
     }))

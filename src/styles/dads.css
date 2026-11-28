@@ -362,3 +362,10 @@ h3 {
 .v-expansion-panel-title {
   font-weight: var(--font-weight-700);
 }
+
+/* タッチ操作の端末では小さいボタンもタップしやすい高さにする */
+@media (pointer: coarse) {
+  .dads-btn.v-btn--size-small:not(.v-btn--icon) {
+    min-height: 40px;
+  }
+}

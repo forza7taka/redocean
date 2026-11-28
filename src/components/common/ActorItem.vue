@@ -2,7 +2,9 @@
   <div v-if="!ui.filter" class="actor-item">
     <UserAvatar :profile="actor" :size="44" />
     <router-link :to="profileRoute(actor.handle)" class="actor-item__body">
-      <span class="font-weight-bold text-truncate d-block">{{ actor.displayName || actor.handle }}</span>
+      <span class="font-weight-bold text-truncate d-block"
+        >{{ actor.displayName || actor.handle }}<VerifiedBadge :verification="actor.verification" :size="14"
+      /></span>
       <span class="text-medium-emphasis text-truncate d-block">@{{ actor.handle }}</span>
       <span v-if="description" class="actor-item__desc">{{ description }}</span>
     </router-link>
@@ -22,6 +24,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import UserAvatar from './UserAvatar.vue'
+import VerifiedBadge from './VerifiedBadge.vue'
 import { profileRoute } from '@/lib/uri'
 import { toggleFollow } from '@/lib/actions'
 import { profileModeration, uiOf } from '@/lib/moderation'

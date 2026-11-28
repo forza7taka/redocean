@@ -16,3 +16,4 @@
 | 10 | 2026-11-28 | [GitHub Pages のデプロイ失敗の修正](./10-pages-deploy-fix.md) | #18 |
 | 11 | 2026-11-28 | [旧 Service Worker の自動解除](./11-old-service-worker.md) | #19 |
 | 12 | 2026-11-28 | [スマートフォン表示の修正・スタイルチェック・コードレビュー](./12-mobile-style-review.md) | #20〜#22 |
+| 13 | 2026-11-28 | [Bluesky の新機能への対応](./13-new-bluesky-features.md) | #23〜#32 |

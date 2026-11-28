@@ -12,6 +12,28 @@
         autofocus
       />
     </form>
+    <section v-if="!q" class="trends" :aria-labelledby="`${uid}-trends`">
+      <h2 :id="`${uid}-trends`" class="section-title px-4">{{ $t('search.trends') }}</h2>
+      <div v-if="trendsLoading" class="d-flex justify-center pa-4">
+        <v-progress-circular indeterminate :aria-label="$t('common.loading')" />
+      </div>
+      <ol v-else class="trends__list">
+        <li v-for="(trend, i) in trends" :key="trend.topic" class="trends__item">
+          <router-link :to="trendRoute(trend)" class="trends__link">
+            <span class="trends__rank" aria-hidden="true">{{ i + 1 }}</span>
+            <span class="trends__body">
+              <span class="trends__name">{{ trend.displayName }}</span>
+              <span class="trends__meta text-medium-emphasis">
+                {{ $t('search.trendPosts', { n: formatCount(trend.postCount, locale) }) }}
+                <v-chip v-if="trend.status === 'hot'" size="x-small" color="error" variant="flat" class="ml-1">{{
+                  $t('search.hot')
+                }}</v-chip>
+              </span>
+            </span>
+          </router-link>
+        </li>
+      </ol>
+    </section>
     <template v-if="q">
       <v-tabs v-model="tab" :aria-label="$t('search.tabsLabel')">
         <v-tab value="top">{{ $t('search.top') }}</v-tab>
@@ -42,7 +64,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onMounted, ref, useId, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { AppBskyUnspeccedDefs } from '@atproto/api'
+import type { RouteLocationRaw } from 'vue-router'
+import { formatCount } from '@/lib/format'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ActorItem from '@/components/common/ActorItem.vue'
@@ -62,6 +88,33 @@ const router = useRouter()
 const q = paramString(route.query.q)
 const input = ref(q)
 const tab = ref<Tab>('top')
+const uid = useId()
+const { locale } = useI18n()
+
+// 検索語がないときはトレンド (app.bsky.unspecced.getTrends) を表示する
+type Trend = AppBskyUnspeccedDefs.TrendView
+const trends = ref<Trend[]>([])
+const trendsLoading = ref(false)
+
+/** トレンドのリンク (/profile/{did}/feed/{rkey}) をフィード画面へのルートに変換する */
+function trendRoute(trend: Trend): RouteLocationRaw {
+  const m = /^\/profile\/([^/]+)\/feed\/([^/?#]+)/.exec(trend.link)
+  if (m) return { name: 'feed', params: { uri: `at://${m[1]}/app.bsky.feed.generator/${m[2]}` } }
+  return { name: 'search', query: { q: trend.displayName } }
+}
+
+onMounted(async () => {
+  if (q) return
+  trendsLoading.value = true
+  try {
+    const { data } = await useAgent().app.bsky.unspecced.getTrends({ limit: 10 })
+    trends.value = data.trends
+  } catch {
+    // トレンドが取得できなくても検索は使える
+  } finally {
+    trendsLoading.value = false
+  }
+})
 
 const posts = useFeed<FeedViewPost>(async (cursor): Promise<FeedPage<FeedViewPost>> => {
   const sort = tab.value === 'latest' ? 'latest' : 'top'
@@ -90,3 +143,46 @@ function load() {
 load()
 watch(tab, load)
 </script>
+
+<style scoped>
+.trends__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.trends__link {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--dads-divider);
+  color: inherit !important;
+  text-decoration: none !important;
+}
+
+.trends__link:hover .trends__name {
+  text-decoration: underline;
+}
+
+.trends__rank {
+  min-width: 1.5em;
+  font-weight: 700;
+  color: var(--dads-text-sub);
+}
+
+.trends__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.trends__name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.trends__meta {
+  font-size: var(--font-size-14);
+}
+</style>
