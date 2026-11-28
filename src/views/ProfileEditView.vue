@@ -44,6 +44,7 @@
         :counter="256"
         :rules="[(v) => graphemes(v) <= 256 || $t('common.tooLong')]"
       />
+      <ProfileLinksEditor v-if="settings.features.profileLinks" v-model="links" :loaded="linksLoaded" :error="linksError" />
     </div>
   </div>
 </template>
@@ -55,9 +56,13 @@ import { useI18n } from 'vue-i18n'
 import { useFileDialog } from '@vueuse/core'
 import { RichText } from '@atproto/api'
 import PageHeader from '@/components/common/PageHeader.vue'
+import ProfileLinksEditor from '@/components/profile/ProfileLinksEditor.vue'
 import { useAgent } from '@/lib/agent'
 import { prepareImage } from '@/lib/image'
 import { useAccountsStore } from '@/stores/accounts'
+import { useSettingsStore } from '@/stores/settings'
+import { buildLinkRefs, deleteLinks, loadProfileLinks, planLinkSave, withProfileLinks, writeLinks } from '@/lib/profileLinks'
+import type { EditableLink } from '@/lib/profileLinks'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
 
@@ -66,6 +71,7 @@ const { t } = useI18n()
 const accounts = useAccountsStore()
 const { catchError } = useCatchError()
 const toast = useToast()
+const settings = useSettingsStore()
 
 const loaded = ref(false)
 const busy = ref(false)
@@ -76,6 +82,11 @@ const avatarUrl = ref('')
 const bannerUrl = ref('')
 const avatarFile = ref<File | null>(null)
 const bannerFile = ref<File | null>(null)
+/** プロフィールのリンク (features.profileLinks)。読み込めたときだけ保存時に書き込む */
+const links = ref<EditableLink[]>([])
+const linksLoaded = ref(false)
+const linksError = ref(false)
+let originalLinkUris: string[] = []
 
 const graphemes = (v: string | null | undefined) => new RichText({ text: v ?? '' }).graphemeLength
 
@@ -104,7 +115,20 @@ onBeforeUnmount(() => {
   if (bannerUrl.value.startsWith('blob:')) URL.revokeObjectURL(bannerUrl.value)
 })
 
+async function loadLinks() {
+  const did = accounts.activeDid
+  if (!settings.features.profileLinks || !did) return
+  try {
+    links.value = await loadProfileLinks(useAgent(), did)
+    originalLinkUris = links.value.flatMap((l) => (l.uri ? [l.uri] : []))
+    linksLoaded.value = true
+  } catch {
+    linksError.value = true
+  }
+}
+
 onMounted(async () => {
+  void loadLinks()
   try {
     const { data } = await useAgent().getProfile({ actor: accounts.activeDid ?? '' })
     displayName.value = data.displayName ?? ''
@@ -131,21 +155,29 @@ async function save() {
   try {
     const avatar = avatarFile.value ? await upload(avatarFile.value) : undefined
     const banner = bannerFile.value ? await upload(bannerFile.value) : undefined
-    // 既存レコードを基に更新する (バナーや固定投稿など他のフィールドを消さない)
-    await useAgent().upsertProfile((existing) => ({
-      ...(existing ?? {}),
-      displayName: displayName.value.trim(),
-      description: description.value.trim(),
-      pronouns: pronouns.value.trim() || undefined,
-      ...(avatar ? { avatar } : {}),
-      ...(banner ? { banner } : {}),
-    }))
+    const agent = useAgent()
+    const did = agent.assertDid
+    // リンクは先にレコードを作成・更新し、その strongRef をプロフィールの links に並べる
+    const editLinks = settings.features.profileLinks && linksLoaded.value
+    const plan = editLinks ? planLinkSave(links.value, originalLinkUris, new Date().toISOString(), did) : null
+    const refs = plan ? buildLinkRefs(links.value, await writeLinks(agent, did, plan)) : null
+    // 既存レコードを基に更新する (バナーや固定投稿・リンクなど他のフィールドを消さない)
+    await agent.upsertProfile((existing) => {
+      const next = {
+        ...(existing ?? {}),
+        displayName: displayName.value.trim(),
+        description: description.value.trim(),
+        pronouns: pronouns.value.trim() || undefined,
+        ...(avatar ? { avatar } : {}),
+        ...(banner ? { banner } : {}),
+      }
+      return refs ? withProfileLinks(next, refs) : next
+    })
+    // プロフィールから外したリンクのレコードは、プロフィールの更新後に消す
+    if (plan) await deleteLinks(agent, did, plan)
     // ヘッダー等のアカウント表示を更新する
-    const did = accounts.activeDid
-    if (did) {
-      const { data } = await useAgent().getProfile({ actor: did })
-      accounts.setProfile(did, data)
-    }
+    const { data } = await agent.getProfile({ actor: did })
+    accounts.setProfile(did, data)
     toast.success(t('common.saved'))
     router.push({ name: 'profile' })
   } catch (e) {

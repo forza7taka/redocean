@@ -148,6 +148,8 @@ export const useSettingsStore = defineStore('settings', {
       profileNotes: true,
       /** キーボードショートカット (j/k で移動、l いいね など。? で一覧) */
       keyboardShortcuts: true,
+      /** プロフィールのリンク (app.bsky.actor.link) の編集 (プロフィール編集画面) */
+      profileLinks: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -241,7 +243,10 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'keyboardShortcuts',
     ],
   },
-  { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker', 'mediaGrid', 'profileNotes'] },
+  {
+    label: 'profile',
+    keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker', 'mediaGrid', 'profileNotes', 'profileLinks'],
+  },
   { label: 'chat', keys: ['chat'] },
   { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload', 'videoDownload'] },

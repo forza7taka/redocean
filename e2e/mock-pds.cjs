@@ -9,6 +9,12 @@ const drafts = []
 const bookmarks = []
 const proxies = new Set()
 const records = {}
+// プロフィールのリンク (app.bsky.actor.link): rkey -> レコード (#93)
+const linkRecords = {}
+const B32 = '234567abcdefghijklmnopqrstuvwxyz'
+let tidSeq = 0
+const nextTid = () => { const n = tidSeq++; return '3mlinkaaaa' + B32[(n >> 10) & 31] + B32[(n >> 5) & 31] + B32[n & 31] }
+const CID = 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm'
 const state = { preferences: null }
 const ALICE = { did: 'did:plc:ewvi7nxzyoun6zhxrhs64oiz', handle: 'atproto.com', displayName: 'AT Protocol' }
 const ME_P = { did: 'did:plc:z72i7hdynmk6r22z27h6tvur', handle: 'bsky.app', displayName: 'Bluesky' }
@@ -162,9 +168,29 @@ async function install(page, { log = [] } = {}) {
       case 'app.bsky.graph.getKnownFollowers':
         return json({ subject: {}, followers: [] })
       case 'com.atproto.repo.applyWrites': {
-        const body = JSON.parse(req.postData()); calls.push({ nsid, body }); return json({ results: [] })
+        const body = JSON.parse(req.postData()); calls.push({ nsid, body })
+        // 書き込みごとの結果を返す。リンクのレコードは保持して getRecord で返す
+        const results = (body.writes || []).map((w) => {
+          const kind = (w.$type || '').split('#')[1]
+          const rkey = w.rkey || nextTid()
+          if (w.collection === 'app.bsky.actor.link') {
+            if (kind === 'delete') delete linkRecords[rkey]
+            else linkRecords[rkey] = w.value
+          }
+          if (kind === 'delete') return { $type: 'com.atproto.repo.applyWrites#deleteResult' }
+          return { $type: `com.atproto.repo.applyWrites#${kind}Result`, uri: `at://${ME}/${w.collection}/${rkey}`, cid: CID, validationStatus: 'valid' }
+        })
+        return json({ results })
       }
       case 'com.atproto.repo.getRecord':
+        if (url.searchParams.get('collection') === 'app.bsky.actor.link') {
+          const rkey = url.searchParams.get('rkey')
+          const r = linkRecords[rkey]
+          return r ? json({ uri: `at://${ME}/app.bsky.actor.link/${rkey}`, cid: CID, value: r }) : json({ error: 'RecordNotFound', message: 'not found' }, 400)
+        }
+        if (url.searchParams.get('collection') === 'app.bsky.actor.profile' && records['app.bsky.actor.profile']) {
+          return json({ uri: `at://${ME}/app.bsky.actor.profile/self`, cid: CID, value: records['app.bsky.actor.profile'] })
+        }
         if (url.searchParams.get('collection') === 'org.forza7.redocean.settings') {
           const r = records['org.forza7.redocean.settings']
           return r ? json({ uri: `at://${ME}/org.forza7.redocean.settings/self`, cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm', value: r }) : json({ error: 'RecordNotFound', message: 'not found' }, 400)
@@ -234,4 +260,4 @@ async function install(page, { log = [] } = {}) {
   })
   // 外部画像 CDN はそのまま
 }
-module.exports = { install, posted, calls, ME, proxies, records }
+module.exports = { install, posted, calls, ME, proxies, records, linkRecords }
