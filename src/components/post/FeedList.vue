@@ -1,5 +1,10 @@
 <template>
   <div class="feed-list">
+    <div v-if="pendingCount" class="feed-list__pending">
+      <v-btn color="primary" variant="flat" rounded="pill" prepend-icon="mdi-arrow-up" size="small" @click="$emit('showPending')">
+        {{ $t('feeds.newPosts', { n: pendingCount }) }}
+      </v-btn>
+    </div>
     <PostItem
       v-for="item in visibleItems"
       :key="keyOf(item)"
@@ -26,8 +31,10 @@ const props = defineProps({
   emptyText: { type: String, default: '' },
   /** app.bsky.actor.defs#feedViewPref (Following タイムラインの表示設定) */
   viewPrefs: { type: Object, default: null },
+  /** 保留中の新着件数 */
+  pendingCount: { type: Number, default: 0 },
 })
-defineEmits(['load', 'deleted'])
+defineEmits(['load', 'deleted', 'showPending'])
 
 const visibleItems = computed(() => {
   const p = props.viewPrefs
@@ -41,3 +48,19 @@ const visibleItems = computed(() => {
   })
 })
 </script>
+
+<style scoped>
+.feed-list__pending {
+  position: sticky;
+  top: 72px;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  height: 0;
+  overflow: visible;
+}
+.feed-list__pending .v-btn {
+  margin-top: 8px;
+  box-shadow: var(--elevation-2);
+}
+</style>

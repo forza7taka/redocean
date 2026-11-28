@@ -1,9 +1,11 @@
 <template>
   <FeedList
     :items="items"
+    :pending-count="pending.length"
     :loading="loading"
     :done="done"
     :view-prefs="isFollowing ? bsky.homeFeedViewPrefs : null"
+    @show-pending="showPending"
     @load="loadMore"
     @deleted="(uri) => remove((i) => i.post.uri === uri)"
   />
@@ -37,6 +39,6 @@ async function fetchPage(cursor) {
   return { items: data.feed, cursor: data.cursor }
 }
 
-const { items, loading, done, loadMore, remove } = useFeed(fetchPage, { refreshInterval: 60_000 })
+const { items, pending, loading, done, loadMore, showPending, remove } = useFeed(fetchPage, { refreshInterval: 60_000 })
 onMounted(loadMore)
 </script>

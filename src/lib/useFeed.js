@@ -18,6 +18,8 @@ export function useFeed(fetchPage, { keyOf = feedItemKey, refreshInterval = 0 } 
   const cursor = ref(undefined)
   const loading = ref(false)
   const done = ref(false)
+  /** 読み込み済みだが、スクロール位置を保つためにまだ表示していない新着 */
+  const pending = ref([])
   const seen = new Set()
   const { catchError } = useCatchError()
   let generation = 0
@@ -46,22 +48,42 @@ export function useFeed(fetchPage, { keyOf = feedItemKey, refreshInterval = 0 } 
     }
   }
 
-  /** 先頭ページを取得し、未表示の新着だけを先頭に追加する */
+  /**
+   * 先頭ページを取得し、未表示の新着を先頭に追加する。
+   * 読み進めている途中 (画面上部にいない) なら表示がずれないよう pending に保留する。
+   */
   async function refresh() {
     if (loading.value) return
+    const gen = generation
     try {
       const res = await fetchPage(undefined)
+      if (gen !== generation) return
       const fresh = res.items.filter((item) => !seen.has(keyOf(item)))
       fresh.forEach((item) => seen.add(keyOf(item)))
-      if (fresh.length) items.value.unshift(...fresh)
+      if (!fresh.length) return
+      if (window.scrollY < 120) {
+        items.value.unshift(...fresh)
+      } else {
+        pending.value = [...fresh, ...pending.value]
+      }
     } catch {
       // 定期更新の失敗は通知しない (次回再試行)
     }
   }
 
+  /** 保留中の新着を表示して先頭へスクロールする */
+  function showPending() {
+    if (pending.value.length) {
+      items.value.unshift(...pending.value)
+      pending.value = []
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   function reset() {
     generation++
     items.value = []
+    pending.value = []
     seen.clear()
     cursor.value = undefined
     done.value = false
@@ -86,5 +108,5 @@ export function useFeed(fetchPage, { keyOf = feedItemKey, refreshInterval = 0 } 
     onBeforeUnmount(pause)
   }
 
-  return { items, cursor, loading, done, loadMore, refresh, reset, remove }
+  return { items, pending, cursor, loading, done, loadMore, refresh, showPending, reset, remove }
 }

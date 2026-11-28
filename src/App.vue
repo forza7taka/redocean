@@ -61,18 +61,19 @@
 
 <script setup>
 import { computed, ref, watch, watchEffect } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useDisplay, useLocale } from 'vuetify'
 import { useI18n } from 'vue-i18n'
 import AppNav from '@/components/layout/AppNav.vue'
 import AccountMenu from '@/components/layout/AccountMenu.vue'
-import { toastQueue } from '@/common/toast'
+import { toastQueue, useToast } from '@/common/toast'
 import { useNotificationPoller } from '@/lib/useNotificationPoller'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
 
 const route = useRoute()
+const router = useRouter()
 const { mdAndUp } = useDisplay()
 const { t, locale } = useI18n()
 const vuetifyLocale = useLocale()
@@ -105,6 +106,19 @@ watchEffect(() => {
   const key = route.meta.titleKey
   document.title = key ? `${t(key)} - redocean` : 'redocean'
 })
+
+// セッションが失効したらログイン画面へ戻す
+const toast = useToast()
+watch(
+  () => accounts.isLoggedIn,
+  (loggedIn, before) => {
+    if (before && !loggedIn && route.meta.auth) {
+      bsky.reset()
+      toast.info(t('login.expired'))
+      router.push({ name: 'login', query: { redirect: route.fullPath } })
+    }
+  },
+)
 
 // 画面遷移時はモバイルのドロワーを閉じ、メイン領域へフォーカスを移す (スクリーンリーダー向け)
 watch(

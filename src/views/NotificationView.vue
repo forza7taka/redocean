@@ -96,12 +96,15 @@ async function markSeen() {
   }
 }
 
+let mounted = false
 onMounted(async () => {
   await loadMore()
   markSeen()
+  mounted = true
 })
+// KeepAlive から戻ってきたときだけ、未読があれば再取得する (初回の onActivated は除く)
 onActivated(async () => {
-  if (bsky.unreadCount > 0) {
+  if (mounted && bsky.unreadCount > 0) {
     await reset()
     markSeen()
   }

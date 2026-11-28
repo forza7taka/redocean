@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <PageHeader :title="title" />
-    <FeedList :items="items" :loading="loading" :done="done" @load="loadMore" @deleted="onDeleted" />
+    <FeedList :items="items" :pending-count="pending.length" :loading="loading" :done="done" @show-pending="showPending" @load="loadMore" @deleted="onDeleted" />
   </div>
 </template>
 
@@ -23,7 +23,7 @@ const route = useRoute()
 const feedUri = props.uri || route.params.uri
 const title = ref(props.defaultTitle)
 
-const { items, loading, done, loadMore, remove } = useFeed(
+const { items, pending, loading, done, loadMore, showPending, remove } = useFeed(
   async (cursor) => {
     const { data } = await useAgent().app.bsky.feed.getFeed({ feed: feedUri, cursor, limit: 30 })
     return { items: data.feed, cursor: data.cursor }

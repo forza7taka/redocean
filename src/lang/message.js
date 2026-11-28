@@ -58,6 +58,7 @@ const ja = {
     moveDown: '下へ移動',
     logout: 'ログアウト',
     remove: 'この端末から削除',
+    expired: 'ログインの有効期限が切れました。もう一度ログインしてください。',
   },
   feeds: {
     tabs: 'フィードの切り替え',
@@ -66,6 +67,7 @@ const ja = {
     manage: 'フィードの管理',
     manageHelp: 'ピン留めしたフィードはホームのタブに表示されます。',
     noSaved: '保存済みのフィードがありません',
+    newPosts: '新しい投稿 {n} 件',
     search: 'フィードを検索',
     by: '作成: {\'@\'}{handle}',
     save: '保存',
@@ -374,6 +376,7 @@ const en = {
     moveDown: 'Move down',
     logout: 'Sign out',
     remove: 'Remove from this device',
+    expired: 'Your session has expired. Please sign in again.',
   },
   feeds: {
     tabs: 'Switch feed',
@@ -382,6 +385,7 @@ const en = {
     manage: 'Manage feeds',
     manageHelp: 'Pinned feeds are shown as tabs on Home.',
     noSaved: 'You have no saved feeds',
+    newPosts: '{n} new posts',
     search: 'Search feeds',
     by: 'by {\'@\'}{handle}',
     save: 'Save',

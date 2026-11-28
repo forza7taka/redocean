@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAccountsStore } from '@/stores/accounts'
 import { bootstrap } from '@/lib/bootstrap'
+import { hasAgent, resume } from '@/lib/agent'
+import { useBskyStore } from '@/stores/bsky'
 
 const auth = { auth: true }
 
@@ -71,6 +73,16 @@ router.beforeEach(async (to) => {
   // 保存済みセッションの再開とサーバ設定の読み込みを最初の遷移前に済ませる
   await bootstrap()
   const accounts = useAccountsStore()
+  // 起動時のセッション再開が (オフライン等で) 失敗していた場合はここで再試行する
+  if (to.meta.auth && accounts.isLoggedIn && !hasAgent()) {
+    try {
+      await resume(accounts.activeDid)
+      const bsky = useBskyStore()
+      if (!bsky.prefs) await bsky.loadPreferences()
+    } catch {
+      return { name: 'login', query: { redirect: to.fullPath } }
+    }
+  }
   if (to.meta.auth && !accounts.isLoggedIn) {
     return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : undefined }
   }
