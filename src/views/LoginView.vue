@@ -132,9 +132,7 @@
           </v-expansion-panel>
         </v-expansion-panels>
         <v-alert v-if="error" type="error" variant="tonal" class="mb-4" role="alert">{{ error }}</v-alert>
-        <v-btn type="submit" color="primary" :variant="oauthEnabled ? 'outlined' : 'flat'" size="large" block :loading="busy">{{
-          $t('login.submit')
-        }}</v-btn>
+        <v-btn type="submit" color="primary" :variant="submitVariant" size="large" block :loading="busy">{{ $t('login.submit') }}</v-btn>
       </v-form>
       <p class="mt-4 text-body-small">
         <a href="https://bsky.app/settings/app-passwords" target="_blank" rel="noopener noreferrer">{{ $t('login.createAppPassword') }}</a>
@@ -178,6 +176,8 @@ const form = ref<VForm | null>(null)
 
 // OAuth ログイン (本番のオリジンと開発用の 127.0.0.1 / localhost でのみ使える)
 const oauthEnabled = oauthAvailable(window.location)
+// OAuth が使えるときは、アプリパスワードのログインボタンを控えめにする
+const submitVariant: 'outlined' | 'flat' = oauthEnabled ? 'outlined' : 'flat'
 const oauthHandle = ref('')
 const oauthBusy = ref(false)
 const oauthErrorText = ref(takeOAuthError() ? t('login.oauthFailed') : '')
