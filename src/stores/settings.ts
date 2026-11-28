@@ -92,6 +92,8 @@ export const useSettingsStore = defineStore('settings', {
       mergedFeed: true,
       /** ハッシュタグ・検索語をホームのタブに追加する */
       searchTabs: true,
+      /** 検索画面の「詳細検索」(from:・since:・lang: などの入力補助) */
+      searchBuilder: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -136,7 +138,17 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
   },
   {
     label: 'browse',
-    keys: ['trends', 'popular', 'suggestions', 'searchMediaFilter', 'listMemberCount', 'infiniteScroll', 'mergedFeed', 'searchTabs'],
+    keys: [
+      'trends',
+      'popular',
+      'suggestions',
+      'searchMediaFilter',
+      'listMemberCount',
+      'infiniteScroll',
+      'mergedFeed',
+      'searchTabs',
+      'searchBuilder',
+    ],
   },
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },
   { label: 'chat', keys: ['chat'] },

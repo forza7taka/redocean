@@ -12,6 +12,7 @@
         autofocus
       />
     </form>
+    <SearchBuilder v-if="settings.features.searchBuilder" :initial="q" @search="search" />
     <section v-if="!q && settings.features.trends" class="trends" :aria-labelledby="`${uid}-trends`">
       <h2 :id="`${uid}-trends`" class="section-title px-4">{{ $t('search.trends') }}</h2>
       <div v-if="trendsLoading" class="d-flex justify-center pa-4">
@@ -100,6 +101,7 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import ActorItem from '@/components/common/ActorItem.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
 import FeedList from '@/components/post/FeedList.vue'
+import SearchBuilder from '@/components/common/SearchBuilder.vue'
 import { addSearchTab, hasSearchTab, removeSearchTab, SEARCH_TABS_MAX } from '@/lib/searchTabs'
 import { useToast } from '@/common/toast'
 import { hasMedia } from '@/lib/post'
@@ -177,9 +179,12 @@ const users = useFeed<ProfileView>(
   { keyOf: (a) => a.did },
 )
 
-function submit() {
-  const value = (input.value ?? '').trim()
+function search(value: string) {
   if (value && value !== q) router.push({ name: 'search', query: { q: value } })
+}
+
+function submit() {
+  search((input.value ?? '').trim())
 }
 
 function load() {
