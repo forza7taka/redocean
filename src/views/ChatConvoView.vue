@@ -142,6 +142,7 @@
             class="chat-composer__input"
             @keydown.enter.exact="onEnter"
           />
+          <EmojiAutocomplete v-if="settings.features.emojiAutocomplete" v-model="text" :input-id="inputId" placement="above" :limit="5" />
           <span v-if="remaining < 100" class="chat-composer__counter" :class="{ 'text-error': remaining < 0 }">{{ remaining }}</span>
           <v-btn
             type="submit"
@@ -201,12 +202,14 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import RichTextView from '@/components/post/RichTextView.vue'
 import PostEmbed from '@/components/post/PostEmbed.vue'
+import EmojiAutocomplete from '@/components/post/EmojiAutocomplete.vue'
 import { useAgent } from '@/lib/agent'
 import { convoTitle, groupInfo, isGroup, MAX_MESSAGE_GRAPHEMES, otherMembers, QUICK_REACTIONS, useChatAgent } from '@/lib/chat'
 import type { ChatItem, ChatMember, ConvoView, MessageView } from '@/lib/chat'
 import { paramString, profileRoute } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
+import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
 import { asError } from '@/types'
@@ -218,6 +221,7 @@ const router = useRouter()
 const { t, locale } = useI18n()
 const accounts = useAccountsStore()
 const bsky = useBskyStore()
+const settings = useSettingsStore()
 const { catchError } = useCatchError()
 const toast = useToast()
 const { copy } = useClipboard({ legacy: true })

@@ -33,6 +33,7 @@
           @keydown.ctrl.enter="send"
           @keydown.meta.enter="send"
         />
+        <EmojiAutocomplete v-if="settings.features.emojiAutocomplete" v-model="text" :input-id="textareaId" />
 
         <div v-if="images.length" class="compose__images">
           <figure v-for="(img, i) in images" :key="img.url" class="compose__image">
@@ -263,6 +264,7 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import PostItem from '@/components/post/PostItem.vue'
 import InteractionSettingsDialog from '@/components/post/InteractionSettingsDialog.vue'
+import EmojiAutocomplete from '@/components/post/EmojiAutocomplete.vue'
 import { applyInteractionSettings, DEFAULT_INTERACTION, interactionFromPrefs } from '@/lib/postGates'
 import type { InteractionSettings } from '@/lib/postGates'
 import { checkScheduleTime, formatScheduleDate, MAX_SCHEDULED, parseLocalDateTime, toLocalDateTime } from '@/lib/schedule'
