@@ -2,6 +2,28 @@
   <div class="page page--narrow">
     <PageHeader :title="$t('moderationPlus.manageTitle')" />
 
+    <section v-if="settings.features.softMute" class="settings-section">
+      <h2 class="section-title">{{ $t('moderationPlus.softTitle') }}</h2>
+      <p class="text-body-medium">{{ $t('moderationPlus.softHelp') }}</p>
+      <p v-if="softMutes.length === 0" class="text-medium-emphasis mb-0">{{ $t('moderationPlus.softNone') }}</p>
+      <ul v-else class="mute-list">
+        <li v-for="e in softMutes" :key="e.did" class="mute-list__item">
+          <UserAvatar :profile="e" :size="36" :link="false" />
+          <router-link :to="profileRoute(e.handle || e.did)" class="mute-list__name">
+            <span class="d-block text-truncate font-weight-bold">{{ e.displayName || e.handle }}</span>
+            <span class="d-block text-truncate text-medium-emphasis">@{{ e.handle }}</span>
+          </router-link>
+          <v-btn
+            icon="mdi-close"
+            size="small"
+            variant="text"
+            :aria-label="$t('moderationPlus.removeSoft', { name: e.handle })"
+            @click="removeSoft(e)"
+          />
+        </li>
+      </ul>
+    </section>
+
     <section v-if="settings.features.timedMute" class="settings-section">
       <h2 class="section-title">{{ $t('moderationPlus.timedTitle') }}</h2>
       <p class="text-body-medium">{{ $t('moderationPlus.timedMuteNote') }}</p>
@@ -32,11 +54,13 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
+import UserAvatar from '@/components/common/UserAvatar.vue'
 import { useAgent } from '@/lib/agent'
 import { setMuteExpiry } from '@/lib/mutes'
 import { profileRoute } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
+import type { SoftMuteEntry } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 
 const { locale } = useI18n()
@@ -45,11 +69,18 @@ const settings = useSettingsStore()
 const { catchError } = useCatchError()
 const unmuting = ref<string | null>(null)
 
+const softMutes = computed(() => (accounts.activeDid ? (settings.softMutes[accounts.activeDid] ?? []) : []))
 const timed = computed(() =>
   Object.entries((accounts.activeDid && settings.muteExpiry[accounts.activeDid]) || {})
     .map(([did, e]) => ({ did, ...e }))
     .sort((a, b) => a.until.localeCompare(b.until)),
 )
+
+function removeSoft(e: SoftMuteEntry) {
+  const did = accounts.activeDid
+  if (!did) return
+  settings.softMutes = { ...settings.softMutes, [did]: (settings.softMutes[did] ?? []).filter((x) => x.did !== e.did) }
+}
 
 async function unmuteNow(e: { did: string; handle: string }) {
   unmuting.value = e.did

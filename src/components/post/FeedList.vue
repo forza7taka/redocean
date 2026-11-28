@@ -50,6 +50,7 @@ import { AppBskyFeedDefs } from '@atproto/api'
 import type { BskyFeedViewPreference } from '@atproto/api'
 import type { FeedViewPost, PostView } from '@/types'
 import { hasImageWithoutAlt } from '@/lib/post'
+import { isSoftMutedItem, softMutedDids } from '@/lib/mutes'
 import { useSettingsStore } from '@/stores/settings'
 import { useAccountsStore } from '@/stores/accounts'
 import { useReadMarker } from '@/lib/useReadMarker'
@@ -76,8 +77,10 @@ const props = withDefaults(
     pendingCount?: number
     /** 既読位置を覚えるときのキー (readMarkerId)。時系列のフィードだけで渡す */
     readMarkerId?: string | null
+    /** 弱いミュートの相手を隠す (プロフィールの投稿一覧では隠さない) */
+    softMute?: boolean
   }>(),
-  { error: null, emptyText: '', viewPrefs: null, pendingCount: 0, readMarkerId: null },
+  { error: null, emptyText: '', viewPrefs: null, pendingCount: 0, readMarkerId: null, softMute: true },
 )
 const emit = defineEmits(['load', 'deleted', 'showPending'])
 
@@ -85,7 +88,9 @@ const visibleItems = computed(() => {
   const p = props.viewPrefs
   const display = settings.display
   const seen = new Set<string>()
+  const softMuted = props.softMute && settings.features.softMute ? softMutedDids(accounts.activeDid) : new Set<string>()
   return props.items.filter((item) => {
+    if (isSoftMutedItem(item, softMuted)) return false
     const isRepost = item.reason?.$type === 'app.bsky.feed.defs#reasonRepost'
     const firstTime = !seen.has(item.post.uri)
     seen.add(item.post.uri)

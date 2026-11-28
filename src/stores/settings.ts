@@ -15,6 +15,14 @@ export interface MuteExpiryEntry {
   handle: string
 }
 
+/** 弱いミュートの相手 (一覧の表示用にハンドルなども持つ) */
+export interface SoftMuteEntry {
+  did: string
+  handle: string
+  displayName?: string
+  avatar?: string
+}
+
 export const DEFAULT_PUSH: PushPrefs = {
   enable: false,
   follow: true,
@@ -109,6 +117,8 @@ export const useSettingsStore = defineStore('settings', {
       labelers: true,
       /** 期限付きミュート (オフにすると期限での自動解除も止まる) */
       timedMute: true,
+      /** 弱いミュート (フィードだけ隠し、返信・通知は残す。端末に保存) */
+      softMute: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -121,6 +131,8 @@ export const useSettingsStore = defineStore('settings', {
      * 端末にだけ保存する (同期レコードは公開されるため入れない)
      */
     muteExpiry: {} as Record<string, Record<string, MuteExpiryEntry>>,
+    /** 弱いミュートの相手 (アカウントの DID → 相手)。端末にだけ保存する */
+    softMutes: {} as Record<string, SoftMuteEntry[]>,
     /** アカウントごとの設定 (キーは DID) */
     accountPrefs: {} as Record<string, Partial<AccountPrefs>>,
   }),
@@ -174,5 +186,5 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },
   { label: 'chat', keys: ['chat'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt'] },
-  { label: 'moderation', keys: ['lists', 'labelers', 'timedMute'] },
+  { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute'] },
 ]

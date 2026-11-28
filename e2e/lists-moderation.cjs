@@ -1,4 +1,4 @@
-// リスト (#38)・ラベラー (#45)・期限付きミュート (#67) の動作確認
+// リスト (#38)・ラベラー (#45)・期限付きミュート (#67)・弱いミュート (#68) の動作確認
 // 使い方: BASE_URL=http://127.0.0.1:4173 node e2e/lists-moderation.cjs
 const { chromium } = require('playwright')
 const { lexicons } = require('@atproto/api')
@@ -130,6 +130,32 @@ function check(ok, label, extra = '') {
       Object.values(after).every((m) => Object.keys(m).length === 0),
       `${tag} 解除した予定を消す`,
     )
+
+    // ---- #68 弱いミュート ----
+    await page.getByRole('button', { name: 'その他' }).first().click()
+    await page.getByText('弱いミュート（フィードで隠す）').click()
+    await page.waitForTimeout(500)
+    const soft = await page.evaluate(() => JSON.parse(localStorage.getItem('redocean-settings')).softMutes)
+    check(JSON.stringify(soft).includes('did:plc:ewvi7nxzyoun6zhxrhs64oiz'), `${tag} 弱いミュートを端末に保存`)
+    await page.goto(BASE + '/settings/softMutes')
+    await page.waitForTimeout(1500)
+    check(await page.getByText('@atproto.com').first().isVisible(), `${tag} 弱いミュートの一覧に表示`)
+    // ホーム (モックでは bsky.app の投稿) を弱いミュートにすると、フィードから消える
+    await page.goto(BASE + '/profile/bsky.app')
+    await page.waitForTimeout(2500)
+    const profilePosts = await page.locator('article').count()
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('redocean-settings'))
+      for (const k of Object.keys(s.softMutes)) s.softMutes[k].push({ did: 'did:plc:z72i7hdynmk6r22z27h6tvur', handle: 'bsky.app' })
+      localStorage.setItem('redocean-settings', JSON.stringify(s))
+    })
+    await page.goto(BASE + '/home')
+    await page.waitForTimeout(3000)
+    const homePosts = await page.locator('article').count()
+    check(profilePosts > 0 && homePosts === 0, `${tag} 弱いミュートの相手の投稿をフィードで隠す`, { profilePosts, homePosts })
+    await page.goto(BASE + '/profile/bsky.app')
+    await page.waitForTimeout(2500)
+    check((await page.locator('article').count()) > 0, `${tag} プロフィールでは隠さない`)
 
     // ---- #45 ラベラー ----
     await page.goto(BASE + '/labeler/skywatch.blue')

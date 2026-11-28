@@ -83,6 +83,12 @@
                     @click="onMute"
                   />
                   <v-list-item
+                    v-if="settings.features.softMute"
+                    :prepend-icon="softMuted ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
+                    :title="softMuted ? $t('moderationPlus.softUnmute') : $t('moderationPlus.softMute')"
+                    @click="onSoftMute"
+                  />
+                  <v-list-item
                     :prepend-icon="profile.viewer?.blocking ? 'mdi-account-lock-open' : 'mdi-account-cancel'"
                     :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')"
                     @click="confirmBlock = true"
@@ -220,6 +226,7 @@
           :loading="loading"
           :done="done"
           :error="feedError"
+          :soft-mute="false"
           @load="loadMore"
           @deleted="(uri) => remove((i) => i.post.uri === uri)"
         />
@@ -269,7 +276,7 @@ import type { FeedPage } from '@/lib/useFeed'
 import { toggleFollow, toggleMute, toggleBlock, unfollowByDid } from '@/lib/actions'
 import AddToListDialog from '@/components/lists/AddToListDialog.vue'
 import MuteDurationDialog from '@/components/common/MuteDurationDialog.vue'
-import { muteExpiryOf, muteFor, setMuteExpiry } from '@/lib/mutes'
+import { isSoftMuted, muteExpiryOf, muteFor, setMuteExpiry, setSoftMute } from '@/lib/mutes'
 import type { MuteDuration } from '@/lib/mutes'
 import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
 import { formatCount } from '@/lib/format'
@@ -498,6 +505,7 @@ function onFollow() {
 
 const addingToList = ref(false)
 const choosingMute = ref(false)
+const softMuted = computed(() => Boolean(profile.value && isSoftMuted(accounts.activeDid, profile.value.did)))
 const muteExpiry = computed(() =>
   profile.value?.viewer?.muted && settings.features.timedMute ? muteExpiryOf(accounts.activeDid, profile.value.did) : null,
 )
@@ -527,6 +535,14 @@ function onMuteFor(duration: MuteDuration) {
     await muteFor(myDid, target, duration)
     toast.success(t('moderationPlus.muted'))
   })
+}
+
+function onSoftMute() {
+  const target = profile.value
+  if (!target) return
+  const on = !softMuted.value
+  setSoftMute(accounts.activeDid, target, on)
+  toast.success(t(on ? 'moderationPlus.softMuted' : 'moderationPlus.softUnmuted'))
 }
 
 async function doBlock() {

@@ -4,8 +4,8 @@ import { hasAgent, useAgent } from '@/lib/agent'
 import { bootstrap } from '@/lib/bootstrap'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
-import type { MuteExpiryEntry } from '@/stores/settings'
-import type { AnyProfileView } from '@/types'
+import type { MuteExpiryEntry, SoftMuteEntry } from '@/stores/settings'
+import type { AnyProfileView, FeedViewPost } from '@/types'
 
 // ---- 期限付きミュート (#67) ----
 // Bluesky のミュートに期限はないため、解除予定を端末に保存し、redocean を開いている間に解除する。
@@ -97,4 +97,37 @@ export function useMuteExpiry(interval = 60_000) {
   useIntervalFn(tick, interval, { immediateCallback: true })
   watch(visibility, (v) => v === 'visible' && tick())
   watch(() => accounts.activeDid, tick)
+}
+
+// ---- 弱いミュート (#68) ----
+// サーバのミュートは使わず、端末のリストでフィードからだけ隠す (返信・通知・プロフィールでは表示する)。
+
+export function softMutedDids(accountDid: string | null): Set<string> {
+  if (!accountDid) return new Set()
+  return new Set((useSettingsStore().softMutes[accountDid] ?? []).map((e) => e.did))
+}
+
+export function isSoftMuted(accountDid: string | null, did: string): boolean {
+  return Boolean(accountDid && (useSettingsStore().softMutes[accountDid] ?? []).some((e) => e.did === did))
+}
+
+/** フィードの項目を弱いミュートで隠すか (投稿者・リポストした人のどちらかが対象なら隠す) */
+export function isSoftMutedItem(item: Pick<FeedViewPost, 'post' | 'reason'>, dids: Set<string>): boolean {
+  if (dids.size === 0) return false
+  if (dids.has(item.post.author.did)) return true
+  const by = (item.reason as { by?: { did?: string } } | undefined)?.by?.did
+  return Boolean(by && dids.has(by))
+}
+
+export function setSoftMute(accountDid: string | null, profile: AnyProfileView, on: boolean) {
+  if (!accountDid) return
+  const settings = useSettingsStore()
+  const list = (settings.softMutes[accountDid] ?? []).filter((e) => e.did !== profile.did)
+  if (on) {
+    const entry: SoftMuteEntry = { did: profile.did, handle: profile.handle }
+    if (profile.displayName) entry.displayName = profile.displayName
+    if (profile.avatar) entry.avatar = profile.avatar
+    list.unshift(entry)
+  }
+  settings.softMutes = { ...settings.softMutes, [accountDid]: list }
 }
