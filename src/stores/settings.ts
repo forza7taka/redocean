@@ -128,6 +128,8 @@ export const useSettingsStore = defineStore('settings', {
       videoUpload: true,
       /** 予約投稿 (この端末に保存し、タブを開いている間に投稿する) */
       scheduledPosts: true,
+      /** 投稿メニューの「動画をダウンロード」(投稿者の PDS から元の mp4 を取得する) */
+      videoDownload: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -208,6 +210,6 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
   },
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },
   { label: 'chat', keys: ['chat'] },
-  { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload'] },
   { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute'] },
+  { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload', 'videoDownload'] },
 ]

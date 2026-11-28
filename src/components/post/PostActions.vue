@@ -125,6 +125,12 @@
           target="_blank"
           rel="noopener noreferrer"
         />
+        <v-list-item
+          v-if="settings.features.videoDownload && hasVideo"
+          prepend-icon="mdi-download-outline"
+          :title="$t('composePlus.downloadVideo')"
+          @click="onDownloadVideo"
+        />
         <v-list-item prepend-icon="mdi-content-copy" :title="$t('post.copyText')" :disabled="!record?.text" @click="copyText" />
         <v-list-item prepend-icon="mdi-flag-outline" :title="$t('post.report')" :to="{ name: 'reportPost', params: { uri: post.uri } }" />
         <v-list-item
@@ -161,7 +167,7 @@ import { bskyAppUrl } from '@/lib/uri'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
 import type { PostView } from '@/types'
-import { recordOf } from '@/lib/post'
+import { recordOf, videoCidOf } from '@/lib/post'
 
 const props = defineProps<{ post: PostView }>()
 const emit = defineEmits<{ deleted: [uri: string]; translate: [] }>()
@@ -176,6 +182,18 @@ const confirmDelete = ref(false)
 
 const record = computed(() => recordOf(props.post))
 const isMine = computed(() => props.post.author.did === accounts.activeDid)
+const hasVideo = computed(() => Boolean(videoCidOf(props.post)))
+
+/** 動画を元の mp4 のまま保存する (投稿者の PDS から取得。処理は使うときだけ読み込む) */
+async function onDownloadVideo() {
+  toast.info(t('composePlus.downloadingVideo'))
+  try {
+    const { downloadVideo } = await import('@/lib/videoDownload')
+    await downloadVideo(props.post)
+  } catch {
+    toast.error(t('composePlus.downloadVideoFailed'))
+  }
+}
 
 async function run(fn: () => Promise<unknown>) {
   try {

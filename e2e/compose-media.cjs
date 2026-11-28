@@ -1,4 +1,4 @@
-// 投稿画面のメディアの確認 (モック PDS): 画像を再圧縮しない・PNG の透過を保つ (#49)、動画の投稿 (#30)、予約投稿 (#53)
+// 投稿画面のメディアの確認 (モック PDS): 画像を再圧縮しない・PNG の透過を保つ (#49)、動画の投稿 (#30)、予約投稿 (#53)、動画のダウンロード (#77)
 // 動画サービス (video.bsky.app) はこのスクリプトの中で偽の応答を返す。動画の生成に ffmpeg を使う (なければ動画の確認は飛ばす)
 // 使い方: node e2e/compose-media.cjs (先に npm run build && npx vite preview --host 127.0.0.1 --port 4173)
 const { chromium } = require('playwright')
@@ -323,6 +323,33 @@ async function attach(page, files) {
     check(false, `lexicon の検証 (予約): ${e.message}`)
   }
   check((await page.evaluate(() => localStorage.getItem('redocean-scheduled-posts'))) === '[]', '投稿した予約は一覧から消える')
+
+  // ---- #77 動画のダウンロード (実在の公開投稿の動画を、投稿者の PDS から取得する。ネットワークが必要) ----
+  {
+    const feed = await (
+      await fetch('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=bsky.app&filter=posts_with_video&limit=10')
+    ).json()
+    const item = feed.feed?.find((f) => /app\.bsky\.embed\.(video|recordWithMedia)#view/.test(f.post.embed?.$type ?? ''))
+    if (!item) {
+      console.log('SKIP 動画のある投稿が見つからない')
+    } else {
+      await page.goto(BASE + '/thread/' + encodeURIComponent(item.post.uri))
+      await page.waitForTimeout(2000)
+      await page.getByRole('button', { name: 'その他の操作' }).first().click()
+      const menuItem = page.getByRole('menuitem', { name: '動画をダウンロード' }).or(page.getByText('動画をダウンロード'))
+      await page.waitForTimeout(600)
+      if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(/\.png$/, '-download.png'), fullPage: false })
+      const download = page.waitForEvent('download', { timeout: 60000 })
+      await menuItem.first().click()
+      const d = await download
+      const file = await d.path()
+      const head = fs.readFileSync(file).subarray(4, 8).toString()
+      check(
+        /^bsky\.app-[a-z0-9]+\.mp4$/.test(d.suggestedFilename()) && head === 'ftyp',
+        `元の mp4 を保存 (${d.suggestedFilename()} ${fs.statSync(file).size} bytes)`,
+      )
+    }
+  }
 
   check(errors.length === 0, `JS エラーなし ${errors.join(' / ')}`)
   await browser.close()

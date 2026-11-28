@@ -40,3 +40,11 @@ export function pdsEndpointFromDidDoc(doc: unknown, did: string): string | null 
 export function pdsServiceDid(pdsUrl: string): string {
   return `did:web:${new URL(pdsUrl).hostname}`
 }
+
+/** 投稿者の PDS から blob (元のファイル) を取得する URL (com.atproto.sync.getBlob。認証不要) */
+export function blobUrl(pdsUrl: string, did: string, cid: string): string {
+  const url = new URL('/xrpc/com.atproto.sync.getBlob', pdsUrl)
+  url.searchParams.set('did', did)
+  url.searchParams.set('cid', cid)
+  return url.href
+}
