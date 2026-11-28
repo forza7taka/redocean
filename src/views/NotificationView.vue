@@ -1,0 +1,147 @@
+<template>
+  <div class="page">
+    <PageHeader :title="$t('notification.title')" :back="false" />
+    <template v-for="n in visible" :key="n.uri">
+      <PostItem v-if="isPostReason(n.reason) && posts[n.uri]" :post="posts[n.uri]" :class="{ 'notification--unread': !n.isRead }" hide-filtered />
+      <div v-else class="notification" :class="{ 'notification--unread': !n.isRead }">
+        <v-icon :icon="iconOf(n.reason)" :color="colorOf(n.reason)" class="notification__icon" />
+        <div class="notification__body">
+          <UserAvatar :profile="n.author" :size="32" />
+          <p class="notification__text">
+            <router-link :to="profileRoute(n.author.handle)" class="font-weight-bold">{{ n.author.displayName || n.author.handle }}</router-link>
+            {{ textOf(n.reason) }}
+            <span class="text-medium-emphasis"> · <time :datetime="n.indexedAt">{{ formatDate(n.indexedAt, locale) }}</time></span>
+          </p>
+          <router-link v-if="n.reasonSubject && posts[n.reasonSubject]" :to="threadRoute(n.reasonSubject)" class="notification__subject">
+            {{ posts[n.reasonSubject].record?.text || $t('notification.yourPost') }}
+          </router-link>
+        </div>
+      </div>
+    </template>
+    <InfiniteLoader :loading="loading" :done="done" :empty="items.length === 0" @load="loadMore" />
+  </div>
+</template>
+
+<script setup>
+import { computed, onActivated, onMounted, reactive } from 'vue'
+import { useI18n } from 'vue-i18n'
+import PageHeader from '@/components/common/PageHeader.vue'
+import UserAvatar from '@/components/common/UserAvatar.vue'
+import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
+import PostItem from '@/components/post/PostItem.vue'
+import { useAgent } from '@/lib/agent'
+import { useFeed } from '@/lib/useFeed'
+import { formatDate } from '@/lib/format'
+import { profileRoute, threadRoute } from '@/lib/uri'
+import { useBskyStore } from '@/stores/bsky'
+
+const { t, locale } = useI18n()
+const bsky = useBskyStore()
+/** URI -> postView */
+const posts = reactive({})
+
+const POST_REASONS = ['reply', 'mention', 'quote', 'subscribed-post']
+const isPostReason = (reason) => POST_REASONS.includes(reason)
+
+const ICONS = {
+  like: 'mdi-heart',
+  'like-via-repost': 'mdi-heart',
+  repost: 'mdi-repeat',
+  'repost-via-repost': 'mdi-repeat',
+  follow: 'mdi-account-plus',
+  'starterpack-joined': 'mdi-account-group',
+  verified: 'mdi-check-decagram',
+  unverified: 'mdi-alert-decagram-outline',
+}
+const iconOf = (reason) => ICONS[reason] ?? 'mdi-bell-outline'
+const colorOf = (reason) => (reason.startsWith('like') ? 'error' : reason.startsWith('repost') ? 'success' : 'primary')
+const textOf = (reason) => {
+  const key = `notification.reasons.${reason}`
+  const text = t(key)
+  return text === key ? t('notification.reasons.other') : text
+}
+
+// 通知対象の投稿を getPosts でまとめて取得する (25 件ずつ)
+async function hydrate(list) {
+  const uris = new Set()
+  for (const n of list) {
+    if (isPostReason(n.reason)) uris.add(n.uri)
+    else if (n.reasonSubject?.includes('/app.bsky.feed.post/')) uris.add(n.reasonSubject)
+  }
+  const missing = [...uris].filter((u) => !posts[u])
+  for (let i = 0; i < missing.length; i += 25) {
+    const { data } = await useAgent().getPosts({ uris: missing.slice(i, i + 25) })
+    data.posts.forEach((p) => (posts[p.uri] = p))
+  }
+}
+
+const { items, loading, done, loadMore, reset } = useFeed(
+  async (cursor) => {
+    const { data } = await useAgent().listNotifications({ cursor, limit: 40 })
+    await hydrate(data.notifications)
+    return { items: data.notifications, cursor: data.cursor }
+  },
+  { keyOf: (n) => n.uri },
+)
+
+// ミュート・ブロック中のユーザーからの通知は表示しない
+const visible = computed(() => items.value.filter((n) => !n.author.viewer?.muted && !n.author.viewer?.blocking))
+
+async function markSeen() {
+  try {
+    await useAgent().updateSeenNotifications(new Date().toISOString())
+    bsky.unreadCount = 0
+  } catch {
+    // 既読化の失敗は表示に影響しないため無視
+  }
+}
+
+onMounted(async () => {
+  await loadMore()
+  markSeen()
+})
+onActivated(async () => {
+  if (bsky.unreadCount > 0) {
+    await reset()
+    markSeen()
+  }
+})
+</script>
+
+<style scoped>
+.notification {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.notification--unread {
+  background: rgba(var(--v-theme-primary), 0.06);
+}
+.notification__icon {
+  width: 42px;
+  flex-shrink: 0;
+}
+.notification__body {
+  flex: 1;
+  min-width: 0;
+}
+.notification__text {
+  margin: 4px 0 0;
+}
+.notification__text a {
+  color: inherit;
+}
+.notification__subject {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 4px;
+  color: inherit;
+  opacity: 0.8;
+  text-decoration: none;
+  white-space: pre-wrap;
+}
+</style>

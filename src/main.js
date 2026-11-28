@@ -8,7 +8,7 @@ import router from './router'
 import vuetify from './plugins/vuetify'
 import { installAnalytics } from './plugins/analytics'
 import messages from '@/lang/message'
-import '@/common/http'
+import '@/styles/main.css'
 
 const pinia = createPinia()
 pinia.use(piniaPluginPersistedstate)

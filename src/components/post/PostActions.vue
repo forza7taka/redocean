@@ -1,0 +1,140 @@
+<template>
+  <div class="post-actions" role="group" :aria-label="$t('post.actions')" @click.stop>
+    <v-btn
+      variant="text"
+      size="small"
+      prepend-icon="mdi-comment-outline"
+      :disabled="post.viewer?.replyDisabled"
+      :to="{ name: 'reply', params: { uri: post.uri } }"
+      :aria-label="$t('post.reply')"
+    >
+      {{ formatCount(post.replyCount, locale) }}
+    </v-btn>
+
+    <v-menu>
+      <template #activator="{ props: menuProps }">
+        <v-btn
+          v-bind="menuProps"
+          variant="text"
+          size="small"
+          prepend-icon="mdi-repeat"
+          :color="post.viewer?.repost ? 'success' : undefined"
+          :aria-label="post.viewer?.repost ? $t('post.undoRepost') : $t('post.repost')"
+          :aria-pressed="Boolean(post.viewer?.repost)"
+        >
+          {{ formatCount(post.repostCount, locale) }}
+        </v-btn>
+      </template>
+      <v-list density="compact">
+        <v-list-item prepend-icon="mdi-repeat" :title="post.viewer?.repost ? $t('post.undoRepost') : $t('post.repost')" @click="run(() => toggleRepost(post))" />
+        <v-list-item
+          prepend-icon="mdi-format-quote-close"
+          :title="$t('post.quote')"
+          :disabled="post.viewer?.embeddingDisabled"
+          :to="{ name: 'quote', params: { uri: post.uri } }"
+        />
+      </v-list>
+    </v-menu>
+
+    <v-btn
+      variant="text"
+      size="small"
+      :prepend-icon="post.viewer?.like ? 'mdi-heart' : 'mdi-heart-outline'"
+      :color="post.viewer?.like ? 'error' : undefined"
+      :aria-label="post.viewer?.like ? $t('post.unlike') : $t('post.like')"
+      :aria-pressed="Boolean(post.viewer?.like)"
+      @click="run(() => toggleLike(post))"
+    >
+      {{ formatCount(post.likeCount, locale) }}
+    </v-btn>
+
+    <v-menu>
+      <template #activator="{ props: menuProps }">
+        <v-btn v-bind="menuProps" variant="text" size="small" icon="mdi-dots-horizontal" :aria-label="$t('post.more')" />
+      </template>
+      <v-list density="compact">
+        <v-list-item v-if="settings.translation.apiKey && post.record?.text" prepend-icon="mdi-translate" :title="$t('post.translate')" @click="$emit('translate')" />
+        <v-list-item prepend-icon="mdi-link-variant" :title="$t('post.copyLink')" @click="copyLink" />
+        <v-list-item prepend-icon="mdi-open-in-new" :title="$t('post.openInBsky')" :href="bskyAppUrl(post.uri, post.author.handle)" target="_blank" rel="noopener noreferrer" />
+        <v-list-item prepend-icon="mdi-content-copy" :title="$t('post.copyText')" :disabled="!post.record?.text" @click="copyText" />
+        <v-list-item prepend-icon="mdi-flag-outline" :title="$t('post.report')" :to="{ name: 'reportPost', params: { uri: post.uri } }" />
+        <v-list-item v-if="isMine" prepend-icon="mdi-delete-outline" base-color="error" :title="$t('post.delete')" @click="confirmDelete = true" />
+      </v-list>
+    </v-menu>
+
+    <v-dialog v-model="confirmDelete" max-width="400">
+      <v-card :title="$t('post.deleteConfirmTitle')" :text="$t('post.deleteConfirm')">
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="confirmDelete = false">{{ $t('common.cancel') }}</v-btn>
+          <v-btn color="error" variant="flat" @click="doDelete">{{ $t('post.delete') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+  </div>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useClipboard } from '@vueuse/core'
+import { useAccountsStore } from '@/stores/accounts'
+import { useSettingsStore } from '@/stores/settings'
+import { toggleLike, toggleRepost, deletePost } from '@/lib/actions'
+import { formatCount } from '@/lib/format'
+import { bskyAppUrl } from '@/lib/uri'
+import { useCatchError } from '@/common/catchError'
+import { useToast } from '@/common/toast'
+
+const props = defineProps({
+  post: { type: Object, required: true },
+})
+const emit = defineEmits(['deleted', 'translate'])
+
+const { t, locale } = useI18n()
+const accounts = useAccountsStore()
+const settings = useSettingsStore()
+const { copy } = useClipboard({ legacy: true })
+const { catchError } = useCatchError()
+const toast = useToast()
+const confirmDelete = ref(false)
+
+const isMine = computed(() => props.post.author.did === accounts.activeDid)
+
+async function run(fn) {
+  try {
+    await fn()
+  } catch (e) {
+    catchError(e)
+  }
+}
+
+async function copyLink() {
+  await copy(bskyAppUrl(props.post.uri, props.post.author.handle))
+  toast.success(t('common.copied'))
+}
+
+async function copyText() {
+  await copy(props.post.record?.text ?? '')
+  toast.success(t('common.copied'))
+}
+
+async function doDelete() {
+  confirmDelete.value = false
+  await run(async () => {
+    await deletePost(props.post.uri)
+    toast.success(t('post.deleted'))
+    emit('deleted', props.post.uri)
+  })
+}
+</script>
+
+<style scoped>
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  margin-left: -8px;
+}
+</style>

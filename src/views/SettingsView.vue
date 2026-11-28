@@ -1,0 +1,154 @@
+<template>
+  <div class="page page--narrow">
+    <PageHeader :title="$t('settings.title')" />
+
+    <section class="settings-section">
+      <h2 class="section-title">{{ $t('settings.app') }}</h2>
+      <v-select
+        v-model="settings.locale"
+        :items="[{ title: $t('settings.localeAuto'), value: null }, { title: '日本語', value: 'ja' }, { title: 'English', value: 'en' }]"
+        :label="$t('settings.locale')"
+        variant="outlined"
+      />
+      <v-radio-group v-model="settings.handed" :label="$t('settings.handed')" inline>
+        <v-radio :label="$t('settings.rightHanded')" value="right" />
+        <v-radio :label="$t('settings.leftHanded')" value="left" />
+      </v-radio-group>
+    </section>
+
+    <section class="settings-section">
+      <h2 class="section-title">{{ $t('settings.translation') }}</h2>
+      <p class="text-body-medium mb-4">{{ $t('settings.translationHelp') }}</p>
+      <v-text-field
+        v-model="settings.translation.apiKey"
+        :label="$t('settings.translationApiKey')"
+        type="password"
+        autocomplete="off"
+        variant="outlined"
+        clearable
+      />
+      <v-select v-model="settings.translation.targetLang" :items="LANGUAGE_OPTIONS" :label="$t('settings.translationTarget')" variant="outlined" />
+    </section>
+
+    <section v-if="accounts.isLoggedIn" class="settings-section">
+      <h2 class="section-title">{{ $t('settings.account', { handle: accounts.active.handle }) }}</h2>
+      <fieldset class="color-field">
+        <legend class="text-body-medium mb-2">{{ $t('settings.color') }}</legend>
+        <div class="color-swatches">
+          <button
+            v-for="c in ACCOUNT_COLORS"
+            :key="c.value ?? 'none'"
+            type="button"
+            class="color-swatch"
+            :class="{ 'color-swatch--active': prefs.color === c.value }"
+            :style="{ background: c.value ?? 'transparent' }"
+            :aria-label="$t(`settings.colors.${c.name}`)"
+            :aria-pressed="prefs.color === c.value"
+            @click="update({ color: c.value })"
+          >
+            <v-icon v-if="!c.value" icon="mdi-cancel" size="18" />
+          </button>
+        </div>
+      </fieldset>
+      <v-select
+        :model-value="prefs.postLangs"
+        :items="LANGUAGE_OPTIONS"
+        :label="$t('settings.postLangs')"
+        :hint="$t('settings.postLangsHint')"
+        persistent-hint
+        multiple
+        chips
+        closable-chips
+        variant="outlined"
+        class="mt-4"
+        @update:model-value="(v) => update({ postLangs: v.slice(0, 3) })"
+      />
+
+      <h3 class="subsection-title">{{ $t('settings.push') }}</h3>
+      <v-switch :model-value="prefs.push.enable" :label="$t('settings.pushEnable')" color="primary" hide-details @update:model-value="togglePush" />
+      <div v-if="prefs.push.enable" class="ml-4">
+        <v-checkbox
+          v-for="key in PUSH_KEYS"
+          :key="key"
+          :model-value="prefs.push[key]"
+          :label="$t(`settings.pushReasons.${key}`)"
+          density="compact"
+          hide-details
+          @update:model-value="(v) => update({ push: { ...prefs.push, [key]: v } })"
+        />
+      </div>
+
+      <v-list class="mt-4" lines="two">
+        <v-list-item :to="{ name: 'moderationSettings' }" prepend-icon="mdi-shield-half-full" :title="$t('settings.moderation')" :subtitle="$t('settings.moderationHelp')" append-icon="mdi-chevron-right" />
+        <v-list-item :to="{ name: 'mutedWords' }" prepend-icon="mdi-comment-remove-outline" :title="$t('settings.mutedWords')" :subtitle="$t('settings.mutedWordsHelp')" append-icon="mdi-chevron-right" />
+        <v-list-item :to="{ name: 'customFeedSort' }" prepend-icon="mdi-sort" :title="$t('feeds.manage')" append-icon="mdi-chevron-right" />
+      </v-list>
+    </section>
+
+    <section class="settings-section">
+      <h2 class="section-title">{{ $t('settings.other') }}</h2>
+      <v-list>
+        <v-list-item :to="{ name: 'sync' }" prepend-icon="mdi-sync" :title="$t('nav.sync')" append-icon="mdi-chevron-right" />
+        <v-list-item :to="{ name: 'about' }" prepend-icon="mdi-information-outline" :title="$t('nav.about')" append-icon="mdi-chevron-right" />
+        <v-list-item :to="{ name: 'privacypolicy' }" prepend-icon="mdi-shield-account-outline" :title="$t('nav.privacy')" append-icon="mdi-chevron-right" />
+      </v-list>
+    </section>
+  </div>
+</template>
+
+<script setup>
+import { computed } from 'vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import { useSettingsStore } from '@/stores/settings'
+import { useAccountsStore } from '@/stores/accounts'
+import { LANGUAGE_OPTIONS } from '@/lib/languages'
+import { ACCOUNT_COLORS } from '@/lib/colors'
+
+const PUSH_KEYS = ['follow', 'like', 'repost', 'reply', 'mention', 'quote']
+
+const settings = useSettingsStore()
+const accounts = useAccountsStore()
+const prefs = computed(() => settings.prefsFor(accounts.activeDid))
+
+function update(patch) {
+  settings.updateAccountPrefs(accounts.activeDid, patch)
+}
+
+async function togglePush(enable) {
+  if (enable && 'Notification' in window && Notification.permission === 'default') {
+    await Notification.requestPermission()
+  }
+  update({ push: { ...prefs.value.push, enable: Boolean(enable) } })
+}
+</script>
+
+<style scoped>
+.settings-section {
+  padding: 16px;
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.color-field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.color-swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--v-border-color), 0.4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.color-swatch--active {
+  outline: 3px solid rgb(var(--v-theme-on-surface));
+  outline-offset: 2px;
+}
+</style>

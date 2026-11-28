@@ -1,125 +1,116 @@
 <template>
-  <v-app color="red-lighten-4">
-    <Header />
-    <v-main>
+  <v-app>
+    <a href="#main" class="skip-link">{{ $t('nav.skip') }}</a>
+
+    <v-app-bar flat density="comfortable" class="app-bar" :style="accentStyle">
+      <v-app-bar-nav-icon v-if="!mdAndUp" :aria-label="$t('nav.menu')" @click="drawer = !drawer" />
+      <v-app-bar-title>
+        <router-link :to="{ name: accounts.isLoggedIn ? 'home' : 'login' }" class="app-bar__brand">redocean</router-link>
+      </v-app-bar-title>
+      <template #append>
+        <template v-if="accounts.isLoggedIn">
+          <v-btn icon="mdi-magnify" variant="text" :to="{ name: 'search' }" :aria-label="$t('nav.search')" />
+          <v-btn icon variant="text" :to="{ name: 'notification' }" :aria-label="bsky.unreadCount ? $t('notification.unread', { n: bsky.unreadCount }) : $t('nav.notifications')">
+            <v-badge v-if="bsky.unreadCount" :content="bsky.unreadCount > 99 ? '99+' : bsky.unreadCount" color="error">
+              <v-icon icon="mdi-bell-outline" />
+            </v-badge>
+            <v-icon v-else icon="mdi-bell-outline" />
+          </v-btn>
+        </template>
+        <AccountMenu v-if="accounts.accounts.length" />
+      </template>
+    </v-app-bar>
+
+    <v-navigation-drawer :model-value="mdAndUp || drawer" :permanent="mdAndUp" :temporary="!mdAndUp" :location="drawerLocation" width="240" @update:model-value="(v) => (drawer = v)">
+      <AppNav />
+    </v-navigation-drawer>
+
+    <v-main id="main" tabindex="-1">
       <router-view v-slot="{ Component, route: r }">
-        <keep-alive :max="10" :include="cachedViews">
+        <keep-alive :key="accounts.activeDid ?? 'guest'" :max="10" :include="cachedViews">
           <component :is="Component" :key="r.fullPath" />
         </keep-alive>
       </router-view>
-      <v-btn v-if="store.getAccessJwt && visiblePost" to="/post" class="floating-button" fab dark :color="color"
-        icon>
-        <v-icon>mdi-plus</v-icon>
-      </v-btn>
     </v-main>
-    <Footer v-if="visibleFooter" />
+
+    <v-btn
+      v-if="accounts.isLoggedIn && route.meta.fab"
+      :to="{ name: 'post' }"
+      icon="mdi-pencil"
+      color="primary"
+      size="large"
+      class="compose-fab"
+      :class="`compose-fab--${settings.handed}`"
+      :aria-label="$t('compose.title.post')"
+    />
+
+    <v-bottom-navigation v-if="accounts.isLoggedIn && !mdAndUp" grow :aria-label="$t('nav.main')">
+      <v-btn :to="{ name: 'home' }" :aria-label="$t('nav.home')"><v-icon icon="mdi-home-outline" /><span>{{ $t('nav.home') }}</span></v-btn>
+      <v-btn :to="{ name: 'search' }" :aria-label="$t('nav.search')"><v-icon icon="mdi-magnify" /><span>{{ $t('nav.search') }}</span></v-btn>
+      <v-btn :to="{ name: 'notification' }" :aria-label="$t('nav.notifications')">
+        <v-badge v-if="bsky.unreadCount" dot color="error"><v-icon icon="mdi-bell-outline" /></v-badge>
+        <v-icon v-else icon="mdi-bell-outline" />
+        <span>{{ $t('nav.notifications') }}</span>
+      </v-btn>
+      <v-btn :to="{ name: 'profile' }" exact :aria-label="$t('nav.profile')"><v-icon icon="mdi-account-outline" /><span>{{ $t('nav.profile') }}</span></v-btn>
+    </v-bottom-navigation>
+
     <v-snackbar-queue v-model="toastQueue" location="top right" />
   </v-app>
 </template>
 
 <script setup>
-import Header from '@/components/HeaderView.vue'
-import Footer from '@/components/FooterView.vue'
-import { ref, watch, onBeforeMount } from 'vue'
-import { useMainStore as useStore } from '@/stores/main'
-import { useRoute } from "vue-router"
+import { computed, ref, watch, watchEffect } from 'vue'
+import { useRoute } from 'vue-router'
+import { useDisplay, useLocale } from 'vuetify'
+import { useI18n } from 'vue-i18n'
+import AppNav from '@/components/layout/AppNav.vue'
+import AccountMenu from '@/components/layout/AccountMenu.vue'
 import { toastQueue } from '@/common/toast'
-import Parse from "parse"
-import { useParseSettings } from '@/common/parseSettings'
+import { useNotificationPoller } from '@/lib/useNotificationPoller'
+import { useAccountsStore } from '@/stores/accounts'
+import { useBskyStore } from '@/stores/bsky'
+import { useSettingsStore } from '@/stores/settings'
 
-const store = useStore()
 const route = useRoute()
-const visiblePost = ref(false)
-const visibleFooter = ref(false)
-const color = ref(null)
-const parseSettings = useParseSettings()
+const { mdAndUp } = useDisplay()
+const { t, locale } = useI18n()
+const vuetifyLocale = useLocale()
+const accounts = useAccountsStore()
+const bsky = useBskyStore()
+const settings = useSettingsStore()
+const drawer = ref(false)
+
 // 戻る操作で一覧のスクロール位置・取得済みデータを保つためにキャッシュする画面
-const cachedViews = ['HomeView', 'TimeLineView', 'ProfileView', 'NotificationView', 'CustomFeedView', 'FollowersView', 'FollowsView', 'LikesView', 'SuggestionsView']
+const cachedViews = ['HomeView', 'ProfileView', 'NotificationView', 'FeedView', 'ActorListView', 'SearchView', 'ThreadView', 'FeedDiscoverView']
 
-onBeforeMount(async () => {
-  if (!import.meta.env.VITE_PARSE_APP_ID) {
-    return
-  }
-  Parse.initialize(import.meta.env.VITE_PARSE_APP_ID, import.meta.env.VITE_PARSE_JAVASCRIPT_KEY);
-  Parse.serverURL = import.meta.env.VITE_PARSE_SERVER_URI
-  await parseSettings.download()
-
+const drawerLocation = computed(() => (settings.handed === 'left' ? 'left' : mdAndUp.value ? 'left' : 'right'))
+const accentStyle = computed(() => {
+  const color = settings.prefsFor(accounts.activeDid).color
+  return color ? { borderBottom: `4px solid ${color}` } : null
 })
 
-watch(() => store.getColor, () => {
-  color.value = store.getColor || 'pink-lighten-2'
+useNotificationPoller()
+
+// 表示言語の反映
+watchEffect(() => {
+  const preferred = settings.locale ?? (navigator.language?.startsWith('ja') ? 'ja' : 'en')
+  locale.value = preferred
+  vuetifyLocale.current.value = preferred
+  document.documentElement.lang = preferred
 })
 
-onBeforeMount(async () => {
-  color.value = store.getColor || 'pink-lighten-2'
+// ページタイトル
+watchEffect(() => {
+  const key = route.meta.titleKey
+  document.title = key ? `${t(key)} - redocean` : 'redocean'
 })
 
-watch(() => route.path, (newPath) => {
-  if (newPath !== '') {
-    visibleFooter.value = true
-  }
-  if (newPath.startsWith('/timeline')) {
-    visiblePost.value = true
-    return
-  }
-  if (newPath.startsWith('/thread')) {
-    visiblePost.value = true
-    return
-  }
-  if (newPath.startsWith('/popular')) {
-    visiblePost.value = true
-    return
-  }
-  if (newPath.startsWith('/home')) {
-    visiblePost.value = true
-    return
-  }
-  if (newPath.startsWith('/customFeed')) {
-    if (newPath.startsWith('/customFeedList')) {
-      visiblePost.value = false
-      return
-    }
-    if (newPath.startsWith('/customFeedSort')) {
-      visiblePost.value = false
-      return
-    }
-    visiblePost.value = true
-    return
-  }
-  if (newPath.startsWith('/profile')) {
-    if (newPath.startsWith('/profileEdit')) {
-      visiblePost.value = false
-      return
-    }
-    visiblePost.value = true
-    return
-  }
-  visiblePost.value = false
-})
-
-
+// 画面遷移時はモバイルのドロワーを閉じ、メイン領域へフォーカスを移す (スクリーンリーダー向け)
+watch(
+  () => route.fullPath,
+  () => {
+    if (!mdAndUp.value) drawer.value = false
+  },
+)
 </script>
-<style>
-.displayArea {
-  margin: 5px;
-  min-width: 375px;
-  max-width: 600px;
-}
-
-.v-toolbar {
-  background-color: white
-}
-
-.floating-button {
-  position: fixed;
-  bottom: 50px;
-  left: v-bind('store.getHanded ? `auto` : `20px`');
-  right: v-bind('store.getHanded ? `20px` : `auto`');
-  z-index: 9999;
-}
-
-.link {
-  color: inherit;
-  text-decoration: none;
-}
-</style>

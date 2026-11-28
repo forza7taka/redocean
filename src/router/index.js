@@ -1,217 +1,84 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import Login from '@/components/LoginView.vue';
-import TimeLine from '@/components/TimeLineView.vue';
-import Profile from '@/components/ProfileView.vue';
-import Followers from '@/components/FollowersView.vue';
-import Follows from '@/components/FollowsView.vue';
-import Popular from '@/components/PopularFeedView.vue';
-import Suggestions from '@/components/SuggestionsView.vue';
-import PrivacyPolicy from '@/components/PrivacyPolicyView.vue';
-import ProfileEdit from '@/components/ProfileEditView.vue';
-import Notification from '@/components/NotificationView.vue'
-import Likes from '@/components/LikesView.vue'
-import Thread from '@/components/ThreadView.vue'
-import Mutes from '@/components/MutesView.vue'
-import InviteCodes from '@/components/InviteCodesView.vue'
-import Post from '@/components/PostFormView.vue'
-import Settings from '@/components/SettingsView.vue'
-import Blocks from '@/components/BlocksView.vue'
-import Moderation from '@/components/ModerationView.vue'
-import AccountSetting from '@/components/AccountSettingsView.vue'
-import AccountSettingsPush from '@/components/AccountSettingsPushView.vue'
-import AccountSettingsFilter from '@/components/AccountSettingsFilterView.vue'
-import CustomFeed from '@/components/CustomFeedView.vue'
-import Sync from "@/components/SyncView.vue"
-import CustomFeedList from '@/components/CustomFeedListView.vue'
-import AccountSettingsMuteWords from '@/components/AccountSettingsMuteWordsView.vue'
-import Dsescription from '@/components/DsescriptionView.vue'
-import Home from '@/components/HomeView.vue'
-import CustomFeedSort from '@/components/CustomFeedSortView.vue'
+import { useAccountsStore } from '@/stores/accounts'
+import { bootstrap } from '@/lib/bootstrap'
+
+const auth = { auth: true }
+
 const routes = [
+  { path: '/', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { titleKey: 'login.title' } },
+  { path: '/home', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { ...auth, titleKey: 'nav.home', fab: true } },
+  { path: '/customFeed', name: 'customFeed', component: () => import('@/views/HomeView.vue'), props: { all: true }, meta: { ...auth, titleKey: 'nav.feeds', fab: true } },
+  { path: '/customFeedList', name: 'customFeedList', component: () => import('@/views/FeedDiscoverView.vue'), meta: { ...auth, titleKey: 'feeds.discover' } },
+  { path: '/customFeedSort', name: 'customFeedSort', component: () => import('@/views/FeedSortView.vue'), meta: { ...auth, titleKey: 'feeds.manage' } },
+  { path: '/feed/:uri', name: 'feed', component: () => import('@/views/FeedView.vue'), meta: { ...auth, fab: true } },
   {
-    path: '/',
-    name: 'login',
-    component: Login
-  },
-  {
-    path: '/timeline',
-    name: 'timeline',
-    component: TimeLine
-  },
-  {
-    path: '/timeline/:uri',
-    name: 'timeline_uri',
-    component: TimeLine
-  },
-  {
-    path: '/thread/:uri',
-    name: 'thread_uri',
-    component: Thread
-  },
-
-  {
-    path: '/popular/',
+    path: '/popular',
     name: 'popular',
-    component: Popular
+    component: () => import('@/views/FeedView.vue'),
+    // app.bsky.unspecced.getPopular は廃止されたため公式の Discover フィードを表示する
+    props: { uri: 'at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot', defaultTitle: 'Discover' },
+    meta: { ...auth, titleKey: 'nav.popular', fab: true },
   },
-  {
-    path: '/suggestions/',
-    name: 'suggestions',
-    component: Suggestions
-  },
-  {
-    path: '/profile',
-    name: 'profile',
-    component: Profile
-  },
-  {
-    path: '/profile/:handle',
-    name: 'profile_handle',
-    component: Profile
-  },
-  {
-    path: '/profileEdit',
-    name: 'profileEdit',
-    component: ProfileEdit
-  },
-  {
-    path: '/blocks',
-    name: 'blocks',
-    component: Blocks
-  },
-  {
-    path: '/followers/:handle',
-    name: 'followers',
-    component: Followers
-  },
-  {
-    path: '/follows/:handle',
-    name: 'follows',
-    component: Follows
-  },
-  {
-    path: '/privacypolicy',
-    name: 'privacypolicy',
-    component: PrivacyPolicy
-  },
-  {
-    path: '/notification',
-    name: 'notification',
-    component: Notification
-  },
-  {
-    path: '/likes',
-    name: 'likes',
-    component: Likes
-  },
-  {
-    path: '/likes/:handle',
-    name: 'likes_handle',
-    component: Likes
-  },
-  {
-    path: '/mutes',
-    name: 'mutes',
-    component: Mutes
-  },
-  {
-    path: '/inviteCodes',
-    name: 'inviteCodes',
-    component: InviteCodes
-  },
-  {
-    path: '/post',
-    name: 'post',
-    component: Post
-  },
-  {
-    path: '/reply/:uri',
-    name: 'reply',
-    component: Post
-  },
-  {
-    path: '/editPost/:uri',
-    name: 'editPost',
-    component: Post
-  },
-  {
-    path: '/quoteRepost/:uri',
-    name: 'quoteRepost',
-    component: Post
-  },
-  {
-    path: '/settings',
-    name: 'settings',
-    component: Settings
-  },
-  {
-    path: '/reportPost/:uri',
-    name: 'reportPost',
-    component: Moderation
-  },
-  {
-    path: '/reportUser/:handle',
-    name: 'reportUser',
-    component: Moderation
-  },
-  {
-    path: '/accountSetting/:did/:handle',
-    name: 'accountSetting',
-    component: AccountSetting
-  },
-  {
-    path: '/accountSettingsPush/:did/:handle',
-    name: 'accountSettingsPush',
-    component: AccountSettingsPush
-  },
-  {
-    path: '/accountSettingsFilter/:did/:handle',
-    name: 'accountSettingsFilter',
-    component: AccountSettingsFilter
-  },
-  {
-    path: '/customFeed/',
-    name: 'customFeed',
-    component: CustomFeed
-  },
-  {
-    path: '/sync',
-    name: 'sync',
-    component: Sync
-  },
-  {
-    path: '/home',
-    name: 'Home',
-    component: Home
-  },
-  {
-    path: '/customFeedList',
-    name: 'customFeedList',
-    component: CustomFeedList
-  },
-  {
-    path: '/accountSettingsMuteWords/:did/:handle',
-    name: 'accountSettingsMuteWords',
-    component: AccountSettingsMuteWords
-  },
-  {
-    path: '/dsescription',
-    name: 'dsescription',
-    component: Dsescription
-  },
-  {
-    path: '/customFeedSort',
-    name: 'customFeedSort',
-    component: CustomFeedSort
+  { path: '/thread/:uri', name: 'thread', component: () => import('@/views/ThreadView.vue'), meta: { ...auth, fab: true } },
+  { path: '/profile/:handle?', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { ...auth, fab: true } },
+  { path: '/profileEdit', name: 'profileEdit', component: () => import('@/views/ProfileEditView.vue'), meta: { ...auth, titleKey: 'profile.edit' } },
+  { path: '/followers/:handle', name: 'followers', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'followers' } },
+  { path: '/follows/:handle', name: 'follows', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'follows' } },
+  { path: '/mutes', name: 'mutes', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'mutes', titleKey: 'nav.mutes' } },
+  { path: '/blocks', name: 'blocks', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'blocks', titleKey: 'nav.blocks' } },
+  { path: '/suggestions', name: 'suggestions', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'suggestions', titleKey: 'nav.suggestions' } },
+  { path: '/notification', name: 'notification', component: () => import('@/views/NotificationView.vue'), meta: { ...auth, titleKey: 'notification.title' } },
+  { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue'), meta: { ...auth, titleKey: 'search.title' } },
+  { path: '/post', name: 'post', component: () => import('@/views/ComposeView.vue'), meta: { ...auth, titleKey: 'compose.title.post' } },
+  { path: '/reply/:uri', name: 'reply', component: () => import('@/views/ComposeView.vue'), meta: { ...auth, titleKey: 'compose.title.reply' } },
+  { path: '/quoteRepost/:uri', name: 'quote', component: () => import('@/views/ComposeView.vue'), meta: { ...auth, titleKey: 'compose.title.quote' } },
+  { path: '/reportPost/:uri', name: 'reportPost', component: () => import('@/views/ReportView.vue'), meta: { ...auth, titleKey: 'report.titlePost' } },
+  { path: '/reportUser/:handle', name: 'reportUser', component: () => import('@/views/ReportView.vue'), meta: { ...auth, titleKey: 'report.titleUser' } },
+  { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { titleKey: 'settings.title' } },
+  { path: '/settings/moderation', name: 'moderationSettings', component: () => import('@/views/ModerationSettingsView.vue'), meta: { ...auth, titleKey: 'settings.moderation' } },
+  { path: '/settings/mutedWords', name: 'mutedWords', component: () => import('@/views/MutedWordsView.vue'), meta: { ...auth, titleKey: 'settings.mutedWords' } },
+  { path: '/sync', name: 'sync', component: () => import('@/views/SyncView.vue'), meta: { titleKey: 'sync.title' } },
+  { path: '/about', name: 'about', component: () => import('@/views/AboutView.vue'), meta: { titleKey: 'nav.about' } },
+  { path: '/privacypolicy', name: 'privacypolicy', component: () => import('@/views/PrivacyPolicyView.vue'), meta: { titleKey: 'nav.privacy' } },
 
-  }
-];
+  // 旧 URL との互換
+  { path: '/timeline/:uri?', redirect: { name: 'home' } },
+  { path: '/likes/:handle?', redirect: { name: 'profile' } },
+  { path: '/editPost/:uri', redirect: { name: 'post' } },
+  { path: '/inviteCodes', redirect: { name: 'settings' } },
+  { path: '/dsescription', redirect: { name: 'about' } },
+  { path: '/accountSetting/:did?/:handle?', redirect: { name: 'settings' } },
+  { path: '/accountSettingsPush/:did?/:handle?', redirect: { name: 'settings' } },
+  { path: '/accountSettingsFilter/:did?/:handle?', redirect: { name: 'moderationSettings' } },
+  { path: '/accountSettingsMuteWords/:did?/:handle?', redirect: { name: 'mutedWords' } },
+
+  { path: '/:pathMatch(.*)*', name: 'notFound', component: () => import('@/views/NotFoundView.vue'), meta: { titleKey: 'notFound.title' } },
+]
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior(to, from, savedPosition) {
     return savedPosition ?? { top: 0 }
-  }
+  },
 })
-export default router;
+
+let initialNavigation = true
+
+router.beforeEach(async (to) => {
+  const isInitial = initialNavigation
+  initialNavigation = false
+  // 保存済みセッションの再開とサーバ設定の読み込みを最初の遷移前に済ませる
+  await bootstrap()
+  const accounts = useAccountsStore()
+  if (to.meta.auth && !accounts.isLoggedIn) {
+    return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : undefined }
+  }
+  // アプリ起動直後にログイン済みならホームを開く (アカウント管理は明示的に / を開いた場合のみ)
+  if (isInitial && to.name === 'login' && accounts.isLoggedIn && !to.query.redirect) {
+    return { name: 'home' }
+  }
+  return true
+})
+
+export default router
