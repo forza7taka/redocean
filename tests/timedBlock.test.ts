@@ -77,6 +77,14 @@ describe('期限付きブロック', () => {
     expect(blockExpiryOf(ME, ALICE.did)).toBe(null)
   })
 
+  it('使うアカウント (Agent) が指定したアカウントと違うときは、ブロックせず解除予定も保存しない', async () => {
+    const profile = { ...ALICE } as AnyProfileView
+    await expect(blockFor('did:plc:other', profile, 'day')).rejects.toThrow()
+    expect(created).toEqual([])
+    expect(blockExpiryOf('did:plc:other', ALICE.did)).toBe(null)
+    expect(blockExpiryOf(ME, ALICE.did)).toBe(null)
+  })
+
   it('期限を過ぎたブロックのレコードだけを消し、解除予定も消す', async () => {
     const now = Date.parse('2026-11-28T12:00:00.000Z')
     setBlockExpiry(ME, ALICE, { until: '2026-11-28T11:00:00.000Z', uri: URI('3alice') })

@@ -126,6 +126,23 @@ async function timedBlock(page, tag) {
   await page.screenshot({ path: `${OUT}/small-${tag}-block-manage.png`, fullPage: true })
   await a11y(page, tag, '管理画面')
 
+  // 今すぐ解除は、確認してから (キャンセルしたらレコードを消さない)
+  const beforeConfirm = calls.length
+  await page.getByRole('button', { name: 'atproto.com のブロックを今すぐ解除' }).click()
+  const unblockDialog = page.getByRole('dialog')
+  await unblockDialog.waitFor()
+  await page.waitForTimeout(500)
+  check(await unblockDialog.getByText('ブロックを解除しますか？').isVisible(), `${tag} 今すぐ解除の前に確認する`)
+  await page.screenshot({ path: `${OUT}/small-${tag}-block-unblock-confirm.png` })
+  await a11y(page, tag, '解除の確認')
+  await unblockDialog.getByRole('button', { name: 'キャンセル' }).click()
+  await page.waitForTimeout(500)
+  check(
+    !calls.slice(beforeConfirm).some((c) => c.nsid === 'com.atproto.repo.deleteRecord'),
+    `${tag} 確認でキャンセルしたらブロックのレコードを消さない`,
+  )
+  check(await page.getByRole('button', { name: 'atproto.com のブロックを今すぐ解除' }).isVisible(), `${tag} キャンセルしたら一覧に残る`)
+
   // 期限を過ぎたら、開いたときにブロックのレコードを消す
   await page.evaluate((alice) => {
     const s = JSON.parse(localStorage.getItem('redocean-settings'))

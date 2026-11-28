@@ -116,7 +116,10 @@ export function setBlockExpiry(
 
 /** 期間を指定してブロックする (無期限なら解除予定を消す)。すでにブロック中なら期限だけ付け直す */
 export async function blockFor(accountDid: string, profile: AnyProfileView, duration: MuteDuration): Promise<void> {
+  // 操作中にアカウントを切り替えたとき、別のアカウントでブロックしたり、別のアカウントの解除予定として保存したりしない
+  if (useAgent().did !== accountDid) throw new Error('The active account has changed')
   if (!profile.viewer?.blocking) await toggleBlock(profile)
+  if (useAgent().did !== accountDid) throw new Error('The active account has changed')
   const until = muteUntil(duration)
   const uri = profile.viewer?.blocking
   setBlockExpiry(accountDid, profile, until && uri ? { until, uri } : null)

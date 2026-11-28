@@ -67,11 +67,28 @@
             variant="text"
             :loading="unblocking === e.did"
             :aria-label="$t('smallProfile.block.unblockNow', { name: e.handle || e.did })"
-            @click="unblockNow(e)"
+            @click="confirmUnblock = e"
           />
         </li>
       </ul>
     </section>
+
+    <!-- プロフィールのブロック解除と同じく、確認してから解除する -->
+    <v-dialog :model-value="Boolean(confirmUnblock)" max-width="420" @update:model-value="(v) => !v && (confirmUnblock = null)">
+      <v-card :title="$t('profile.unblock')">
+        <v-card-text>
+          <p v-if="confirmUnblock" class="unblock-target font-weight-bold">
+            {{ confirmUnblock.handle ? `@${confirmUnblock.handle}` : confirmUnblock.did }}
+          </p>
+          <p class="mb-0">{{ $t('profile.unblockConfirm') }}</p>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="confirmUnblock = null">{{ $t('common.cancel') }}</v-btn>
+          <v-btn color="error" variant="flat" @click="unblockConfirmed">{{ $t('common.ok') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
@@ -110,14 +127,25 @@ const timedBlocks = computed(() =>
     .sort((a, b) => a.until.localeCompare(b.until)),
 )
 
+type TimedBlock = { did: string; handle: string; uri: string }
+const confirmUnblock = ref<TimedBlock | null>(null)
+
+function unblockConfirmed() {
+  const e = confirmUnblock.value
+  confirmUnblock.value = null
+  if (e) unblockNow(e)
+}
+
 /** 期限を待たずにブロックを解除する (自分のブロックのレコードを消す) */
-async function unblockNow(e: { did: string; handle: string; uri: string }) {
+async function unblockNow(e: TimedBlock) {
   const me = accounts.activeDid
   if (!me) return
   unblocking.value = e.did
   try {
     const rkey = blockRkeyOf(e.uri, me)
-    if (rkey) await useAgent().app.bsky.graph.block.delete({ repo: me, rkey })
+    const agent = useAgent()
+    if (agent.did !== me) throw new Error('The active account has changed')
+    if (rkey) await agent.app.bsky.graph.block.delete({ repo: me, rkey })
     setBlockExpiry(me, e, null)
     toast.success(t('smallProfile.block.unblocked'))
   } catch (err) {
@@ -164,6 +192,11 @@ async function unmuteNow(e: { did: string; handle: string }) {
   gap: 12px;
   padding: 8px 0;
   border-bottom: 1px solid var(--dads-divider);
+}
+
+.unblock-target {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
 }
 
 .mute-list__name {
