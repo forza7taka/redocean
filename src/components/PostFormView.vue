@@ -59,8 +59,8 @@ import { useFileDialog } from '@vueuse/core'
 import { useRequestPost } from '../common/requestPost.js'
 import { useRequestGet } from '../common/requestGet.js'
 import { useRoute, useRouter } from "vue-router"
-import { useToast } from 'vue-toastification'
-import { useStore } from 'vuex'
+import { useToast } from '@/common/toast'
+import { useMainStore as useStore } from '@/stores/main'
 import { useCatchError } from '@/common/catchError';
 import { useSettings } from '@/common/settings'
 import { Setting } from "@/common/setting"
@@ -184,7 +184,7 @@ const getRichTexts = async (text) => {
       const response = await requestGet.get("com.atproto.identity.resolveHandle", { handle: match[0].replace('@', '') })
       did = response.res.did
     } catch (e) {
-      toast.error(e, { position: "top-right" })
+      toast.error(e)
       break;
     }
     const features = [{ $type: "app.bsky.richtext.facet#mention", did: did }]
@@ -196,7 +196,7 @@ const getRichTexts = async (text) => {
 const post = async () => {
   await requestPost.post("com.atproto.repo.createRecord", {
     collection: "app.bsky.feed.post",
-    repo: store.getters.getDid,
+    repo: store.getDid,
     record: { text: contents.value, createdAt: new Date(), facets: await getRichTexts(contents.value), via: "redocean" }
   })
 }
@@ -212,7 +212,7 @@ const postWithImage = async () => {
     }
     await requestPost.post("com.atproto.repo.createRecord", {
       collection: "app.bsky.feed.post",
-      repo: store.getters.getDid,
+      repo: store.getDid,
       record: {
         text: contents.value,
         createdAt: new Date(),
@@ -231,14 +231,14 @@ const postWithImage = async () => {
 const reply = async () => {
   await requestPost.post("com.atproto.repo.createRecord", {
     collection: "app.bsky.feed.post",
-    repo: store.getters.getDid,
+    repo: store.getDid,
     record: {
       text: contents.value,
       createdAt: new Date(),
       langs: userSettings.value.langs,
       facets: await getRichTexts(contents.value),
       reply: {
-        handle: store.getters.getHandle,
+        handle: store.getHandle,
         parent: parent.value,
         root: root.value,
       },
@@ -258,7 +258,7 @@ const replyWithImage = async () => {
     }
     await requestPost.post("com.atproto.repo.createRecord", {
       collection: "app.bsky.feed.post",
-      repo: store.getters.getDid,
+      repo: store.getDid,
       record: {
         text: contents.value,
         createdAt: new Date(),
@@ -269,7 +269,7 @@ const replyWithImage = async () => {
           images: imgs
         },
         reply: {
-          handle: store.getters.getHandle,
+          handle: store.getHandle,
           parent: parent.value,
           root: root.value,
         },
@@ -282,7 +282,7 @@ const replyWithImage = async () => {
 const quoteRepost = async () => {
   await requestPost.post("com.atproto.repo.createRecord", {
     collection: "app.bsky.feed.post",
-    repo: store.getters.getDid,
+    repo: store.getDid,
     record: {
       text: contents.value,
       createdAt: new Date(),
@@ -310,7 +310,7 @@ const quoteRepostWithImage = async () => {
     }
     await requestPost.post("com.atproto.repo.createRecord", {
       collection: "app.bsky.feed.post",
-      repo: store.getters.getDid,
+      repo: store.getDid,
       record: {
         text: contents.value,
         createdAt: new Date(),

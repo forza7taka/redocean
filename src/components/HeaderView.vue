@@ -15,20 +15,20 @@
             <template #badge>
               <span>{{ unReadCount }}</span>
             </template>
-            <v-btn v-if="store.getters.getAccessJwt" to="/notification" icon>
+            <v-btn v-if="store.getAccessJwt" to="/notification" icon>
               <v-icon size="18" color="white">mdi-bell</v-icon>
             </v-btn>
           </v-badge>
         </template>
         <template v-if="unReadCount == 0">
-          <v-btn v-if="store.getters.getAccessJwt" to="/notification" icon>
+          <v-btn v-if="store.getAccessJwt" to="/notification" icon>
             <v-icon size="18">mdi-bell</v-icon>
           </v-btn>
         </template>
       </template>
       <template v-else>
         <template v-if="unReadCount == 0">
-          <v-btn v-if="store.getters.getAccessJwt" to="/notification" icon>
+          <v-btn v-if="store.getAccessJwt" to="/notification" icon>
             <v-icon size="18">mdi-bell</v-icon>
           </v-btn>
         </template>
@@ -37,7 +37,7 @@
             <template #badge>
               <span>{{ unReadCount }}</span>
             </template>
-            <v-btn v-if="store.getters.getAccessJwt" to="/notification" icon>
+            <v-btn v-if="store.getAccessJwt" to="/notification" icon>
               <v-icon size="18" color="white">mdi-bell</v-icon>
             </v-btn>
           </v-badge>
@@ -55,14 +55,14 @@
     </v-app-bar>
     <template v-if="settings.handed && drawer">
       <v-navigation-drawer v-model="drawer" fixed temporary>
-        <!-- <template v-if="store.getters.getProfile">
+        <!-- <template v-if="store.getProfile">
           <v-avatar color="surface-variant">
-            <v-img cover v-bind:src=store.getters.getProfile.avatar alt="avatar"></v-img>
+            <v-img cover v-bind:src=store.getProfile.avatar alt="avatar"></v-img>
           </v-avatar>
         </template> -->
         <v-list nav dense>
           <template v-for="(menuItem, index) in menuItems" :key="index">
-            <v-list-item v-if="store.getters.getAccessJwt || !menuItem.login"
+            <v-list-item v-if="store.getAccessJwt || !menuItem.login"
               active-class="deep-purple--text text--accent-4">
               <div>
                 <router-link :to="menuItem.link" class="link">
@@ -79,7 +79,7 @@
       <v-navigation-drawer v-model="drawer" fixed temporary class="drawer-right">
         <v-list nav dense>
           <template v-for="(menuItem, index) in menuItems" :key="index">
-            <v-list-item v-if="store.getters.getAccessJwt || !menuItem.login"
+            <v-list-item v-if="store.getAccessJwt || !menuItem.login"
               active-class="deep-purple--text text--accent-4">
               <div>
                 <router-link :to="menuItem.link" class="link">
@@ -102,12 +102,11 @@
 </style>
 <script setup>
 import { ref, watch, onMounted, onBeforeMount } from 'vue'
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useRequestGet } from '@/common/requestGet'
 import { useRequestPost } from '@/common/requestPost'
-import { createToaster } from '@meforma/vue-toaster'
+import { useToast } from '@/common/toast'
 import { useStorage } from '@vueuse/core'
-import push from 'push.js'
 import { Setting } from '@/common/setting'
 import { useSettings } from '@/common/settings'
 
@@ -116,7 +115,7 @@ useStorage('redocean', settings)
 
 const completed = ref(false)
 const store = useStore()
-const toast = createToaster()
+const toast = useToast()
 const requestGet = useRequestGet(store)
 const requestPost = useRequestPost(store)
 const drawer = ref(false)
@@ -189,13 +188,13 @@ const menuItems = ref([
   },
 ])
 
-watch(() => store.getters.getColor, () => {
-  color.value = store.getters.getColor || 'red-lighten-1'
+watch(() => store.getColor, () => {
+  color.value = store.getColor || 'red-lighten-1'
 })
 
 onBeforeMount(async () => {
-  color.value = store.getters.getColor || 'red-lighten-1'
-  userSettings.value = await settingsManager.getUser(store.getters.getDid, store.getters.getHandle)
+  color.value = store.getColor || 'red-lighten-1'
+  userSettings.value = await settingsManager.getUser(store.getDid, store.getHandle)
 })
 
 onMounted(async () => {
@@ -207,16 +206,16 @@ onMounted(async () => {
   }, 30000)
 
   setInterval(async () => {
-    if (!store.getters.getDid) {
+    if (!store.getDid) {
       return
     }
     const response = await requestPost.post("com.atproto.server.refreshSession")
-    store.dispatch('doCreateSession', response.res);
+    store.doCreateSession(response.res);
   }, 30000)
 
   setInterval(async () => {
     try {
-      if (!(store.getters.getDid) && !(store.getters.getAccessJwt)) {
+      if (!(store.getDid) && !(store.getAccessJwt)) {
         return
       }
       if (!completedFollows.value) {
@@ -229,7 +228,7 @@ onMounted(async () => {
         await getReposts(repostsCursor)
       }
     } catch (e) {
-      toast.error(e, { position: "top-right" })
+      toast.error(e)
       completed.value = true
     }
   }, 1000)
@@ -237,13 +236,13 @@ onMounted(async () => {
 
 const getUnreadCount = async () => {
   try {
-    if (!store.getters.getAccessJwt) {
+    if (!store.getAccessJwt) {
       return
     }
     const response = await requestGet.get("app.bsky.notification.getUnreadCount")
     unReadCount.value = response.res.count
   } catch (e) {
-    toast.error(e, { position: "top-right" })
+    toast.error(e)
   }
 }
 
@@ -290,29 +289,39 @@ const notificate = async () => {
     }
     message = message + " by " + n.author.handle
     pushedNotifications.value.set(n.cid, n.cid)
-    push.create(n.reason, {
-      body: message,
-      icon: "/favicon.ico",
-      timeout: 5000,
-      onClick: function () {
-        window.focus();
-        this.close();
-      }
-    })
+    showNotification(n.reason, message)
   }
 }
+const showNotification = async (title, body) => {
+  if (!('Notification' in window)) {
+    return
+  }
+  if (Notification.permission === 'default') {
+    await Notification.requestPermission()
+  }
+  if (Notification.permission !== 'granted') {
+    return
+  }
+  const notification = new Notification(title, { body, icon: '/favicon.ico' })
+  notification.onclick = () => {
+    window.focus()
+    notification.close()
+  }
+  setTimeout(() => notification.close(), 5000)
+}
+
 const getLikes = async (cursor) => {
   try {
     let params = {}
     if (!cursor) {
       params = {
-        repo: store.getters.getDid,
+        repo: store.getDid,
         collection: "app.bsky.feed.like",
         limit: 100
       }
     } else {
       params = {
-        repo: store.getters.getDid,
+        repo: store.getDid,
         collection: "app.bsky.feed.like",
         cursor: cursor.value
       }
@@ -324,7 +333,7 @@ const getLikes = async (cursor) => {
       completedLikes.value = true
       return
     }
-    store.dispatch('doAddLikes', response.res)
+    store.doAddLikes(response.res)
   } catch (e) {
     completed.value = true
     throw e
@@ -335,13 +344,13 @@ const getReposts = async (cursor) => {
   let params = {}
   if (!cursor) {
     params = {
-      repo: store.getters.getDid,
+      repo: store.getDid,
       collection: "app.bsky.feed.repost",
       limit: 100
     }
   } else {
     params = {
-      repo: store.getters.getDid,
+      repo: store.getDid,
       collection: "app.bsky.feed.repost",
       cursor: cursor.value,
     }
@@ -360,16 +369,16 @@ const getReposts = async (cursor) => {
     completedReposts.value = true
     return
   }
-  store.dispatch('doAddReposts', response.res)
+  store.doAddReposts(response.res)
 }
 
 
 const getFollows = async (cursor) => {
   let params = {}
   if (!cursor.value) {
-    params = { actor: store.getters.getHandle, limit: 100 }
+    params = { actor: store.getHandle, limit: 100 }
   } else {
-    params = { actor: store.getters.getHandle, cursor: cursor.value, limit: 100 }
+    params = { actor: store.getHandle, cursor: cursor.value, limit: 100 }
   }
   let response = null
   try {
@@ -383,21 +392,21 @@ const getFollows = async (cursor) => {
     completedFollows.value = true
     return
   }
-  store.dispatch('doAddFollows', response.res)
+  store.doAddFollows(response.res)
 }
 
 watch(
-  () => store.getters.getDid,
+  () => store.getDid,
   async () => {
-    userSettings.value = await settingsManager.getUser(store.getters.getDid, store.getters.getHandle)
+    userSettings.value = await settingsManager.getUser(store.getDid, store.getHandle)
     followsCursor.value = null
     completedFollows.value = false
     likesCursor.value = null
     completedLikes.value = false
     repostsCursor.value = null
     completedReposts.value = false
-    store.dispatch('doRemoveAllReposts')
-    store.dispatch('doRemoveAllLikes')
+    store.doRemoveAllReposts()
+    store.doRemoveAllLikes()
   }
 )
 </script>

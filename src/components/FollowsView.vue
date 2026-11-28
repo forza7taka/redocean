@@ -27,10 +27,9 @@
 import UsersView from './UsersView.vue'
 import { useIntersectionObserver } from '@vueuse/core'
 import { ref, onBeforeMount } from 'vue'
-import { useHistoryState, onBackupState } from 'vue-history-state';
 import { useRequestGet } from '../common/requestGet.js'
 import { useRoute } from "vue-router";
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useCatchError } from '@/common/catchError';
 import Users from '@/common/users.js'
 
@@ -39,26 +38,15 @@ const route = useRoute()
 const completed = ref(false)
 const follows = ref(new Users())
 const followsCursor = ref(null)
-const historyState = useHistoryState();
 const load = ref(null)
 const requestGet = useRequestGet(store)
 const subject = ref(null)
 const loadingCount = ref(0)
 
 onBeforeMount(async () => {
-  if (historyState.action === 'reload') {
-    await getFollows(route.params.handle)
-    return
-  }
-  if (historyState.action === 'back' || historyState.action === 'forward') {
-    follows.value = historyState.data.follows
-    subject.value = historyState.data.subject
-    return
-  }
   await getFollows(route.params.handle)
 });
 
-onBackupState(() => ({ follows: follows, subject: subject }));
 
 useIntersectionObserver(
   load,

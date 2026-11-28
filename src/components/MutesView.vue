@@ -3,12 +3,12 @@
     <v-toolbar title="Mutes"></v-toolbar>
     <v-card class="mx-auto mt-5" v-if="subject">
       <v-card-title>
-        <router-link :to="`/profile/${store.getters.getHandle}`">
+        <router-link :to="`/profile/${store.getHandle}`">
           <v-avatar color="surface-variant">
             <v-img v-if="subject" cover v-bind:src=subject.avatar alt="avatar"></v-img>
           </v-avatar>
         </router-link>
-        @{{ store.getters.getHandle }} mutes
+        @{{ store.getHandle }} mutes
       </v-card-title>
     </v-card>
     <UsersView :users="mutes"></UsersView>
@@ -27,15 +27,13 @@
 import UsersView from './UsersView.vue'
 import { useIntersectionObserver } from '@vueuse/core'
 import { ref, onBeforeMount } from 'vue'
-import { useStore } from 'vuex'
-import { useHistoryState, onBackupState } from 'vue-history-state';
+import { useMainStore as useStore } from '@/stores/main'
 import { useRequestGet } from '../common/requestGet.js'
 import { useCatchError } from '@/common/catchError';
 
 const completed = ref(false)
 const mutes = ref([])
 const cursor = ref(null)
-const historyState = useHistoryState();
 const store = useStore()
 const loading = ref(null)
 const requestGet = useRequestGet(store)
@@ -44,27 +42,16 @@ const subject = ref(null)
 const loadingCount = ref(0)
 
 onBeforeMount(async () => {
-  if (historyState.action === 'reload') {
-    subject.value = historyState.subject
-    await getMutes(cursor)
-    return
-  }
-  if (historyState.action === 'back' || historyState.action === 'forward') {
-    muteActors.value = historyState.muteActors
-    mutes.value = historyState.mutes
-    return
-  }
-  await getProfile(store.getters.getHandle)
+  await getProfile(store.getHandle)
   await getMutes(cursor)
 });
 
-onBackupState(() => ({ mutes: mutes, subject: subject, muteActors: muteActors }));
 
 useIntersectionObserver(
   loading,
   async ([{ isIntersecting }]) => {
     if (isIntersecting && !completed.value && loadingCount.value != 0) {
-      await getProfile(store.getters.getHandle)
+      await getProfile(store.getHandle)
       await getMutes(cursor)
     }
     loadingCount.value = loadingCount.value + 1

@@ -77,7 +77,7 @@ import { ref, onBeforeMount } from 'vue'
 import { useRequestPost } from '../common/requestPost.js'
 import { useRequestGet } from '../common/requestGet.js'
 import { useRoute, useRouter } from "vue-router"
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useDate } from "@/common/date";
 import { useCatchError } from '@/common/catchError';
 

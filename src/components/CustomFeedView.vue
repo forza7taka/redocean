@@ -33,7 +33,7 @@
 import FeedView from "./FeedView.vue"
 import { useIntersectionObserver } from '@vueuse/core'
 import { ref, onBeforeMount, watch } from 'vue'
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import Timeline from '@/common/timeline.js'
 import { useCatchError } from '@/common/catchError';
 import { useRequestGet } from "@/common/requestGet";

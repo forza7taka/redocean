@@ -43,7 +43,7 @@
                 <v-list-item-subtitle>
                   Likes:
                   <v-btn class=" ma-2" variant="text" size="32" icon="mdi-heart" color="red"
-                    v-if="store.getters.hasLike(f.uri)" @click="like(f)"></v-btn>
+                    v-if="store.hasLike(f.uri)" @click="like(f)"></v-btn>
                   <v-btn class="ma-2" variant="text" size="32" icon="mdi-heart-outline" color="red" v-else
                     @click="like(f)"></v-btn>
                   {{ f.likeCount }}
@@ -81,7 +81,7 @@
 
 <script setup>
 import { ref, onBeforeMount, watch } from 'vue'
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useCatchError } from '@/common/catchError'
 import { useRequestGet } from "@/common/requestGet"
 import { useRequestPost } from "@/common/requestPost"
@@ -172,26 +172,26 @@ const update = async () => {
 
 const like = async (feed) => {
   try {
-    if (!store.getters.hasLike(feed.uri)) {
+    if (!store.hasLike(feed.uri)) {
       const subject = { uri: feed.uri, cid: feed.cid }
       const response = await requestPost.post("com.atproto.repo.createRecord", {
         collection: "app.bsky.feed.like",
-        repo: store.getters.getDid,
+        repo: store.getDid,
         record: {
           subject: subject,
           createdAt: new Date()
         }
       })
       feed.likeCount = feed.likeCount + 1
-      store.dispatch('doAddLike', { key: feed.uri, value: response.res.uri });
+      store.doAddLike({ key: feed.uri, value: response.res.uri });
     } else {
       await requestPost.post("com.atproto.repo.deleteRecord", {
         collection: "app.bsky.feed.like",
-        repo: store.getters.getDid,
-        rkey: store.getters.getLikes.get(feed.uri).substr(-13)
+        repo: store.getDid,
+        rkey: store.getLikes.get(feed.uri).substr(-13)
       })
       feed.likeCount = feed.likeCount - 1
-      store.dispatch('doRemoveLike', feed.uri);
+      store.doRemoveLike(feed.uri);
     }
   } catch (e) {
     const ce = useCatchError()

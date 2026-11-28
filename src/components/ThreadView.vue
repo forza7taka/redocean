@@ -13,7 +13,7 @@ import PostView from "./PostView.vue"
 import { ref, watch, onBeforeMount } from 'vue'
 import { useRequestGet } from '../common/requestGet.js'
 import { useRoute } from "vue-router";
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useCatchError } from '@/common/catchError';
 const store = useStore()
 const route = useRoute()

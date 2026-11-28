@@ -1,4 +1,4 @@
-import { createToaster } from '@meforma/vue-toaster'
+import { useToast } from '@/common/toast'
 import { useRequestPost } from './requestPost.js'
 import { useRequestGet } from './requestGet.js'
 
@@ -8,15 +8,15 @@ export function useFollow(store) {
       const request = useRequestPost(store)
       await request.post("com.atproto.repo.createRecord", {
         collection: "app.bsky.graph.follow",
-        repo: store.getters.getDid,
+        repo: store.getDid,
         record: {
           subject: did,
           createdAt: new Date()}
       })
-      store.getters.getFollows.push(did)  
+      store.getFollows.push(did)  
     } catch (e) {
-      const toast = createToaster()
-      toast.error(e, { position: "top-right" })
+      const toast = useToast()
+      toast.error(e)
     }
   }
 
@@ -31,10 +31,10 @@ export function useFollow(store) {
         repo: ownDid,
         rkey: String(profile.viewer.following).substr(-13)
       })
-      store.dispatch('removeFollow', followDid);  
+      store.removeFollow(followDid);  
     } catch (e) {
-      const toast = createToaster()
-      toast.error(e, { position: "top-right" })
+      const toast = useToast()
+      toast.error(e)
     }
   }
   return { follow, unFollow }

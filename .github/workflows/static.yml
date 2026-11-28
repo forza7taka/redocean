@@ -1,28 +1,21 @@
-# Simple workflow for deploying static content to GitHub Pages
+# GitHub Pages へのデプロイ
 name: Deploy static content to Pages
 
 on:
-  # Runs on pushes targeting the default branch
   push:
     branches: ["main"]
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
   deploy:
     environment:
       name: github-pages
@@ -30,23 +23,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
-      - name: Setup Pages
-        uses: actions/configure-pages@v3
-      - run: npm ci
-      - name: Set environment variables
-        run: |
-          echo "VUE_APP_GA_TRACKING_ID=${{ secrets.GA_TRACKING_ID }}" >> .env
-          echo "VUE_APP_PARSE_APP_ID=${{ secrets.PARSE_APP_ID }}" >> .env
-          echo "VUE_APP_PARSE_JAVASCRIPT_KEY=${{ secrets.PARSE_JAVASCRIPT_KEY }}" >> .env
-          echo "VUE_APP_PARSE_SERVER_URI=${{ secrets.PARSE_SERVER_URI }}" >> .env
-      - run: cat .env
-      - run: npm run build
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v1
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          # Upload entire repository
+          node-version: 22
+          cache: npm
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test --if-present
+      - name: Build
+        # 値はログに出さず、ビルド時の環境変数としてのみ渡す
+        env:
+          VITE_GA_TRACKING_ID: ${{ secrets.GA_TRACKING_ID }}
+          VITE_PARSE_APP_ID: ${{ secrets.PARSE_APP_ID }}
+          VITE_PARSE_JAVASCRIPT_KEY: ${{ secrets.PARSE_JAVASCRIPT_KEY }}
+          VITE_PARSE_SERVER_URI: ${{ secrets.PARSE_SERVER_URI }}
+        run: npm run build
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
           path: './docs'
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v2
+        uses: actions/deploy-pages@v4

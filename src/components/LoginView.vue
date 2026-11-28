@@ -72,7 +72,7 @@
 <script setup>
 
 import { ref, watch, onBeforeMount, onUnmounted } from 'vue'
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useRequestGet } from '../common/requestGet.js'
 import { useRequestPost } from '../common/requestPost.js'
 import { useRouter } from "vue-router"
@@ -188,7 +188,7 @@ onBeforeMount(async () => {
       }
     }
 
-    store.dispatch('doSetHanded', settings.value.handed)
+    store.doSetHanded(settings.value.handed)
   } catch (e) {
     failed.value = true
     const ce = useCatchError()
@@ -203,16 +203,16 @@ onUnmounted(async () => {
 const login = async (index, server, handle, password) => {
   failed.value = false
   try {
-    store.dispatch('doSetServer', server)
+    store.doSetServer(server)
     const login = await requestPost.post("com.atproto.server.createSession", {
       identifier: handle,
       password: password
     })
-    store.dispatch('doCreateSession', login.res);
-    store.dispatch('doSetColor', await settingsManager.getColor(login.res.did, login.res.handle));
+    store.doCreateSession(login.res);
+    store.doSetColor(await settingsManager.getColor(login.res.did, login.res.handle));
 
     const profile = await requestGet.get("app.bsky.actor.getProfile", { actor: handle })
-    store.dispatch('doSetProfile', profile.res);
+    store.doSetProfile(profile.res);
     settings.value.users[index].did = login.res.did
     settings.value.users[index].handle = login.res.handle
     settings.value.users[index].avatar = profile.res.avatar
@@ -245,7 +245,7 @@ const getFollows = async (handle, cur) => {
   }
   const response = await requestGet.get("app.bsky.graph.getFollows", params)
   followsCursor.value = response.res.cursor
-  store.dispatch('doAddFollows', response.res)
+  store.doAddFollows(response.res)
   if (!response.res.cursor || response.res.follows.length == 0) {
     completed.value = true
     return
@@ -262,7 +262,7 @@ const getMutes = async (cur) => {
   }
   const response = await requestGet.get("app.bsky.graph.getMutes", params)
   mutesCursor.value = response.res.cursor
-  store.dispatch('doAddMutes', response.res)
+  store.doAddMutes(response.res)
   if (!response.res.cursor || response.res.mutes.length == 0) {
     completed.value = true
     return
@@ -278,7 +278,7 @@ const getBlocks = async (cur) => {
   }
   const response = await requestGet.get("app.bsky.graph.getBlocks", params)
   blocksCursor.value = response.res.cursor
-  store.dispatch('doAddBlocks', response.res)
+  store.doAddBlocks(response.res)
   if (!response.res.cursor || response.res.blocks.length == 0) {
     completed.value = true
     return
@@ -304,7 +304,7 @@ watch(
   async () => {
     const did = settings.value.users[tab.value].did
     const handle = settings.value.users[tab.value].handle
-    store.dispatch('doSetColor', await settingsManager.getColor(did, handle));
+    store.doSetColor(await settingsManager.getColor(did, handle));
   }
 )
 

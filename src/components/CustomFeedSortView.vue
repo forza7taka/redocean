@@ -137,7 +137,7 @@
 
 <script setup>
 import { ref, onBeforeMount, watch } from 'vue'
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useCatchError } from '@/common/catchError'
 import { useRequestGet } from "@/common/requestGet"
 import { useRequestPost } from "@/common/requestPost"

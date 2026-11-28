@@ -34,9 +34,9 @@
 <script setup>
 import axios from 'axios'
 import { ref, onBeforeMount } from 'vue'
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useRequestGet } from '../common/requestGet.js'
-import { createToaster } from '@meforma/vue-toaster'
+import { useToast } from '@/common/toast'
 import { useStorage } from '@vueuse/core'
 import { useClipboard } from '@vueuse/core'
 import { useCatchError } from '@/common/catchError';
@@ -44,7 +44,7 @@ import { useCatchError } from '@/common/catchError';
 const { copy } = useClipboard()
 
 const store = useStore()
-const toast = createToaster()
+const toast = useToast()
 const requestGet = useRequestGet(store)
 
 const inviteCodes = ref(new Array())
@@ -61,7 +61,7 @@ const storageInviteRemarks = useStorage('inviteRemarks', inviteRemarks, undefine
 const copyToClipboard = async (value) => {
   try {
     await copy(value)
-    toast.success('copied', { position: "top-right" })
+    toast.success('copied')
   } catch (e) {
     const ce = useCatchError()
     ce.catchError(e)

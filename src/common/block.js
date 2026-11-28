@@ -1,4 +1,4 @@
-import { createToaster } from '@meforma/vue-toaster'
+import { useToast } from '@/common/toast'
 import { useRequestPost } from './requestPost.js'
 import { useRequestGet } from './requestGet.js'
 
@@ -8,15 +8,15 @@ export function useBlock(store) {
       const request = useRequestPost(store)
       await request.post("com.atproto.repo.createRecord", {
         collection: "app.bsky.graph.block",
-        repo: store.getters.getDid,
+        repo: store.getDid,
         record: {
           subject: did,
           createdAt: new Date()}
       })
-      store.getters.getBlocks.push(did)  
+      store.getBlocks.push(did)  
     } catch (e) {
-      const toast = createToaster()
-      toast.error(e, { position: "top-right" })
+      const toast = useToast()
+      toast.error(e)
     }
   }
 
@@ -31,10 +31,10 @@ export function useBlock(store) {
         repo: ownDid,
         rkey: String(profile.viewer.blocking).substr(-13)
       })
-      store.dispatch('removeBlock', blockDid);  
+      store.removeBlock(blockDid);  
     } catch (e) {
-      const toast = createToaster()
-      toast.error(e, { position: "top-right" })
+      const toast = useToast()
+      toast.error(e)
     }
   }
   return { block, unBlock }

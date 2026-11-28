@@ -16,15 +16,13 @@
 import FeedView from "./FeedView.vue"
 import { useIntersectionObserver } from '@vueuse/core'
 import { ref, onBeforeMount } from 'vue'
-import { useStore } from 'vuex'
-import { useHistoryState, onBackupState } from 'vue-history-state';
+import { useMainStore as useStore } from '@/stores/main'
 import { useRequestGet } from '../common/requestGet.js'
 import Timeline from '../common/timeline.js'
 import { useCatchError } from '@/common/catchError';
 
 const completed = ref(false)
 const cursor = ref(null)
-const historyState = useHistoryState();
 const timeline = ref(new Timeline())
 const store = useStore()
 const loading = ref(null)
@@ -35,19 +33,9 @@ const deletePost = async (uri) => {
 }
 
 onBeforeMount(async () => {
-  if (historyState.action === 'reload') {
-    timeline.value = new Timeline()
-    await getPopular()
-    return
-  }
-  if (historyState.action === 'back' || historyState.action === 'forward') {
-    timeline.value.setArray(Object.values(historyState.data))
-    return
-  }
   await getPopular()
 });
 
-onBackupState(() => (timeline.value.array));
 
 useIntersectionObserver(
   loading,

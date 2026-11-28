@@ -21,13 +21,12 @@ import AccountSetting from '@/components/AccountSettingsView.vue'
 import AccountSettingsPush from '@/components/AccountSettingsPushView.vue'
 import AccountSettingsFilter from '@/components/AccountSettingsFilterView.vue'
 import CustomFeed from '@/components/CustomFeedView.vue'
-import { trackRouter } from "vue-gtag-next";
 import Sync from "@/components/SyncView.vue"
-import CustomFeedList from "@/components/CustomFeedListView"
-import AccountSettingsMuteWords from '@/components/AccountSettingsMuteWordsView'
-import Dsescription from '@/components/DsescriptionView'
-import Home from '@/components/HomeView'
-import CustomFeedSort from '@/components/CustomFeedSortView'
+import CustomFeedList from '@/components/CustomFeedListView.vue'
+import AccountSettingsMuteWords from '@/components/AccountSettingsMuteWordsView.vue'
+import Dsescription from '@/components/DsescriptionView.vue'
+import Home from '@/components/HomeView.vue'
+import CustomFeedSort from '@/components/CustomFeedSortView.vue'
 const routes = [
   {
     path: '/',
@@ -94,11 +93,6 @@ const routes = [
     path: '/privacypolicy',
     name: 'privacypolicy',
     component: PrivacyPolicy
-  },
-  {
-    path: '/suggestions',
-    name: 'suggestions',
-    component: Suggestions
   },
   {
     path: '/notification',
@@ -214,8 +208,10 @@ const routes = [
 ];
 
 const router = createRouter({
-  history: createWebHistory(process.env.BASE_URL),
-  routes
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes,
+  scrollBehavior(to, from, savedPosition) {
+    return savedPosition ?? { top: 0 }
+  }
 })
-trackRouter(router);
 export default router;

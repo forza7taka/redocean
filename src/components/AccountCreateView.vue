@@ -37,13 +37,13 @@
 
 <script setup>
 import { ref } from 'vue'
-import { createToaster } from '@meforma/vue-toaster'
+import { useToast } from '@/common/toast'
 import { useRoute } from "vue-router"
 import axios from 'axios'
 import urlJoin from 'url-join'
 
 const route = useRoute()
-const toast = createToaster()
+const toast = useToast()
 
 const server = ref(null)
 const mailAddress = ref(null)
@@ -75,7 +75,7 @@ const create = async () => {
     })
     route.push('/')
   } catch (e) {
-    toast.error(e, { position: "top-right" })
+    toast.error(e)
   }
 }
 </script>

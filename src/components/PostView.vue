@@ -158,7 +158,7 @@
 
         <v-menu offset-y>
           <template v-slot:activator="{ props }">
-            <v-btn v-bind="props" v-if="store.getters.hasRepost(defProps.post.uri)" class="ma-2" variant="text"
+            <v-btn v-bind="props" v-if="store.hasRepost(defProps.post.uri)" class="ma-2" variant="text"
               size="32" color="red" icon="mdi-repeat" />
             <v-btn v-bind="props" v-else class="ma-2" variant="text" size="32" icon="mdi-repeat" />
           </template>
@@ -174,7 +174,7 @@
         {{ defProps.post.repostCount }}
 
         <v-btn class=" ma-2" variant="text" size="32" icon="mdi-heart" color="red"
-          v-if="store.getters.hasLike(defProps.post.uri)" @click="like(defProps.post)"></v-btn>
+          v-if="store.hasLike(defProps.post.uri)" @click="like(defProps.post)"></v-btn>
         <v-btn class="ma-2" variant="text" size="32" icon="mdi-heart-outline" color="red" v-else
           @click="like(defProps.post)"></v-btn>
         {{ defProps.post.likeCount }}
@@ -195,7 +195,7 @@
             <v-list-item :to="`/reportPost/${encodeURIComponent(defProps.post.uri)}`">
               <v-icon size="24">mdi-alert-circle-outline</v-icon>{{ $t('post.reportPost') }}
             </v-list-item>
-            <v-list-item v-if="defProps.post.author.handle == store.getters.getHandle"
+            <v-list-item v-if="defProps.post.author.handle == store.getHandle"
               @click="deletePost(defProps.post.uri)">
               <v-icon size="24">mdi-delete</v-icon>{{ $t('post.delete') }}
             </v-list-item>
@@ -216,7 +216,7 @@ import PostUserView from './PostUserView.vue'
 import PostImageView from './PostImageView.vue'
 import axios from 'axios'
 import { ref, defineProps, defineEmits, onBeforeMount } from 'vue'
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useRequestPost } from "@/common/requestPost";
 import { useCatchError } from '@/common/catchError';
 import { useStorage } from '@vueuse/core'
@@ -255,7 +255,7 @@ const translateText = ref(null)
 
 onBeforeMount(async () => {
   console.log(defProps.post)
-  userSettings.value = await settingsManager.getUser(store.getters.getDid, store.getters.getHandle)
+  userSettings.value = await settingsManager.getUser(store.getDid, store.getHandle)
 
   isWarn.value = await contains("warn")
   isFilter.value = await contains("filter")
@@ -383,7 +383,7 @@ const deletePost = async (uri) => {
   try {
     await request.post("com.atproto.repo.deleteRecord", {
       collection: "app.bsky.feed.post",
-      repo: store.getters.getDid,
+      repo: store.getDid,
       rkey: String(uri).substr(-13)
     })
     emit('deletePost', uri)
@@ -395,11 +395,11 @@ const deletePost = async (uri) => {
 
 const repost = async (post) => {
   try {
-    if (!store.getters.hasRepost(post.uri)) {
+    if (!store.hasRepost(post.uri)) {
       const subject = { uri: post.uri, cid: post.cid }
       const response = await request.post("com.atproto.repo.createRecord", {
         collection: "app.bsky.feed.repost",
-        repo: store.getters.getDid,
+        repo: store.getDid,
         record: {
           createdAt: new Date(),
           $type: "app.bsky.feed.repost",
@@ -407,15 +407,15 @@ const repost = async (post) => {
         }
       })
       post.repostCount = post.repostCount + 1
-      store.dispatch('doAddRepost', { key: post.uri, value: response.res.uri });
+      store.doAddRepost({ key: post.uri, value: response.res.uri });
     } else {
       await request.post("com.atproto.repo.deleteRecord", {
         collection: "app.bsky.feed.repost",
-        repo: store.getters.getDid,
-        rkey: store.getters.getReposts.get(post.uri).substr(-13)
+        repo: store.getDid,
+        rkey: store.getReposts.get(post.uri).substr(-13)
       })
       post.repostCount = post.repostCount - 1
-      store.dispatch('doRemoveRepost', post.uri);
+      store.doRemoveRepost(post.uri);
     }
   } catch (e) {
     const ce = useCatchError()
@@ -425,26 +425,26 @@ const repost = async (post) => {
 
 const like = async (post) => {
   try {
-    if (!store.getters.hasLike(post.uri)) {
+    if (!store.hasLike(post.uri)) {
       const subject = { uri: post.uri, cid: post.cid }
       const response = await request.post("com.atproto.repo.createRecord", {
         collection: "app.bsky.feed.like",
-        repo: store.getters.getDid,
+        repo: store.getDid,
         record: {
           subject: subject,
           createdAt: new Date()
         }
       })
       post.likeCount = post.likeCount + 1
-      store.dispatch('doAddLike', { key: post.uri, value: response.res.uri });
+      store.doAddLike({ key: post.uri, value: response.res.uri });
     } else {
       await request.post("com.atproto.repo.deleteRecord", {
         collection: "app.bsky.feed.like",
-        repo: store.getters.getDid,
-        rkey: store.getters.getLikes.get(post.uri).substr(-13)
+        repo: store.getDid,
+        rkey: store.getLikes.get(post.uri).substr(-13)
       })
       post.likeCount = post.likeCount - 1
-      store.dispatch('doRemoveLike', post.uri);
+      store.doRemoveLike(post.uri);
     }
   } catch (e) {
     const ce = useCatchError()

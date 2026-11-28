@@ -2,13 +2,18 @@
   <v-app color="red-lighten-4">
     <Header />
     <v-main>
-      <router-view />
-      <v-btn v-if="store.getters.getAccessJwt && visiblePost" to="/post" class="floating-button" fab dark :color="color"
+      <router-view v-slot="{ Component, route: r }">
+        <keep-alive :max="10" :include="cachedViews">
+          <component :is="Component" :key="r.fullPath" />
+        </keep-alive>
+      </router-view>
+      <v-btn v-if="store.getAccessJwt && visiblePost" to="/post" class="floating-button" fab dark :color="color"
         icon>
         <v-icon>mdi-plus</v-icon>
       </v-btn>
     </v-main>
     <Footer v-if="visibleFooter" />
+    <v-snackbar-queue v-model="toastQueue" location="top right" />
   </v-app>
 </template>
 
@@ -16,51 +21,37 @@
 import Header from '@/components/HeaderView.vue'
 import Footer from '@/components/FooterView.vue'
 import { ref, watch, onBeforeMount } from 'vue'
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useRoute } from "vue-router"
-import { useGtag } from 'vue-gtag-next'
+import { toastQueue } from '@/common/toast'
 import Parse from "parse"
 import { useParseSettings } from '@/common/parseSettings'
-// import { initializeApp } from "firebase/app";
 
 const store = useStore()
 const route = useRoute()
-const gtag = useGtag()
 const visiblePost = ref(false)
 const visibleFooter = ref(false)
 const color = ref(null)
 const parseSettings = useParseSettings()
+// 戻る操作で一覧のスクロール位置・取得済みデータを保つためにキャッシュする画面
+const cachedViews = ['HomeView', 'TimeLineView', 'ProfileView', 'NotificationView', 'CustomFeedView', 'FollowersView', 'FollowsView', 'LikesView', 'SuggestionsView']
 
 onBeforeMount(async () => {
-  gtag.pageview({
-    page_title: 'readocean',
-    page_location: '/',
-  });
-  if (route.path === '/') {
-    gtag.pageview(window.location.pathname);
+  if (!import.meta.env.VITE_PARSE_APP_ID) {
+    return
   }
-
-  Parse.initialize(process.env.VUE_APP_PARSE_APP_ID, process.env.VUE_APP_PARSE_JAVASCRIPT_KEY);
-  Parse.serverURL = process.env.VUE_APP_PARSE_SERVER_URI
+  Parse.initialize(import.meta.env.VITE_PARSE_APP_ID, import.meta.env.VITE_PARSE_JAVASCRIPT_KEY);
+  Parse.serverURL = import.meta.env.VITE_PARSE_SERVER_URI
   await parseSettings.download()
 
-  // const firebaseConfig = {
-  //   apiKey: process.env.VUE_APP_FIREBASE_API_KEY,
-  //   authDomain: process.env.VUE_APP_FIREBASE_AUTH_DOMAIN,
-  //   projectId: process.env.VUE_APP_FIREBASE_PROJECT_ID,
-  //   storageBucket: process.env.VUE_APP_FIREBASE_STORAGE_BUCKET,
-  //   messagingSenderId: process.env.VUE_APP_FIREBASE_MESSAGING_SENFER_ID,
-  //   appId: process.env.VUE_APP_FIREBASE_APP_ID
-  // };
-  // initializeApp(firebaseConfig);
 })
 
-watch(() => store.getters.getColor, () => {
-  color.value = store.getters.getColor || 'pink-lighten-2'
+watch(() => store.getColor, () => {
+  color.value = store.getColor || 'pink-lighten-2'
 })
 
 onBeforeMount(async () => {
-  color.value = store.getters.getColor || 'pink-lighten-2'
+  color.value = store.getColor || 'pink-lighten-2'
 })
 
 watch(() => route.path, (newPath) => {
@@ -122,8 +113,8 @@ watch(() => route.path, (newPath) => {
 .floating-button {
   position: fixed;
   bottom: 50px;
-  left: v-bind('store.getters.getHanded ? `auto` : `20px`');
-  right: v-bind('store.getters.getHanded ? `20px` : `auto`');
+  left: v-bind('store.getHanded ? `auto` : `20px`');
+  right: v-bind('store.getHanded ? `20px` : `auto`');
   z-index: 9999;
 }
 

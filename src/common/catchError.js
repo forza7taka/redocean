@@ -1,12 +1,15 @@
-import { createToaster } from '@meforma/vue-toaster'
+import { useToast } from './toast'
+
 export function useCatchError() {
-    async function catchError(e) {
-        const toast = createToaster()
-        if (e.response && e.response.data && e.response.data.message) {
-            toast.error(e.response.data.message, { position: "top-right" })
-        } else {
-            toast.error(e, { position: "top-right" })
-        }
+  async function catchError(e) {
+    const toast = useToast()
+    if (e?.response?.data?.message) {
+      toast.error(e.response.data.message)
+    } else if (e?.message) {
+      toast.error(e.message)
+    } else {
+      toast.error(e)
     }
-    return { catchError }
+  }
+  return { catchError }
 }

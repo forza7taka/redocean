@@ -1,4 +1,4 @@
-import { createToaster } from '@meforma/vue-toaster'
+import { useToast } from '@/common/toast'
 import { useRequestPost } from './requestPost.js'
 
 export function useMute(store) {
@@ -8,10 +8,10 @@ export function useMute(store) {
       await request.post("app.bsky.graph.muteActor", {
         actor: did
       })
-      store.getters.getMutes.push(did);
+      store.getMutes.push(did);
     } catch (e) {
-      const toast = createToaster()
-      toast.error(e, { position: "top-right" })
+      const toast = useToast()
+      toast.error(e)
     }
   }
 
@@ -21,10 +21,10 @@ export function useMute(store) {
       await request.post("app.bsky.graph.unMuteActor", {
         actor: did
       })
-      store.dispatch('removeMute', did);
+      store.removeMute(did);
     } catch (e) {
-      const toast = createToaster()
-      toast.error(e, { position: "top-right" })
+      const toast = useToast()
+      toast.error(e)
     }
   }
   return { mute, unMute }

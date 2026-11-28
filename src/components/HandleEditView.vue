@@ -20,7 +20,7 @@
 
 <script setup>
 import { ref, onBeforeMount } from 'vue'
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useRequestGet } from '../common/requestGet.js'
 import { useRequestPost } from '../common/requestPost.js'
 import { useCatchError } from '@/common/catchError';
@@ -32,7 +32,7 @@ const requestGet = useRequestGet(store)
 const requestPost = useRequestPost(store)
 
 onBeforeMount(async () => {
-  await getProfile(store.getters.getHandle)
+  await getProfile(store.getHandle)
 })
 
 const getProfile = async (handle) => {
@@ -50,7 +50,7 @@ const updateHandle = async () => {
   try {
     const response = await requestPost.post("com.atproto.identity.updateHandle", { handle: profile.value.handle })
     const store = useStore()
-    store.dispatch('setHandle', response.req.handle);
+    store.setHandle(response.req.handle);
   } catch (e) {
     const ce = useCatchError()
     ce.catchError(e)

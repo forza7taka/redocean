@@ -14,32 +14,25 @@
 <script setup>
 import UsersView from './UsersView.vue'
 import { ref, onBeforeMount } from 'vue'
-import { useHistoryState, onBackupState } from 'vue-history-state';
 import { useRequestGet } from '../common/requestGet.js'
 import { useIntersectionObserver } from '@vueuse/core'
 import { useCatchError } from '@/common/catchError';
 import Users from '@/common/users.js'
 
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 
 const store = useStore()
 
 const completed = ref(false)
 const cursor = ref(null)
-const historyState = useHistoryState();
 const actors = ref(new Users())
 const loading = ref(null)
 const loadingCount = ref(0)
 
 onBeforeMount(async () => {
-  if (historyState.action === 'reload') {
-    await getSuggestions()
-    return
-  }
   await getSuggestions(cursor)
 })
 
-onBackupState(() => actors);
 
 useIntersectionObserver(
   loading,

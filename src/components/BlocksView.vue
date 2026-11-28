@@ -2,14 +2,14 @@
   <div class="displayArea mx-auto">
     <v-toolbar>
       <div style="padding-left: 10px">
-        <router-link :to="`/profile/${store.getters.getHandle}`">
+        <router-link :to="`/profile/${store.getHandle}`">
           <v-avatar color="surface-variant">
             <v-img v-if="subject" cover v-bind:src=subject.avatar alt="avatar"></v-img>
           </v-avatar>
         </router-link>
       </div>
       <div style="padding-left: 10px">
-        @{{ store.getters.getHandle }} blocks
+        @{{ store.getHandle }} blocks
       </div>
     </v-toolbar>
     <UsersView :users="blocks"></UsersView>
@@ -28,15 +28,13 @@
 import UsersView from './UsersView.vue'
 import { useIntersectionObserver } from '@vueuse/core'
 import { ref, onBeforeMount } from 'vue'
-import { useStore } from 'vuex'
-import { useHistoryState, onBackupState } from 'vue-history-state';
+import { useMainStore as useStore } from '@/stores/main'
 import { useRequestGet } from '../common/requestGet.js'
 import { useCatchError } from '@/common/catchError';
 
 const completed = ref(false)
 const blocks = ref([])
 const cursor = ref(null)
-const historyState = useHistoryState();
 const store = useStore()
 const loading = ref(null)
 const requestGet = useRequestGet(store)
@@ -45,28 +43,16 @@ const subject = ref(null)
 const loadingCount = ref(0)
 
 onBeforeMount(async () => {
-  if (historyState.action === 'reload') {
-    subject.value = historyState.subject
-    await getBlocks(cursor)
-    return
-  }
-  if (historyState.action === 'back' || historyState.action === 'forward') {
-    subject.value = historyState.subject
-    blockActors.value = historyState.blockActors
-    blocks.value = historyState.blocks
-    return
-  }
-  await getProfile(store.getters.getHandle)
+  await getProfile(store.getHandle)
   await getBlocks(cursor)
 });
 
-onBackupState(() => ({ blocks: blocks, subject: subject, blockActors: blockActors }));
 
 useIntersectionObserver(
   loading,
   async ([{ isIntersecting }]) => {
     if (isIntersecting && !completed.value && loadingCount.value != 0) {
-      await getProfile(store.getters.getHandle)
+      await getProfile(store.getHandle)
       await getBlocks(cursor)
     }
     loadingCount.value = loadingCount.value + 1

@@ -17,10 +17,10 @@
                 <v-list-item-subtitle>@{{ f.handle }}</v-list-item-subtitle>
                 <template v-slot:append>
                   <div class="justify-self-end">
-                    <v-btn v-if="store.getters.getFollows.includes(f.did)"
-                      @click.prevent="unFollow(store.getters.getDid, f.did)"
+                    <v-btn v-if="store.getFollows.includes(f.did)"
+                      @click.prevent="unFollow(store.getDid, f.did)"
                       icon><v-icon>mdi-account-remove</v-icon></v-btn>
-                    <v-btn v-if="!store.getters.getFollows.includes(f.did)" @click.prevent="follow(f.did)"
+                    <v-btn v-if="!store.getFollows.includes(f.did)" @click.prevent="follow(f.did)"
                       icon><v-icon>mdi-account-check</v-icon></v-btn>
                   </div>
                 </template>
@@ -32,9 +32,8 @@
 
 <script setup>
 import { ref, watch, onBeforeMount, onUnmounted } from 'vue'
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useRequestGet } from '../common/requestGet.js'
-import { useHistoryState, onBackupState } from 'vue-history-state';
 import { useRoute } from "vue-router"
 import { useIntersectionObserver } from '@vueuse/core'
 import { useCatchError } from '@/common/catchError';
@@ -43,7 +42,6 @@ import Timeline from '@/common/timeline.js'
 const store = useStore()
 const requestGet = useRequestGet(store)
 const route = useRoute()
-const historyState = useHistoryState();
 
 const completed = ref(false)
 const timeline = ref(new Timeline())
@@ -55,24 +53,10 @@ const loadingCount = ref(0)
 
 
 onBeforeMount(async () => {
-  if (historyState.action === 'reload') {
-    timeline.value = new Timeline()
-    likes.value = []
-    handle.value = await getHandle()
-    await getLikes(handle, cursor)
-    return
-  }
-  if (historyState.action === 'back' || historyState.action === 'forward') {
-    handle.value = historyState.data.handle
-    likes.value = historyState.data.likes
-    timeline.value = historyState.data.timeline
-    return
-  }
   handle.value = await getHandle()
   await getLikes(handle, cursor)
 });
 
-onBackupState(() => ({ timeline: timeline, likes: likes, handle: handle }));
 
 useIntersectionObserver(
   loading,
@@ -88,7 +72,7 @@ const getHandle = async () => {
   if (route.params.handle) {
     return route.params.handle
   }
-  return store.getters.getHandle
+  return store.getHandle
 }
 
 const getLikes = async (handle, cursor) => {

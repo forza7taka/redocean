@@ -31,7 +31,7 @@
                 </v-btn>
             </v-col>
             <v-col cols="auto">
-                <v-btn :to="`/accountSetting/${store.getters.did}/${store.getters.getHandle}`" icon>
+                <v-btn :to="`/accountSetting/${store.getDid}/${store.getHandle}`" icon>
                     <v-icon>mdi-cog-outline</v-icon>
                 </v-btn>
             </v-col>
@@ -41,7 +41,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useStorage } from '@vueuse/core'
 import { Setting } from "@/common/setting"
 

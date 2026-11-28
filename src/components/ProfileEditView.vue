@@ -26,7 +26,7 @@
 
 <script setup>
 import { ref, onBeforeMount } from 'vue'
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useRequestPost } from '../common/requestPost.js'
 import { useRequestGet } from '../common/requestGet.js'
 import { useCatchError } from '@/common/catchError';
@@ -41,7 +41,7 @@ const avatar = ref(null)
 const avatarUrl = ref(null)
 
 onBeforeMount(async () => {
-  await getProfile(store.getters.getHandle)
+  await getProfile(store.getHandle)
 });
 
 const selectAvator = async (event) => {
@@ -76,13 +76,13 @@ const updateProfile = async () => {
     let params = {}
     if (!avatar.value) {
       const response = await requestGet.get("com.atproto.repo.getRecord", {
-        repo: store.getters.getDid,
+        repo: store.getDid,
         collection: "app.bsky.actor.profile",
         rkey: "self"
       })
 
       params = {
-        repo: store.getters.getDid,
+        repo: store.getDid,
         collection: "app.bsky.actor.profile",
         rkey: "self",
         record: {
@@ -100,7 +100,7 @@ const updateProfile = async () => {
       const mimeType = avatar.value.type
 
       params = {
-        repo: store.getters.getDid,
+        repo: store.getDid,
         collection: "app.bsky.actor.profile",
         rkey: "self",
         record: {

@@ -12,7 +12,7 @@
 
 <script setup>
 import { defineProps } from 'vue'
-import UserView from "./UserView"
+import UserView from "./UserView.vue"
 
 const props = defineProps({
   users: Array

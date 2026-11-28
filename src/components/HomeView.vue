@@ -29,9 +29,8 @@
 import FeedView from "./FeedView.vue"
 import { useIntersectionObserver } from '@vueuse/core'
 import { ref, onBeforeMount, watch } from 'vue'
-import { useHistoryState, onBackupState } from 'vue-history-state';
 
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import Timeline from '@/common/timeline.js'
 import { useCatchError } from '@/common/catchError';
 import { useRequestGet } from "@/common/requestGet";
@@ -49,7 +48,6 @@ const tab = ref(0)
 
 const displayNameMap = ref(new Map())
 
-const historyState = useHistoryState();
 
 const pinnedFeeds = ref(new Array())
 
@@ -63,44 +61,13 @@ onBeforeMount(async () => {
     await loadTimeline(await getUri(tab.value))
   }, 60000)
 
-  if (historyState.action === 'reload') {
-    pinnedFeeds.value = await getPinnedFeeds()
-    await getFeedGenerators()
-    tab.value = await getIndex(historyState.data.uri)
-    timeline.value = new Timeline()
-    const uri = historyState.data.uri
-    await getTimeline(uri)
-    return
-  }
 
-  if (historyState.action === 'back' || historyState.action === 'forward') {
-    if (historyState.action === 'back' && (historyState.getItems()[historyState.page + 1].item[1].name == 'post')) {
-      pinnedFeeds.value = await getPinnedFeeds()
-      await getFeedGenerators()
-      const uri = historyState.data.uri
-      tab.value = await getIndex(uri)
-      await getTimeline(uri)
-      return
-    }
-    pinnedFeeds.value = historyState.data.pinnedFeeds
-    displayNameMap.value = new Map(Object.entries(historyState.data.displayNameMap))
-    const uri = historyState.data.uri
-    tab.value = await getIndex(uri)
-    await timeline.value.setArray(Object.values(historyState.data.timeline))
-    return
-  }
   pinnedFeeds.value = await getPinnedFeeds()
   await getFeedGenerators()
   tab.value = 0
   await getTimeline(null)
 });
 
-onBackupState(() => ({
-  timeline: timeline.value.array,
-  pinnedFeeds: pinnedFeeds.value,
-  displayNameMap: Array.from(displayNameMap.value),
-  uri: pinnedFeeds.value[tab.value],
-}));
 
 useIntersectionObserver(
   loading,

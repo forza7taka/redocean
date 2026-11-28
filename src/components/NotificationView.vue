@@ -3,7 +3,7 @@
     <v-toolbar :title="$t('notification.notification')"></v-toolbar>
     <v-list v-if="notifications">
       <v-list-item v-for="(n, nIndex) in notifications.array" :key="nIndex">
-        <v-card v-if="!store.getters.getMutes.includes(n.author.did)" class="mx-auto mt-5" variant="flat">
+        <v-card v-if="!store.getMutes.includes(n.author.did)" class="mx-auto mt-5" variant="flat">
           <v-card-text>
             <v-icon v-if="!n.isRead" color="red">mdi-circle</v-icon>
             <v-icon v-if="n.reason == 'follow'">mdi-account-check</v-icon>
@@ -61,8 +61,7 @@
 
 import { useIntersectionObserver } from '@vueuse/core'
 import { ref, onBeforeMount } from 'vue'
-import { useStore } from 'vuex'
-import { useHistoryState, onBackupState } from 'vue-history-state';
+import { useMainStore as useStore } from '@/stores/main'
 import { useRequestGet } from '@/common/requestGet.js'
 import { useRequestPost } from '@/common/requestPost.js'
 import { useDate } from '@/common/date.js'
@@ -108,7 +107,6 @@ class Notirfications {
 const { convertDate } = useDate()
 const completed = ref(false)
 const cursor = ref(null)
-const historyState = useHistoryState();
 const notifications = ref(new Notirfications())
 const loading = ref(null)
 const loadingCount = ref(0)
@@ -118,24 +116,11 @@ const requestGet = useRequestGet(store)
 const requestPost = useRequestPost(store)
 
 onBeforeMount(async () => {
-  if (historyState.action === 'reload') {
-    notifications.value = new Notirfications()
-    await getNotifications()
-    await getPosts(notifications.value.array)
-    await updateSeen()
-    return
-  }
-  if (historyState.action === 'back' || historyState.action === 'forward') {
-    notifications.value.setArray(Object.values(historyState.data.notifications))
-    await getPosts(notifications.value.array)
-    return
-  }
   await getNotifications()
   await getPosts(notifications.value.array)
   await updateSeen()
 });
 
-onBackupState(() => ({ notifications: notifications.value.array }));
 
 useIntersectionObserver(
   loading,
@@ -196,7 +181,7 @@ const getPosts = async (notifications) => {
           continue
         }
         reasonSubject = n.reasonSubject
-        handle = store.getters.getHandle
+        handle = store.getHandle
       }
       let params = {
         repo: handle,

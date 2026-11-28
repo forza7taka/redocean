@@ -42,7 +42,7 @@
 <script setup>
 import { ref, onBeforeMount, watch, onUnmounted } from 'vue'
 import { useStorage } from '@vueuse/core'
-import { useStore } from 'vuex'
+import { useMainStore as useStore } from '@/stores/main'
 import { useRoute } from 'vue-router'
 import { useSettings } from '@/common/settings'
 import { useParseSettings } from "@/common/parseSettings"
@@ -71,7 +71,7 @@ onUnmounted(async () => {
 })
 
 watch(() => userSettings, () => {
-  store.dispatch('doSetColor', userSettings.value.color)
+  store.doSetColor(userSettings.value.color)
   for (let i = 0; i < settings.value.users.length; i++) {
     const user = settings.value.users[i]
     if (route.params.did == user.did) {
