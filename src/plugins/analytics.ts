@@ -17,13 +17,21 @@ export function installAnalytics(router: Router, measurementId: string | undefin
     dataLayer.push(arguments)
   }
   gtag('js', new Date())
-  // 個人を特定しうる URL パラメータ (投稿 URI / ハンドル) を送らないよう page_path はルート名にする
-  gtag('config', measurementId, { send_page_view: false, anonymize_ip: true })
+  // GA4 は既定で page_location に現在の完全な URL を送るため、ルート名だけの URL で上書きする
+  // (ハンドル・投稿 URI・検索語・OAuth の認可コードなどを送らない)
+  const locationOf = (name: unknown) => `${window.location.origin}/${String(name ?? '')}`
+  gtag('config', measurementId, {
+    send_page_view: false,
+    anonymize_ip: true,
+    page_location: locationOf(router.currentRoute.value.name),
+    page_referrer: '',
+  })
 
   router.afterEach((to) => {
     gtag('event', 'page_view', {
       page_title: String(to.name ?? ''),
-      page_path: `/${String(to.name ?? '')}`,
+      page_location: locationOf(to.name),
+      page_referrer: '',
     })
   })
 }

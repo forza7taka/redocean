@@ -18,7 +18,14 @@
     </button>
     <v-dialog v-model="viewer" fullscreen>
       <v-card color="black" class="image-viewer" @click="viewer = false">
-        <v-btn icon="mdi-close" class="image-viewer__close" variant="text" color="white" :aria-label="$t('common.close')" @click="viewer = false" />
+        <v-btn
+          icon="mdi-close"
+          class="image-viewer__close"
+          variant="text"
+          color="white"
+          :aria-label="$t('common.close')"
+          @click="viewer = false"
+        />
         <v-carousel v-model="index" height="100%" hide-delimiters :show-arrows="images.length > 1 ? 'hover' : false" @click.stop>
           <v-carousel-item v-for="(img, i) in images" :key="i">
             <figure class="image-viewer__figure">
@@ -54,16 +61,20 @@ function open(i: number) {
   overflow: hidden;
   margin-top: 8px;
 }
+
 .image-grid--2,
 .image-grid--4 {
   grid-template-columns: 1fr 1fr;
 }
+
 .image-grid--3 {
   grid-template-columns: 1fr 1fr;
 }
+
 .image-grid--3 .image-grid__item:first-child {
   grid-row: span 2;
 }
+
 .image-grid__item {
   position: relative;
   padding: 0;
@@ -73,6 +84,7 @@ function open(i: number) {
   display: block;
   min-height: 0;
 }
+
 .image-grid__item img {
   display: block;
   width: 100%;
@@ -80,28 +92,32 @@ function open(i: number) {
   max-height: 520px;
   object-fit: cover;
 }
+
 .image-grid--2 .image-grid__item img,
 .image-grid--3 .image-grid__item img,
 .image-grid--4 .image-grid__item img {
   aspect-ratio: 1 / 1;
 }
+
 .image-grid__alt {
   position: absolute;
   left: 6px;
   bottom: 6px;
-  background: rgba(0, 0, 0, 0.7);
+  background: rgb(0 0 0 / 70%);
   color: #fff;
   font-size: 11px;
   font-weight: 700;
   padding: 1px 4px;
   border-radius: 4px;
 }
+
 .image-viewer__close {
   position: absolute;
   top: 8px;
   right: 8px;
   z-index: 2;
 }
+
 .image-viewer__figure {
   height: 100%;
   display: flex;
@@ -110,11 +126,13 @@ function open(i: number) {
   justify-content: center;
   margin: 0;
 }
+
 .image-viewer__figure img {
   max-width: 100%;
   max-height: calc(100% - 64px);
   object-fit: contain;
 }
+
 .image-viewer__figure figcaption {
   color: #fff;
   padding: 8px 16px;

@@ -10,7 +10,12 @@
           :exact="item.exact"
         >
           <template v-if="item.name === 'notification' && bsky.unreadCount" #append>
-            <v-badge :content="bsky.unreadCount > 99 ? '99+' : bsky.unreadCount" color="error" inline :aria-label="$t('notification.unread', { n: bsky.unreadCount })" />
+            <v-badge
+              :content="bsky.unreadCount > 99 ? '99+' : bsky.unreadCount"
+              color="error"
+              inline
+              :aria-label="$t('notification.unread', { n: bsky.unreadCount })"
+            />
           </template>
         </v-list-item>
       </template>

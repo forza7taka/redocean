@@ -1,8 +1,23 @@
 import { defineStore } from 'pinia'
 import { markRaw } from 'vue'
-import type { BskyPreferences, InterpretedLabelValueDefinition, ModerationOpts } from '@atproto/api'
+import type { AtpAgent, BskyPreferences, InterpretedLabelValueDefinition, ModerationOpts } from '@atproto/api'
 import { useAgent } from '@/lib/agent'
 import type { SavedFeed } from '@/types'
+
+export interface LoadedPreferences {
+  prefs: BskyPreferences
+  labelDefs: Record<string, InterpretedLabelValueDefinition[]>
+  userDid: string | null
+}
+
+/** 指定した Agent の preferences とラベル定義を取得する (ストアは変更しない) */
+export async function fetchPreferences(agent: AtpAgent): Promise<LoadedPreferences> {
+  const prefs = await agent.getPreferences()
+  // 購読中のラベラーをリクエストヘッダーに反映し、ラベル定義を取得する
+  agent.configureLabelers(prefs.moderationPrefs.labelers.map((l) => l.did))
+  const labelDefs = await agent.getLabelDefinitions(prefs).catch(() => ({}))
+  return { prefs, labelDefs, userDid: agent.session?.did ?? null }
+}
 
 const DEFAULT_HOME_VIEW_PREFS = { hideReplies: false, hideRepliesByUnfollowed: true, hideReposts: false, hideQuotePosts: false }
 
@@ -32,14 +47,12 @@ export const useBskyStore = defineStore('bsky', {
   },
   actions: {
     async loadPreferences() {
-      const agent = useAgent()
-      const prefs = await agent.getPreferences()
-      // 購読中のラベラーをリクエストヘッダーに反映し、ラベル定義を取得する
-      agent.configureLabelers(prefs.moderationPrefs.labelers.map((l) => l.did))
-      const labelDefs = await agent.getLabelDefinitions(prefs).catch(() => ({}))
-      this.prefs = markRaw(prefs)
-      this.labelDefs = markRaw(labelDefs)
-      this.userDid = agent.session?.did ?? null
+      this.apply(await fetchPreferences(useAgent()))
+    },
+    apply(loaded: LoadedPreferences) {
+      this.prefs = markRaw(loaded.prefs)
+      this.labelDefs = markRaw(loaded.labelDefs)
+      this.userDid = loaded.userDid
     },
     reset() {
       this.prefs = null

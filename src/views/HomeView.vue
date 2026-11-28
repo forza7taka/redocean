@@ -18,11 +18,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SavedFeedPane from '@/components/post/SavedFeedPane.vue'
 import { useBskyStore } from '@/stores/bsky'
-import { useAgent } from '@/lib/agent'
+import { feedName, loadFeedNames } from '@/lib/feedNames'
 import type { SavedFeed } from '@/types'
 
 const props = defineProps({
@@ -32,7 +32,6 @@ const props = defineProps({
 const { t } = useI18n()
 const bsky = useBskyStore()
 const tab = ref<string | null>(null)
-const names = reactive<Record<string, string>>({})
 
 const FOLLOWING: SavedFeed = { id: 'following', type: 'timeline', value: 'following', pinned: true }
 
@@ -47,32 +46,15 @@ const current = computed(() => tabs.value.find((f) => f.id === tab.value) ?? tab
 
 function nameOf(f: SavedFeed) {
   if (f.type === 'timeline') return t('feeds.following')
-  return names[f.value] ?? '…'
+  return feedName(f.value) ?? '…'
 }
 
 // フィード / リストの表示名を取得する
 watch(
   tabs,
-  async (list) => {
+  (list) => {
     if (!tab.value && list.length) tab.value = list[0].id
-    const agent = useAgent()
-    const feeds = list.filter((f) => f.type === 'feed' && !names[f.value]).map((f) => f.value)
-    if (feeds.length) {
-      try {
-        const { data } = await agent.app.bsky.feed.getFeedGenerators({ feeds })
-        data.feeds.forEach((g) => (names[g.uri] = g.displayName))
-      } catch {
-        // 取得失敗時は URI のまま
-      }
-    }
-    for (const f of list.filter((f) => f.type === 'list' && !names[f.value])) {
-      try {
-        const { data } = await agent.app.bsky.graph.getList({ list: f.value, limit: 1 })
-        names[f.value] = data.list.name
-      } catch {
-        names[f.value] = f.value
-      }
-    }
+    loadFeedNames(list).catch(() => undefined)
   },
   { immediate: true },
 )
@@ -82,12 +64,13 @@ watch(
 .home-tabs {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
   position: sticky;
   top: var(--v-layout-top, 64px);
   z-index: 2;
   background: rgb(var(--v-theme-surface));
 }
+
 .home-tabs .v-tabs {
   flex: 1;
   min-width: 0;

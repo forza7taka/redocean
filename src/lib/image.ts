@@ -41,6 +41,9 @@ export async function prepareImage(file: Blob, maxBytes = MAX_IMAGE_BYTES): Prom
     canvas.height = Math.round(img.naturalHeight * scale)
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Canvas is not supported')
+    // JPEG は透過できないため、透過 PNG の透明部分が黒くならないよう白で塗ってから描画する
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
     const blob = await toBlob(canvas, quality)
     if (blob && blob.size <= maxBytes) {

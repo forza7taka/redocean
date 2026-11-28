@@ -23,7 +23,9 @@ let hls: Hls | null = null
 let attached = false
 
 const aspect = computed(() =>
-  props.video.aspectRatio ? { aspectRatio: `${props.video.aspectRatio.width} / ${props.video.aspectRatio.height}` } : { aspectRatio: '16 / 9' },
+  props.video.aspectRatio
+    ? { aspectRatio: `${props.video.aspectRatio.width} / ${props.video.aspectRatio.height}` }
+    : { aspectRatio: '16 / 9' },
 )
 
 // HLS (m3u8) は Safari ではネイティブ再生、それ以外は hls.js を遅延読み込みする
@@ -57,6 +59,7 @@ onBeforeUnmount(() => hls?.destroy())
   overflow: hidden;
   background: #000;
 }
+
 .video-player video {
   width: 100%;
   height: 100%;

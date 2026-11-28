@@ -8,7 +8,7 @@
       </template>
     </PageHeader>
 
-    <div v-if="target" class="compose__target">
+    <div v-if="target" class="compose__target" inert>
       <PostItem :post="target" />
     </div>
 
@@ -32,13 +32,33 @@
         <div v-if="images.length" class="compose__images">
           <figure v-for="(img, i) in images" :key="img.url" class="compose__image">
             <img :src="img.url" :alt="img.alt" />
-            <v-btn icon="mdi-close" size="x-small" class="compose__image-remove" :aria-label="$t('compose.removeImage')" @click="removeImage(i)" />
-            <v-text-field v-model="img.alt" :label="$t('compose.altText')" density="compact" variant="outlined" hide-details maxlength="2000" class="mt-1" />
+            <v-btn
+              icon="mdi-close"
+              size="x-small"
+              class="compose__image-remove"
+              :aria-label="$t('compose.removeImage')"
+              @click="removeImage(i)"
+            />
+            <v-text-field
+              v-model="img.alt"
+              :label="$t('compose.altText')"
+              density="compact"
+              variant="outlined"
+              hide-details
+              maxlength="2000"
+              class="mt-1"
+            />
           </figure>
         </div>
 
         <div class="compose__toolbar">
-          <v-btn icon="mdi-image-plus-outline" variant="text" :disabled="images.length >= MAX_IMAGES" :aria-label="$t('compose.addImage')" @click="openFiles()" />
+          <v-btn
+            icon="mdi-image-plus-outline"
+            variant="text"
+            :disabled="images.length >= MAX_IMAGES"
+            :aria-label="$t('compose.addImage')"
+            @click="openFiles()"
+          />
           <v-select
             v-model="langs"
             :items="LANGUAGE_OPTIONS"
@@ -64,7 +84,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useFileDialog } from '@vueuse/core'
@@ -137,6 +157,9 @@ function removeImage(index: number) {
   URL.revokeObjectURL(images.value[index].url)
   images.value.splice(index, 1)
 }
+
+// 画面を離れたらプレビュー用の Object URL を解放する
+onBeforeUnmount(() => images.value.forEach((img) => URL.revokeObjectURL(img.url)))
 
 onMounted(async () => {
   if (mode === 'post') return
@@ -214,25 +237,30 @@ async function send() {
   opacity: 0.9;
   pointer-events: none;
 }
+
 .compose {
   display: flex;
   gap: 12px;
   padding: 16px;
 }
+
 .compose__main {
   flex: 1;
   min-width: 0;
 }
+
 .compose__images {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 8px;
   margin-top: 12px;
 }
+
 .compose__image {
   position: relative;
   margin: 0;
 }
+
 .compose__image img {
   width: 100%;
   aspect-ratio: 1;
@@ -240,21 +268,26 @@ async function send() {
   border-radius: 8px;
   display: block;
 }
+
 .compose__image-remove {
   position: absolute;
   top: 4px;
   right: 4px;
 }
+
 .compose__toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 12px;
 }
+
 .compose__langs {
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
 }
+
 .compose__counter {
   min-width: 3ch;
   text-align: right;

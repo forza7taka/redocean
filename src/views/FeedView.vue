@@ -1,7 +1,16 @@
 <template>
   <div class="page">
     <PageHeader :title="title" />
-    <FeedList :items="items" :pending-count="pending.length" :loading="loading" :done="done" :error="error" @show-pending="showPending" @load="loadMore" @deleted="onDeleted" />
+    <FeedList
+      :items="items"
+      :pending-count="pending.length"
+      :loading="loading"
+      :done="done"
+      :error="error"
+      @show-pending="showPending"
+      @load="loadMore"
+      @deleted="onDeleted"
+    />
   </div>
 </template>
 

@@ -24,15 +24,21 @@
     <template v-if="record">
       <div v-if="record.kind === 'post'" class="quote-card">
         <ContentWarning :ui="quoteUi" :allow-filter="true">
-          <router-link :to="threadRoute(record.view.uri)" class="quote-card__link">
-            <span class="quote-card__author">
+          <!-- 本文中のリンクを入れ子の <a> にしないよう、カード全体はクリックで遷移させる -->
+          <div class="quote-card__link" @click="openQuote($event, record.view.uri)">
+            <router-link :to="threadRoute(record.view.uri)" class="quote-card__author" :aria-label="$t('post.openQuote')">
               <UserAvatar :profile="record.view.author" :size="20" :link="false" />
               <strong class="text-truncate">{{ record.view.author.displayName || record.view.author.handle }}</strong>
               <span class="text-medium-emphasis text-truncate">@{{ record.view.author.handle }}</span>
-            </span>
+            </router-link>
             <RichTextView v-if="quoteRecord?.text" :text="quoteRecord.text" :facets="quoteRecord.facets" />
-          </router-link>
-          <PostEmbed v-if="depth < 1 && record.view.embeds?.length" :embed="record.view.embeds[0]" :media-ui="quoteMediaUi" :depth="depth + 1" />
+          </div>
+          <PostEmbed
+            v-if="depth < 1 && record.view.embeds?.length"
+            :embed="record.view.embeds[0]"
+            :media-ui="quoteMediaUi"
+            :depth="depth + 1"
+          />
         </ContentWarning>
       </div>
       <div v-else-if="record.kind === 'feed'" class="quote-card quote-card--row">
@@ -41,7 +47,9 @@
           <v-icon v-else icon="mdi-rss" />
         </v-avatar>
         <div>
-          <router-link :to="{ name: 'feed', params: { uri: record.view.uri } }" class="font-weight-bold">{{ record.view.displayName }}</router-link>
+          <router-link :to="{ name: 'feed', params: { uri: record.view.uri } }" class="font-weight-bold">{{
+            record.view.displayName
+          }}</router-link>
           <div class="text-medium-emphasis text-body-small">{{ $t('feeds.by', { handle: record.view.creator?.handle }) }}</div>
         </div>
       </div>
@@ -57,7 +65,13 @@
       </div>
       <div v-else class="quote-card quote-card--muted">
         <v-icon icon="mdi-eye-off-outline" size="18" />
-        {{ record.kind === 'blocked' ? $t('post.quoteBlocked') : record.kind === 'detached' ? $t('post.quoteDetached') : $t('post.quoteNotFound') }}
+        {{
+          record.kind === 'blocked'
+            ? $t('post.quoteBlocked')
+            : record.kind === 'detached'
+              ? $t('post.quoteDetached')
+              : $t('post.quoteNotFound')
+        }}
       </div>
     </template>
   </div>
@@ -84,6 +98,7 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 import { postModeration, uiOf } from '@/lib/moderation'
 import type { ModerationUILike } from '@/lib/moderation'
 import { recordOf } from '@/lib/post'
+import { useRouter } from 'vue-router'
 import { safeHttpUrl, threadRoute } from '@/lib/uri'
 import type { DisplayImage, PostView } from '@/types'
 
@@ -167,9 +182,25 @@ const externalHost = computed(() => {
 const quoteDecision = computed(() => {
   if (record.value?.kind !== 'post') return null
   const v = record.value.view
-  const asPost: PostView = { $type: 'app.bsky.feed.defs#postView', uri: v.uri, cid: v.cid, author: v.author, record: v.value, labels: v.labels, indexedAt: v.indexedAt }
+  const asPost: PostView = {
+    $type: 'app.bsky.feed.defs#postView',
+    uri: v.uri,
+    cid: v.cid,
+    author: v.author,
+    record: v.value,
+    labels: v.labels,
+    indexedAt: v.indexedAt,
+  }
   return postModeration(asPost)
 })
+const router = useRouter()
+
+function openQuote(event: MouseEvent, uri: string) {
+  if (window.getSelection()?.toString()) return
+  if ((event.target as Element | null)?.closest('a, button')) return
+  router.push(threadRoute(uri))
+}
+
 const quoteUi = computed(() => uiOf(quoteDecision.value, 'contentList'))
 const quoteMediaUi = computed(() => uiOf(quoteDecision.value, 'contentMedia'))
 const quoteRecord = computed(() => (record.value?.kind === 'post' ? recordOf(record.value.view) : null))
@@ -179,6 +210,7 @@ const quoteRecord = computed(() => (record.value?.kind === 'post' ? recordOf(rec
 .post-embed {
   margin-top: 4px;
 }
+
 .external-card {
   display: flex;
   flex-direction: column;
@@ -189,23 +221,28 @@ const quoteRecord = computed(() => (record.value?.kind === 'post' ? recordOf(rec
   color: inherit;
   text-decoration: none;
 }
+
 .external-card:hover .external-card__title {
   text-decoration: underline;
 }
+
 .external-card__thumb {
   width: 100%;
   aspect-ratio: 1.91 / 1;
   object-fit: cover;
 }
+
 .external-card__body {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 8px 12px;
 }
+
 .external-card__title {
   font-weight: 700;
 }
+
 .external-card__desc {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -214,33 +251,40 @@ const quoteRecord = computed(() => (record.value?.kind === 'post' ? recordOf(rec
   overflow: hidden;
   font-size: 0.875rem;
 }
+
 .external-card__host {
   font-size: 0.75rem;
   opacity: 0.75;
 }
+
 .quote-card {
   margin-top: 8px;
   padding: 8px 12px;
   border: 1px solid rgb(var(--v-theme-outline-variant, 200, 200, 200));
   border-radius: 8px;
 }
+
 .quote-card--row {
   display: flex;
   gap: 12px;
   align-items: center;
 }
+
 .quote-card--muted {
   display: flex;
   gap: 8px;
   align-items: center;
   opacity: 0.8;
 }
+
 .quote-card__link {
-  color: inherit;
-  text-decoration: none;
   display: block;
+  cursor: pointer;
 }
+
 .quote-card__author {
+  color: inherit !important;
+  text-decoration: none !important;
   display: flex;
   gap: 6px;
   align-items: center;

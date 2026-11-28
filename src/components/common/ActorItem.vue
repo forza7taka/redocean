@@ -50,17 +50,20 @@ async function run() {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 }
+
 .actor-item__body {
   flex: 1;
   min-width: 0;
   color: inherit;
   text-decoration: none;
 }
+
 .actor-item__body:hover .font-weight-bold {
   text-decoration: underline;
 }
+
 .actor-item__desc {
   display: -webkit-box;
   -webkit-line-clamp: 2;

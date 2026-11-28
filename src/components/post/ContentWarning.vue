@@ -55,20 +55,23 @@ const label = computed(() => {
   padding: 10px 12px;
   margin-top: 8px;
   border-radius: 8px;
-  border: 1px solid currentColor;
+  border: 1px solid currentcolor;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
+
 .content-warning__toggle:disabled {
   cursor: default;
 }
+
 .content-warning__label {
   flex: 1;
   font-weight: 700;
 }
+
 .content-warning__action {
   text-decoration: underline;
 }

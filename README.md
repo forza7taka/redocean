@@ -23,7 +23,8 @@ Node.js 20.19 以上が必要です。
 npm ci
 cp .env.example .env   # 必要に応じて値を設定
 npm run dev            # 開発サーバ (http://localhost:5173)
-npm run lint           # ESLint
+npm run lint           # ESLint + Stylelint
+npm run format         # Prettier で書式を整える (format:check で確認のみ)
 npm run typecheck      # vue-tsc による型チェック (strict)
 npm test               # Vitest
 npm run build          # 型チェック後、dist/ に本番ビルドを出力 (GitHub Pages 用)

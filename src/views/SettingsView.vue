@@ -6,7 +6,11 @@
       <h2 class="section-title">{{ $t('settings.app') }}</h2>
       <v-select
         v-model="settings.locale"
-        :items="[{ title: $t('settings.localeAuto'), value: null }, { title: '日本語', value: 'ja' }, { title: 'English', value: 'en' }]"
+        :items="[
+          { title: $t('settings.localeAuto'), value: null },
+          { title: '日本語', value: 'ja' },
+          { title: 'English', value: 'en' },
+        ]"
         :label="$t('settings.locale')"
         variant="outlined"
       />
@@ -27,7 +31,12 @@
         variant="outlined"
         clearable
       />
-      <v-select v-model="settings.translation.targetLang" :items="LANGUAGE_OPTIONS" :label="$t('settings.translationTarget')" variant="outlined" />
+      <v-select
+        v-model="settings.translation.targetLang"
+        :items="LANGUAGE_OPTIONS"
+        :label="$t('settings.translationTarget')"
+        variant="outlined"
+      />
     </section>
 
     <section v-if="accounts.isLoggedIn" class="settings-section">
@@ -65,7 +74,13 @@
       />
 
       <h3 class="subsection-title">{{ $t('settings.push') }}</h3>
-      <v-switch :model-value="prefs.push.enable" :label="$t('settings.pushEnable')" color="primary" hide-details @update:model-value="togglePush" />
+      <v-switch
+        :model-value="prefs.push.enable"
+        :label="$t('settings.pushEnable')"
+        color="primary"
+        hide-details
+        @update:model-value="togglePush"
+      />
       <div v-if="prefs.push.enable" class="ml-4">
         <v-checkbox
           v-for="key in PUSH_KEYS"
@@ -79,8 +94,20 @@
       </div>
 
       <v-list class="mt-4" lines="two" role="none">
-        <v-list-item :to="{ name: 'moderationSettings' }" prepend-icon="mdi-shield-half-full" :title="$t('settings.moderation')" :subtitle="$t('settings.moderationHelp')" append-icon="mdi-chevron-right" />
-        <v-list-item :to="{ name: 'mutedWords' }" prepend-icon="mdi-comment-remove-outline" :title="$t('settings.mutedWords')" :subtitle="$t('settings.mutedWordsHelp')" append-icon="mdi-chevron-right" />
+        <v-list-item
+          :to="{ name: 'moderationSettings' }"
+          prepend-icon="mdi-shield-half-full"
+          :title="$t('settings.moderation')"
+          :subtitle="$t('settings.moderationHelp')"
+          append-icon="mdi-chevron-right"
+        />
+        <v-list-item
+          :to="{ name: 'mutedWords' }"
+          prepend-icon="mdi-comment-remove-outline"
+          :title="$t('settings.mutedWords')"
+          :subtitle="$t('settings.mutedWordsHelp')"
+          append-icon="mdi-chevron-right"
+        />
         <v-list-item :to="{ name: 'customFeedSort' }" prepend-icon="mdi-sort" :title="$t('feeds.manage')" append-icon="mdi-chevron-right" />
       </v-list>
     </section>
@@ -89,8 +116,18 @@
       <h2 class="section-title">{{ $t('settings.other') }}</h2>
       <v-list role="none">
         <v-list-item :to="{ name: 'sync' }" prepend-icon="mdi-sync" :title="$t('nav.sync')" append-icon="mdi-chevron-right" />
-        <v-list-item :to="{ name: 'about' }" prepend-icon="mdi-information-outline" :title="$t('nav.about')" append-icon="mdi-chevron-right" />
-        <v-list-item :to="{ name: 'privacypolicy' }" prepend-icon="mdi-shield-account-outline" :title="$t('nav.privacy')" append-icon="mdi-chevron-right" />
+        <v-list-item
+          :to="{ name: 'about' }"
+          prepend-icon="mdi-information-outline"
+          :title="$t('nav.about')"
+          append-icon="mdi-chevron-right"
+        />
+        <v-list-item
+          :to="{ name: 'privacypolicy' }"
+          prepend-icon="mdi-shield-account-outline"
+          :title="$t('nav.privacy')"
+          append-icon="mdi-chevron-right"
+        />
       </v-list>
     </section>
   </div>
@@ -126,28 +163,32 @@ async function togglePush(enable: boolean | null) {
 <style scoped>
 .settings-section {
   padding: 16px;
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 }
+
 .color-field {
   border: 0;
   padding: 0;
   margin: 0;
 }
+
 .color-swatches {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
+
 .color-swatch {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid rgba(var(--v-border-color), 0.4);
+  border: 1px solid rgb(var(--v-border-color), 0.4);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 }
+
 .color-swatch--active {
   outline: 3px solid rgb(var(--v-theme-on-surface));
   outline-offset: 2px;

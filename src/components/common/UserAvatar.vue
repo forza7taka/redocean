@@ -20,7 +20,13 @@ const props = withDefaults(defineProps<{ profile?: AnyProfileView | Account | nu
 })
 
 // ログイン中アカウント (Account) はモデレーション対象外
-const blur = computed(() => (props.profile && 'session' in props.profile ? false : uiOf(profileModeration(props.profile as AnyProfileView | null), 'avatar').blur))
+// 端末に保存したアカウント (Account: service を持つ) はモデレーション対象外
+const isAccount = (p: AnyProfileView | Account): p is Account => 'service' in p
+const blur = computed(() => {
+  const p = props.profile
+  if (!p || isAccount(p)) return false
+  return uiOf(profileModeration(p), 'avatar').blur
+})
 const to = computed(() => (props.link && props.profile ? profileRoute(props.profile.handle || props.profile.did) : null))
 const handle = computed(() => props.profile?.handle)
 const label = computed(() => (to.value && handle.value ? `@${handle.value}` : undefined))
@@ -32,6 +38,7 @@ const label = computed(() => (to.value && handle.value ? `@${handle.value}` : un
   flex-shrink: 0;
   border-radius: 50%;
 }
+
 .user-avatar--blur :deep(img) {
   filter: blur(8px);
 }

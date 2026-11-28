@@ -1,7 +1,9 @@
 <template>
   <div class="page">
     <PageHeader :title="profile ? profile.displayName || profile.handle : ''" />
-    <div v-if="!profile && !error" class="d-flex justify-center pa-8"><v-progress-circular indeterminate :aria-label="$t('common.loading')" /></div>
+    <div v-if="!profile && !error" class="d-flex justify-center pa-8">
+      <v-progress-circular indeterminate :aria-label="$t('common.loading')" />
+    </div>
     <v-alert v-else-if="error" type="warning" variant="tonal" class="ma-4">{{ error }}</v-alert>
     <template v-else-if="profile">
       <section class="profile" :aria-label="$t('profile.title')">
@@ -30,9 +32,21 @@
                 </template>
                 <v-list density="compact">
                   <v-list-item prepend-icon="mdi-link-variant" :title="$t('post.copyLink')" @click="copyLink" />
-                  <v-list-item :prepend-icon="profile.viewer?.muted ? 'mdi-volume-high' : 'mdi-volume-off'" :title="profile.viewer?.muted ? $t('profile.unmute') : $t('profile.mute')" @click="onMute" />
-                  <v-list-item :prepend-icon="profile.viewer?.blocking ? 'mdi-account-lock-open' : 'mdi-account-cancel'" :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')" @click="confirmBlock = true" />
-                  <v-list-item prepend-icon="mdi-flag-outline" :title="$t('profile.report')" :to="{ name: 'reportUser', params: { handle: profile.did } }" />
+                  <v-list-item
+                    :prepend-icon="profile.viewer?.muted ? 'mdi-volume-high' : 'mdi-volume-off'"
+                    :title="profile.viewer?.muted ? $t('profile.unmute') : $t('profile.mute')"
+                    @click="onMute"
+                  />
+                  <v-list-item
+                    :prepend-icon="profile.viewer?.blocking ? 'mdi-account-lock-open' : 'mdi-account-cancel'"
+                    :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')"
+                    @click="confirmBlock = true"
+                  />
+                  <v-list-item
+                    prepend-icon="mdi-flag-outline"
+                    :title="$t('profile.report')"
+                    :to="{ name: 'reportUser', params: { handle: profile.did } }"
+                  />
                 </v-list>
               </v-menu>
             </template>
@@ -45,12 +59,24 @@
             <v-chip v-if="profile.viewer?.followedBy" size="x-small" class="ml-2">{{ $t('profile.followsYou') }}</v-chip>
           </div>
           <div v-if="labelChips.length" class="d-flex flex-wrap ga-1 mt-2">
-            <v-chip v-for="c in labelChips" :key="c" size="x-small" variant="outlined" prepend-icon="mdi-information-outline">{{ c }}</v-chip>
+            <v-chip v-for="c in labelChips" :key="c" size="x-small" variant="outlined" prepend-icon="mdi-information-outline">{{
+              c
+            }}</v-chip>
           </div>
           <ul class="profile__stats">
-            <li><router-link :to="{ name: 'followers', params: { handle: profile.handle } }"><strong>{{ formatCount(profile.followersCount, locale) }}</strong> {{ $t('profile.followers') }}</router-link></li>
-            <li><router-link :to="{ name: 'follows', params: { handle: profile.handle } }"><strong>{{ formatCount(profile.followsCount, locale) }}</strong> {{ $t('profile.following') }}</router-link></li>
-            <li><strong>{{ formatCount(profile.postsCount, locale) }}</strong> {{ $t('profile.posts') }}</li>
+            <li>
+              <router-link :to="{ name: 'followers', params: { handle: profile.handle } }"
+                ><strong>{{ formatCount(profile.followersCount, locale) }}</strong> {{ $t('profile.followers') }}</router-link
+              >
+            </li>
+            <li>
+              <router-link :to="{ name: 'follows', params: { handle: profile.handle } }"
+                ><strong>{{ formatCount(profile.followsCount, locale) }}</strong> {{ $t('profile.following') }}</router-link
+              >
+            </li>
+            <li>
+              <strong>{{ formatCount(profile.postsCount, locale) }}</strong> {{ $t('profile.posts') }}
+            </li>
           </ul>
           <RichTextView v-if="profile.description" :text="description.text" :facets="description.facets" class="mt-2" />
           <div v-if="isMe" class="profile__links">
@@ -64,19 +90,31 @@
         {{ profile.viewer?.blocking ? $t('profile.youBlocked') : $t('profile.blockedYou') }}
       </v-alert>
       <template v-else>
-        <v-tabs v-model="tab" show-arrows class="profile__tabs">
+        <v-tabs v-model="tab" show-arrows class="profile__tabs" :aria-label="$t('profile.tabsLabel')">
           <v-tab value="posts">{{ $t('profile.tabs.posts') }}</v-tab>
           <v-tab value="replies">{{ $t('profile.tabs.replies') }}</v-tab>
           <v-tab value="media">{{ $t('profile.tabs.media') }}</v-tab>
           <v-tab value="videos">{{ $t('profile.tabs.videos') }}</v-tab>
           <v-tab v-if="isMe" value="likes">{{ $t('profile.tabs.likes') }}</v-tab>
         </v-tabs>
-        <FeedList :key="tab" :items="items" :loading="loading" :done="done" :error="feedError" @load="loadMore" @deleted="(uri) => remove((i) => i.post.uri === uri)" />
+        <FeedList
+          :key="tab"
+          :items="items"
+          :loading="loading"
+          :done="done"
+          :error="feedError"
+          @load="loadMore"
+          @deleted="(uri) => remove((i) => i.post.uri === uri)"
+        />
       </template>
     </template>
 
     <v-dialog v-model="confirmBlock" max-width="420">
-      <v-card v-if="profile" :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')" :text="profile.viewer?.blocking ? $t('profile.unblockConfirm') : $t('profile.blockConfirm')">
+      <v-card
+        v-if="profile"
+        :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')"
+        :text="profile.viewer?.blocking ? $t('profile.unblockConfirm') : $t('profile.blockConfirm')"
+      >
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="confirmBlock = false">{{ $t('common.cancel') }}</v-btn>
@@ -88,7 +126,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
@@ -147,25 +185,31 @@ const FILTERS: Record<Exclude<Tab, 'likes'>, AppBskyFeedGetAuthorFeed.QueryParam
   videos: 'posts_with_video',
 }
 
-const { items, loading, done, error: feedError, loadMore, reset, remove } = useFeed<FeedViewPost>(
-  async (cursor): Promise<FeedPage<FeedViewPost>> => {
-    const agent = useAgent()
-    const did = profile.value?.did
-    if (!did) return { items: [] }
-    if (tab.value === 'likes') {
-      const { data } = await agent.app.bsky.feed.getActorLikes({ actor: did, cursor, limit: 30 })
-      return { items: data.feed, cursor: data.cursor }
-    }
-    const { data } = await agent.getAuthorFeed({
-      actor: did,
-      filter: FILTERS[tab.value],
-      includePins: tab.value === 'posts',
-      cursor,
-      limit: 30,
-    })
+const {
+  items,
+  loading,
+  done,
+  error: feedError,
+  loadMore,
+  reset,
+  remove,
+} = useFeed<FeedViewPost>(async (cursor): Promise<FeedPage<FeedViewPost>> => {
+  const agent = useAgent()
+  const did = profile.value?.did
+  if (!did) return { items: [] }
+  if (tab.value === 'likes') {
+    const { data } = await agent.app.bsky.feed.getActorLikes({ actor: did, cursor, limit: 30 })
     return { items: data.feed, cursor: data.cursor }
-  },
-)
+  }
+  const { data } = await agent.getAuthorFeed({
+    actor: did,
+    filter: FILTERS[tab.value],
+    includePins: tab.value === 'posts',
+    cursor,
+    limit: 30,
+  })
+  return { items: data.feed, cursor: data.cursor }
+})
 
 async function load() {
   error.value = ''
@@ -215,6 +259,21 @@ async function copyLink() {
 
 watch(tab, () => profile.value && reset())
 onMounted(load)
+// KeepAlive から戻ったとき (プロフィール編集後など) はプロフィール欄だけ取り直す
+let activatedOnce = false
+onActivated(async () => {
+  if (!activatedOnce) {
+    activatedOnce = true
+    return
+  }
+  if (!profile.value) return
+  try {
+    const { data } = await useAgent().getProfile({ actor })
+    profile.value = data
+  } catch {
+    // 再取得に失敗しても表示中の内容はそのまま
+  }
+})
 </script>
 
 <style scoped>
@@ -223,15 +282,18 @@ onMounted(load)
   background: rgb(var(--v-theme-surface-variant));
   overflow: hidden;
 }
+
 .profile__banner img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
+
 .profile__banner--blur img {
   filter: blur(16px);
 }
+
 .profile__head {
   display: flex;
   justify-content: space-between;
@@ -239,24 +301,30 @@ onMounted(load)
   padding: 0 16px;
   margin-top: -44px;
 }
+
 .profile__avatar :deep(.v-avatar) {
   border: 3px solid rgb(var(--v-theme-surface));
 }
+
 .profile__buttons {
   display: flex;
   gap: 8px;
 }
+
 .profile__info {
   padding: 8px 16px 16px;
 }
+
 .profile__name {
   font-size: 1.5rem;
   line-height: 1.4;
   margin: 0;
 }
+
 .profile__handle {
   opacity: 0.8;
 }
+
 .profile__stats {
   display: flex;
   flex-wrap: wrap;
@@ -265,19 +333,24 @@ onMounted(load)
   padding: 0;
   margin: 8px 0 0;
 }
+
 .profile__stats a {
   color: inherit;
   text-decoration: none;
 }
+
 .profile__stats a:hover {
   text-decoration: underline;
 }
+
 .profile__links {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   margin-top: 8px;
 }
+
 .profile__tabs {
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 }
 </style>

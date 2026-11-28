@@ -27,7 +27,10 @@ describe('RichTextView', () => {
   })
 
   it('本文中の HTML をエスケープする', () => {
-    const wrapper = mount(RichTextView, { props: { text: '<img src=x onerror=alert(1)>' }, global: { stubs: { RouterLink: RouterLinkStub } } })
+    const wrapper = mount(RichTextView, {
+      props: { text: '<img src=x onerror=alert(1)>' },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
     expect(wrapper.find('img').exists()).toBe(false)
   })
 })

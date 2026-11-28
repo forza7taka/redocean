@@ -10,7 +10,7 @@
         clearable
         hide-details
         @keydown.enter="reset"
-        @click:clear="() => { query = ''; reset() }"
+        @click:clear="clearQuery"
       />
     </div>
     <FeedGeneratorItem v-for="f in items" :key="f.uri" :feed="f">
@@ -74,6 +74,11 @@ const { items, loading, done, error, loadMore, reset } = useFeed<GeneratorView>(
   { keyOf: (f) => f.uri },
 )
 
+function clearQuery() {
+  query.value = ''
+  reset()
+}
+
 const savedOf = (uri: string) => bsky.savedFeeds.find((s) => s.type === 'feed' && s.value === uri)
 
 async function run(fn: (agent: AtpAgent) => Promise<unknown>) {
@@ -94,7 +99,9 @@ function toggleSaved(f: GeneratorView) {
 function togglePinned(f: GeneratorView) {
   const saved = savedOf(f.uri)
   return run((agent) =>
-    saved ? agent.updateSavedFeeds([{ ...saved, pinned: !saved.pinned }]) : agent.addSavedFeeds([{ type: 'feed', value: f.uri, pinned: true }]),
+    saved
+      ? agent.updateSavedFeeds([{ ...saved, pinned: !saved.pinned }])
+      : agent.addSavedFeeds([{ type: 'feed', value: f.uri, pinned: true }]),
   )
 }
 

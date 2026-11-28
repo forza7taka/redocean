@@ -7,6 +7,19 @@ const PENDING = 'pending'
 
 type Likeable = PostView | GeneratorView
 
+/** 処理中のプロフィール (フォロー・ミュート・ブロックの連打による二重実行を防ぐ) */
+const inFlight = new WeakSet<object>()
+
+async function exclusive(subject: object, fn: () => Promise<void>): Promise<void> {
+  if (inFlight.has(subject)) return
+  inFlight.add(subject)
+  try {
+    await fn()
+  } finally {
+    inFlight.delete(subject)
+  }
+}
+
 function viewerOf<T extends { viewer?: object }>(subject: T): NonNullable<T['viewer']> {
   if (!subject.viewer) subject.viewer = {} as NonNullable<T['viewer']>
   return subject.viewer as NonNullable<T['viewer']>
@@ -75,7 +88,11 @@ export async function deletePost(uri: string): Promise<void> {
   await useAgent().deletePost(uri)
 }
 
-export async function toggleFollow(profile: AnyProfileView): Promise<void> {
+export function toggleFollow(profile: AnyProfileView): Promise<void> {
+  return exclusive(profile, () => doToggleFollow(profile))
+}
+
+async function doToggleFollow(profile: AnyProfileView): Promise<void> {
   const agent = useAgent()
   const viewer = viewerOf(profile)
   const counted = profile as { followersCount?: number }
@@ -97,7 +114,11 @@ export async function toggleFollow(profile: AnyProfileView): Promise<void> {
   }
 }
 
-export async function toggleMute(profile: AnyProfileView): Promise<void> {
+export function toggleMute(profile: AnyProfileView): Promise<void> {
+  return exclusive(profile, () => doToggleMute(profile))
+}
+
+async function doToggleMute(profile: AnyProfileView): Promise<void> {
   const agent = useAgent()
   const viewer = viewerOf(profile)
   if (viewer.muted) {
@@ -109,7 +130,11 @@ export async function toggleMute(profile: AnyProfileView): Promise<void> {
   }
 }
 
-export async function toggleBlock(profile: AnyProfileView): Promise<void> {
+export function toggleBlock(profile: AnyProfileView): Promise<void> {
+  return exclusive(profile, () => doToggleBlock(profile))
+}
+
+async function doToggleBlock(profile: AnyProfileView): Promise<void> {
   const agent = useAgent()
   const viewer = viewerOf(profile)
   const repo = agent.session?.did

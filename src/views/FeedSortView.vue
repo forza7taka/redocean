@@ -15,13 +15,25 @@
             :color="f.pinned ? 'primary' : undefined"
             :aria-pressed="f.pinned"
             :aria-label="f.pinned ? $t('feeds.unpin') : $t('feeds.pin')"
-            @click="f.pinned = !f.pinned; dirty = true"
+            @click="togglePin(f)"
           />
         </template>
         <template #append>
           <v-btn icon="mdi-arrow-up" variant="text" :disabled="i === 0" :aria-label="$t('login.moveUp')" @click="move(i, -1)" />
-          <v-btn icon="mdi-arrow-down" variant="text" :disabled="i === list.length - 1" :aria-label="$t('login.moveDown')" @click="move(i, 1)" />
-          <v-btn v-if="f.type !== 'timeline'" icon="mdi-delete-outline" variant="text" :aria-label="$t('feeds.remove')" @click="list.splice(i, 1); dirty = true" />
+          <v-btn
+            icon="mdi-arrow-down"
+            variant="text"
+            :disabled="i === list.length - 1"
+            :aria-label="$t('login.moveDown')"
+            @click="move(i, 1)"
+          />
+          <v-btn
+            v-if="f.type !== 'timeline'"
+            icon="mdi-delete-outline"
+            variant="text"
+            :aria-label="$t('feeds.remove')"
+            @click="removeAt(i)"
+          />
         </template>
       </v-list-item>
     </v-list>
@@ -32,10 +44,11 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { useAgent } from '@/lib/agent'
+import { feedName, loadFeedNames } from '@/lib/feedNames'
 import { useBskyStore } from '@/stores/bsky'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
@@ -46,11 +59,20 @@ const bsky = useBskyStore()
 const { catchError } = useCatchError()
 const toast = useToast()
 const list = ref<SavedFeed[]>([])
-const names = reactive<Record<string, string>>({})
 const dirty = ref(false)
 const saving = ref(false)
 
-const nameOf = (f: SavedFeed) => (f.type === 'timeline' ? t('feeds.following') : (names[f.value] ?? f.value))
+const nameOf = (f: SavedFeed) => (f.type === 'timeline' ? t('feeds.following') : (feedName(f.value) ?? f.value))
+
+function togglePin(f: SavedFeed) {
+  f.pinned = !f.pinned
+  dirty.value = true
+}
+
+function removeAt(i: number) {
+  list.value.splice(i, 1)
+  dirty.value = true
+}
 
 function move(i: number, delta: number) {
   const [item] = list.value.splice(i, 1)
@@ -74,21 +96,9 @@ async function save() {
 
 watch(
   () => bsky.savedFeeds,
-  async (saved) => {
+  (saved) => {
     list.value = saved.map((f) => ({ ...f }))
-    const agent = useAgent()
-    const feeds = saved.filter((f) => f.type === 'feed').map((f) => f.value)
-    if (feeds.length) {
-      try {
-        const { data } = await agent.app.bsky.feed.getFeedGenerators({ feeds })
-        data.feeds.forEach((g) => (names[g.uri] = g.displayName))
-      } catch {
-        // 表示名が取れなくても並べ替えは可能
-      }
-    }
-    for (const f of saved.filter((f) => f.type === 'list')) {
-      agent.app.bsky.graph.getList({ list: f.value, limit: 1 }).then(({ data }) => (names[f.value] = data.list.name)).catch(() => {})
-    }
+    loadFeedNames(saved).catch(() => undefined)
   },
   { immediate: true },
 )

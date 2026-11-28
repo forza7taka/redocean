@@ -18,7 +18,10 @@
 - [x] #16 TODO 管理 (todo.md) と作業記録 (minutes.md) を追加 — `d75464b`
 - [x] #17 TODO と議事録を docs/ に移動し、議事録を議題ごとのファイルに分割 (ビルド出力先は dist/ に変更)
 - [x] #18 Pages デプロイ失敗 ("No artifacts named github-pages") を修正: ビルドとデプロイをジョブ分割 — PR #107、デプロイ成功を確認
-- [x] #19 旧バージョンの Service Worker を自動解除し、新版へ移行させる (public/service-worker.js)
+- [x] #19 旧バージョンの Service Worker を自動解除し、新版へ移行させる (public/service-worker.js) — PR #108
+- [x] #20 スマートフォンでの表示崩れを修正 (ヘッダー・下部ナビ・スレッドの横はみ出し・フィード一覧・投稿画面ほか)
+- [x] #21 スタイルチェックを導入 (Prettier による書式統一、Stylelint による CSS チェック、CI で実行)
+- [x] #22 コードレビュー (2 回目) の指摘を修正 (高 2・中 4・低 10 件)
 
 ## 作業中
 

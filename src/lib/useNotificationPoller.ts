@@ -25,9 +25,10 @@ export function useNotificationPoller(interval = 30_000) {
   /** アカウントごとの初回確認では、既存の未読をまとめて通知しない */
   let primed = false
 
-  async function notify() {
-    const prefs = settings.prefsFor(accounts.activeDid).push
+  async function notify(did: string | null) {
+    const prefs = settings.prefsFor(did).push
     const { data } = await useAgent().listNotifications({ limit: 20 })
+    if (did !== accounts.activeDid) return
     const firstRun = !primed
     primed = true
     for (const n of data.notifications) {
@@ -51,10 +52,15 @@ export function useNotificationPoller(interval = 30_000) {
 
   async function tick() {
     if (!accounts.isLoggedIn || !hasAgent()) return
+    // 起動時に preferences を取得できなかった場合はここでも再試行する (モデレーションに必須)
+    if (!bsky.prefs) await bsky.loadPreferences().catch(() => undefined)
+    const did = accounts.activeDid
     try {
       const before = bsky.unreadCount
       const count = await bsky.refreshUnreadCount()
-      if (count > before || !primed) await notify()
+      // 取得中にアカウントが切り替わった場合は結果を使わない
+      if (did !== accounts.activeDid) return
+      if (count > before || !primed) await notify(did)
     } catch {
       // ネットワークエラー等は次回再試行
     }

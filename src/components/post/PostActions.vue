@@ -6,7 +6,7 @@
       prepend-icon="mdi-comment-outline"
       :disabled="post.viewer?.replyDisabled"
       :to="{ name: 'reply', params: { uri: post.uri } }"
-      :aria-label="$t('post.reply')"
+      :aria-label="$t('post.replyWithCount', { n: post.replyCount ?? 0 })"
     >
       {{ formatCount(post.replyCount, locale) }}
     </v-btn>
@@ -19,14 +19,18 @@
           size="small"
           prepend-icon="mdi-repeat"
           :color="post.viewer?.repost ? 'success' : undefined"
-          :aria-label="post.viewer?.repost ? $t('post.undoRepost') : $t('post.repost')"
+          :aria-label="$t(post.viewer?.repost ? 'post.undoRepostWithCount' : 'post.repostWithCount', { n: post.repostCount ?? 0 })"
           :aria-pressed="Boolean(post.viewer?.repost)"
         >
           {{ formatCount(post.repostCount, locale) }}
         </v-btn>
       </template>
       <v-list density="compact">
-        <v-list-item prepend-icon="mdi-repeat" :title="post.viewer?.repost ? $t('post.undoRepost') : $t('post.repost')" @click="run(() => toggleRepost(post))" />
+        <v-list-item
+          prepend-icon="mdi-repeat"
+          :title="post.viewer?.repost ? $t('post.undoRepost') : $t('post.repost')"
+          @click="run(() => toggleRepost(post))"
+        />
         <v-list-item
           prepend-icon="mdi-format-quote-close"
           :title="$t('post.quote')"
@@ -41,7 +45,7 @@
       size="small"
       :prepend-icon="post.viewer?.like ? 'mdi-heart' : 'mdi-heart-outline'"
       :color="post.viewer?.like ? 'error' : undefined"
-      :aria-label="post.viewer?.like ? $t('post.unlike') : $t('post.like')"
+      :aria-label="$t(post.viewer?.like ? 'post.unlikeWithCount' : 'post.likeWithCount', { n: post.likeCount ?? 0 })"
       :aria-pressed="Boolean(post.viewer?.like)"
       @click="run(() => toggleLike(post))"
     >
@@ -53,12 +57,29 @@
         <v-btn v-bind="menuProps" variant="text" size="small" icon="mdi-dots-horizontal" :aria-label="$t('post.more')" />
       </template>
       <v-list density="compact">
-        <v-list-item v-if="settings.translation.apiKey && record?.text" prepend-icon="mdi-translate" :title="$t('post.translate')" @click="$emit('translate')" />
+        <v-list-item
+          v-if="settings.translation.apiKey && record?.text"
+          prepend-icon="mdi-translate"
+          :title="$t('post.translate')"
+          @click="$emit('translate')"
+        />
         <v-list-item prepend-icon="mdi-link-variant" :title="$t('post.copyLink')" @click="copyLink" />
-        <v-list-item prepend-icon="mdi-open-in-new" :title="$t('post.openInBsky')" :href="bskyAppUrl(post.uri, post.author.handle)" target="_blank" rel="noopener noreferrer" />
+        <v-list-item
+          prepend-icon="mdi-open-in-new"
+          :title="$t('post.openInBsky')"
+          :href="bskyAppUrl(post.uri, post.author.handle)"
+          target="_blank"
+          rel="noopener noreferrer"
+        />
         <v-list-item prepend-icon="mdi-content-copy" :title="$t('post.copyText')" :disabled="!record?.text" @click="copyText" />
         <v-list-item prepend-icon="mdi-flag-outline" :title="$t('post.report')" :to="{ name: 'reportPost', params: { uri: post.uri } }" />
-        <v-list-item v-if="isMine" prepend-icon="mdi-delete-outline" base-color="error" :title="$t('post.delete')" @click="confirmDelete = true" />
+        <v-list-item
+          v-if="isMine"
+          prepend-icon="mdi-delete-outline"
+          base-color="error"
+          :title="$t('post.delete')"
+          @click="confirmDelete = true"
+        />
       </v-list>
     </v-menu>
 
@@ -133,8 +154,9 @@ async function doDelete() {
 <style scoped>
 .post-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 0 4px;
   margin-top: 4px;
   margin-left: -8px;
 }

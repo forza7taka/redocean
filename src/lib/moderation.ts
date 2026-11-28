@@ -4,17 +4,13 @@ import { useBskyStore } from '@/stores/bsky'
 import type { AnyProfileView, PostView } from '@/types'
 
 export type ModerationContext =
-  | 'contentList'
-  | 'contentView'
-  | 'contentMedia'
-  | 'avatar'
-  | 'banner'
-  | 'profileList'
-  | 'profileView'
-  | 'displayName'
+  'contentList' | 'contentView' | 'contentMedia' | 'avatar' | 'banner' | 'profileList' | 'profileView' | 'displayName'
 
 /** ModerationUI と同じ形の、判定なし (何も隠さない) の値 */
-export type ModerationUILike = Pick<ModerationUI, 'filter' | 'blur' | 'alert' | 'inform' | 'noOverride' | 'filters' | 'blurs' | 'alerts' | 'informs'>
+export type ModerationUILike = Pick<
+  ModerationUI,
+  'filter' | 'blur' | 'alert' | 'inform' | 'noOverride' | 'filters' | 'blurs' | 'alerts' | 'informs'
+>
 
 const EMPTY_UI: ModerationUILike = {
   filter: false,

@@ -36,16 +36,14 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { switchAccount } from '@/lib/agent'
+import { activateAccount } from '@/lib/session'
 import { useAccountsStore } from '@/stores/accounts'
-import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 import type { Account } from '@/types'
 
 const router = useRouter()
 const accounts = useAccountsStore()
-const bsky = useBskyStore()
 const settings = useSettingsStore()
 const { catchError } = useCatchError()
 
@@ -61,9 +59,7 @@ async function choose(account: Account) {
   }
   if (account.did === accounts.activeDid) return
   try {
-    await switchAccount(account.did)
-    bsky.reset()
-    await bsky.loadPreferences()
+    await activateAccount(account.did)
     router.push({ name: 'home' })
   } catch (e) {
     catchError(e)

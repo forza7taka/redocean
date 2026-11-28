@@ -13,7 +13,7 @@
       />
     </form>
     <template v-if="q">
-      <v-tabs v-model="tab">
+      <v-tabs v-model="tab" :aria-label="$t('search.tabsLabel')">
         <v-tab value="top">{{ $t('search.top') }}</v-tab>
         <v-tab value="latest">{{ $t('search.latest') }}</v-tab>
         <v-tab value="users">{{ $t('search.users') }}</v-tab>

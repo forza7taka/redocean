@@ -33,11 +33,19 @@
         </header>
 
         <div v-if="labelChips.length" class="post-item__labels">
-          <v-chip v-for="chip in labelChips" :key="chip" size="x-small" variant="outlined" prepend-icon="mdi-information-outline">{{ chip }}</v-chip>
+          <v-chip v-for="chip in labelChips" :key="chip" size="x-small" variant="outlined" prepend-icon="mdi-information-outline">{{
+            chip
+          }}</v-chip>
         </div>
 
         <ContentWarning :ui="main ? viewUi : listUi" :allow-filter="!hideFiltered">
-          <RichTextView v-if="record?.text" :text="record.text" :facets="record.facets" :lang="record.langs?.[0]" :class="{ 'text-body-large': main }" />
+          <RichTextView
+            v-if="record?.text"
+            :text="record.text"
+            :facets="record.facets"
+            :lang="record.langs?.[0]"
+            :class="{ 'text-body-large': main }"
+          />
           <div v-if="translated" class="post-item__translation">
             <span class="text-medium-emphasis text-body-small"><v-icon icon="mdi-translate" size="14" /> {{ $t('post.translated') }}</span>
             <p>{{ translated }}</p>
@@ -150,25 +158,30 @@ async function doTranslate() {
 <style scoped>
 .post-item {
   padding: 12px 16px 4px;
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 }
+
 .post-item--clickable {
   cursor: pointer;
 }
+
 .post-item--clickable:hover {
-  background: rgba(var(--v-theme-on-surface), 0.03);
+  background: rgb(var(--v-theme-on-surface), 0.03);
 }
+
 .post-item--thread-line {
   border-bottom: none;
 }
+
 .post-item--thread-line .post-item__avatar::after {
   content: '';
   display: block;
   width: 2px;
   margin: 4px auto 0;
   height: calc(100% - 46px);
-  background: rgba(var(--v-border-color), 0.3);
+  background: rgb(var(--v-border-color), 0.3);
 }
+
 .post-item__context {
   display: flex;
   align-items: center;
@@ -177,23 +190,28 @@ async function doTranslate() {
   font-size: 0.8125rem;
   opacity: 0.8;
 }
+
 .post-item__row {
   display: flex;
   gap: 12px;
 }
+
 .post-item__avatar {
   flex-shrink: 0;
 }
+
 .post-item__body {
   flex: 1;
   min-width: 0;
 }
+
 .post-item__header {
   display: flex;
   align-items: baseline;
   gap: 8px;
   min-width: 0;
 }
+
 .post-item__name {
   display: flex;
   gap: 6px;
@@ -202,42 +220,51 @@ async function doTranslate() {
   text-decoration: none;
   flex: 1;
 }
+
 .post-item__name:hover .font-weight-bold {
   text-decoration: underline;
 }
+
 .post-item__display-name {
   flex: 0 1 auto;
   max-width: 75%;
 }
+
 .post-item__handle {
   flex: 1 1 0;
   min-width: 0;
 }
+
 .post-item__handle,
 .post-item__time {
   opacity: 0.75;
   font-size: 0.875rem;
 }
+
 .post-item__time {
   flex-shrink: 0;
   color: inherit;
   text-decoration: none;
 }
+
 .post-item__time:hover {
   text-decoration: underline;
 }
+
 .post-item__labels {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   margin: 4px 0;
 }
+
 .post-item__translation {
   margin-top: 8px;
   padding: 8px 12px;
-  border-left: 3px solid rgba(var(--v-border-color), 0.4);
+  border-left: 3px solid rgb(var(--v-border-color), 0.4);
   white-space: pre-wrap;
 }
+
 .post-item__meta {
   margin-top: 8px;
   font-size: 0.875rem;

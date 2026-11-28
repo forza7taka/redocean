@@ -42,7 +42,9 @@
         <h2 class="section-title">{{ $t('moderation.labelers') }}</h2>
         <p class="text-body-medium">{{ $t('moderation.labelersHelp') }}</p>
         <ul class="mt-2">
-          <li v-for="l in prefs.moderationPrefs.labelers" :key="l.did"><code>{{ l.did }}</code></li>
+          <li v-for="l in prefs.moderationPrefs.labelers" :key="l.did">
+            <code>{{ l.did }}</code>
+          </li>
         </ul>
       </section>
     </template>
@@ -89,8 +91,9 @@ const setLabel = (label: ConfigurableLabel, v: LabelPreference | null) => v && s
 <style scoped>
 .settings-section {
   padding: 16px;
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 }
+
 .label-row {
   display: flex;
   flex-wrap: wrap;
@@ -99,6 +102,7 @@ const setLabel = (label: ConfigurableLabel, v: LabelPreference | null) => v && s
   gap: 8px 16px;
   padding: 12px 0;
 }
+
 .label-row__name {
   flex: 1 1 220px;
 }
