@@ -88,4 +88,24 @@ describe('useFeed', () => {
     feed.remove((i) => i.uri === 'new')
     expect(feed.pending.value).toEqual([])
   })
+
+  it('列ごとにスクロールする画面では、その列の位置で新着を保留する', async () => {
+    let head: Item[] = [item('old')]
+    let atTop = false
+    const scrollToTop = vi.fn()
+    const feed = useFeed<Item>(async () => ({ items: head }), { keyOf: (i) => i.uri, isAtTop: () => atTop, scrollToTop })
+    await feed.loadMore()
+    // ウィンドウは先頭でも、列を読み進めていれば保留する
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(0)
+    head = [item('new'), item('old')]
+    await feed.refresh()
+    expect(feed.pending.value.map((i) => i.uri)).toEqual(['new'])
+    feed.showPending()
+    expect(feed.items.value.map((i) => i.uri)).toEqual(['new', 'old'])
+    expect(scrollToTop).toHaveBeenCalled()
+    atTop = true
+    head = [item('newer'), item('new'), item('old')]
+    await feed.refresh()
+    expect(feed.items.value.map((i) => i.uri)).toEqual(['newer', 'new', 'old'])
+  })
 })

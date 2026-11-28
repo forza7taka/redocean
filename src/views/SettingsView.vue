@@ -146,6 +146,21 @@
           :subtitle="$t('settings.mutedWordsHelp')"
           append-icon="mdi-chevron-right"
         />
+        <v-list-item
+          v-if="settings.features.softMute || settings.features.timedMute"
+          :to="{ name: 'softMutes' }"
+          prepend-icon="mdi-eye-off-outline"
+          :title="$t('moderationPlus.manageTitle')"
+          :subtitle="$t('moderationPlus.manageHelp')"
+          append-icon="mdi-chevron-right"
+        />
+        <v-list-item
+          v-if="settings.features.lists"
+          :to="{ name: 'lists' }"
+          prepend-icon="mdi-format-list-bulleted"
+          :title="$t('lists.title')"
+          append-icon="mdi-chevron-right"
+        />
         <v-list-item :to="{ name: 'customFeedSort' }" prepend-icon="mdi-sort" :title="$t('feeds.manage')" append-icon="mdi-chevron-right" />
       </v-list>
     </section>

@@ -29,12 +29,16 @@ export interface UseFeedOptions<T> {
   refreshInterval?: number
   /** true を返す間は、画面上部にいても新着を自動で差し込まず pending に保留する (読んでいた位置を保つ) */
   holdNew?: () => boolean
+  /** 一覧の先頭付近を見ているか (既定はウィンドウのスクロール位置。列ごとにスクロールする画面で差し替える) */
+  isAtTop?: () => boolean
+  /** 一覧の先頭へスクロールする (既定はウィンドウ) */
+  scrollToTop?: () => void
 }
 
 /**
  * カーソル方式の一覧取得 (無限スクロール + 定期的な新着取得) を扱う。
  */
-export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0, holdNew }: UseFeedOptions<T> = {}) {
+export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0, holdNew, isAtTop, scrollToTop }: UseFeedOptions<T> = {}) {
   const keyFn = keyOf ?? ((item: T) => feedItemKey(item as FeedKeyable))
   const items = ref([]) as Ref<T[]>
   /** 読み込み済みだが、スクロール位置を保つためにまだ表示していない新着 */
@@ -85,7 +89,7 @@ export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0
       const fresh = res.items.filter((item) => !seen.has(keyFn(item)))
       fresh.forEach((item) => seen.add(keyFn(item)))
       if (!fresh.length) return
-      if (!holdNew?.() && window.scrollY < 120) {
+      if (!holdNew?.() && (isAtTop ? isAtTop() : window.scrollY < 120)) {
         // 保留中の新着より新しいものが上に来るよう、まとめて先頭に追加する
         items.value.unshift(...fresh, ...pending.value)
         pending.value = []
@@ -103,7 +107,8 @@ export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0
       items.value.unshift(...pending.value)
       pending.value = []
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (scrollToTop) scrollToTop()
+    else window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function reset() {

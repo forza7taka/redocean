@@ -17,27 +17,37 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useElementVisibility } from '@vueuse/core'
+import { useSettingsStore } from '@/stores/settings'
 
-const props = defineProps<{
-  loading?: boolean
-  done?: boolean
-  /** 直近の読み込みエラー (あれば再試行ボタンを表示し、自動読み込みは止める) */
-  error?: string | null
-  empty?: boolean
-  emptyText?: string
-  showEnd?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    loading?: boolean
+    done?: boolean
+    /** 直近の読み込みエラー (あれば再試行ボタンを表示し、自動読み込みは止める) */
+    error?: string | null
+    empty?: boolean
+    emptyText?: string
+    showEnd?: boolean
+    /** false なら自動で読み込まず、「さらに読み込む」ボタンだけにする (省略時は無限スクロールの設定に従う) */
+    auto?: boolean
+  }>(),
+  // Boolean の省略は false になるため、undefined を既定にして設定に従わせる
+  { auto: undefined, error: null, emptyText: '' },
+)
 const emit = defineEmits<{ load: [] }>()
 const { t } = useI18n()
 const sentinel = ref<HTMLElement | null>(null)
+const settings = useSettingsStore()
+// 無限スクロールをオフにしたとき (TODO #65) は、ボタンを押したときだけ読み込む
+const autoLoad = computed(() => props.auto ?? settings.features.infiniteScroll)
 
 // 画面下部 600px 手前で見えている間は、読み込み完了のたびに続きを取りに行く
 // (1 ページが短くて番兵が見えたままでも、IntersectionObserver が再発火しないため)
 const visible = useElementVisibility(sentinel, { rootMargin: '600px 0px' })
 watch(
-  [visible, () => props.loading, () => props.done, () => props.error],
-  ([isVisible, loading, done, error]) => {
-    if (isVisible && !loading && !done && !error) emit('load')
+  [visible, () => props.loading, () => props.done, () => props.error, autoLoad],
+  ([isVisible, loading, done, error, auto]) => {
+    if (auto && isVisible && !loading && !done && !error) emit('load')
   },
   { flush: 'post' },
 )

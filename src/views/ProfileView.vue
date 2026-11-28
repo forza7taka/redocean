@@ -71,9 +71,28 @@
                 <v-list density="compact">
                   <v-list-item prepend-icon="mdi-link-variant" :title="$t('post.copyLink')" @click="copyLink" />
                   <v-list-item
+                    v-if="settings.features.lists"
+                    prepend-icon="mdi-playlist-plus"
+                    :title="$t('lists.addToList')"
+                    @click="addingToList = true"
+                  />
+                  <v-list-item
+                    v-if="settings.features.profileNotes"
+                    prepend-icon="mdi-note-edit-outline"
+                    :title="note ? $t('displayPlus.notes.edit') : $t('displayPlus.notes.add')"
+                    @click="openNote"
+                  />
+                  <v-list-item
                     :prepend-icon="profile.viewer?.muted ? 'mdi-volume-high' : 'mdi-volume-off'"
                     :title="profile.viewer?.muted ? $t('profile.unmute') : $t('profile.mute')"
+                    :subtitle="muteExpiryText"
                     @click="onMute"
+                  />
+                  <v-list-item
+                    v-if="settings.features.softMute"
+                    :prepend-icon="softMuted ? 'mdi-eye-outline' : 'mdi-eye-off-outline'"
+                    :title="softMuted ? $t('moderationPlus.softUnmute') : $t('moderationPlus.softMute')"
+                    @click="onSoftMute"
                   />
                   <v-list-item
                     :prepend-icon="profile.viewer?.blocking ? 'mdi-account-lock-open' : 'mdi-account-cancel'"
@@ -112,6 +131,16 @@
               c
             }}</v-chip>
           </div>
+          <!-- 自分用メモ (#52。自分だけに表示) -->
+          <section v-if="note" class="profile__note" :aria-labelledby="`${uid}-note`">
+            <div class="profile__note-head">
+              <h3 :id="`${uid}-note`" class="profile__note-title">
+                <v-icon icon="mdi-note-text-outline" size="16" /> {{ $t('displayPlus.notes.title') }}
+              </h3>
+              <v-btn icon="mdi-pencil" size="x-small" variant="text" :aria-label="$t('displayPlus.notes.edit')" @click="openNote" />
+            </div>
+            <p class="profile__note-text">{{ note }}</p>
+          </section>
           <ul class="profile__stats">
             <li>
               <router-link :to="{ name: 'followers', params: { handle: profile.handle } }"
@@ -150,7 +179,15 @@
             </span>
             {{ knownFollowersText }}
           </router-link>
+          <router-link
+            v-if="profile.associated?.labeler && settings.features.labelers"
+            :to="{ name: 'labeler', params: { did: profile.did } }"
+            class="profile__labeler"
+          >
+            <v-icon icon="mdi-shield-half-full" size="18" />{{ $t('moderationPlus.labelerSettings') }}
+          </router-link>
           <div v-if="isMe" class="profile__links">
+            <router-link v-if="settings.features.lists" :to="{ name: 'lists' }">{{ $t('lists.title') }}</router-link>
             <router-link :to="{ name: 'mutes' }">{{ $t('nav.mutes') }}</router-link>
             <router-link :to="{ name: 'blocks' }">{{ $t('nav.blocks') }}</router-link>
           </div>
@@ -198,6 +235,46 @@
             @load="loadStarterPacks"
           />
         </template>
+        <template v-else-if="gridAvailable">
+          <!-- メディア・動画タブの表示方法 (#50) -->
+          <div class="profile__view-mode" role="group" :aria-label="$t('displayPlus.media.viewMode')">
+            <v-btn
+              icon="mdi-view-grid-outline"
+              size="small"
+              :variant="settings.display.mediaGridView ? 'tonal' : 'text'"
+              :aria-label="$t('displayPlus.media.grid')"
+              :aria-pressed="settings.display.mediaGridView"
+              @click="settings.display.mediaGridView = true"
+            />
+            <v-btn
+              icon="mdi-view-agenda-outline"
+              size="small"
+              :variant="settings.display.mediaGridView ? 'text' : 'tonal'"
+              :aria-label="$t('displayPlus.media.list')"
+              :aria-pressed="!settings.display.mediaGridView"
+              @click="settings.display.mediaGridView = false"
+            />
+          </div>
+          <MediaGrid
+            v-if="settings.display.mediaGridView"
+            :key="`grid-${tab}`"
+            :items="items"
+            :loading="loading"
+            :done="done"
+            :error="feedError"
+            @load="loadMore"
+          />
+          <FeedList
+            v-else
+            :key="tab"
+            :items="items"
+            :loading="loading"
+            :done="done"
+            :error="feedError"
+            @load="loadMore"
+            @deleted="(uri) => remove((i) => i.post.uri === uri)"
+          />
+        </template>
         <FeedList
           v-else
           :key="tab"
@@ -205,11 +282,37 @@
           :loading="loading"
           :done="done"
           :error="feedError"
+          :soft-mute="false"
           @load="loadMore"
           @deleted="(uri) => remove((i) => i.post.uri === uri)"
         />
       </template>
     </template>
+
+    <AddToListDialog v-if="profile && settings.features.lists" v-model="addingToList" :profile="profile" />
+    <MuteDurationDialog v-if="profile" v-model="choosingMute" :handle="profile.handle" @select="onMuteFor" />
+    <v-dialog v-model="noteDialog" max-width="480">
+      <v-card :title="note ? $t('displayPlus.notes.edit') : $t('displayPlus.notes.add')">
+        <v-card-text>
+          <p class="text-body-small text-medium-emphasis mb-3">{{ $t('displayPlus.notes.private') }}</p>
+          <v-textarea
+            v-model="noteDraft"
+            :label="$t('displayPlus.notes.label')"
+            :counter="MAX_NOTE_LENGTH"
+            :maxlength="MAX_NOTE_LENGTH"
+            variant="outlined"
+            rows="4"
+            auto-grow
+          />
+        </v-card-text>
+        <v-card-actions class="flex-wrap">
+          <v-btn v-if="note" color="error" variant="text" @click="saveNote('')">{{ $t('displayPlus.notes.delete') }}</v-btn>
+          <v-spacer />
+          <v-btn variant="text" @click="noteDialog = false">{{ $t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" @click="saveNote(noteDraft)">{{ $t('displayPlus.notes.save') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <v-dialog v-model="confirmBlock" max-width="420">
       <v-card
@@ -229,7 +332,7 @@
 
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
-import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onActivated, onMounted, reactive, ref, useId, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { isChatPermissionError, useChatAgent } from '@/lib/chat'
 import { useBskyStore } from '@/stores/bsky'
@@ -242,6 +345,7 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 import VerifiedBadge from '@/components/common/VerifiedBadge.vue'
 import RichTextView from '@/components/post/RichTextView.vue'
 import FeedList from '@/components/post/FeedList.vue'
+import MediaGrid from '@/components/post/MediaGrid.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
 import StarterPackItem from '@/components/common/StarterPackItem.vue'
 import type { StarterPackViewBasic } from '@/lib/starterPack'
@@ -249,8 +353,13 @@ import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
 import type { FeedPage } from '@/lib/useFeed'
 import { toggleFollow, toggleMute, toggleBlock, unfollowByDid } from '@/lib/actions'
+import AddToListDialog from '@/components/lists/AddToListDialog.vue'
+import MuteDurationDialog from '@/components/common/MuteDurationDialog.vue'
+import { isSoftMuted, muteExpiryOf, muteFor, setMuteExpiry, setSoftMute } from '@/lib/mutes'
+import type { MuteDuration } from '@/lib/mutes'
 import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
 import { formatCount } from '@/lib/format'
+import { getNote, MAX_NOTE_LENGTH, normalizeNote } from '@/lib/profileNotes'
 import { bskyAppUrl, paramString, safeHttpUrl } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
@@ -281,6 +390,26 @@ const tab = ref<Tab>('posts')
 const confirmBlock = ref(false)
 
 const isMe = computed(() => profile.value?.did === accounts.activeDid)
+// 自分用メモ (この端末だけに保存する)
+const uid = useId()
+const note = computed(() =>
+  settings.features.profileNotes && !isMe.value ? getNote(settings.profileNotes, accounts.activeDid, profile.value?.did) : '',
+)
+const noteDialog = ref(false)
+const noteDraft = ref('')
+function openNote() {
+  noteDraft.value = note.value
+  noteDialog.value = true
+}
+function saveNote(text: string) {
+  const did = profile.value?.did
+  if (!did) return
+  settings.setProfileNote(accounts.activeDid, did, text)
+  noteDialog.value = false
+  toast.success(t(normalizeNote(text) ? 'displayPlus.notes.saved' : 'displayPlus.notes.deleted'))
+}
+
+const gridAvailable = computed(() => settings.features.mediaGrid && (tab.value === 'media' || tab.value === 'videos'))
 const decision = computed(() => profileModeration(profile.value))
 const bannerUi = computed(() => uiOf(decision.value, 'banner'))
 const labelChips = computed(() => causeLabels(uiOf(decision.value, 'profileView'), t, locale.value))
@@ -474,9 +603,46 @@ function onFollow() {
   if (target) run(() => toggleFollow(target))
 }
 
+const addingToList = ref(false)
+const choosingMute = ref(false)
+const softMuted = computed(() => Boolean(profile.value && isSoftMuted(accounts.activeDid, profile.value.did)))
+const muteExpiry = computed(() =>
+  profile.value?.viewer?.muted && settings.features.timedMute ? muteExpiryOf(accounts.activeDid, profile.value.did) : null,
+)
+const muteExpiryText = computed(() =>
+  muteExpiry.value ? t('moderationPlus.mutedUntil', { time: new Date(muteExpiry.value.until).toLocaleString(locale.value) }) : undefined,
+)
+
 function onMute() {
   const target = profile.value
-  if (target) run(() => toggleMute(target))
+  if (!target) return
+  // ミュートするときは期間を選ぶ (期限付きミュートがオンのとき)
+  if (!target.viewer?.muted && settings.features.timedMute) {
+    choosingMute.value = true
+    return
+  }
+  run(async () => {
+    await toggleMute(target)
+    if (!target.viewer?.muted) setMuteExpiry(accounts.activeDid, target, null)
+  })
+}
+
+function onMuteFor(duration: MuteDuration) {
+  const target = profile.value
+  const myDid = accounts.activeDid
+  if (!target || !myDid) return
+  run(async () => {
+    await muteFor(myDid, target, duration)
+    toast.success(t('moderationPlus.muted'))
+  })
+}
+
+function onSoftMute() {
+  const target = profile.value
+  if (!target) return
+  const on = !softMuted.value
+  setSoftMute(accounts.activeDid, target, on)
+  toast.success(t(on ? 'moderationPlus.softMuted' : 'moderationPlus.softUnmuted'))
 }
 
 async function doBlock() {
@@ -662,7 +828,48 @@ onActivated(async () => {
   margin-top: 8px;
 }
 
+.profile__labeler {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+
 .profile__tabs {
   border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
+}
+
+.profile__note {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-left: 3px solid rgb(var(--v-theme-primary));
+  background: rgb(var(--v-theme-on-surface), 0.04);
+  border-radius: 4px;
+}
+
+.profile__note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.profile__note-title {
+  font-size: var(--font-size-14);
+  font-weight: bold;
+  margin: 0;
+}
+
+.profile__note-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.profile__view-mode {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 4px 8px;
 }
 </style>

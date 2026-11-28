@@ -12,6 +12,7 @@
         autofocus
       />
     </form>
+    <SearchBuilder v-if="settings.features.searchBuilder" :initial="q" @search="search" />
     <section v-if="!q && settings.features.trends" class="trends" :aria-labelledby="`${uid}-trends`">
       <h2 :id="`${uid}-trends`" class="section-title px-4">{{ $t('search.trends') }}</h2>
       <div v-if="trendsLoading" class="d-flex justify-center pa-4">
@@ -50,8 +51,9 @@
           @load="users.loadMore"
         />
       </template>
-      <div v-if="tab !== 'users' && settings.features.searchMediaFilter" class="px-4 pt-2">
+      <div v-if="tab !== 'users' && (settings.features.searchMediaFilter || settings.features.searchTabs)" class="search-tools px-4 pt-2">
         <v-btn
+          v-if="settings.features.searchMediaFilter"
           size="small"
           rounded="pill"
           :variant="mediaOnly ? 'flat' : 'outlined'"
@@ -61,6 +63,18 @@
           @click="mediaOnly = !mediaOnly"
         >
           {{ $t('search.mediaOnly') }}
+        </v-btn>
+        <v-btn
+          v-if="settings.features.searchTabs"
+          size="small"
+          rounded="pill"
+          :variant="pinned ? 'flat' : 'outlined'"
+          :color="pinned ? 'primary' : undefined"
+          :prepend-icon="pinned ? 'mdi-check' : 'mdi-tab-plus'"
+          :aria-pressed="pinned"
+          @click="togglePinned"
+        >
+          {{ $t('feedsPlus.addTab') }}
         </v-btn>
       </div>
       <FeedList
@@ -77,7 +91,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, useId, watch } from 'vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AppBskyUnspeccedDefs } from '@atproto/api'
 import type { RouteLocationRaw } from 'vue-router'
@@ -87,6 +101,9 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import ActorItem from '@/components/common/ActorItem.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
 import FeedList from '@/components/post/FeedList.vue'
+import SearchBuilder from '@/components/common/SearchBuilder.vue'
+import { addSearchTab, hasSearchTab, removeSearchTab, SEARCH_TABS_MAX } from '@/lib/searchTabs'
+import { useToast } from '@/common/toast'
 import { hasMedia } from '@/lib/post'
 import { useSettingsStore } from '@/stores/settings'
 import { useAgent } from '@/lib/agent'
@@ -105,7 +122,21 @@ const input = ref(q)
 const tab = ref<Tab>('top')
 const settings = useSettingsStore()
 const uid = useId()
-const { locale } = useI18n()
+const { locale, t } = useI18n()
+const toast = useToast()
+
+// この検索をホームのタブにする
+const pinned = computed(() => Boolean(q) && hasSearchTab(q))
+function togglePinned() {
+  if (pinned.value) {
+    removeSearchTab(q)
+    toast.success(t('feedsPlus.tabRemoved'))
+  } else if (addSearchTab(q)) {
+    toast.success(t('feedsPlus.tabAdded'))
+  } else {
+    toast.error(t('feedsPlus.tabsFull', { n: SEARCH_TABS_MAX }))
+  }
+}
 
 // 検索語がないときはトレンド (app.bsky.unspecced.getTrends) を表示する
 type Trend = AppBskyUnspeccedDefs.TrendView
@@ -148,9 +179,12 @@ const users = useFeed<ProfileView>(
   { keyOf: (a) => a.did },
 )
 
-function submit() {
-  const value = (input.value ?? '').trim()
+function search(value: string) {
   if (value && value !== q) router.push({ name: 'search', query: { q: value } })
+}
+
+function submit() {
+  search((input.value ?? '').trim())
 }
 
 function load() {
@@ -164,6 +198,12 @@ watch(tab, load)
 </script>
 
 <style scoped>
+.search-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .trends__list {
   list-style: none;
   margin: 0;

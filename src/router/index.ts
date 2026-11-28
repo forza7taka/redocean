@@ -88,6 +88,13 @@ const routes = [
     component: () => import('@/views/StarterPackEditView.vue'),
     meta: { ...auth, titleKey: 'starterPack.edit' },
   },
+  { path: '/lists', name: 'lists', component: () => import('@/views/ListsView.vue'), meta: { ...auth, titleKey: 'lists.title' } },
+  {
+    path: '/list/:handle/:rkey',
+    name: 'list',
+    component: () => import('@/views/ListDetailView.vue'),
+    meta: { ...auth, titleKey: 'lists.title', fab: true },
+  },
   {
     path: '/bookmarks',
     name: 'bookmarks',
@@ -130,7 +137,21 @@ const routes = [
     component: () => import('@/views/NotificationView.vue'),
     meta: { ...auth, titleKey: 'notification.title' },
   },
+  { path: '/deck', name: 'deck', component: () => import('@/views/DeckView.vue'), meta: { ...auth, titleKey: 'deck.title', fab: true } },
   { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue'), meta: { ...auth, titleKey: 'search.title' } },
+  // 外部サイトから開くリンク (設定の features.intentLinks でオン / オフ)
+  {
+    path: '/intent/follow',
+    name: 'intentFollow',
+    component: () => import('@/views/IntentView.vue'),
+    meta: { ...auth, intent: 'follow', titleKey: 'feedsPlus.intentFollowTitle' },
+  },
+  {
+    path: '/intent/compose',
+    name: 'intentCompose',
+    component: () => import('@/views/IntentView.vue'),
+    meta: { ...auth, intent: 'compose', titleKey: 'compose.title.post' },
+  },
   { path: '/post', name: 'post', component: () => import('@/views/ComposeView.vue'), meta: { ...auth, titleKey: 'compose.title.post' } },
   {
     path: '/reply/:uri',
@@ -168,6 +189,18 @@ const routes = [
     name: 'mutedWords',
     component: () => import('@/views/MutedWordsView.vue'),
     meta: { ...auth, titleKey: 'settings.mutedWords' },
+  },
+  {
+    path: '/labeler/:did',
+    name: 'labeler',
+    component: () => import('@/views/LabelerView.vue'),
+    meta: { ...auth, titleKey: 'moderationPlus.labeler' },
+  },
+  {
+    path: '/settings/softMutes',
+    name: 'softMutes',
+    component: () => import('@/views/SoftMutesView.vue'),
+    meta: { ...auth, titleKey: 'moderationPlus.manageTitle' },
   },
   // 旧「設定の同期」(Parse Server) 画面は廃止。設定画面へ案内する
   { path: '/sync', redirect: { name: 'settings', hash: '#settings-sync' } },

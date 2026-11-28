@@ -83,6 +83,7 @@
       >
     </v-bottom-navigation>
 
+    <KeyboardShortcuts v-if="accounts.isLoggedIn && settings.features.keyboardShortcuts" />
     <v-snackbar-queue v-model="toastQueue" location="top right" />
   </v-app>
 </template>
@@ -95,8 +96,11 @@ import { useI18n } from 'vue-i18n'
 import AppNav from '@/components/layout/AppNav.vue'
 import BrandLogo from '@/components/layout/BrandLogo.vue'
 import AccountMenu from '@/components/layout/AccountMenu.vue'
+import KeyboardShortcuts from '@/components/layout/KeyboardShortcuts.vue'
 import { toastQueue, useToast } from '@/common/toast'
 import { useNotificationPoller } from '@/lib/useNotificationPoller'
+import { useMuteExpiry } from '@/lib/mutes'
+import { useScheduledPoster } from '@/lib/useScheduledPosts'
 import { useSettingsSync } from '@/lib/settingsSync'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
@@ -122,6 +126,7 @@ const cachedViews = [
   'SearchView',
   'ThreadView',
   'FeedDiscoverView',
+  'DeckView',
 ]
 
 const drawerLocation = computed(() => (settings.handed === 'left' ? 'left' : mdAndUp.value ? 'left' : 'right'))
@@ -131,6 +136,10 @@ const accentStyle = computed(() => {
 })
 
 useNotificationPoller()
+// 期限付きミュートの解除 (redocean を開いている間のみ)
+useMuteExpiry()
+// 予約投稿 (タブを開いている間だけ。設定でオフのときは何もしない)
+useScheduledPoster()
 // 設定の同期 (有効なアカウントのみ)
 useSettingsSync()
 

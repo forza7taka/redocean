@@ -9,6 +9,7 @@ const drafts = []
 const bookmarks = []
 const proxies = new Set()
 const records = {}
+const state = { preferences: null }
 const ALICE = { did: 'did:plc:ewvi7nxzyoun6zhxrhs64oiz', handle: 'atproto.com', displayName: 'AT Protocol' }
 const ME_P = { did: 'did:plc:z72i7hdynmk6r22z27h6tvur', handle: 'bsky.app', displayName: 'Bluesky' }
 const now = () => new Date().toISOString()
@@ -44,6 +45,8 @@ async function install(page, { log = [] } = {}) {
       case 'com.atproto.server.deleteSession':
         return json({})
       case 'app.bsky.actor.getPreferences':
+        // putPreferences で保存したものがあればそれを返す (ラベラーの購読など)
+        if (state.preferences) return json({ preferences: state.preferences })
         return json({ preferences: [
           { $type: 'app.bsky.actor.defs#savedFeedsPrefV2', items: [
             { id: 'a1', type: 'timeline', value: 'following', pinned: true },
@@ -52,8 +55,28 @@ async function install(page, { log = [] } = {}) {
           { $type: 'app.bsky.actor.defs#mutedWordsPref', items: [{ id: 'm1', value: 'muteme', targets: ['content', 'tag'], actorTarget: 'all' }] },
           { $type: 'app.bsky.actor.defs#adultContentPref', enabled: false },
         ] })
-      case 'app.bsky.actor.putPreferences':
+      case 'app.bsky.actor.putPreferences': {
+        const body = JSON.parse(req.postData() || '{}')
+        calls.push({ nsid, body })
+        state.preferences = body.preferences
         return json({})
+      }
+      // リスト・ミュート (#38・#67)
+      case 'app.bsky.graph.muteActor':
+      case 'app.bsky.graph.unmuteActor':
+      case 'app.bsky.graph.muteActorList':
+      case 'app.bsky.graph.unmuteActorList': {
+        const body = JSON.parse(req.postData() || '{}'); calls.push({ nsid, body }); return json({})
+      }
+      case 'app.bsky.graph.getListMutes':
+      case 'app.bsky.graph.getListBlocks':
+        return json({ lists: [] })
+      case 'app.bsky.graph.getListsWithMembership': {
+        // 認証が必要な API のため、自分のリストを公開 AppView から取り、メンバーではない扱いで返す
+        const r = await fetch(`https://public.api.bsky.app/xrpc/app.bsky.graph.getLists?actor=${ME}&limit=50&purposes=curatelist&purposes=modlist`)
+        const { lists = [] } = await r.json()
+        return json({ listsWithMembership: lists.map((list) => ({ list })) })
+      }
       case 'app.bsky.notification.getUnreadCount':
         return json({ count: 3 })
       case 'app.bsky.notification.updateSeen':
@@ -162,8 +185,14 @@ async function install(page, { log = [] } = {}) {
         posted.push(body)
         return json({ uri: `at://${ME}/${body.collection}/3kxxxxxxxxx2a`, cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm' })
       }
+      case 'com.atproto.repo.deleteRecord': {
+        const body = JSON.parse(req.postData() || '{}'); calls.push({ nsid, body }); return json({})
+      }
       case 'com.atproto.repo.deleteRecord':
         return json({})
+      case 'com.atproto.server.getServiceAuth':
+        calls.push({ nsid, params: Object.fromEntries(url.searchParams) })
+        return json({ token: `service-${url.searchParams.get('lxm')}` })
       case 'com.atproto.repo.uploadBlob':
         return json({ blob: { $type: 'blob', ref: { $link: 'bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku' }, mimeType: 'image/jpeg', size: 1000 } })
       case 'com.atproto.identity.resolveHandle': {
@@ -178,6 +207,18 @@ async function install(page, { log = [] } = {}) {
       u.searchParams.set('actor', 'bsky.app'); u.searchParams.set('limit', '20')
       if (url.searchParams.get('cursor')) u.searchParams.set('cursor', url.searchParams.get('cursor'))
       target = u.href
+    }
+    // 投稿検索は公開 AppView が認証なしでは返さないため、bsky.app の投稿を検索結果として返す
+    if (nsid === 'app.bsky.feed.searchPosts') {
+      const u = new URL('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed')
+      u.searchParams.set('actor', 'bsky.app'); u.searchParams.set('limit', '10'); u.searchParams.set('filter', 'posts_no_replies')
+      if (url.searchParams.get('cursor')) u.searchParams.set('cursor', url.searchParams.get('cursor'))
+      try {
+        const data = await (await fetch(u.href)).json()
+        return json({ posts: (data.feed ?? []).map((i) => i.post), cursor: data.cursor })
+      } catch (e) {
+        return json({ error: 'Proxy', message: String(e) }, 502)
+      }
     }
     if (nsid === 'app.bsky.notification.listNotifications') return json({ notifications: [] })
     if (nsid === 'app.bsky.graph.getMutes') return json({ mutes: [] })

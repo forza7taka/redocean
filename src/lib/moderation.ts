@@ -49,7 +49,7 @@ export function uiOf(decision: ModerationDecision | null, context: ModerationCon
   return decision ? decision.ui(context) : EMPTY_UI
 }
 
-const BUILTIN_LABEL_KEYS: Record<string, string> = {
+export const BUILTIN_LABEL_KEYS: Record<string, string> = {
   '!hide': 'moderation.labels.hide',
   '!warn': 'moderation.labels.warn',
   porn: 'moderation.labels.porn',

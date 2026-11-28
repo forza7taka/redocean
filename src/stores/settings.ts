@@ -1,11 +1,29 @@
 import { defineStore } from 'pinia'
 import type { AccountPrefs, AppLocale, Handed, PushPrefs } from '@/types'
+import type { DeckColumn } from '@/lib/deck'
+import { withNote } from '@/lib/profileNotes'
+import type { ProfileNotes } from '@/lib/profileNotes'
 
 export interface SyncState {
   /** Bluesky のアカウントに設定を保存して、他の端末と同期する */
   enabled: boolean
   /** 最後に保存 / 読み込みした設定の更新日時 (同期レコードの updatedAt) */
   syncedAt: string | null
+}
+
+/** 期限付きミュートの解除予定 */
+export interface MuteExpiryEntry {
+  /** 解除する日時 (ISO 8601) */
+  until: string
+  handle: string
+}
+
+/** 弱いミュートの相手 (一覧の表示用にハンドルなども持つ) */
+export interface SoftMuteEntry {
+  did: string
+  handle: string
+  displayName?: string
+  avatar?: string
 }
 
 export const DEFAULT_PUSH: PushPrefs = {
@@ -39,6 +57,12 @@ export const useSettingsStore = defineStore('settings', {
       hideCounts: false,
       /** 新着を自動で先頭に差し込まず、読んでいた位置を保つ (「新しい投稿」ボタンで表示する) */
       keepScrollOnNew: false,
+      /** Following・リストで前回読んだ位置に「ここまで読みました」を表示し、「前回の続きから」で戻れるようにする */
+      markLastRead: false,
+      /** 既読の投稿まで来たら自動の読み込みを止める (markLastRead がオンのとき) */
+      stopAtLastRead: false,
+      /** プロフィールのメディア・動画タブをグリッドで表示する (features.mediaGrid がオンのとき。オフは一覧) */
+      mediaGridView: true,
     },
     /** 機能ごとのオン / オフ */
     features: {
@@ -82,13 +106,69 @@ export const useSettingsStore = defineStore('settings', {
       listMemberCount: true,
       /** ブロックしてきた相手のフォロー解除ボタン */
       unfollowBlocker: true,
+      /** 無限スクロール (下までスクロールしたら続きを自動で読み込む。オフでは「さらに読み込む」ボタン) */
+      infiniteScroll: true,
+      /** 保存したフィードをまとめた「全部入り」フィード (ホーム・フィードのタブ) */
+      mergedFeed: true,
+      /** ハッシュタグ・検索語をホームのタブに追加する */
+      searchTabs: true,
+      /** 検索画面の「詳細検索」(from:・since:・lang: などの入力補助) */
+      searchBuilder: true,
+      /** 外部サイトから開くリンク (/intent/follow・/intent/compose) */
+      intentLinks: true,
+      /** リスト (作成・管理・リストのタイムライン・ミュート / ブロックリストの購読・プロフィールからの追加) */
+      lists: true,
+      /** ラベラー (モデレーションサービス) の購読・ラベルごとの設定 */
+      labelers: true,
+      /** 期限付きミュート (オフにすると期限での自動解除も止まる) */
+      timedMute: true,
+      /** 弱いミュート (フィードだけ隠し、返信・通知は残す。端末に保存) */
+      softMute: true,
+      /** マルチカラム (デッキ) 表示 (メニューの「デッキ」) */
+      deck: true,
+      /** 上限以下の JPEG / PNG は再圧縮せずに送る (画質と PNG の透過を保つ。位置情報などは取り除く) */
+      keepOriginalImage: true,
+      /** 動画・GIF の投稿 (動画サービス video.bsky.app を使う) */
+      videoUpload: true,
+      /** 予約投稿 (この端末に保存し、タブを開いている間に投稿する) */
+      scheduledPosts: true,
+      /** 投稿メニューの「動画をダウンロード」(投稿者の PDS から元の mp4 を取得する) */
+      videoDownload: true,
+      /** 本文中のコード (``` と `) の表示とシンタックスハイライト */
+      codeHighlight: true,
+      /** 投稿者が自分で付けたラベル (自己ラベル) を常に表示する */
+      selfLabels: true,
+      /** スレッドの返信の折りたたみ */
+      collapseReplies: true,
+      /** プロフィールのメディア・動画タブのグリッド表示 (一覧との切り替え) */
+      mediaGrid: true,
+      /** プロフィールへの自分用メモ (この端末だけに保存し、同期しない) */
+      profileNotes: true,
+      /** キーボードショートカット (j/k で移動、l いいね など。? で一覧) */
+      keyboardShortcuts: true,
     },
+    /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
+    searchTabs: [] as string[],
     /** 設定の同期 (アカウントごと。キーは DID) */
     sync: {} as Record<string, SyncState>,
     /** 動画の音量 (前回の値を次の動画にも使う) */
     video: { volume: 1, muted: false },
+    /**
+     * 期限付きミュートの解除予定 (アカウントの DID → 相手の DID → 解除予定)。
+     * 端末にだけ保存する (同期レコードは公開されるため入れない)
+     */
+    muteExpiry: {} as Record<string, Record<string, MuteExpiryEntry>>,
+    /** 弱いミュートの相手 (アカウントの DID → 相手)。端末にだけ保存する */
+    softMutes: {} as Record<string, SoftMuteEntry[]>,
     /** アカウントごとの設定 (キーは DID) */
     accountPrefs: {} as Record<string, Partial<AccountPrefs>>,
+    /** デッキ表示の列 (アカウントごと。キーは DID)。検索語などを含むため設定の同期には含めない */
+    deck: {} as Record<string, DeckColumn[]>,
+    /**
+     * プロフィールへの自分用メモ (自分の DID → 相手の DID → メモ)。
+     * 非公開のため、設定の同期 (公開レコード) やファイルの書き出しには含めない。
+     */
+    profileNotes: {} as ProfileNotes,
   }),
   getters: {
     prefsFor:
@@ -108,6 +188,11 @@ export const useSettingsStore = defineStore('settings', {
       const current = this.prefsFor(did)
       this.accountPrefs[did] = { ...current, ...patch }
     },
+    /** 自分用メモを保存する (空文字なら消す) */
+    setProfileNote(owner: string | null, target: string, text: string) {
+      if (!owner) return
+      this.profileNotes = withNote(this.profileNotes, owner, target, text)
+    },
   },
   persist: {
     key: 'redocean-settings',
@@ -120,10 +205,41 @@ export type FeatureKey = keyof ReturnType<typeof useSettingsStore>['features']
 export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
   {
     label: 'post',
-    keys: ['bookmarks', 'drafts', 'interactionSettings', 'threadMute', 'pinPost', 'engagementLists', 'translation', 'permalink'],
+    keys: [
+      'bookmarks',
+      'drafts',
+      'interactionSettings',
+      'threadMute',
+      'pinPost',
+      'engagementLists',
+      'translation',
+      'permalink',
+      'keepOriginalImage',
+      'scheduledPosts',
+    ],
   },
-  { label: 'browse', keys: ['trends', 'popular', 'suggestions', 'searchMediaFilter', 'listMemberCount'] },
-  { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },
+  {
+    label: 'browse',
+    keys: [
+      'trends',
+      'popular',
+      'suggestions',
+      'searchMediaFilter',
+      'listMemberCount',
+      'infiniteScroll',
+      'mergedFeed',
+      'searchTabs',
+      'searchBuilder',
+      'intentLinks',
+      'deck',
+      'codeHighlight',
+      'selfLabels',
+      'collapseReplies',
+      'keyboardShortcuts',
+    ],
+  },
+  { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker', 'mediaGrid', 'profileNotes'] },
   { label: 'chat', keys: ['chat'] },
-  { label: 'video', keys: ['rememberVideoVolume', 'videoAlt'] },
+  { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute'] },
+  { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload', 'videoDownload'] },
 ]

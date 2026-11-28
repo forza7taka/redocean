@@ -1,0 +1,48 @@
+<template>
+  <div ref="body" class="deck-column__body">
+    <FeedList
+      :items="items"
+      :pending-count="pending.length"
+      :loading="loading"
+      :done="done"
+      :error="error"
+      :view-prefs="column.type === 'timeline' ? bsky.homeFeedViewPrefs : null"
+      @show-pending="showPending"
+      @load="loadMore"
+      @deleted="(uri) => remove((i) => i.post.uri === uri)"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import FeedList from '@/components/post/FeedList.vue'
+import { useAgent } from '@/lib/agent'
+import { columnFetcher } from '@/lib/deck'
+import type { DeckColumn } from '@/lib/deck'
+import { useFeed } from '@/lib/useFeed'
+import { useBskyStore } from '@/stores/bsky'
+import type { FeedViewPost } from '@/types'
+
+// デッキの 1 列 (タイムライン・フィード・リスト・ユーザーの投稿・検索)。列の中だけでスクロールする
+const props = defineProps<{ column: DeckColumn }>()
+const bsky = useBskyStore()
+const body = ref<HTMLElement | null>(null)
+
+const { items, pending, loading, done, error, loadMore, showPending, remove, reset } = useFeed<FeedViewPost>(
+  (cursor) => columnFetcher(useAgent(), props.column)(cursor),
+  {
+    refreshInterval: 60_000,
+    isAtTop: () => (body.value?.scrollTop ?? 0) < 120,
+    scrollToTop: () => body.value?.scrollTo({ top: 0, behavior: 'smooth' }),
+  },
+)
+
+function reload() {
+  body.value?.scrollTo({ top: 0 })
+  return reset()
+}
+
+defineExpose({ reload })
+onMounted(loadMore)
+</script>

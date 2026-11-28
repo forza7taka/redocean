@@ -2,6 +2,7 @@ import { Agent, AtpAgent, BSKY_LABELER_DID } from '@atproto/api'
 import type { AtpSessionData, AtpSessionEvent } from '@atproto/api'
 import { useAccountsStore } from '@/stores/accounts'
 import { asError, isSignedIn } from '@/types'
+import { didDocumentUrl, pdsEndpointFromDidDoc } from '@/lib/identity'
 
 // Bluesky 公式モデレーションラベラーを既定で有効にする (公式クライアントと同じ挙動)
 Agent.configure({ appLabelers: [BSKY_LABELER_DID] })
@@ -49,9 +50,8 @@ export function normalizeIdentifier(identifier: string): string {
   return identifier.trim().replace(/^@/, '')
 }
 
-interface DidDocument {
-  service?: { id: string; type: string; serviceEndpoint: string }[]
-}
+/** DID -> PDS の URL (動画のアップロード・ダウンロードで何度も引くため、ページを開いている間だけ覚える) */
+const pdsCache = new Map<string, string>()
 
 /**
  * ハンドル / DID から、そのアカウントが所属する PDS の URL を解決する。
@@ -73,28 +73,18 @@ export async function resolvePds(identifier: string): Promise<string> {
     }
     did = ((await res.json()) as { did: string }).did
   }
-  let docUrl: string
-  if (did.startsWith('did:plc:')) {
-    docUrl = `https://plc.directory/${encodeURIComponent(did)}`
-  } else if (did.startsWith('did:web:')) {
-    const host = decodeURIComponent(did.slice('did:web:'.length))
-    if (!/^[a-z0-9.-]+(:\d+)?$/i.test(host)) {
-      throw new Error(`Invalid did:web: ${did}`)
-    }
-    docUrl = `https://${host}/.well-known/did.json`
-  } else {
-    throw new Error(`Unsupported DID method: ${did}`)
-  }
-  const res = await fetch(docUrl)
+  const cached = pdsCache.get(did)
+  if (cached) return cached
+  const res = await fetch(didDocumentUrl(did))
   if (!res.ok) {
     throw new Error(`Unable to resolve DID document: ${did}`)
   }
-  const doc = (await res.json()) as DidDocument
-  const pds = doc.service?.find((s) => s.id === '#atproto_pds' || s.id === `${did}#atproto_pds`)
-  if (!pds?.serviceEndpoint || !/^https:\/\//.test(pds.serviceEndpoint)) {
+  const pds = pdsEndpointFromDidDoc(await res.json(), did)
+  if (!pds) {
     throw new Error(`PDS not found for ${did}`)
   }
-  return pds.serviceEndpoint
+  pdsCache.set(did, pds)
+  return pds
 }
 
 export interface LoginParams {

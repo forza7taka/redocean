@@ -56,13 +56,59 @@
           </figure>
         </div>
 
+        <div v-if="video" class="compose__video">
+          <div class="compose__video-preview">
+            <img v-if="video.gif" :src="video.url" :alt="video.alt" />
+            <video v-else :src="video.url" controls playsinline preload="metadata" :aria-label="video.alt || $t('post.video')" />
+            <v-btn
+              icon="mdi-close"
+              size="x-small"
+              class="compose__image-remove"
+              :aria-label="$t('composePlus.removeVideo')"
+              @click="removeVideo"
+            />
+          </div>
+          <div class="compose__video-status" role="status" aria-live="polite">
+            <template v-if="video.blob">{{ $t('composePlus.videoReady') }}</template>
+            <template v-else-if="!video.error">
+              {{ videoStatusText }}
+              <v-progress-linear
+                :model-value="video.percent ?? 0"
+                :indeterminate="video.percent === null"
+                color="primary"
+                class="mt-1"
+                :aria-label="videoStatusText"
+              />
+            </template>
+          </div>
+          <p v-if="video.error" class="text-error text-body-small mt-1" role="alert">{{ video.error }}</p>
+          <p v-else-if="!video.blob" class="text-body-small text-medium-emphasis mt-1">{{ $t('composePlus.videoHelp') }}</p>
+          <v-text-field
+            v-model="video.alt"
+            :label="$t('composePlus.videoAlt')"
+            density="compact"
+            variant="outlined"
+            hide-details
+            :maxlength="MAX_VIDEO_ALT"
+            class="mt-3"
+          />
+        </div>
+
         <div class="compose__toolbar">
           <v-btn
             icon="mdi-image-plus-outline"
             variant="text"
-            :disabled="images.length >= MAX_IMAGES"
+            :disabled="images.length >= MAX_IMAGES || Boolean(video)"
             :aria-label="$t('compose.addImage')"
             @click="openFiles()"
+          />
+          <v-btn
+            v-if="settings.features.videoUpload"
+            icon="mdi-video-plus-outline"
+            variant="text"
+            :disabled="images.length > 0 || Boolean(video)"
+            :aria-label="$t('composePlus.addVideo')"
+            @click="openVideo()"
           />
           <v-select
             v-model="langs"
@@ -100,9 +146,81 @@
           >
             {{ $t('drafts.save') }}
           </v-btn>
+          <v-btn
+            v-if="mode === 'post' && settings.features.scheduledPosts"
+            variant="text"
+            size="small"
+            prepend-icon="mdi-clock-outline"
+            @click="openSchedule"
+          >
+            {{
+              scheduled.list.value.length
+                ? $t('composePlus.scheduleWithCount', { n: scheduled.list.value.length })
+                : $t('composePlus.schedule')
+            }}
+          </v-btn>
         </div>
       </div>
     </div>
+
+    <v-dialog v-model="scheduleOpen" max-width="520" scrollable>
+      <v-card :title="$t('composePlus.scheduleTitle')">
+        <v-card-text>
+          <p class="text-body-small mb-3">{{ $t('composePlus.scheduleNotice') }}</p>
+          <v-text-field
+            v-model="scheduleAt"
+            type="datetime-local"
+            :label="$t('composePlus.scheduleAt')"
+            :min="scheduleMin"
+            variant="outlined"
+            density="comfortable"
+            :error-messages="scheduleAt && scheduleProblem ? $t(`composePlus.scheduleProblem.${scheduleProblem}`) : undefined"
+          />
+          <p v-if="images.length || video" class="text-error text-body-small" role="alert">{{ $t('composePlus.scheduleNoMedia') }}</p>
+          <div class="d-flex justify-end">
+            <v-btn color="primary" variant="flat" :disabled="!canSchedule" @click="submitSchedule">
+              {{ $t('composePlus.scheduleSubmit') }}
+            </v-btn>
+          </div>
+
+          <h3 class="text-title-small mt-4 mb-1">{{ $t('composePlus.scheduledList') }}</h3>
+          <p v-if="!scheduled.list.value.length" class="text-medium-emphasis">{{ $t('composePlus.scheduledEmpty') }}</p>
+          <v-list v-else lines="two" density="compact">
+            <v-list-item
+              v-for="p in scheduled.list.value"
+              :key="p.id"
+              :title="p.text.length > 60 ? `${p.text.slice(0, 60)}…` : p.text || '—'"
+            >
+              <v-list-item-subtitle>{{
+                $t('composePlus.scheduledAt', { date: formatScheduleDate(p.scheduledAt, locale) })
+              }}</v-list-item-subtitle>
+              <v-list-item-subtitle v-if="p.error" class="text-error">
+                {{ $t('composePlus.scheduledError', { message: p.error }) }}
+              </v-list-item-subtitle>
+              <template #append>
+                <v-btn
+                  v-if="p.error"
+                  icon="mdi-refresh"
+                  variant="text"
+                  :aria-label="$t('composePlus.scheduledRetry')"
+                  @click="scheduled.retry(p.id)"
+                />
+                <v-btn
+                  icon="mdi-delete-outline"
+                  variant="text"
+                  :aria-label="$t('composePlus.scheduledCancel')"
+                  @click="cancelScheduled(p.id)"
+                />
+              </template>
+            </v-list-item>
+          </v-list>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="scheduleOpen = false">{{ $t('common.close') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <v-dialog v-model="draftsOpen" max-width="520" scrollable>
       <v-card :title="$t('drafts.title')">
@@ -147,21 +265,27 @@ import PostItem from '@/components/post/PostItem.vue'
 import InteractionSettingsDialog from '@/components/post/InteractionSettingsDialog.vue'
 import { applyInteractionSettings, DEFAULT_INTERACTION, interactionFromPrefs } from '@/lib/postGates'
 import type { InteractionSettings } from '@/lib/postGates'
+import { checkScheduleTime, formatScheduleDate, MAX_SCHEDULED, parseLocalDateTime, toLocalDateTime } from '@/lib/schedule'
+import { useScheduledPosts } from '@/lib/useScheduledPosts'
 import { deleteDraft, fromDraft, listDrafts, saveDraft } from '@/lib/drafts'
 import type { DraftView } from '@/lib/drafts'
 import { formatDate } from '@/lib/format'
 import { useBskyStore } from '@/stores/bsky'
-import { useAgent } from '@/lib/agent'
+import { resolvePds, useAgent } from '@/lib/agent'
 import { prepareImage, MAX_IMAGES } from '@/lib/image'
+import { buildVideoEmbed, checkVideo, isGif, MAX_VIDEO_ALT, readVideoMeta, uploadVideo, VIDEO_TYPES, VideoUploadError } from '@/lib/video'
+import type { UploadPhase } from '@/lib/video'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
 import { paramString } from '@/lib/uri'
+import { composeIntentText } from '@/lib/intent'
 import { recordOf } from '@/lib/post'
 import type { PostRecord } from '@/lib/post'
-import type { $Typed, AppBskyEmbedImages } from '@atproto/api'
+import { AtpAgent } from '@atproto/api'
+import type { $Typed, AppBskyEmbedImages, AppBskyEmbedVideo, BlobRef } from '@atproto/api'
 import type { PostView } from '@/types'
 
 // app.bsky.feed.post の text は 300 書記素 (grapheme) まで
@@ -178,7 +302,8 @@ const toast = useToast()
 const textareaId = useId()
 
 const mode = route.name === 'reply' ? 'reply' : route.name === 'quote' ? 'quote' : 'post'
-const text = ref('')
+// 外部サイトからのリンク (/intent/compose?text=…) で開いたときは本文を入れておく (送信は利用者が行う)
+const text = ref(mode === 'post' && settings.features.intentLinks ? composeIntentText(route.query) : '')
 interface DraftImage {
   file: File
   url: string
@@ -249,6 +374,72 @@ async function saveAsDraft() {
   }
 }
 
+// ---- 予約投稿 (本文と設定のみ。この端末に保存し、タブを開いている間に投稿する) ----
+const scheduled = useScheduledPosts(computed(() => accounts.activeDid))
+const scheduleOpen = ref(false)
+const scheduleAt = ref('')
+const scheduleMin = ref('')
+const scheduleProblem = computed(() => {
+  if (scheduled.list.value.length >= MAX_SCHEDULED) return 'full'
+  return checkScheduleTime(parseLocalDateTime(scheduleAt.value))
+})
+
+function openSchedule() {
+  const now = new Date()
+  scheduleMin.value = toLocalDateTime(new Date(now.getTime() + 2 * 60_000))
+  // 初期値は 1 時間後のちょうどの時刻
+  if (!scheduleAt.value) {
+    const next = new Date(now.getTime() + 60 * 60_000)
+    next.setMinutes(0, 0, 0)
+    if (next.getTime() < now.getTime() + 5 * 60_000) next.setHours(next.getHours() + 1)
+    scheduleAt.value = toLocalDateTime(next)
+  }
+  scheduleOpen.value = true
+}
+
+const canSchedule = computed(
+  () =>
+    mode === 'post' &&
+    !sending.value &&
+    remaining.value >= 0 &&
+    langs.value.length <= 3 &&
+    text.value.trim().length > 0 &&
+    !images.value.length &&
+    !video.value &&
+    !scheduleProblem.value &&
+    Boolean(accounts.activeDid),
+)
+
+function submitSchedule() {
+  if (!canSchedule.value || !accounts.activeDid) return
+  const at = parseLocalDateTime(scheduleAt.value)
+  try {
+    scheduled.add({
+      did: accounts.activeDid,
+      text: text.value.trim(),
+      langs: langs.value,
+      interaction: { ...interaction.value, rules: [...interaction.value.rules] },
+      scheduledAt: at.toISOString(),
+    })
+  } catch (e) {
+    catchError(e)
+    return
+  }
+  toast.success(t('composePlus.scheduled', { date: formatScheduleDate(at, locale.value) }))
+  scheduleOpen.value = false
+  text.value = ''
+  scheduleAt.value = ''
+}
+
+function cancelScheduled(id: string) {
+  try {
+    scheduled.remove(id)
+    toast.success(t('composePlus.scheduledCanceled'))
+  } catch (e) {
+    catchError(e)
+  }
+}
+
 const title = computed(() => t(`compose.title.${mode}`))
 const graphemes = computed(() => new RichText({ text: text.value }).graphemeLength)
 const remaining = computed(() => MAX_GRAPHEMES - graphemes.value)
@@ -258,7 +449,8 @@ const canSend = computed(
     !sending.value &&
     remaining.value >= 0 &&
     langs.value.length <= 3 &&
-    (text.value.trim().length > 0 || images.value.length > 0) &&
+    (text.value.trim().length > 0 || images.value.length > 0 || Boolean(video.value)) &&
+    (!video.value || Boolean(video.value.blob)) &&
     (mode === 'post' || Boolean(target.value)),
 )
 
@@ -277,8 +469,115 @@ function removeImage(index: number) {
   images.value.splice(index, 1)
 }
 
+// ---- 動画 (画像とは同時に付けられない。1 本まで) ----
+interface DraftVideo {
+  file: File
+  url: string
+  alt: string
+  gif: boolean
+  aspectRatio: { width: number; height: number } | null
+  phase: UploadPhase
+  percent: number | null
+  blob: BlobRef | null
+  error: string | null
+  abort: AbortController
+}
+const video = ref<DraftVideo | null>(null)
+const videoStatusText = computed(() => {
+  const v = video.value
+  if (!v) return ''
+  if (v.phase === 'uploading') return t('composePlus.videoUploading', { n: v.percent ?? 0 })
+  return v.percent === null ? t('composePlus.videoProcessing') : t('composePlus.videoProcessingPercent', { n: v.percent })
+})
+
+const videoDialog = useFileDialog({ accept: VIDEO_TYPES.join(','), multiple: false, reset: true })
+videoDialog.onChange((files) => {
+  const file = files?.[0]
+  if (file) addVideo(file)
+})
+const openVideo = () => videoDialog.open()
+
+/** 自分の PDS の URL (動画サービス用のトークンの aud に使う) */
+async function myPdsUrl(): Promise<string> {
+  const agent = useAgent()
+  try {
+    return await resolvePds(agent.assertDid)
+  } catch {
+    if (agent instanceof AtpAgent) return (agent.pdsUrl ?? agent.serviceUrl).href
+    return accounts.accounts.find((a) => a.did === agent.did)?.service ?? 'https://bsky.social'
+  }
+}
+
+async function addVideo(file: File) {
+  if (images.value.length) {
+    toast.error(t('composePlus.mediaExclusive'))
+    return
+  }
+  const gif = isGif(file.type)
+  let meta: { duration: number | null; width: number; height: number } | null = null
+  try {
+    meta = await readVideoMeta(file)
+  } catch {
+    // MOV など、このブラウザで読めない形式でも動画サービスは変換できるので続ける
+    if (gif) {
+      toast.error(t('composePlus.videoProblem.unreadable'))
+      return
+    }
+  }
+  const problem = checkVideo({ type: file.type, size: file.size, duration: meta?.duration ?? null })
+  if (problem) {
+    toast.error(t(`composePlus.videoProblem.${problem}`))
+    return
+  }
+  const v: DraftVideo = {
+    file,
+    url: URL.createObjectURL(file),
+    alt: '',
+    gif,
+    aspectRatio: meta && meta.width > 0 && meta.height > 0 ? { width: meta.width, height: meta.height } : null,
+    phase: 'uploading',
+    percent: 0,
+    blob: null,
+    error: null,
+    abort: new AbortController(),
+  }
+  video.value = v
+  // 公式アプリと同じく、選んだ時点で送信・変換を始める (投稿ボタンは処理が終わってから押せる)
+  try {
+    const pdsUrl = await myPdsUrl()
+    const blob = await uploadVideo(useAgent(), file, {
+      pdsUrl,
+      signal: v.abort.signal,
+      onProgress: (phase, percent) => {
+        if (video.value?.file !== file) return
+        video.value.phase = phase
+        video.value.percent = percent
+      },
+    })
+    if (video.value?.file === file) video.value.blob = blob
+  } catch (e) {
+    if (video.value?.file !== file || (e instanceof DOMException && e.name === 'AbortError')) return
+    const message = e instanceof Error ? e.message : String(e)
+    video.value.error =
+      e instanceof VideoUploadError && e.reason === 'limit'
+        ? t('composePlus.videoLimit', { message })
+        : t('composePlus.videoFailed', { message })
+  }
+}
+
+function removeVideo() {
+  const v = video.value
+  if (!v) return
+  v.abort.abort()
+  URL.revokeObjectURL(v.url)
+  video.value = null
+}
+
 // 画面を離れたらプレビュー用の Object URL を解放する
-onBeforeUnmount(() => images.value.forEach((img) => URL.revokeObjectURL(img.url)))
+onBeforeUnmount(() => {
+  images.value.forEach((img) => URL.revokeObjectURL(img.url))
+  removeVideo()
+})
 
 onMounted(async () => {
   if (mode === 'post') return
@@ -295,7 +594,7 @@ async function uploadImages() {
   const agent = useAgent()
   const result = []
   for (const img of images.value) {
-    const { blob, aspectRatio } = await prepareImage(img.file)
+    const { blob, aspectRatio } = await prepareImage(img.file, { keepOriginal: settings.features.keepOriginalImage })
     const { data } = await agent.uploadBlob(blob, { encoding: blob.type })
     result.push({ image: data.blob, alt: img.alt ?? '', aspectRatio })
   }
@@ -318,9 +617,12 @@ async function send() {
       langs: langs.value.length ? langs.value : undefined,
     }
 
-    const media: $Typed<AppBskyEmbedImages.Main> | null = images.value.length
-      ? { $type: 'app.bsky.embed.images', images: await uploadImages() }
-      : null
+    const v = video.value
+    const media: $Typed<AppBskyEmbedImages.Main> | $Typed<AppBskyEmbedVideo.Main> | null = v?.blob
+      ? buildVideoEmbed({ blob: v.blob, alt: v.alt, aspectRatio: v.aspectRatio, gif: v.gif })
+      : images.value.length
+        ? { $type: 'app.bsky.embed.images', images: await uploadImages() }
+        : null
 
     if (mode === 'reply' && parentPost) {
       const parent = { uri: parentPost.uri, cid: parentPost.cid }
@@ -349,6 +651,7 @@ async function send() {
     // 下書きから投稿した場合は下書きを削除する (失敗しても投稿は完了しているので無視)
     if (draftId.value) await deleteDraft(draftId.value).catch(() => undefined)
     images.value.forEach((img) => URL.revokeObjectURL(img.url))
+    removeVideo()
     toast.success(t('compose.sent'))
     if (window.history.state?.back) router.back()
     else router.push({ name: 'home' })
@@ -401,6 +704,31 @@ async function send() {
   position: absolute;
   top: 4px;
   right: 4px;
+}
+
+.compose__video {
+  margin-top: 12px;
+}
+
+.compose__video-preview {
+  position: relative;
+  max-width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000;
+}
+
+.compose__video-preview video,
+.compose__video-preview img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+}
+
+.compose__video-status {
+  margin-top: 4px;
+  font-size: var(--font-size-14);
 }
 
 .compose__toolbar {
