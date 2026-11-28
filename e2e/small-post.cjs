@@ -1,6 +1,6 @@
 // 投稿まわりの小さな機能の確認 (モック PDS):
 //   #108 画像の埋め込み情報から ALT の初期値、#100 内容ラベル、#96 投稿タグ (付与と表示)、
-//   #113 記事リンクカードの詳細、#97 DM の埋め込み画像を隠す
+//   #113 記事リンクカードの詳細 (#97 は e2e/chat-embed-guard.cjs)
 // PC 1280px・390px・320px で確かめ、スクリーンショット (e2e/out/small-post-*.png) と axe の結果を出す
 // 使い方: node e2e/small-post.cjs (先に npm run build && npx vite preview --host 127.0.0.1 --port 4173)
 const path = require('path')
@@ -248,30 +248,7 @@ async function audited(page, label) {
     await page.waitForURL('**/search?**')
     check(decodeURIComponent(page.url()).includes('q=#日本語のタグ'), 'タグを押すと検索する')
 
-    // ---- #97 DM の埋め込み画像を隠す ----
-    await page.goto(BASE + '/messages/c1')
-    await page.waitForTimeout(2000)
-    const hiddenText = page.getByText('フォローしていない相手からの画像を隠しています')
-    check(await hiddenText.isVisible(), 'フォローしていない相手からの画像を隠す')
-    check((await page.locator('.chat-bubble img[alt="青い四角"]').count()) === 0, '隠している間は画像を読み込まない')
-    check(await page.getByText('写真です').isVisible(), '引用した投稿の本文は表示する')
-    await audited(page, 'DM (隠した状態)')
-    await shot('dm-hidden')
-    await page.getByRole('button', { name: '表示する' }).click()
-    await page.waitForTimeout(500)
-    check(await page.locator('.chat-bubble img[alt="青い四角"]').first().isVisible(), '「表示する」で画像を表示')
-    await audited(page, 'DM (表示した状態)')
-    await shot('dm-shown')
-
-    // 設定でオフにすると隠さない
-    await page.goto(BASE + '/settings')
-    await page.waitForTimeout(1000)
-    const toggle = page.getByLabel('DM でフォローしていない相手から届いた画像・動画を、押すまで隠す')
-    await toggle.scrollIntoViewIfNeeded()
-    await toggle.click()
-    await page.goto(BASE + '/messages/c1?off=1')
-    await page.waitForTimeout(2000)
-    check((await page.getByText('フォローしていない相手からの画像を隠しています').count()) === 0, '設定がオフなら隠さない')
+    // #97 (DM の埋め込み画像を隠す) は PR #123 の実装を採用したため、確認は e2e/chat-embed-guard.cjs で行う
 
     check(errors.length === 0, `JS エラーなし${errors.length ? ' ' + errors.join(' / ') : ''}`)
     await page.context().close()
