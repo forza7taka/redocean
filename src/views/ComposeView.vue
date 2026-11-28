@@ -297,7 +297,7 @@ async function uploadImages() {
   const agent = useAgent()
   const result = []
   for (const img of images.value) {
-    const { blob, aspectRatio } = await prepareImage(img.file)
+    const { blob, aspectRatio } = await prepareImage(img.file, { keepOriginal: settings.features.keepOriginalImage })
     const { data } = await agent.uploadBlob(blob, { encoding: blob.type })
     result.push({ image: data.blob, alt: img.alt ?? '', aspectRatio })
   }

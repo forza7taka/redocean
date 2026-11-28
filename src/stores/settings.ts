@@ -122,6 +122,8 @@ export const useSettingsStore = defineStore('settings', {
       softMute: true,
       /** マルチカラム (デッキ) 表示 (メニューの「デッキ」) */
       deck: true,
+      /** 上限以下の JPEG / PNG は再圧縮せずに送る (画質と PNG の透過を保つ。位置情報などは取り除く) */
+      keepOriginalImage: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -171,7 +173,17 @@ export type FeatureKey = keyof ReturnType<typeof useSettingsStore>['features']
 export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
   {
     label: 'post',
-    keys: ['bookmarks', 'drafts', 'interactionSettings', 'threadMute', 'pinPost', 'engagementLists', 'translation', 'permalink'],
+    keys: [
+      'bookmarks',
+      'drafts',
+      'interactionSettings',
+      'threadMute',
+      'pinPost',
+      'engagementLists',
+      'translation',
+      'permalink',
+      'keepOriginalImage',
+    ],
   },
   {
     label: 'browse',
