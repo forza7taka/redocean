@@ -14,6 +14,25 @@ const linkRecords = {}
 const B32 = '234567abcdefghijklmnopqrstuvwxyz'
 let tidSeq = 0
 const nextTid = () => { const n = tidSeq++; return '3mlinkaaaa' + B32[(n >> 10) & 31] + B32[(n >> 5) & 31] + B32[n & 31] }
+// 年齢確認 (#92): 英国全体・米国の一部の州・オーストラリアで必要とする設定。状態は begin で pending になる
+const ageAssurance = {
+  config: {
+    regions: [
+      { countryCode: 'GB', minAccessAge: 13, rules: [
+        { $type: 'app.bsky.ageassurance.defs#configRegionRuleIfAssuredOverAge', age: 18, access: 'full' },
+        { $type: 'app.bsky.ageassurance.defs#configRegionRuleDefault', access: 'safe' },
+      ] },
+      { countryCode: 'US', regionCode: 'TN', minAccessAge: 13, rules: [
+        { $type: 'app.bsky.ageassurance.defs#configRegionRuleIfAssuredOverAge', age: 18, access: 'full' },
+        { $type: 'app.bsky.ageassurance.defs#configRegionRuleDefault', access: 'safe' },
+      ] },
+      { countryCode: 'AU', minAccessAge: 16, platforms: ['ios', 'android'], rules: [
+        { $type: 'app.bsky.ageassurance.defs#configRegionRuleDefault', access: 'none' },
+      ] },
+    ],
+  },
+  state: { status: 'unknown', access: 'unknown' },
+}
 const CID = 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm'
 const state = { preferences: null }
 const ALICE = { did: 'did:plc:ewvi7nxzyoun6zhxrhs64oiz', handle: 'atproto.com', displayName: 'AT Protocol' }
@@ -182,6 +201,19 @@ async function install(page, { log = [] } = {}) {
         })
         return json({ results })
       }
+      case 'app.bsky.ageassurance.getConfig':
+        return json(ageAssurance.config)
+      case 'app.bsky.ageassurance.getState':
+        calls.push({ nsid, params: Object.fromEntries(url.searchParams) })
+        return json({ state: ageAssurance.state, metadata: { accountCreatedAt: '2023-04-12T04:53:57.057Z' } })
+      case 'app.bsky.ageassurance.begin': {
+        const body = JSON.parse(req.postData() || '{}'); calls.push({ nsid, body })
+        if (!/^[^@\s]+@[^@\s]+$/.test(body.email || '')) return json({ error: 'InvalidEmail', message: 'invalid email' }, 400)
+        const region = ageAssurance.config.regions.find((r) => r.countryCode === body.countryCode && (!r.regionCode || r.regionCode === body.regionCode))
+        if (!region) return json({ error: 'RegionNotSupported', message: 'region not supported' }, 400)
+        ageAssurance.state = { status: 'pending', access: 'safe', lastInitiatedAt: now() }
+        return json(ageAssurance.state)
+      }
       case 'com.atproto.repo.getRecord':
         if (url.searchParams.get('collection') === 'app.bsky.actor.link') {
           const rkey = url.searchParams.get('rkey')
@@ -260,4 +292,4 @@ async function install(page, { log = [] } = {}) {
   })
   // 外部画像 CDN はそのまま
 }
-module.exports = { install, posted, calls, ME, proxies, records, linkRecords }
+module.exports = { install, posted, calls, ME, proxies, records, linkRecords, ageAssurance }

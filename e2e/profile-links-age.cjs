@@ -1,9 +1,9 @@
-// プロフィールのリンク編集 (#93) の動作確認
+// プロフィールのリンク編集 (#93)・年齢確認 (#92) の動作確認
 // 使い方: BASE_URL=http://127.0.0.1:4173 node e2e/profile-links-age.cjs
 const { chromium } = require('playwright')
 const { lexicons, jsonToLex } = require('@atproto/api')
 const { BASE, OUT, login, audit } = require('./helpers.cjs')
-const { calls, records, linkRecords } = require('./mock-pds.cjs')
+const { calls, records, linkRecords, ageAssurance } = require('./mock-pds.cjs')
 
 let failed = 0
 function check(ok, label, extra = '') {
@@ -144,6 +144,79 @@ async function profileLinks(page, tag) {
   } else check(false, `${tag} プロフィールを更新 (2 回目)`)
 }
 
+async function age(page, tag) {
+  ageAssurance.state = { status: 'unknown', access: 'unknown' }
+  await page.goto(BASE + '/settings')
+  await page.waitForTimeout(2500)
+  const section = page.locator('section.age-assurance')
+  await section.scrollIntoViewIfNeeded()
+  check(await section.getByRole('heading', { name: '年齢確認' }).isVisible(), `${tag} 年齢確認の欄を表示`)
+  // 端末の言語 (ja-JP) から日本が選ばれ、日本では不要と表示する
+  check(await section.getByText('今のところ年齢確認は求められていません').isVisible(), `${tag} 日本では不要と表示`)
+
+  // 米国は州を選べる
+  const country = section.getByRole('combobox', { name: '国・地域' })
+  await country.click()
+  await country.fill('アメリカ合衆国')
+  await page.waitForTimeout(300)
+  await page.getByRole('option', { name: /アメリカ合衆国 \(US\)/ }).click()
+  await page.waitForTimeout(300)
+  check(await section.getByRole('combobox', { name: '州・地域' }).isVisible(), `${tag} 米国は州を選べる`)
+  await section.getByRole('combobox', { name: '州・地域' }).click({ force: true })
+  await page.getByRole('option', { name: 'TN', exact: true }).click()
+  await page.waitForTimeout(300)
+  check(await section.getByText('この地域では年齢確認が求められます').isVisible(), `${tag} TN では必要と表示`)
+
+  // 英国を選ぶ
+  await country.click()
+  await country.fill('イギリス')
+  await page.waitForTimeout(300)
+  await page.getByRole('option', { name: /イギリス \(GB\)/ }).click()
+  await page.waitForTimeout(300)
+  check(!(await section.getByRole('combobox', { name: '州・地域' }).isVisible()), `${tag} 英国は州の選択なし`)
+  check(await section.getByText('利用できるのは 13 歳以上').isVisible(), `${tag} 英国では必要と表示`)
+
+  const before = calls.length
+  await section.getByRole('button', { name: '現在の状態を確認' }).click()
+  await page.waitForTimeout(1000)
+  const getState = calls.slice(before).find((c) => c.nsid === 'app.bsky.ageassurance.getState')
+  check(getState?.params.countryCode === 'GB' && !getState.params.regionCode, `${tag} getState に GB を送る`, getState?.params)
+  check(await section.getByText('未確認').isVisible(), `${tag} 状態「未確認」を表示`)
+
+  const email = section.getByLabel('メールアドレス')
+  check((await email.inputValue()) === 'x@example.com', `${tag} セッションのメールアドレスを入れておく`)
+  await email.fill('bad')
+  await email.blur()
+  await page.waitForTimeout(300)
+  check(await section.getByText('メールアドレスの形式が正しくありません').isVisible(), `${tag} メールアドレスの形式を確認`)
+  check(await section.getByRole('button', { name: '年齢確認を始める' }).isDisabled(), `${tag} 形式が違うと始められない`)
+  await email.fill('me@example.com')
+  await page.waitForTimeout(200)
+  await section.screenshot({ path: `${OUT}/age-${tag}-form.png` })
+  const before2 = calls.length
+  await section.getByRole('button', { name: '年齢確認を始める' }).click()
+  await page.waitForTimeout(1000)
+  const begin = calls.slice(before2).find((c) => c.nsid === 'app.bsky.ageassurance.begin')
+  check(
+    begin &&
+      begin.body.email === 'me@example.com' &&
+      begin.body.countryCode === 'GB' &&
+      begin.body.language === 'ja' &&
+      !begin.body.regionCode,
+    `${tag} begin に email・言語・国を送る`,
+    begin?.body,
+  )
+  check(await section.getByText('確認中（メールの手順を待っています）').isVisible(), `${tag} 状態「確認中」を表示`)
+  check(await section.getByText('手順のメールを送りました').isVisible(), `${tag} メールの案内を表示`)
+  check(await section.getByRole('button', { name: '手順のメールを送り直す' }).isVisible(), `${tag} 送り直しのボタン`)
+  const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }))
+  check(!stored.includes('me@example.com'), `${tag} メールアドレスを保存しない`)
+  await section.screenshot({ path: `${OUT}/age-${tag}-pending.png` })
+  const violations = await audit(page)
+  check(violations.length === 0, `${tag} 設定画面の axe 違反 0 件`, violations)
+  check(!(await overflow(page)), `${tag} 設定画面で横スクロールなし`)
+}
+
 ;(async () => {
   const browser = await chromium.launch()
   for (const [width, mobile, tag] of [
@@ -153,6 +226,7 @@ async function profileLinks(page, tag) {
   ]) {
     const { page, errors } = await login(browser, { width, mobile })
     await profileLinks(page, tag)
+    await age(page, tag)
     check(errors.length === 0, `${tag} JS エラーなし`, errors)
     await page.context().close()
   }

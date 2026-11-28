@@ -150,6 +150,8 @@ export const useSettingsStore = defineStore('settings', {
       keyboardShortcuts: true,
       /** プロフィールのリンク (app.bsky.actor.link) の編集 (プロフィール編集画面) */
       profileLinks: true,
+      /** 年齢確認 (Age Assurance) の状態の確認と開始 (設定画面。国・地域は状態の計算のために Bluesky に送る) */
+      ageAssurance: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -248,6 +250,6 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
     keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker', 'mediaGrid', 'profileNotes', 'profileLinks'],
   },
   { label: 'chat', keys: ['chat'] },
-  { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute'] },
+  { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute', 'ageAssurance'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload', 'videoDownload'] },
 ]
