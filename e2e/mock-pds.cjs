@@ -9,6 +9,7 @@ const drafts = []
 const bookmarks = []
 const proxies = new Set()
 const records = {}
+const state = { preferences: null }
 const ALICE = { did: 'did:plc:ewvi7nxzyoun6zhxrhs64oiz', handle: 'atproto.com', displayName: 'AT Protocol' }
 const ME_P = { did: 'did:plc:z72i7hdynmk6r22z27h6tvur', handle: 'bsky.app', displayName: 'Bluesky' }
 const now = () => new Date().toISOString()
@@ -44,6 +45,8 @@ async function install(page, { log = [] } = {}) {
       case 'com.atproto.server.deleteSession':
         return json({})
       case 'app.bsky.actor.getPreferences':
+        // putPreferences で保存したものがあればそれを返す (ラベラーの購読など)
+        if (state.preferences) return json({ preferences: state.preferences })
         return json({ preferences: [
           { $type: 'app.bsky.actor.defs#savedFeedsPrefV2', items: [
             { id: 'a1', type: 'timeline', value: 'following', pinned: true },
@@ -52,8 +55,12 @@ async function install(page, { log = [] } = {}) {
           { $type: 'app.bsky.actor.defs#mutedWordsPref', items: [{ id: 'm1', value: 'muteme', targets: ['content', 'tag'], actorTarget: 'all' }] },
           { $type: 'app.bsky.actor.defs#adultContentPref', enabled: false },
         ] })
-      case 'app.bsky.actor.putPreferences':
+      case 'app.bsky.actor.putPreferences': {
+        const body = JSON.parse(req.postData() || '{}')
+        calls.push({ nsid, body })
+        state.preferences = body.preferences
         return json({})
+      }
       // リスト (#38)
       case 'app.bsky.graph.muteActorList':
       case 'app.bsky.graph.unmuteActorList': {

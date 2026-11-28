@@ -98,6 +98,8 @@ export const useSettingsStore = defineStore('settings', {
       intentLinks: true,
       /** リスト (作成・管理・リストのタイムライン・ミュート / ブロックリストの購読・プロフィールからの追加) */
       lists: true,
+      /** ラベラー (モデレーションサービス) の購読・ラベルごとの設定 */
+      labelers: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -158,5 +160,5 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },
   { label: 'chat', keys: ['chat'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt'] },
-  { label: 'moderation', keys: ['lists'] },
+  { label: 'moderation', keys: ['lists', 'labelers'] },
 ]

@@ -189,6 +189,12 @@ const routes = [
     component: () => import('@/views/MutedWordsView.vue'),
     meta: { ...auth, titleKey: 'settings.mutedWords' },
   },
+  {
+    path: '/labeler/:did',
+    name: 'labeler',
+    component: () => import('@/views/LabelerView.vue'),
+    meta: { ...auth, titleKey: 'moderationPlus.labeler' },
+  },
   // 旧「設定の同期」(Parse Server) 画面は廃止。設定画面へ案内する
   { path: '/sync', redirect: { name: 'settings', hash: '#settings-sync' } },
   { path: '/about', name: 'about', component: () => import('@/views/AboutView.vue'), meta: { titleKey: 'nav.about' } },

@@ -1,4 +1,4 @@
-// リスト (#38) の動作確認
+// リスト (#38)・ラベラー (#45) の動作確認
 // 使い方: BASE_URL=http://127.0.0.1:4173 node e2e/lists-moderation.cjs
 const { chromium } = require('playwright')
 const { lexicons } = require('@atproto/api')
@@ -94,6 +94,28 @@ function check(ok, label, extra = '') {
     check((await audit(page)).length === 0, `${tag} リストに追加のダイアログで axe の違反なし`)
     await page.keyboard.press('Escape')
     await page.waitForTimeout(500)
+
+    // ---- #45 ラベラー ----
+    await page.goto(BASE + '/labeler/skywatch.blue')
+    await page.waitForTimeout(3000)
+    await page.getByRole('button', { name: '購読する' }).click()
+    await page.waitForTimeout(2000)
+    const put = [...calls].reverse().find((c) => c.nsid === 'app.bsky.actor.putPreferences')
+    check(
+      Boolean(put && JSON.stringify(put.body).includes('did:plc:e4elbtctnfqocyfcml6h2lf7')),
+      `${tag} ラベラーを購読 (labelersPref に追加)`,
+    )
+    check(await page.getByRole('button', { name: '購読をやめる' }).isVisible(), `${tag} 購読後はラベルを設定できる`)
+    await page.screenshot({ path: `${OUT}/labeler-${tag}-subscribed.png`, fullPage: true })
+    await page.getByRole('button', { name: '購読をやめる' }).click()
+    await page.waitForTimeout(2000)
+    await page.goto(BASE + '/labeler/moderation.bsky.app')
+    await page.waitForTimeout(3000)
+    check(
+      (await page.getByText('Bluesky 公式のラベラーは外せません。').isVisible()) &&
+        (await page.getByRole('button', { name: '購読をやめる' }).count()) === 0,
+      `${tag} 公式のラベラーは外せない`,
+    )
 
     check(errors.length === 0, `${tag} JS エラーなし`, errors)
     await page.context().close()

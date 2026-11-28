@@ -38,7 +38,38 @@
           </v-btn-toggle>
         </div>
       </section>
-      <section class="settings-section">
+      <section v-if="settings.features.labelers" class="settings-section">
+        <h2 class="section-title">{{ $t('moderationPlus.labelers') }}</h2>
+        <p class="text-body-medium">{{ $t('moderationPlus.labelersHelp') }}</p>
+        <v-list lines="two" role="none" class="labeler-list">
+          <v-list-item
+            v-for="l in labelerViews"
+            :key="l.did"
+            :to="{ name: 'labeler', params: { did: l.did } }"
+            :title="l.view?.creator.displayName || l.view?.creator.handle || l.did"
+            :subtitle="l.view ? '@' + l.view.creator.handle : ''"
+            append-icon="mdi-chevron-right"
+          >
+            <template #prepend>
+              <UserAvatar :profile="l.view?.creator" :size="40" :link="false" class="mr-3" />
+            </template>
+          </v-list-item>
+        </v-list>
+        <v-form class="add-labeler" @submit.prevent="openLabeler">
+          <v-text-field
+            v-model="labelerHandle"
+            :label="$t('moderationPlus.labelerHandle')"
+            prepend-inner-icon="mdi-shield-plus-outline"
+            density="comfortable"
+            :hint="$t('moderationPlus.labelerHandleHint')"
+            persistent-hint
+            autocomplete="off"
+            autocapitalize="off"
+          />
+          <v-btn type="submit" variant="outlined" class="mt-1" :disabled="!labelerHandle.trim()">{{ $t('moderationPlus.open') }}</v-btn>
+        </v-form>
+      </section>
+      <section v-else class="settings-section">
         <h2 class="section-title">{{ $t('moderation.labelers') }}</h2>
         <p class="text-body-medium">{{ $t('moderation.labelersHelp') }}</p>
         <ul class="mt-2">
@@ -52,12 +83,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { LABELS } from '@atproto/api'
 import type { Agent, LabelPreference } from '@atproto/api'
 import PageHeader from '@/components/common/PageHeader.vue'
+import UserAvatar from '@/components/common/UserAvatar.vue'
 import { useAgent } from '@/lib/agent'
+import type { LabelerViewDetailed } from '@/lib/labelers'
 import { useBskyStore } from '@/stores/bsky'
+import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 
 // Bluesky 公式ラベラーの設定可能なラベル (app.bsky.actor.defs#contentLabelPref)
@@ -65,6 +100,8 @@ const CONFIGURABLE = ['porn', 'sexual', 'nudity', 'graphic-media'] as const
 type ConfigurableLabel = (typeof CONFIGURABLE)[number]
 
 const bsky = useBskyStore()
+const settings = useSettingsStore()
+const router = useRouter()
 const { catchError } = useCatchError()
 const saving = ref<string | null>(null)
 const prefs = computed(() => bsky.prefs)
@@ -82,6 +119,37 @@ async function save(key: string, fn: (agent: Agent) => Promise<unknown>) {
   } finally {
     saving.value = null
   }
+}
+
+// 購読中のラベラーの名前・アイコン (取得できなくても DID で表示する)
+const labelerProfiles = ref<Record<string, LabelerViewDetailed['creator']>>({})
+const labelerViews = computed(() =>
+  (prefs.value?.moderationPrefs.labelers ?? []).map((l) => ({
+    did: l.did,
+    view: labelerProfiles.value[l.did] ? { creator: labelerProfiles.value[l.did]! } : null,
+  })),
+)
+watch(
+  () => (settings.features.labelers ? (prefs.value?.moderationPrefs.labelers ?? []).map((l) => l.did).join(',') : ''),
+  async (joined) => {
+    const dids = joined ? joined.split(',').filter((d) => !labelerProfiles.value[d]) : []
+    if (!dids.length) return
+    try {
+      const { data } = await useAgent().app.bsky.labeler.getServices({ dids })
+      const next = { ...labelerProfiles.value }
+      for (const v of data.views) next[(v as LabelerViewDetailed).creator.did] = (v as LabelerViewDetailed).creator
+      labelerProfiles.value = next
+    } catch {
+      // 名前が取れなくても DID で表示する
+    }
+  },
+  { immediate: true },
+)
+
+const labelerHandle = ref('')
+function openLabeler() {
+  const h = labelerHandle.value.trim().replace(/^@/, '')
+  if (h) router.push({ name: 'labeler', params: { did: h } })
 }
 
 const setAdult = (v: boolean | null) => save('adult', (agent) => agent.setAdultContentEnabled(Boolean(v)))
@@ -104,6 +172,22 @@ const setLabel = (label: ConfigurableLabel, v: LabelPreference | null) => v && s
 }
 
 .label-row__name {
+  flex: 1 1 220px;
+}
+
+.labeler-list {
+  margin: 0 -16px;
+}
+
+.add-labeler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 8px;
+}
+
+.add-labeler .v-text-field {
   flex: 1 1 220px;
 }
 </style>

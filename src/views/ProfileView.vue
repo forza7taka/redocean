@@ -156,6 +156,13 @@
             </span>
             {{ knownFollowersText }}
           </router-link>
+          <router-link
+            v-if="profile.associated?.labeler && settings.features.labelers"
+            :to="{ name: 'labeler', params: { did: profile.did } }"
+            class="profile__labeler"
+          >
+            <v-icon icon="mdi-shield-half-full" size="18" />{{ $t('moderationPlus.labelerSettings') }}
+          </router-link>
           <div v-if="isMe" class="profile__links">
             <router-link v-if="settings.features.lists" :to="{ name: 'lists' }">{{ $t('lists.title') }}</router-link>
             <router-link :to="{ name: 'mutes' }">{{ $t('nav.mutes') }}</router-link>
@@ -671,6 +678,13 @@ onActivated(async () => {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
+  margin-top: 8px;
+}
+
+.profile__labeler {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin-top: 8px;
 }
 
