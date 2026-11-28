@@ -85,5 +85,4 @@ const summary = computed(() => {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-
 </style>
