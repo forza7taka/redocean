@@ -126,6 +126,8 @@ export const useSettingsStore = defineStore('settings', {
       keepOriginalImage: true,
       /** 動画・GIF の投稿 (動画サービス video.bsky.app を使う) */
       videoUpload: true,
+      /** 予約投稿 (この端末に保存し、タブを開いている間に投稿する) */
+      scheduledPosts: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -185,6 +187,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'translation',
       'permalink',
       'keepOriginalImage',
+      'scheduledPosts',
     ],
   },
   {

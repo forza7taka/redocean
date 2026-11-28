@@ -1,4 +1,4 @@
-// 投稿画面のメディアの確認 (モック PDS): 画像を再圧縮しない・PNG の透過を保つ (#49)、動画の投稿 (#30)
+// 投稿画面のメディアの確認 (モック PDS): 画像を再圧縮しない・PNG の透過を保つ (#49)、動画の投稿 (#30)、予約投稿 (#53)
 // 動画サービス (video.bsky.app) はこのスクリプトの中で偽の応答を返す。動画の生成に ffmpeg を使う (なければ動画の確認は飛ばす)
 // 使い方: node e2e/compose-media.cjs (先に npm run build && npx vite preview --host 127.0.0.1 --port 4173)
 const { chromium } = require('playwright')
@@ -249,6 +249,80 @@ async function attach(page, files) {
     check(g?.embed?.presentation === 'gif' && g.embed.aspectRatio?.width === 120, 'GIF は presentation: gif')
     check(/\.gif$/.test(service.log.find((l) => l.nsid === 'app.bsky.video.uploadVideo')?.params.name ?? ''), 'GIF も動画サービスに送る')
   }
+
+  // ---- #53 予約投稿 ----
+  await page.goto(BASE + '/post?schedule=1')
+  await page.waitForTimeout(1000)
+  await page.getByLabel('本文').fill('予約のテスト')
+  await page.getByRole('button', { name: '予約投稿' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('投稿する日時').fill('2020-01-01T00:00')
+  check(await dialog.getByRole('button', { name: '予約する' }).isDisabled(), '過去の日時は予約できない')
+  await dialog.getByLabel('投稿する日時').fill('2099-01-01T00:00')
+  check(await dialog.getByRole('button', { name: '予約する' }).isDisabled(), '1 年より先は予約できない')
+  const soon = await page.evaluate(() => {
+    const d = new Date(Date.now() + 3 * 3600e3)
+    const p = (n) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+  })
+  await dialog.getByLabel('投稿する日時').fill(soon)
+  await dialog.getByRole('button', { name: '予約する' }).click()
+  await page.waitForTimeout(500)
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('redocean-scheduled-posts') || '[]'))
+  check(
+    stored.length === 1 && stored[0].text === '予約のテスト' && stored[0].did === 'did:plc:z72i7hdynmk6r22z27h6tvur',
+    '予約を端末に保存',
+  )
+  await page.getByRole('button', { name: '予約投稿 (1)' }).click()
+  await page.waitForTimeout(500)
+  {
+    const v = await audit(page)
+    check(v.length === 0, `予約のダイアログの axe 違反なし ${v.join(' / ')}`)
+  }
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(/\.png$/, '-schedule.png'), fullPage: true })
+  await page.getByRole('dialog').getByRole('button', { name: '予約を取り消す' }).click()
+  await page.waitForTimeout(300)
+  check((await page.evaluate(() => JSON.parse(localStorage.getItem('redocean-scheduled-posts') || '[]'))).length === 0, '予約を取り消せる')
+  await page.keyboard.press('Escape')
+
+  // 時刻を過ぎた予約 (タブを閉じていた間の分) は、開いている間に投稿される
+  const before = posted.length
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'redocean-scheduled-posts',
+      JSON.stringify([
+        {
+          id: 'e2e1',
+          did: 'did:plc:z72i7hdynmk6r22z27h6tvur',
+          text: '予約した投稿 #redocean',
+          langs: ['ja'],
+          interaction: { reply: 'everyone', rules: [], disableQuotes: true },
+          scheduledAt: new Date(Date.now() - 60e3).toISOString(),
+          createdAt: new Date().toISOString(),
+        },
+      ]),
+    ),
+  )
+  await page.goto(BASE + '/home')
+  for (let i = 0; i < 40 && posted.length === before; i++) await page.waitForTimeout(1000)
+  await page.waitForTimeout(1000)
+  const created = posted.slice(before)
+  const sp = created.find((p) => p.collection === 'app.bsky.feed.post')?.record
+  check(sp?.text === '予約した投稿 #redocean', '時刻を過ぎた予約を投稿した')
+  check(
+    created.some((p) => p.collection === 'app.bsky.feed.postgate'),
+    '予約した「引用を許可しない」も設定する (postgate)',
+  )
+  try {
+    lexicons.assertValidRecord('app.bsky.feed.post', jsonToLex(sp))
+    check(
+      sp.facets?.[0]?.features?.[0]?.$type === 'app.bsky.richtext.facet#tag',
+      '予約投稿のレコードは lexicon に合う (ハッシュタグの facet つき)',
+    )
+  } catch (e) {
+    check(false, `lexicon の検証 (予約): ${e.message}`)
+  }
+  check((await page.evaluate(() => localStorage.getItem('redocean-scheduled-posts'))) === '[]', '投稿した予約は一覧から消える')
 
   check(errors.length === 0, `JS エラーなし ${errors.join(' / ')}`)
   await browser.close()

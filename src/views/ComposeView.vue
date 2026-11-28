@@ -146,9 +146,81 @@
           >
             {{ $t('drafts.save') }}
           </v-btn>
+          <v-btn
+            v-if="mode === 'post' && settings.features.scheduledPosts"
+            variant="text"
+            size="small"
+            prepend-icon="mdi-clock-outline"
+            @click="openSchedule"
+          >
+            {{
+              scheduled.list.value.length
+                ? $t('composePlus.scheduleWithCount', { n: scheduled.list.value.length })
+                : $t('composePlus.schedule')
+            }}
+          </v-btn>
         </div>
       </div>
     </div>
+
+    <v-dialog v-model="scheduleOpen" max-width="520" scrollable>
+      <v-card :title="$t('composePlus.scheduleTitle')">
+        <v-card-text>
+          <p class="text-body-small mb-3">{{ $t('composePlus.scheduleNotice') }}</p>
+          <v-text-field
+            v-model="scheduleAt"
+            type="datetime-local"
+            :label="$t('composePlus.scheduleAt')"
+            :min="scheduleMin"
+            variant="outlined"
+            density="comfortable"
+            :error-messages="scheduleAt && scheduleProblem ? $t(`composePlus.scheduleProblem.${scheduleProblem}`) : undefined"
+          />
+          <p v-if="images.length || video" class="text-error text-body-small" role="alert">{{ $t('composePlus.scheduleNoMedia') }}</p>
+          <div class="d-flex justify-end">
+            <v-btn color="primary" variant="flat" :disabled="!canSchedule" @click="submitSchedule">
+              {{ $t('composePlus.scheduleSubmit') }}
+            </v-btn>
+          </div>
+
+          <h3 class="text-title-small mt-4 mb-1">{{ $t('composePlus.scheduledList') }}</h3>
+          <p v-if="!scheduled.list.value.length" class="text-medium-emphasis">{{ $t('composePlus.scheduledEmpty') }}</p>
+          <v-list v-else lines="two" density="compact">
+            <v-list-item
+              v-for="p in scheduled.list.value"
+              :key="p.id"
+              :title="p.text.length > 60 ? `${p.text.slice(0, 60)}…` : p.text || '—'"
+            >
+              <v-list-item-subtitle>{{
+                $t('composePlus.scheduledAt', { date: formatScheduleDate(p.scheduledAt, locale) })
+              }}</v-list-item-subtitle>
+              <v-list-item-subtitle v-if="p.error" class="text-error">
+                {{ $t('composePlus.scheduledError', { message: p.error }) }}
+              </v-list-item-subtitle>
+              <template #append>
+                <v-btn
+                  v-if="p.error"
+                  icon="mdi-refresh"
+                  variant="text"
+                  :aria-label="$t('composePlus.scheduledRetry')"
+                  @click="scheduled.retry(p.id)"
+                />
+                <v-btn
+                  icon="mdi-delete-outline"
+                  variant="text"
+                  :aria-label="$t('composePlus.scheduledCancel')"
+                  @click="cancelScheduled(p.id)"
+                />
+              </template>
+            </v-list-item>
+          </v-list>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="scheduleOpen = false">{{ $t('common.close') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <v-dialog v-model="draftsOpen" max-width="520" scrollable>
       <v-card :title="$t('drafts.title')">
@@ -193,6 +265,8 @@ import PostItem from '@/components/post/PostItem.vue'
 import InteractionSettingsDialog from '@/components/post/InteractionSettingsDialog.vue'
 import { applyInteractionSettings, DEFAULT_INTERACTION, interactionFromPrefs } from '@/lib/postGates'
 import type { InteractionSettings } from '@/lib/postGates'
+import { checkScheduleTime, formatScheduleDate, MAX_SCHEDULED, parseLocalDateTime, toLocalDateTime } from '@/lib/schedule'
+import { useScheduledPosts } from '@/lib/useScheduledPosts'
 import { deleteDraft, fromDraft, listDrafts, saveDraft } from '@/lib/drafts'
 import type { DraftView } from '@/lib/drafts'
 import { formatDate } from '@/lib/format'
@@ -297,6 +371,72 @@ async function saveAsDraft() {
     catchError(e)
   } finally {
     savingDraft.value = false
+  }
+}
+
+// ---- 予約投稿 (本文と設定のみ。この端末に保存し、タブを開いている間に投稿する) ----
+const scheduled = useScheduledPosts(computed(() => accounts.activeDid))
+const scheduleOpen = ref(false)
+const scheduleAt = ref('')
+const scheduleMin = ref('')
+const scheduleProblem = computed(() => {
+  if (scheduled.list.value.length >= MAX_SCHEDULED) return 'full'
+  return checkScheduleTime(parseLocalDateTime(scheduleAt.value))
+})
+
+function openSchedule() {
+  const now = new Date()
+  scheduleMin.value = toLocalDateTime(new Date(now.getTime() + 2 * 60_000))
+  // 初期値は 1 時間後のちょうどの時刻
+  if (!scheduleAt.value) {
+    const next = new Date(now.getTime() + 60 * 60_000)
+    next.setMinutes(0, 0, 0)
+    if (next.getTime() < now.getTime() + 5 * 60_000) next.setHours(next.getHours() + 1)
+    scheduleAt.value = toLocalDateTime(next)
+  }
+  scheduleOpen.value = true
+}
+
+const canSchedule = computed(
+  () =>
+    mode === 'post' &&
+    !sending.value &&
+    remaining.value >= 0 &&
+    langs.value.length <= 3 &&
+    text.value.trim().length > 0 &&
+    !images.value.length &&
+    !video.value &&
+    !scheduleProblem.value &&
+    Boolean(accounts.activeDid),
+)
+
+function submitSchedule() {
+  if (!canSchedule.value || !accounts.activeDid) return
+  const at = parseLocalDateTime(scheduleAt.value)
+  try {
+    scheduled.add({
+      did: accounts.activeDid,
+      text: text.value.trim(),
+      langs: langs.value,
+      interaction: { ...interaction.value, rules: [...interaction.value.rules] },
+      scheduledAt: at.toISOString(),
+    })
+  } catch (e) {
+    catchError(e)
+    return
+  }
+  toast.success(t('composePlus.scheduled', { date: formatScheduleDate(at, locale.value) }))
+  scheduleOpen.value = false
+  text.value = ''
+  scheduleAt.value = ''
+}
+
+function cancelScheduled(id: string) {
+  try {
+    scheduled.remove(id)
+    toast.success(t('composePlus.scheduledCanceled'))
+  } catch (e) {
+    catchError(e)
   }
 }
 
