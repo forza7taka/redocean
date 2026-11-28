@@ -49,6 +49,9 @@
 - [x] #80 設定の同期: Bluesky のアカウント (org.forza7.redocean.settings レコード) に保存し、他の端末で読み込む。JSON ファイルの書き出し / 読み込みも追加
 - [x] #81 Parse Server による設定の同期を廃止 (画面・依存パッケージ・環境変数・CI のシークレット)
 - [-] #15 Parse Server 側の OAuth の state の確認 — #81 で Parse Server を廃止したため不要
+- [x] #82 基本機能以外のすべての機能を設定でオン / オフできるようにした (計 20 項目、テストで漏れを検出)
+- [x] #83 方針・仕様を CLAUDE.md と docs/claude/ (章ごと) にまとめ、作業の流れをスキル (.claude/skills/) とエージェント (.claude/agents/) にした
+- [x] #84 モック PDS の E2E をリポジトリに移した (e2e/、npm run e2e。主要画面 × PC / スマートフォンで JS エラー・axe・横スクロールを確認)
 
 ## 作業中
 
@@ -126,7 +129,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #11 OAuth ログイン (@atproto/oauth-client-browser) への対応を検討 — アプリパスワードより安全。公開 URL (client_id) の決定が必要
 - [ ] #12 実アカウントでの動作確認 (検証はモック PDS + 公開 AppView で実施済み。書き込み系は実サーバ未確認)
 - [ ] #13 zod 3 系の脆弱性指摘 (GHSA-mrhx-c7xc-m3w5) — @atproto/api の zod 4 対応を待って更新
-- [ ] #14 Playwright による E2E テストをリポジトリに追加し CI で実行 (現在はローカルのスクリプトのみ)
+- [ ] #14 E2E を CI で実行 (リポジトリへの追加は #84 で完了。CI での Playwright の用意が残り)
 
 ## 見送り (サーバ・プロトコル側の対応待ち)
 

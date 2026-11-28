@@ -1,0 +1,49 @@
+// E2E の共通処理: ログイン (モック PDS)、axe-core によるアクセシビリティ検査、エラーの収集
+const fs = require('fs')
+const path = require('path')
+const { install } = require('./mock-pds.cjs')
+
+const BASE = process.env.BASE_URL || 'http://localhost:4173'
+const OUT = process.env.OUT || path.join(__dirname, 'out')
+fs.mkdirSync(OUT, { recursive: true })
+
+const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
+
+/** 新しい端末 (ブラウザのコンテキスト) を作り、モック PDS で bsky.app としてログインする */
+async function login(browser, { width = 1280, height = 900, mobile = false } = {}) {
+  const ctx = await browser.newContext({
+    bypassCSP: true, // axe-core を差し込むため
+    viewport: { width, height },
+    locale: 'ja-JP',
+    isMobile: mobile,
+    hasTouch: mobile,
+    acceptDownloads: true,
+  })
+  const page = await ctx.newPage()
+  await install(page)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(BASE + '/')
+  await page.getByLabel('ハンドルまたはメールアドレス').fill('bsky.app')
+  await page.getByLabel('アプリパスワード').fill('abcd-efgh-ijkl-mnop')
+  await page.getByText('詳細設定（独自サーバ）').click()
+  await page.getByRole('combobox', { name: 'サーバ（PDS）' }).fill('https://mock.pds.test')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'ログイン' }).click()
+  await page.waitForURL('**/home')
+  await page.waitForTimeout(2000)
+  return { ctx, page, errors }
+}
+
+/** WCAG 2.2 AA の違反を返す (0 件が目標) */
+async function audit(page) {
+  await page.addScriptTag({ content: axeSrc })
+  return page.evaluate(async () =>
+    // eslint-disable-next-line no-undef
+    (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(
+      (v) => `${v.impact} ${v.id} x${v.nodes.length} ${v.nodes[0]?.target.join(' ')}`,
+    ),
+  )
+}
+
+module.exports = { BASE, OUT, login, audit }

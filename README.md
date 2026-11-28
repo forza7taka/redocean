@@ -54,7 +54,7 @@
 - 表示の設定（同じ投稿のリポストをまとめる、ALT のない画像を隠す、いいね数などを隠す）
 - Google Cloud Translation API による翻訳（任意、API キーが必要）
 - 設定の同期（Bluesky のアカウントに保存して他の端末で読み込む、ファイルへの書き出し・読み込み）
-- 新しい機能は設定でオン / オフを切り替え可能
+- 基本機能以外はすべて設定でオン / オフを切り替え可能
 
 ## 使い方
 
@@ -79,6 +79,7 @@ npm test               # Vitest
 npm run build          # 型チェック後、dist/ に本番ビルドを出力
 npm run preview        # ビルド結果の確認
 npm run check          # CI と同じチェック (lint・書式・テスト・型チェック・ビルド) をまとめて実行
+npm run e2e            # モック PDS の E2E (先にビルドし、vite preview を 4173 番で起動)
 ```
 
 ### 環境変数
@@ -119,9 +120,12 @@ src/
 public/
   logo.svg      ロゴ (アイコン類はここから生成)
 tests/          ユニットテスト
+e2e/            モック PDS の E2E (Playwright + axe-core)
 docs/
   todo.md       TODO (通し番号で管理)
   minutes/      議事録 (議題ごとに 1 ファイル)
+  claude/       Claude 向けの方針・仕様 (CLAUDE.md から参照)
+.claude/        Claude のスキル・エージェント (作業の流れ)
 ```
 
 ### デザイン

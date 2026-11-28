@@ -1,0 +1,34 @@
+# 07 テスト・確認
+
+## チェック (必須)
+
+`npm run check` = ESLint + Stylelint → Prettier の確認 → Vitest → 型チェック + ビルド。CI と同じ。
+
+## ユニットテスト (`tests/`)
+
+- ロジックの判定・変換・検証を `src/lib` に切り出し、テストを書く。
+  - 例: ALT のない画像の判定、設定の同期の検証、フィードのページング。
+- Pinia を使うテストは `setActivePinia(createPinia())` を使う。
+
+## E2E (`e2e/`、モック PDS)
+
+```sh
+npm run build
+npx vite preview --port 4173 &
+npm run e2e        # 主要画面 × PC / スマートフォン: JS エラー、axe の違反、横スクロール
+```
+
+- `e2e/helpers.cjs`
+  - `login(browser, { width, mobile })`: 新しい端末としてログインする。
+  - `audit(page)`: axe-core で検査する。
+- 書き込みは `mock-pds.cjs` の `calls` / `posted` / `records` に記録される。
+  - `lexicons.assertValidRecord` で形式を確認できる。
+- 新しい機能の確認スクリプトは `e2e/` に追加してよい。
+  - モック PDS に足りない API があれば `mock-pds.cjs` に追加する。
+- 読み取りは公開 AppView への中継なので、実在のデータが表示される (ネットワークが必要)。
+- Playwright は環境のものを使う (devDependencies には入れていない)。
+
+## 確認の限界 (報告時に明記する)
+
+- モックなので、実アカウントでの書き込みは未確認 (TODO #12)。
+- 公開 AppView が認証なしで返さない API (投稿検索など) は、実データで確認できない。

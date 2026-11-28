@@ -1,0 +1,196 @@
+// モック PDS: 認証系は偽データ、読み取り系は public.api.bsky.app に中継
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
+const jwt = (scope) => `${b64({ alg: 'HS256' })}.${b64({ scope, sub: 'did:plc:z72i7hdynmk6r22z27h6tvur', exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`
+const ME = 'did:plc:z72i7hdynmk6r22z27h6tvur'
+const session = { did: ME, handle: 'bsky.app', email: 'x@example.com', accessJwt: jwt('com.atproto.access'), refreshJwt: jwt('com.atproto.refresh'), active: true }
+const posted = []
+const calls = []
+const drafts = []
+const bookmarks = []
+const proxies = new Set()
+const records = {}
+const ALICE = { did: 'did:plc:ewvi7nxzyoun6zhxrhs64oiz', handle: 'atproto.com', displayName: 'AT Protocol' }
+const ME_P = { did: 'did:plc:z72i7hdynmk6r22z27h6tvur', handle: 'bsky.app', displayName: 'Bluesky' }
+const now = () => new Date().toISOString()
+const chat = {
+  convos: [
+    { id: 'c1', rev: '1', members: [ME_P, ALICE], muted: false, status: 'accepted', unreadCount: 2, kind: { $type: 'chat.bsky.convo.defs#directConvo' } },
+    { id: 'g1', rev: '1', members: [ME_P, ALICE, { did: 'did:plc:vpkhqolt662uhesyj6nxm7ys', handle: 'why.bsky.team', displayName: 'Paul' }], muted: false, status: 'accepted', unreadCount: 0,
+      kind: { $type: 'chat.bsky.convo.defs#groupConvo', createdAt: now(), lockStatus: 'unlocked', lockStatusModerationOverride: false, memberCount: 3, memberLimit: 100, name: 'redocean 開発' } },
+  ],
+  requests: [ { id: 'r1', rev: '1', members: [ME_P, { did: 'did:plc:vpkhqolt662uhesyj6nxm7ys', handle: 'why.bsky.team', displayName: 'Paul' }], muted: false, status: 'request', unreadCount: 1, kind: { $type: 'chat.bsky.convo.defs#directConvo' } } ],
+  messages: {
+    c1: [
+      { $type: 'chat.bsky.convo.defs#messageView', id: 'm1', rev: '1', text: 'こんにちは！', sender: { did: ALICE.did }, sentAt: new Date(Date.now() - 3600e3).toISOString() },
+      { $type: 'chat.bsky.convo.defs#messageView', id: 'm2', rev: '2', text: 'redocean で DM できるようになった？', sender: { did: ALICE.did }, sentAt: new Date(Date.now() - 600e3).toISOString(), reactions: [{ value: '👍', sender: { did: ME_P.did }, createdAt: now() }] },
+    ],
+    g1: [ { $type: 'chat.bsky.convo.defs#systemMessageView', id: 's1', rev: '1', sentAt: now(), data: { $type: 'chat.bsky.convo.defs#systemMessageDataMemberJoin', member: { did: ALICE.did }, role: 'standard' } } ],
+    r1: [ { $type: 'chat.bsky.convo.defs#messageView', id: 'm9', rev: '1', text: 'はじめまして', sender: { did: 'did:plc:vpkhqolt662uhesyj6nxm7ys' }, sentAt: now() } ],
+  },
+}
+async function install(page, { log = [] } = {}) {
+  await page.route('https://mock.pds.test/xrpc/**', async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    const nsid = url.pathname.split('/').pop()
+    log.push(`${req.method()} ${nsid}`)
+    const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body), headers: { 'access-control-allow-origin': '*' } })
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } })
+    switch (nsid) {
+      case 'com.atproto.server.createSession':
+      case 'com.atproto.server.getSession':
+      case 'com.atproto.server.refreshSession':
+        return json(session)
+      case 'com.atproto.server.deleteSession':
+        return json({})
+      case 'app.bsky.actor.getPreferences':
+        return json({ preferences: [
+          { $type: 'app.bsky.actor.defs#savedFeedsPrefV2', items: [
+            { id: 'a1', type: 'timeline', value: 'following', pinned: true },
+            { id: 'a2', type: 'feed', value: 'at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot', pinned: true },
+          ] },
+          { $type: 'app.bsky.actor.defs#mutedWordsPref', items: [{ id: 'm1', value: 'muteme', targets: ['content', 'tag'], actorTarget: 'all' }] },
+          { $type: 'app.bsky.actor.defs#adultContentPref', enabled: false },
+        ] })
+      case 'app.bsky.actor.putPreferences':
+        return json({})
+      case 'app.bsky.notification.getUnreadCount':
+        return json({ count: 3 })
+      case 'app.bsky.notification.updateSeen':
+        return json({})
+      case 'chat.bsky.convo.getUnreadCounts':
+        proxies.add(req.headers()['atproto-proxy'])
+        return json({ unreadAcceptedConvos: chat.convos.filter((c) => c.unreadCount).length, unreadRequestConvos: chat.requests.length })
+      case 'chat.bsky.convo.listConvos': {
+        proxies.add(req.headers()['atproto-proxy'])
+        const list = url.searchParams.get('status') === 'request' ? chat.requests : chat.convos
+        return json({ convos: list.map((c) => ({ ...c, lastMessage: (chat.messages[c.id] || []).slice(-1)[0] })) })
+      }
+      case 'chat.bsky.convo.getConvo': {
+        const id = url.searchParams.get('convoId')
+        return json({ convo: [...chat.convos, ...chat.requests].find((c) => c.id === id) })
+      }
+      case 'chat.bsky.convo.getMessages':
+        return json({ messages: [...(chat.messages[url.searchParams.get('convoId')] || [])].reverse() })
+      case 'chat.bsky.convo.updateRead': {
+        const body = JSON.parse(req.postData()); const c = [...chat.convos, ...chat.requests].find((x) => x.id === body.convoId); c.unreadCount = 0
+        calls.push({ nsid, body }); return json({ convo: c })
+      }
+      case 'chat.bsky.convo.sendMessage': {
+        const body = JSON.parse(req.postData()); calls.push({ nsid, body })
+        const m = { $type: 'chat.bsky.convo.defs#messageView', id: 'n' + Date.now(), rev: String(Date.now()), text: body.message.text, facets: body.message.facets, sender: { did: ME_P.did }, sentAt: now() }
+        ;(chat.messages[body.convoId] ||= []).push(m)
+        const { $type, ...view } = m
+        return json(view)
+      }
+      case 'chat.bsky.convo.addReaction': {
+        const body = JSON.parse(req.postData()); calls.push({ nsid, body })
+        const m = chat.messages[body.convoId].find((x) => x.id === body.messageId)
+        m.reactions = [...(m.reactions || []), { value: body.value, sender: { did: ME_P.did }, createdAt: now() }]
+        const { $type, ...view } = m
+        return json({ message: view })
+      }
+      case 'chat.bsky.convo.acceptConvo':
+      case 'chat.bsky.convo.leaveConvo': {
+        const body = JSON.parse(req.postData()); calls.push({ nsid, body }); return json({ rev: '9', convoId: body.convoId })
+      }
+      case 'chat.bsky.convo.getConvoAvailability':
+        return json({ canChat: true, convo: chat.convos[0] })
+      case 'chat.bsky.group.createGroup': {
+        const body = JSON.parse(req.postData()); calls.push({ nsid, body }); return json({ convo: chat.convos[1] })
+      }
+      case 'app.bsky.bookmark.createBookmark':
+      case 'app.bsky.bookmark.deleteBookmark':
+      case 'app.bsky.graph.muteThread':
+      case 'app.bsky.graph.unmuteThread':
+      case 'app.bsky.notification.putActivitySubscription': {
+        const body = JSON.parse(req.postData() || '{}')
+        calls.push({ nsid, body })
+        if (nsid === 'app.bsky.bookmark.createBookmark') bookmarks.push(body.uri)
+        return json(nsid === 'app.bsky.notification.putActivitySubscription' ? body : {})
+      }
+      case 'app.bsky.bookmark.getBookmarks': {
+        if (!bookmarks.length) return json({ bookmarks: [] })
+        const r = await fetch('https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?' + bookmarks.map((u) => 'uris=' + encodeURIComponent(u)).join('&'))
+        const { posts } = await r.json()
+        return json({ bookmarks: posts.map((p) => ({ subject: { uri: p.uri, cid: p.cid }, item: { ...p, $type: 'app.bsky.feed.defs#postView' } })) })
+      }
+      case 'app.bsky.draft.createDraft': {
+        const body = JSON.parse(req.postData())
+        const id = '3m2abcdefgh2' + 'abcdefghij'[drafts.length]
+        drafts.push({ id, draft: body.draft, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
+        calls.push({ nsid, body })
+        return json({ id })
+      }
+      case 'app.bsky.draft.updateDraft': {
+        const body = JSON.parse(req.postData())
+        const d = drafts.find((x) => x.id === body.draft.id); if (d) d.draft = body.draft.draft
+        calls.push({ nsid, body })
+        return json({})
+      }
+      case 'app.bsky.draft.deleteDraft': {
+        const body = JSON.parse(req.postData())
+        const i = drafts.findIndex((x) => x.id === body.id); if (i >= 0) drafts.splice(i, 1)
+        calls.push({ nsid, body })
+        return json({})
+      }
+      case 'app.bsky.draft.getDrafts':
+        return json({ drafts })
+      case 'app.bsky.graph.getKnownFollowers':
+        return json({ subject: {}, followers: [] })
+      case 'com.atproto.repo.applyWrites': {
+        const body = JSON.parse(req.postData()); calls.push({ nsid, body }); return json({ results: [] })
+      }
+      case 'com.atproto.repo.getRecord':
+        if (url.searchParams.get('collection') === 'org.forza7.redocean.settings') {
+          const r = records['org.forza7.redocean.settings']
+          return r ? json({ uri: `at://${ME}/org.forza7.redocean.settings/self`, cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm', value: r }) : json({ error: 'RecordNotFound', message: 'not found' }, 400)
+        }
+        if (url.searchParams.get('collection') !== 'chat.bsky.actor.declaration') {
+          const r = await fetch('https://bsky.social/xrpc/com.atproto.repo.getRecord' + url.search)
+          return json(await r.json(), r.status)
+        }
+        return json({ error: 'RecordNotFound', message: 'not found' }, 400)
+      case 'com.atproto.repo.putRecord': {
+        const body = JSON.parse(req.postData())
+        calls.push({ nsid, body })
+        records[body.collection] = body.record
+        return json({ uri: `at://${ME}/${body.collection}/${body.rkey}`, cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm' })
+      }
+      case 'com.atproto.repo.createRecord': {
+        const body = JSON.parse(req.postData())
+        posted.push(body)
+        return json({ uri: `at://${ME}/${body.collection}/3kxxxxxxxxx2a`, cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm' })
+      }
+      case 'com.atproto.repo.deleteRecord':
+        return json({})
+      case 'com.atproto.repo.uploadBlob':
+        return json({ blob: { $type: 'blob', ref: { $link: 'bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku' }, mimeType: 'image/jpeg', size: 1000 } })
+      case 'com.atproto.identity.resolveHandle': {
+        const r = await fetch('https://public.api.bsky.app' + url.pathname + url.search)
+        return json(await r.json(), r.status)
+      }
+    }
+    // 読み取り系は公開 AppView へ
+    let target = 'https://public.api.bsky.app' + url.pathname + url.search
+    if (nsid === 'app.bsky.feed.getTimeline') {
+      const u = new URL('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed')
+      u.searchParams.set('actor', 'bsky.app'); u.searchParams.set('limit', '20')
+      if (url.searchParams.get('cursor')) u.searchParams.set('cursor', url.searchParams.get('cursor'))
+      target = u.href
+    }
+    if (nsid === 'app.bsky.notification.listNotifications') return json({ notifications: [] })
+    if (nsid === 'app.bsky.graph.getMutes') return json({ mutes: [] })
+    if (nsid === 'app.bsky.graph.getBlocks') return json({ blocks: [] })
+    if (nsid === 'app.bsky.feed.getActorLikes') return json({ feed: [] })
+    try {
+      const r = await fetch(target, { headers: { 'atproto-accept-labelers': req.headers()['atproto-accept-labelers'] ?? '' } })
+      const text = await r.text()
+      return route.fulfill({ status: r.status, contentType: 'application/json', body: text, headers: { 'access-control-allow-origin': '*' } })
+    } catch (e) {
+      return json({ error: 'Proxy', message: String(e) }, 502)
+    }
+  })
+  // 外部画像 CDN はそのまま
+}
+module.exports = { install, posted, calls, ME, proxies, records }
