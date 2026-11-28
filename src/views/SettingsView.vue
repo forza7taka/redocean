@@ -21,6 +21,41 @@
     </section>
 
     <section class="settings-section">
+      <h2 class="section-title">{{ $t('settings.display') }}</h2>
+      <v-switch
+        v-model="settings.display.collapseDuplicateReposts"
+        :label="$t('settings.collapseDuplicateReposts')"
+        color="primary"
+        hide-details
+        inset
+      />
+      <v-switch v-model="settings.display.hideNoAltImages" :label="$t('settings.hideNoAltImages')" color="primary" hide-details inset />
+      <v-switch v-model="settings.display.hideCounts" :label="$t('settings.hideCounts')" color="primary" hide-details inset />
+    </section>
+
+    <section class="settings-section">
+      <h2 class="section-title">{{ $t('settings.features') }}</h2>
+      <p class="text-body-small text-medium-emphasis">{{ $t('settings.featuresHelp') }}</p>
+      <fieldset v-for="group in FEATURE_GROUPS" :key="group.label" class="feature-group">
+        <legend class="feature-group__title">{{ $t(`settings.featureGroup.${group.label}`) }}</legend>
+        <v-switch
+          v-for="key in group.keys"
+          :key="key"
+          v-model="settings.features[key]"
+          :label="$t(`settings.feature.${key}`)"
+          color="primary"
+          hide-details
+          inset
+        />
+      </fieldset>
+    </section>
+
+    <section v-if="accounts.isLoggedIn" id="settings-sync" class="settings-section">
+      <h2 class="section-title">{{ $t('settingsSync.title') }}</h2>
+      <SettingsSyncPanel />
+    </section>
+
+    <section class="settings-section">
       <h2 class="section-title">{{ $t('settings.translation') }}</h2>
       <p class="text-body-medium mb-4">{{ $t('settings.translationHelp') }}</p>
       <v-text-field
@@ -73,6 +108,8 @@
         @update:model-value="(v) => update({ postLangs: v.slice(0, 3) })"
       />
 
+      <ChatSettings />
+
       <h3 class="subsection-title">{{ $t('settings.push') }}</h3>
       <v-switch
         :model-value="prefs.push.enable"
@@ -115,7 +152,6 @@
     <section class="settings-section">
       <h2 class="section-title">{{ $t('settings.other') }}</h2>
       <v-list role="none">
-        <v-list-item :to="{ name: 'sync' }" prepend-icon="mdi-sync" :title="$t('nav.sync')" append-icon="mdi-chevron-right" />
         <v-list-item
           :to="{ name: 'about' }"
           prepend-icon="mdi-information-outline"
@@ -134,8 +170,11 @@
 </template>
 
 <script setup lang="ts">
+import SettingsSyncPanel from '@/components/settings/SettingsSyncPanel.vue'
+import { FEATURE_GROUPS } from '@/stores/settings'
 import { computed } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import ChatSettings from '@/components/chat/ChatSettings.vue'
 import { useSettingsStore } from '@/stores/settings'
 import { useAccountsStore } from '@/stores/accounts'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
@@ -192,5 +231,16 @@ async function togglePush(enable: boolean | null) {
 .color-swatch--active {
   outline: 3px solid rgb(var(--v-theme-on-surface));
   outline-offset: 2px;
+}
+
+.feature-group {
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.feature-group__title {
+  margin: 8px 0 0;
+  font-weight: 700;
 }
 </style>

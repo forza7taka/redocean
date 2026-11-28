@@ -1,7 +1,7 @@
 import { moderatePost, moderateProfile } from '@atproto/api'
 import type { ModerationCause, ModerationDecision, ModerationUI } from '@atproto/api'
 import { useBskyStore } from '@/stores/bsky'
-import type { AnyProfileView, PostView } from '@/types'
+import type { AnyProfileView, ChatProfileView, PostView } from '@/types'
 
 export type ModerationContext =
   'contentList' | 'contentView' | 'contentMedia' | 'avatar' | 'banner' | 'profileList' | 'profileView' | 'displayName'
@@ -39,7 +39,7 @@ export function postModeration(post: PostView | null | undefined): ModerationDec
   return safe(() => moderatePost(post, opts))
 }
 
-export function profileModeration(profile: AnyProfileView | null | undefined): ModerationDecision | null {
+export function profileModeration(profile: AnyProfileView | ChatProfileView | null | undefined): ModerationDecision | null {
   const opts = useBskyStore().moderationOpts
   if (!opts || !profile) return null
   return safe(() => moderateProfile(profile, opts))

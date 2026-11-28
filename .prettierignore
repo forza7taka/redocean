@@ -4,3 +4,5 @@ package-lock.json
 patches/
 public/
 *.md
+e2e/mock-pds.cjs
+e2e/out/

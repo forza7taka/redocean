@@ -2,7 +2,7 @@
   <div class="page">
     <PageHeader :title="title">
       <template #actions>
-        <template v-if="mode === 'post'">
+        <template v-if="mode === 'post' && settings.features.drafts">
           <v-btn variant="text" :aria-label="$t('drafts.open')" prepend-icon="mdi-file-document-edit-outline" @click="openDrafts">
             <span class="d-none d-sm-inline">{{ $t('drafts.open') }}</span>
           </v-btn>
@@ -84,9 +84,13 @@
           </span>
         </div>
         <div class="compose__options">
-          <InteractionSettingsDialog v-model="interaction" :can-restrict-replies="mode !== 'reply'" />
+          <InteractionSettingsDialog
+            v-if="settings.features.interactionSettings"
+            v-model="interaction"
+            :can-restrict-replies="mode !== 'reply'"
+          />
           <v-btn
-            v-if="mode === 'post'"
+            v-if="mode === 'post' && settings.features.drafts"
             variant="text"
             size="small"
             prepend-icon="mdi-content-save-outline"

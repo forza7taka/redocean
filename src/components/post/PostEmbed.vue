@@ -57,9 +57,15 @@
         <v-icon icon="mdi-format-list-bulleted" />
         <div>
           <strong>{{ record.view.name }}</strong>
-          <div class="text-medium-emphasis text-body-small">{{ $t('post.listBy', { handle: record.view.creator?.handle }) }}</div>
+          <div class="text-medium-emphasis text-body-small">
+            {{ $t('post.listBy', { handle: record.view.creator?.handle }) }}
+            <template v-if="record.view.listItemCount !== undefined && settings.features.listMemberCount">
+              · {{ $t('post.listMembers', { n: record.view.listItemCount }) }}</template
+            >
+          </div>
         </div>
       </div>
+      <StarterPackItem v-else-if="record.kind === 'starterPack'" :pack="record.view" compact />
       <div v-else-if="record.kind === 'other'" class="quote-card quote-card--muted">
         <v-icon icon="mdi-link-variant" size="18" /> {{ $t('post.unsupportedEmbed') }}
       </div>
@@ -95,9 +101,11 @@ import VideoPlayer from './VideoPlayer.vue'
 import RichTextView from './RichTextView.vue'
 import ContentWarning from './ContentWarning.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
+import StarterPackItem from '@/components/common/StarterPackItem.vue'
 import { postModeration, uiOf } from '@/lib/moderation'
 import type { ModerationUILike } from '@/lib/moderation'
 import { recordOf } from '@/lib/post'
+import { useSettingsStore } from '@/stores/settings'
 import { useRouter } from 'vue-router'
 import { safeHttpUrl, threadRoute } from '@/lib/uri'
 import type { DisplayImage, PostView } from '@/types'
@@ -113,8 +121,10 @@ type QuotedRecord =
   | { kind: 'post'; view: AppBskyEmbedRecord.ViewRecord }
   | { kind: 'feed'; view: AppBskyFeedDefs.GeneratorView }
   | { kind: 'list'; view: AppBskyGraphDefs.ListView }
+  | { kind: 'starterPack'; view: AppBskyGraphDefs.StarterPackViewBasic }
   | { kind: 'notFound' | 'blocked' | 'detached' | 'other' }
 
+const settings = useSettingsStore()
 const props = withDefaults(
   defineProps<{
     embed?: EmbedView | { $type: string } | null
@@ -153,6 +163,7 @@ function toRecord(view: AppBskyEmbedRecord.View): QuotedRecord {
   if (AppBskyEmbedRecord.isViewDetached(r)) return { kind: 'detached' }
   if (AppBskyFeedDefs.isGeneratorView(r)) return { kind: 'feed', view: r }
   if (AppBskyGraphDefs.isListView(r)) return { kind: 'list', view: r }
+  if (AppBskyGraphDefs.isStarterPackViewBasic(r)) return { kind: 'starterPack', view: r }
   return { kind: 'other' }
 }
 

@@ -77,6 +77,18 @@ const routes = [
     meta: { ...auth, kind: 'suggestions', titleKey: 'nav.suggestions' },
   },
   {
+    path: '/starter-pack/:handle/:rkey',
+    name: 'starterPack',
+    component: () => import('@/views/StarterPackView.vue'),
+    meta: { ...auth, titleKey: 'starterPack.title' },
+  },
+  {
+    path: '/starter-pack-edit/:rkey?',
+    name: 'starterPackEdit',
+    component: () => import('@/views/StarterPackEditView.vue'),
+    meta: { ...auth, titleKey: 'starterPack.edit' },
+  },
+  {
     path: '/bookmarks',
     name: 'bookmarks',
     component: () => import('@/views/PostListView.vue'),
@@ -99,6 +111,18 @@ const routes = [
     name: 'postReposts',
     component: () => import('@/views/ActorListView.vue'),
     meta: { ...auth, kind: 'postReposts', titleKey: 'post.repostedByList' },
+  },
+  {
+    path: '/messages',
+    name: 'chat',
+    component: () => import('@/views/ChatListView.vue'),
+    meta: { ...auth, titleKey: 'chat.title' },
+  },
+  {
+    path: '/messages/:convoId',
+    name: 'chatConvo',
+    component: () => import('@/views/ChatConvoView.vue'),
+    meta: { ...auth, titleKey: 'chat.title' },
   },
   {
     path: '/notification',
@@ -145,7 +169,8 @@ const routes = [
     component: () => import('@/views/MutedWordsView.vue'),
     meta: { ...auth, titleKey: 'settings.mutedWords' },
   },
-  { path: '/sync', name: 'sync', component: () => import('@/views/SyncView.vue'), meta: { titleKey: 'sync.title' } },
+  // 旧「設定の同期」(Parse Server) 画面は廃止。設定画面へ案内する
+  { path: '/sync', redirect: { name: 'settings', hash: '#settings-sync' } },
   { path: '/about', name: 'about', component: () => import('@/views/AboutView.vue'), meta: { titleKey: 'nav.about' } },
   {
     path: '/privacypolicy',

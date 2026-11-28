@@ -12,7 +12,7 @@
         autofocus
       />
     </form>
-    <section v-if="!q" class="trends" :aria-labelledby="`${uid}-trends`">
+    <section v-if="!q && settings.features.trends" class="trends" :aria-labelledby="`${uid}-trends`">
       <h2 :id="`${uid}-trends`" class="section-title px-4">{{ $t('search.trends') }}</h2>
       <div v-if="trendsLoading" class="d-flex justify-center pa-4">
         <v-progress-circular indeterminate :aria-label="$t('common.loading')" />
@@ -50,9 +50,22 @@
           @load="users.loadMore"
         />
       </template>
+      <div v-if="tab !== 'users' && settings.features.searchMediaFilter" class="px-4 pt-2">
+        <v-btn
+          size="small"
+          rounded="pill"
+          :variant="mediaOnly ? 'flat' : 'outlined'"
+          :color="mediaOnly ? 'primary' : undefined"
+          :prepend-icon="mediaOnly ? 'mdi-check' : 'mdi-image-multiple-outline'"
+          :aria-pressed="mediaOnly"
+          @click="mediaOnly = !mediaOnly"
+        >
+          {{ $t('search.mediaOnly') }}
+        </v-btn>
+      </div>
       <FeedList
-        v-else
-        :items="posts.items.value"
+        v-if="tab !== 'users'"
+        :items="mediaOnly && settings.features.searchMediaFilter ? posts.items.value.filter((i) => hasMedia(i.post)) : posts.items.value"
         :loading="posts.loading.value"
         :done="posts.done.value"
         :error="posts.error.value"
@@ -74,6 +87,8 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import ActorItem from '@/components/common/ActorItem.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
 import FeedList from '@/components/post/FeedList.vue'
+import { hasMedia } from '@/lib/post'
+import { useSettingsStore } from '@/stores/settings'
 import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
 import type { FeedPage } from '@/lib/useFeed'
@@ -88,6 +103,7 @@ const router = useRouter()
 const q = paramString(route.query.q)
 const input = ref(q)
 const tab = ref<Tab>('top')
+const settings = useSettingsStore()
 const uid = useId()
 const { locale } = useI18n()
 
@@ -104,7 +120,7 @@ function trendRoute(trend: Trend): RouteLocationRaw {
 }
 
 onMounted(async () => {
-  if (q) return
+  if (q || !settings.features.trends) return
   trendsLoading.value = true
   try {
     const { data } = await useAgent().app.bsky.unspecced.getTrends({ limit: 10 })
@@ -115,6 +131,9 @@ onMounted(async () => {
     trendsLoading.value = false
   }
 })
+
+// 検索結果を画像・動画付きの投稿に絞る (端末側で絞り込む)
+const mediaOnly = ref(false)
 
 const posts = useFeed<FeedViewPost>(async (cursor): Promise<FeedPage<FeedViewPost>> => {
   const sort = tab.value === 'latest' ? 'latest' : 'top'

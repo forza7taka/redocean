@@ -11,17 +11,20 @@
 import { computed } from 'vue'
 import { profileModeration, uiOf } from '@/lib/moderation'
 import { profileRoute } from '@/lib/uri'
-import type { Account, AnyProfileView } from '@/types'
+import type { Account, AnyProfileView, ChatProfileView } from '@/types'
 
-const props = withDefaults(defineProps<{ profile?: AnyProfileView | Account | null; size?: number | string; link?: boolean }>(), {
-  profile: null,
-  size: 40,
-  link: true,
-})
+const props = withDefaults(
+  defineProps<{ profile?: AnyProfileView | ChatProfileView | Account | null; size?: number | string; link?: boolean }>(),
+  {
+    profile: null,
+    size: 40,
+    link: true,
+  },
+)
 
 // ログイン中アカウント (Account) はモデレーション対象外
 // 端末に保存したアカウント (Account: service を持つ) はモデレーション対象外
-const isAccount = (p: AnyProfileView | Account): p is Account => 'service' in p
+const isAccount = (p: AnyProfileView | ChatProfileView | Account): p is Account => 'service' in p
 const blur = computed(() => {
   const p = props.profile
   if (!p || isAccount(p)) return false

@@ -64,6 +64,15 @@
       <v-btn :to="{ name: 'search' }"
         ><v-icon icon="mdi-magnify" /><span class="bottom-nav__label">{{ $t('nav.search') }}</span></v-btn
       >
+      <v-btn
+        v-if="settings.features.chat"
+        :to="{ name: 'chat' }"
+        :aria-label="bsky.chatUnread ? $t('chat.unreadConvos', { n: bsky.chatUnread }) : undefined"
+      >
+        <v-badge v-if="bsky.chatUnread" dot color="error"><v-icon icon="mdi-message-outline" /></v-badge>
+        <v-icon v-else icon="mdi-message-outline" />
+        <span class="bottom-nav__label">{{ $t('nav.chat') }}</span>
+      </v-btn>
       <v-btn :to="{ name: 'notification' }" :aria-label="bsky.unreadCount ? $t('notification.unread', { n: bsky.unreadCount }) : undefined">
         <v-badge v-if="bsky.unreadCount" dot color="error"><v-icon icon="mdi-bell-outline" /></v-badge>
         <v-icon v-else icon="mdi-bell-outline" />
@@ -88,6 +97,7 @@ import BrandLogo from '@/components/layout/BrandLogo.vue'
 import AccountMenu from '@/components/layout/AccountMenu.vue'
 import { toastQueue, useToast } from '@/common/toast'
 import { useNotificationPoller } from '@/lib/useNotificationPoller'
+import { useSettingsSync } from '@/lib/settingsSync'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
@@ -121,6 +131,8 @@ const accentStyle = computed(() => {
 })
 
 useNotificationPoller()
+// 設定の同期 (有効なアカウントのみ)
+useSettingsSync()
 
 // 表示言語の反映
 watchEffect(() => {

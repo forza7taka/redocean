@@ -1,0 +1,165 @@
+<template>
+  <div>
+    <v-switch
+      :model-value="enabled"
+      :label="$t('settingsSync.enable')"
+      color="primary"
+      inset
+      hide-details
+      :loading="busy"
+      :disabled="busy || !did"
+      @update:model-value="onToggle"
+    />
+    <p class="text-body-small text-medium-emphasis mb-2">{{ $t('settingsSync.help') }}</p>
+    <v-alert type="info" variant="tonal" density="compact" class="mb-3">{{ $t('settingsSync.publicNotice') }}</v-alert>
+
+    <template v-if="enabled">
+      <p class="text-body-small mb-2">
+        {{ syncedAt ? $t('settingsSync.lastSynced', { time: formatDate(syncedAt, locale) }) : $t('settingsSync.neverSynced') }}
+      </p>
+      <div class="d-flex flex-wrap ga-2 mb-4">
+        <v-btn variant="outlined" prepend-icon="mdi-cloud-upload-outline" :loading="busy" @click="run(save, 'settingsSync.saved')">
+          {{ $t('settingsSync.saveNow') }}
+        </v-btn>
+        <v-btn variant="outlined" prepend-icon="mdi-cloud-download-outline" :loading="busy" @click="run(load, 'settingsSync.loaded')">
+          {{ $t('settingsSync.loadNow') }}
+        </v-btn>
+      </div>
+    </template>
+    <v-btn
+      v-else-if="hasRemote"
+      variant="text"
+      color="error"
+      prepend-icon="mdi-delete-outline"
+      class="mb-3"
+      :loading="busy"
+      @click="removeRemote"
+    >
+      {{ $t('settingsSync.deleteRemote') }}
+    </v-btn>
+
+    <h3 class="text-body-large font-weight-bold mt-2 mb-1">{{ $t('settingsSync.fileTitle') }}</h3>
+    <p class="text-body-small text-medium-emphasis mb-2">{{ $t('settingsSync.fileHelp') }}</p>
+    <div class="d-flex flex-wrap ga-2">
+      <v-btn variant="outlined" prepend-icon="mdi-file-export-outline" :disabled="!did" @click="exportFile">{{
+        $t('settingsSync.export')
+      }}</v-btn>
+      <v-btn variant="outlined" prepend-icon="mdi-file-import-outline" :disabled="!did" @click="fileInput?.click()">{{
+        $t('settingsSync.import')
+      }}</v-btn>
+      <input
+        ref="fileInput"
+        type="file"
+        accept="application/json,.json"
+        class="d-none"
+        :aria-label="$t('settingsSync.import')"
+        @change="onFile"
+      />
+    </div>
+
+    <v-dialog v-model="conflictOpen" max-width="440">
+      <v-card :title="$t('settingsSync.conflictTitle')" :text="$t('settingsSync.conflictText')">
+        <v-card-actions class="flex-wrap">
+          <v-spacer />
+          <v-btn variant="text" @click="conflictOpen = false">{{ $t('common.cancel') }}</v-btn>
+          <v-btn variant="outlined" @click="resolve('local')">{{ $t('settingsSync.useLocal') }}</v-btn>
+          <v-btn color="primary" variant="flat" @click="resolve('remote')">{{ $t('settingsSync.useRemote') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { formatDate } from '@/lib/format'
+import { hasAgent } from '@/lib/agent'
+import { deleteRemote, exportSettingsFile, fetchRemote, importSettingsFile, pullRemote, pushRemote } from '@/lib/settingsSync'
+import { useAccountsStore } from '@/stores/accounts'
+import { useSettingsStore } from '@/stores/settings'
+import { useCatchError } from '@/common/catchError'
+import { useToast } from '@/common/toast'
+
+const { t, locale } = useI18n()
+const accounts = useAccountsStore()
+const settings = useSettingsStore()
+const { catchError } = useCatchError()
+const toast = useToast()
+
+const did = computed(() => accounts.activeDid)
+const enabled = computed(() => Boolean(did.value && settings.sync[did.value]?.enabled))
+const syncedAt = computed(() => (did.value ? settings.sync[did.value]?.syncedAt : null))
+const busy = ref(false)
+const hasRemote = ref(false)
+const conflictOpen = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+
+async function run(fn: () => Promise<unknown>, messageKey?: string) {
+  busy.value = true
+  try {
+    await fn()
+    if (messageKey) toast.success(t(messageKey))
+  } catch (e) {
+    catchError(e)
+  } finally {
+    busy.value = false
+  }
+}
+
+const save = () => pushRemote(did.value!)
+const load = () => pullRemote(did.value!)
+
+/** 同期をオンにするとき、サーバに設定があればどちらを使うか選ぶ */
+function onToggle(value: boolean | null) {
+  const d = did.value
+  if (!d) return
+  if (!value) {
+    settings.sync[d] = { enabled: false, syncedAt: settings.sync[d]?.syncedAt ?? null }
+    return
+  }
+  run(async () => {
+    const remote = await fetchRemote(d)
+    if (remote) conflictOpen.value = true
+    else {
+      await pushRemote(d)
+      hasRemote.value = true
+      toast.success(t('settingsSync.saved'))
+    }
+  })
+}
+
+function resolve(which: 'local' | 'remote') {
+  conflictOpen.value = false
+  run(() => (which === 'remote' ? load() : save()), which === 'remote' ? 'settingsSync.loaded' : 'settingsSync.saved')
+}
+
+function removeRemote() {
+  run(async () => {
+    await deleteRemote(did.value!)
+    hasRemote.value = false
+  }, 'settingsSync.deleted')
+}
+
+function exportFile() {
+  if (did.value) exportSettingsFile(did.value)
+}
+
+async function onFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || !did.value) return
+  if (await importSettingsFile(did.value, file)) toast.success(t('settingsSync.imported'))
+  else toast.error(t('settingsSync.importFailed'))
+}
+
+onMounted(async () => {
+  if (!did.value || !hasAgent()) return
+  try {
+    hasRemote.value = Boolean(await fetchRemote(did.value))
+  } catch {
+    // 確認できなくても設定画面は使える
+  }
+})
+</script>

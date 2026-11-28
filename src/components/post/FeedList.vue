@@ -33,6 +33,12 @@ import { feedItemKey as keyOf } from '@/lib/useFeed'
 import { AppBskyFeedDefs } from '@atproto/api'
 import type { BskyFeedViewPreference } from '@atproto/api'
 import type { FeedViewPost, PostView } from '@/types'
+import { hasImageWithoutAlt } from '@/lib/post'
+import { useSettingsStore } from '@/stores/settings'
+import { useAccountsStore } from '@/stores/accounts'
+
+const settings = useSettingsStore()
+const accounts = useAccountsStore()
 
 function parentOf(item: FeedViewPost): PostView | null {
   const parent = item.reply?.parent
@@ -57,9 +63,16 @@ defineEmits(['load', 'deleted', 'showPending'])
 
 const visibleItems = computed(() => {
   const p = props.viewPrefs
-  if (!p) return props.items
+  const display = settings.display
+  const seen = new Set<string>()
   return props.items.filter((item) => {
     const isRepost = item.reason?.$type === 'app.bsky.feed.defs#reasonRepost'
+    const firstTime = !seen.has(item.post.uri)
+    seen.add(item.post.uri)
+    // 何人もリポストした投稿は最初の 1 回だけ表示する
+    if (display.collapseDuplicateReposts && isRepost && !firstTime) return false
+    if (display.hideNoAltImages && item.post.author.did !== accounts.activeDid && hasImageWithoutAlt(item.post)) return false
+    if (!p) return true
     if (p.hideReposts && isRepost) return false
     if (p.hideReplies && item.reply && !isRepost) return false
     if (p.hideQuotePosts && String(item.post.embed?.$type ?? '').startsWith('app.bsky.embed.record')) return false

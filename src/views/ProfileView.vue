@@ -26,7 +26,15 @@
               >
                 {{ profile.viewer?.following ? $t('profile.unfollow') : $t('profile.follow') }}
               </v-btn>
-              <v-menu v-if="canSubscribe" :close-on-content-click="false">
+              <v-btn
+                v-if="canMessage"
+                icon="mdi-message-outline"
+                variant="outlined"
+                :loading="openingChat"
+                :aria-label="$t('chat.messageUser')"
+                @click="openChat"
+              />
+              <v-menu v-if="canSubscribe && settings.features.activitySubscription" :close-on-content-click="false">
                 <template #activator="{ props: menuProps }">
                   <v-btn
                     v-bind="menuProps"
@@ -126,7 +134,11 @@
               <a :href="w.url" target="_blank" rel="noopener noreferrer nofollow ugc">{{ w.title }}</a>
             </li>
           </ul>
-          <router-link v-if="knownFollowersText" :to="{ name: 'knownFollowers', params: { handle: profile.did } }" class="profile__known">
+          <router-link
+            v-if="knownFollowersText && settings.features.knownFollowers"
+            :to="{ name: 'knownFollowers', params: { handle: profile.did } }"
+            class="profile__known"
+          >
             <span class="profile__known-avatars" aria-hidden="true">
               <UserAvatar
                 v-for="f in profile.viewer?.knownFollowers?.followers.slice(0, 3)"
@@ -147,6 +159,19 @@
 
       <v-alert v-if="profile.viewer?.blocking || profile.viewer?.blockedBy" type="info" variant="tonal" class="ma-4">
         {{ profile.viewer?.blocking ? $t('profile.youBlocked') : $t('profile.blockedYou') }}
+        <!-- ブロックされても自分のフォローは残るため、解除できるようにする -->
+        <div v-if="profile.viewer?.blockedBy && !isMe && settings.features.unfollowBlocker" class="mt-3">
+          <v-btn
+            variant="outlined"
+            size="small"
+            prepend-icon="mdi-account-remove-outline"
+            :loading="unfollowingBlocker"
+            :disabled="blockerUnfollowed"
+            @click="onUnfollowBlocker"
+          >
+            {{ blockerUnfollowed ? $t('profile.blockerUnfollowed') : $t('profile.unfollowBlocker') }}
+          </v-btn>
+        </div>
       </v-alert>
       <template v-else>
         <v-tabs v-model="tab" :show-arrows="mdAndUp" class="profile__tabs" :aria-label="$t('profile.tabsLabel')">
@@ -155,8 +180,26 @@
           <v-tab value="media">{{ $t('profile.tabs.media') }}</v-tab>
           <v-tab value="videos">{{ $t('profile.tabs.videos') }}</v-tab>
           <v-tab v-if="isMe" value="likes">{{ $t('profile.tabs.likes') }}</v-tab>
+          <v-tab v-if="settings.features.starterPacks && (isMe || profile.associated?.starterPacks)" value="starterPacks">{{
+            $t('profile.tabs.starterPacks')
+          }}</v-tab>
         </v-tabs>
+        <template v-if="tab === 'starterPacks'">
+          <div v-if="isMe" class="pa-3">
+            <v-btn variant="outlined" prepend-icon="mdi-plus" :to="{ name: 'starterPackEdit' }">{{ $t('starterPack.create') }}</v-btn>
+          </div>
+          <StarterPackItem v-for="sp in starterPacks" :key="sp.uri" :pack="sp" />
+          <InfiniteLoader
+            :loading="spLoading"
+            :done="spDone"
+            :error="spError"
+            :empty="starterPacks.length === 0"
+            :empty-text="$t('starterPack.none')"
+            @load="loadStarterPacks"
+          />
+        </template>
         <FeedList
+          v-else
           :key="tab"
           :items="items"
           :loading="loading"
@@ -187,7 +230,9 @@
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
 import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { isChatPermissionError, useChatAgent } from '@/lib/chat'
+import { useBskyStore } from '@/stores/bsky'
 import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
 import { RichText } from '@atproto/api'
@@ -197,26 +242,33 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 import VerifiedBadge from '@/components/common/VerifiedBadge.vue'
 import RichTextView from '@/components/post/RichTextView.vue'
 import FeedList from '@/components/post/FeedList.vue'
+import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
+import StarterPackItem from '@/components/common/StarterPackItem.vue'
+import type { StarterPackViewBasic } from '@/lib/starterPack'
 import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
 import type { FeedPage } from '@/lib/useFeed'
-import { toggleFollow, toggleMute, toggleBlock } from '@/lib/actions'
+import { toggleFollow, toggleMute, toggleBlock, unfollowByDid } from '@/lib/actions'
 import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
 import { formatCount } from '@/lib/format'
 import { bskyAppUrl, paramString, safeHttpUrl } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
+import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
 import { asError } from '@/types'
 import type { FeedViewPost, ProfileViewDetailed } from '@/types'
 
-type Tab = 'posts' | 'replies' | 'media' | 'videos' | 'likes'
+type Tab = 'posts' | 'replies' | 'media' | 'videos' | 'likes' | 'starterPacks'
 
 // スマートフォンではタブの左右矢印を出さず、スワイプで横スクロールさせる
 const { mdAndUp } = useDisplay()
 const route = useRoute()
+const router = useRouter()
+const bsky = useBskyStore()
 const { t, locale } = useI18n()
 const accounts = useAccountsStore()
+const settings = useSettingsStore()
 const { catchError } = useCatchError()
 const toast = useToast()
 const { copy } = useClipboard({ legacy: true })
@@ -278,6 +330,42 @@ const knownFollowersText = computed(() => {
     : t('profile.knownFollowers', { names: names.join('、') })
 })
 
+// DM を送れるか (相手の chat.bsky.actor.declaration: all / following / none。未設定は following)
+const canMessage = computed(() => {
+  const p = profile.value
+  if (!p || isMe.value || p.viewer?.blocking || p.viewer?.blockedBy || bsky.chatUnavailable || !settings.features.chat) return false
+  const allow = p.associated?.chat?.allowIncoming ?? 'following'
+  if (allow === 'none') return false
+  if (allow === 'following') return Boolean(p.viewer?.followedBy)
+  return true
+})
+const openingChat = ref(false)
+
+async function openChat() {
+  const p = profile.value
+  if (!p) return
+  openingChat.value = true
+  try {
+    const chat = useChatAgent()
+    const { data } = await chat.chat.bsky.convo.getConvoAvailability({ members: [p.did] })
+    if (!data.canChat) {
+      toast.error(t('chat.cannotMessage', { handle: p.handle }))
+      return
+    }
+    const convo = data.convo ?? (await chat.chat.bsky.convo.getConvoForMembers({ members: [p.did] })).data.convo
+    router.push({ name: 'chatConvo', params: { convoId: convo.id } })
+  } catch (e) {
+    if (isChatPermissionError(e)) {
+      bsky.chatUnavailable = true
+      toast.error(t('chat.unavailable'))
+    } else {
+      catchError(e)
+    }
+  } finally {
+    openingChat.value = false
+  }
+}
+
 // 新着投稿の通知 (app.bsky.notification.putActivitySubscription)
 const subscription = reactive({ post: false, reply: false })
 watch(
@@ -310,7 +398,7 @@ async function saveSubscription() {
   })
 }
 
-const FILTERS: Record<Exclude<Tab, 'likes'>, AppBskyFeedGetAuthorFeed.QueryParams['filter']> = {
+const FILTERS: Record<Exclude<Tab, 'likes' | 'starterPacks'>, AppBskyFeedGetAuthorFeed.QueryParams['filter']> = {
   posts: 'posts_and_author_threads',
   replies: 'posts_with_replies',
   media: 'posts_with_media',
@@ -329,6 +417,7 @@ const {
   const agent = useAgent()
   const did = profile.value?.did
   if (!did) return { items: [] }
+  if (tab.value === 'starterPacks') return { items: [] }
   if (tab.value === 'likes') {
     const { data } = await agent.app.bsky.feed.getActorLikes({ actor: did, cursor, limit: 30 })
     return { items: data.feed, cursor: data.cursor }
@@ -342,6 +431,23 @@ const {
   })
   return { items: data.feed, cursor: data.cursor }
 })
+
+const {
+  items: starterPacks,
+  loading: spLoading,
+  done: spDone,
+  error: spError,
+  loadMore: loadStarterPacks,
+  reset: resetStarterPacks,
+} = useFeed<StarterPackViewBasic>(
+  async (cursor) => {
+    const did = profile.value?.did
+    if (!did) return { items: [] }
+    const { data } = await useAgent().app.bsky.graph.getActorStarterPacks({ actor: did, cursor, limit: 30 })
+    return { items: data.starterPacks, cursor: data.cursor }
+  },
+  { keyOf: (sp) => sp.uri },
+)
 
 async function load() {
   error.value = ''
@@ -383,13 +489,37 @@ async function doBlock() {
   })
 }
 
+const unfollowingBlocker = ref(false)
+const blockerUnfollowed = ref(false)
+
+/** 自分をブロックした相手へのフォローを探して解除する (相手の情報が見えないため、自分の follow レコードから探す) */
+async function onUnfollowBlocker() {
+  const target = profile.value
+  const myDid = accounts.activeDid
+  if (!target || !myDid) return
+  unfollowingBlocker.value = true
+  try {
+    const n = await unfollowByDid(myDid, target.did)
+    blockerUnfollowed.value = true
+    toast.success(n ? t('profile.blockerUnfollowed') : t('profile.notFollowing'))
+  } catch (e) {
+    catchError(e)
+  } finally {
+    unfollowingBlocker.value = false
+  }
+}
+
 async function copyLink() {
   if (!profile.value) return
   await copy(bskyAppUrl(`at://${profile.value.did}`, profile.value.handle))
   toast.success(t('common.copied'))
 }
 
-watch(tab, () => profile.value && reset())
+watch(tab, (v) => {
+  if (!profile.value) return
+  if (v === 'starterPacks') resetStarterPacks()
+  else reset()
+})
 onMounted(load)
 // KeepAlive から戻ったとき (プロフィール編集後など) はプロフィール欄だけ取り直す
 let activatedOnce = false

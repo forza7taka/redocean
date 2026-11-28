@@ -40,9 +40,6 @@ jobs:
         # 値はログに出さず、ビルド時の環境変数としてのみ渡す
         env:
           VITE_GA_TRACKING_ID: ${{ secrets.GA_TRACKING_ID }}
-          VITE_PARSE_APP_ID: ${{ secrets.PARSE_APP_ID }}
-          VITE_PARSE_JAVASCRIPT_KEY: ${{ secrets.PARSE_JAVASCRIPT_KEY }}
-          VITE_PARSE_SERVER_URI: ${{ secrets.PARSE_SERVER_URI }}
         run: npm run build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

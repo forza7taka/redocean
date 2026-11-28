@@ -38,6 +38,12 @@
 - 認証バッジ、代名詞、Web サイト・リンク、ライブ配信中の表示
 - 「フォロー中の○○さんがフォローしています」、新着投稿の通知の購読
 - フォロー・ミュート・ブロック・通報、プロフィール編集
+- スターターパックの表示・まとめてフォロー・作成 / 編集
+
+**メッセージ**
+
+- DM・グループチャット（リクエストの承認、リアクション、ミュート、受信設定）
+- 利用には「ダイレクトメッセージへのアクセスを許可」したアプリパスワードが必要です
 
 **通知・設定**
 
@@ -45,8 +51,10 @@
 - Bluesky 公式のモデレーション設定（成人向けコンテンツ・ラベル・ミュートワード）
 - 複数アカウントの切り替え（アカウントごとの識別色）
 - 表示言語（日本語 / English）、投稿ボタンの左右位置
+- 表示の設定（同じ投稿のリポストをまとめる、ALT のない画像を隠す、いいね数などを隠す）
 - Google Cloud Translation API による翻訳（任意、API キーが必要）
-- Parse Server による設定の同期（任意）
+- 設定の同期（Bluesky のアカウントに保存して他の端末で読み込む、ファイルへの書き出し・読み込み）
+- 基本機能以外はすべて設定でオン / オフを切り替え可能
 
 ## 使い方
 
@@ -71,6 +79,7 @@ npm test               # Vitest
 npm run build          # 型チェック後、dist/ に本番ビルドを出力
 npm run preview        # ビルド結果の確認
 npm run check          # CI と同じチェック (lint・書式・テスト・型チェック・ビルド) をまとめて実行
+npm run e2e            # モック PDS の E2E (先にビルドし、vite preview を 4173 番で起動)
 ```
 
 ### 環境変数
@@ -78,7 +87,6 @@ npm run check          # CI と同じチェック (lint・書式・テスト・�
 | 変数                                                                        | 用途                                                           |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | `VITE_GA_TRACKING_ID`                                                       | Google Analytics 4 の測定 ID（未設定なら読み込まない）         |
-| `VITE_PARSE_APP_ID` / `VITE_PARSE_JAVASCRIPT_KEY` / `VITE_PARSE_SERVER_URI` | 設定同期用の Parse Server（未設定なら同期機能を無効化）        |
 
 ### デプロイ
 
@@ -86,7 +94,7 @@ npm run check          # CI と同じチェック (lint・書式・テスト・�
 lint・書式チェック・テスト・ビルドを行い、GitHub Pages に公開します。
 
 - リポジトリの Settings → Pages で、公開元（Source）を **GitHub Actions** にしてください。
-- 環境変数は同名のリポジトリシークレット（`GA_TRACKING_ID`、`PARSE_APP_ID` など）から渡します。
+- 環境変数は同名のリポジトリシークレット（`GA_TRACKING_ID`）から渡します。
 
 ### 構成
 
@@ -103,7 +111,7 @@ lint・書式チェック・テスト・ビルドを行い、GitHub Pages に公
 ```
 src/
   views/        画面 (ルートごと)
-  components/   部品 (common / post / layout)
+  components/   部品 (common / post / chat / layout)
   lib/          Bluesky 連携・フィード取得・モデレーション・投稿の制限・下書きなどのロジック
   stores/       Pinia ストア (accounts / settings / bsky)
   styles/       共通スタイルと DADS 用の上書き (配色は styles/dads.css と plugins/vuetify.ts)
@@ -112,9 +120,12 @@ src/
 public/
   logo.svg      ロゴ (アイコン類はここから生成)
 tests/          ユニットテスト
+e2e/            モック PDS の E2E (Playwright + axe-core)
 docs/
   todo.md       TODO (通し番号で管理)
   minutes/      議事録 (議題ごとに 1 ファイル)
+  claude/       Claude 向けの方針・仕様 (CLAUDE.md から参照)
+.claude/        Claude のスキル・エージェント (作業の流れ)
 ```
 
 ### デザイン
@@ -135,6 +146,8 @@ TODO は [docs/todo.md](./docs/todo.md)、経緯と判断は [docs/minutes/](./d
   旧バージョン（0.1.x）が保存していたパスワードは起動時に削除されます。
 - 本番ビルドには Content-Security-Policy を設定しています。インラインスクリプトは使用できません。
 - アクセス解析にはハンドル・投稿 URI・検索語などを含む URL を送りません。
+- 設定の同期は、あなたの Bluesky アカウントに `org.forza7.redocean.settings` レコードとして保存します（運営者のサーバは使いません）。
+  Bluesky のデータは公開されるため、翻訳の API キーなど秘密にすべき情報は保存しません。
 - 脆弱性の報告は GitHub の Security Advisories からお願いします。
 
 ## ライセンス

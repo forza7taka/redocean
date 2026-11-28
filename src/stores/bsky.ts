@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { markRaw } from 'vue'
 import type { AtpAgent, BskyPreferences, InterpretedLabelValueDefinition, ModerationOpts } from '@atproto/api'
 import { useAgent } from '@/lib/agent'
+import { isChatPermissionError, useChatAgent } from '@/lib/chat'
 import type { SavedFeed } from '@/types'
 
 export interface LoadedPreferences {
@@ -31,6 +32,10 @@ export const useBskyStore = defineStore('bsky', {
     labelDefs: {} as Record<string, InterpretedLabelValueDefinition[]>,
     userDid: null as string | null,
     unreadCount: 0,
+    /** 未読のある DM の会話数 (承認済み) */
+    chatUnread: 0,
+    /** DM が使えない (アプリパスワードに DM の権限がない等) */
+    chatUnavailable: false,
   }),
   getters: {
     moderationOpts: (s): ModerationOpts | null =>
@@ -59,6 +64,17 @@ export const useBskyStore = defineStore('bsky', {
       this.labelDefs = {}
       this.userDid = null
       this.unreadCount = 0
+      this.chatUnread = 0
+      this.chatUnavailable = false
+    },
+    async refreshChatUnread() {
+      if (this.chatUnavailable) return
+      try {
+        const { data } = await useChatAgent().chat.bsky.convo.getUnreadCounts({ includeGroupChats: true })
+        this.chatUnread = data.unreadAcceptedConvos
+      } catch (e) {
+        if (isChatPermissionError(e)) this.chatUnavailable = true
+      }
     },
     async refreshUnreadCount() {
       const agent = useAgent()

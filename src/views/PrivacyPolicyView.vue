@@ -3,13 +3,11 @@
     <PageHeader :title="$t('nav.privacy')" />
     <article class="prose pa-4">
       <template v-if="locale === 'ja'">
-        <h2>1. Google OAuth によるログイン（設定の同期）</h2>
+        <h2>1. 設定の同期</h2>
         <p>
-          <strong>取得する情報：</strong>設定の同期のために Google OAuth でサインインした場合、Google
-          アカウントの基本的なプロフィール情報（ID、メールアドレス等）を取得します。
+          設定の同期をオンにした場合、redocean の設定をあなたの Bluesky アカウントのデータとして保存します。運営者のサーバには送信しません。
+          Bluesky のデータは公開されるため、翻訳の API キーなど秘密にすべき情報は保存しません。同期をやめたときは設定画面から削除できます。
         </p>
-        <p><strong>利用目的：</strong>設定の同期を行うユーザーの認証にのみ使用します。</p>
-        <p><strong>第三者提供：</strong>法令に基づく場合またはサービス提供に必要な場合を除き、第三者に提供しません。</p>
         <h2>2. Google Analytics によるアクセス解析</h2>
         <p>
           <strong>取得する情報：</strong>Google Analytics の Cookie により、ページの閲覧状況等の利用情報を収集します。投稿の URI
@@ -26,14 +24,11 @@
         <p>収集した情報は、アクセス制御等の適切な安全管理措置を講じて保護します。</p>
       </template>
       <template v-else>
-        <h2>1. Signing in with Google OAuth (settings sync)</h2>
+        <h2>1. Settings sync</h2>
         <p>
-          <strong>Information collected:</strong> When you sign in with Google for settings sync, we receive basic profile information of
-          your Google account (ID, email address, etc.).
-        </p>
-        <p><strong>Use:</strong> Only to authenticate users of the settings sync feature.</p>
-        <p>
-          <strong>Sharing:</strong> We do not share it with third parties except when required by law or necessary to provide the service.
+          If you turn on settings sync, redocean's settings are saved as data in your own Bluesky account. Nothing is sent to our servers.
+          Because Bluesky data is public, secrets such as the translation API key are never saved. You can delete the saved settings from
+          the settings screen.
         </p>
         <h2>2. Web analytics with Google Analytics</h2>
         <p>

@@ -6,9 +6,9 @@
       prepend-icon="mdi-comment-outline"
       :disabled="post.viewer?.replyDisabled"
       :to="{ name: 'reply', params: { uri: post.uri } }"
-      :aria-label="$t('post.replyWithCount', { n: post.replyCount ?? 0 })"
+      :aria-label="settings.display.hideCounts ? $t('post.reply') : $t('post.replyWithCount', { n: post.replyCount ?? 0 })"
     >
-      {{ formatCount(post.replyCount, locale) }}
+      {{ settings.display.hideCounts ? '' : formatCount(post.replyCount, locale) }}
     </v-btn>
 
     <v-menu>
@@ -19,10 +19,14 @@
           size="small"
           prepend-icon="mdi-repeat"
           :color="post.viewer?.repost ? 'success' : undefined"
-          :aria-label="$t(post.viewer?.repost ? 'post.undoRepostWithCount' : 'post.repostWithCount', { n: post.repostCount ?? 0 })"
+          :aria-label="
+            settings.display.hideCounts
+              ? $t(post.viewer?.repost ? 'post.undoRepost' : 'post.repost')
+              : $t(post.viewer?.repost ? 'post.undoRepostWithCount' : 'post.repostWithCount', { n: post.repostCount ?? 0 })
+          "
           :aria-pressed="Boolean(post.viewer?.repost)"
         >
-          {{ formatCount(post.repostCount, locale) }}
+          {{ settings.display.hideCounts ? '' : formatCount(post.repostCount, locale) }}
         </v-btn>
       </template>
       <v-list density="compact">
@@ -45,14 +49,19 @@
       size="small"
       :prepend-icon="post.viewer?.like ? 'mdi-heart' : 'mdi-heart-outline'"
       :color="post.viewer?.like ? 'error' : undefined"
-      :aria-label="$t(post.viewer?.like ? 'post.unlikeWithCount' : 'post.likeWithCount', { n: post.likeCount ?? 0 })"
+      :aria-label="
+        settings.display.hideCounts
+          ? $t(post.viewer?.like ? 'post.unlike' : 'post.like')
+          : $t(post.viewer?.like ? 'post.unlikeWithCount' : 'post.likeWithCount', { n: post.likeCount ?? 0 })
+      "
       :aria-pressed="Boolean(post.viewer?.like)"
       @click="run(() => toggleLike(post))"
     >
-      {{ formatCount(post.likeCount, locale) }}
+      {{ settings.display.hideCounts ? '' : formatCount(post.likeCount, locale) }}
     </v-btn>
 
     <v-btn
+      v-if="settings.features.bookmarks"
       variant="text"
       size="small"
       :icon="post.viewer?.bookmarked ? 'mdi-bookmark' : 'mdi-bookmark-outline'"
@@ -68,30 +77,43 @@
       </template>
       <v-list density="compact">
         <v-list-item
-          v-if="settings.translation.apiKey && record?.text"
+          v-if="settings.features.translation && settings.translation.apiKey && record?.text"
           prepend-icon="mdi-translate"
           :title="$t('post.translate')"
           @click="$emit('translate')"
         />
-        <v-list-item prepend-icon="mdi-link-variant" :title="$t('post.copyLink')" @click="copyLink" />
-        <v-list-item prepend-icon="mdi-heart-outline" :title="$t('post.likedBy')" :to="{ name: 'postLikes', params: { uri: post.uri } }" />
+        <v-list-item prepend-icon="mdi-link-variant" :title="$t('post.copyLink')" @click="copyLink(false)" />
         <v-list-item
-          prepend-icon="mdi-repeat"
-          :title="$t('post.repostedByList')"
-          :to="{ name: 'postReposts', params: { uri: post.uri } }"
+          v-if="settings.features.permalink"
+          prepend-icon="mdi-link-lock"
+          :title="$t('post.copyPermalink')"
+          @click="copyLink(true)"
         />
+        <template v-if="settings.features.engagementLists">
+          <v-list-item
+            prepend-icon="mdi-heart-outline"
+            :title="$t('post.likedBy')"
+            :to="{ name: 'postLikes', params: { uri: post.uri } }"
+          />
+          <v-list-item
+            prepend-icon="mdi-repeat"
+            :title="$t('post.repostedByList')"
+            :to="{ name: 'postReposts', params: { uri: post.uri } }"
+          />
+          <v-list-item
+            prepend-icon="mdi-format-quote-close"
+            :title="$t('post.quotes')"
+            :to="{ name: 'postQuotes', params: { uri: post.uri } }"
+          />
+        </template>
         <v-list-item
-          prepend-icon="mdi-format-quote-close"
-          :title="$t('post.quotes')"
-          :to="{ name: 'postQuotes', params: { uri: post.uri } }"
-        />
-        <v-list-item
+          v-if="settings.features.threadMute"
           :prepend-icon="post.viewer?.threadMuted ? 'mdi-bell-outline' : 'mdi-bell-off-outline'"
           :title="post.viewer?.threadMuted ? $t('post.unmuteThread') : $t('post.muteThread')"
           @click="onMuteThread"
         />
         <v-list-item
-          v-if="isMine"
+          v-if="isMine && settings.features.pinPost"
           :prepend-icon="post.viewer?.pinned ? 'mdi-pin-off-outline' : 'mdi-pin-outline'"
           :title="post.viewer?.pinned ? $t('post.unpin') : $t('post.pin')"
           @click="onPin"
@@ -187,8 +209,9 @@ function onPin() {
   })
 }
 
-async function copyLink() {
-  await copy(bskyAppUrl(props.post.uri, props.post.author.handle))
+/** permanent: ハンドルの代わりに DID を使い、ハンドルが変わっても切れないリンクにする */
+async function copyLink(permanent: boolean) {
+  await copy(permanent ? bskyAppUrl(props.post.uri) : bskyAppUrl(props.post.uri, props.post.author.handle))
   toast.success(t('common.copied'))
 }
 

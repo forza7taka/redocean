@@ -16,6 +16,9 @@ export function bskyAppUrl(uri: string, handle?: string): string {
   if (u.collection === 'app.bsky.feed.generator') {
     return `https://bsky.app/profile/${actor}/feed/${u.rkey}`
   }
+  if (u.collection === 'app.bsky.graph.starterpack') {
+    return `https://bsky.app/starter-pack/${actor}/${u.rkey}`
+  }
   if (u.collection === 'app.bsky.graph.list') {
     return `https://bsky.app/profile/${actor}/lists/${u.rkey}`
   }

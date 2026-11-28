@@ -1,0 +1,62 @@
+# redocean — Claude 向けガイド
+
+Bluesky (AT Protocol) の Web クライアント。Vue 3 + TypeScript (strict) + Vuetify 4 + Pinia。公開サイトは https://redocean.forza7.org/
+(`main` へのプッシュで GitHub Pages にデプロイ)。
+
+このファイルは要点だけをまとめる。詳細は章ごとのファイルを読む。
+
+| 章 | 内容 |
+|---|---|
+| [docs/claude/01-workflow.md](docs/claude/01-workflow.md) | 作業の流れ (TODO・議事録・チェック・コミット・PR・デプロイ確認) |
+| [docs/claude/02-architecture.md](docs/claude/02-architecture.md) | 構成・ディレクトリ・実装の決まりごと |
+| [docs/claude/03-bluesky.md](docs/claude/03-bluesky.md) | Bluesky / AT Protocol の仕様と SDK の使い方 |
+| [docs/claude/04-features-and-settings.md](docs/claude/04-features-and-settings.md) | 基本機能と任意機能、設定・設定の同期 |
+| [docs/claude/05-design.md](docs/claude/05-design.md) | デザイン (DADS・配色・アクセシビリティ・スマートフォン) |
+| [docs/claude/06-security.md](docs/claude/06-security.md) | セキュリティ・プライバシー |
+| [docs/claude/07-testing.md](docs/claude/07-testing.md) | テスト (ユニット・モック PDS の E2E・axe) |
+
+## 必ず守ること
+
+- **コミット前に `npm run check`** (lint・書式・テスト・型チェック・ビルド。CI と同じ)。通らないものはコミットしない。
+  - 過去にこれを怠り、デプロイが失敗した (議事録 15)。
+- **基本機能以外の機能は、設定でオン / オフできるようにする**。`settings.features` に追加し、`FEATURE_GROUPS` と文言 (ja / en) も足す。
+  テストで漏れを検出する。詳細は 04 章。
+- **TODO と議事録を残す**。
+  - TODO は `docs/todo.md`。通し番号で、振り直さない。
+  - 議事録は `docs/minutes/NN-*.md`。議題ごとに 1 ファイルで、`docs/minutes/README.md` の索引にも追加する。
+- 表示文言は `src/lang/message.ts` に日本語と英語の両方を書く。vue-i18n では `@` を `{'@'}` と書く。
+- 画面を変えたら、モック PDS の E2E と axe-core で確認する (違反 0 件・スマートフォン幅で横スクロールなし)。
+- Bluesky の公式仕様 (lexicon の上限など) と公式 SDK `@atproto/api` に従う。独自解釈で API を使わない。
+- 秘密情報 (API キー・トークン・パスワード) を保存・送信・コミットしない。
+  - 設定の同期レコードは公開データなので、API キーを入れない。
+- ユーザーへの報告は日本語。
+  - 確認できたこと・できていないこと (実アカウント未確認など) を分けて書く。
+
+## よく使うコマンド
+
+```sh
+npm run dev        # 開発サーバ
+npm run check      # コミット前に必ず
+npm test           # Vitest
+npm run e2e        # モック PDS の E2E (先に npm run build && npx vite preview --port 4173)
+```
+
+## エージェントとスキル
+
+作業の流れは `.claude/skills/` (手順) と `.claude/agents/` (役割) にまとめてある。
+
+| スキル | 使うとき |
+|---|---|
+| `implement-todo` | TODO の機能を実装する (計画 → 実装 → 設定 → 確認 → 記録 → 出荷) |
+| `verify-ui` | 画面の動作確認 (モック PDS の E2E・axe・スクリーンショット) |
+| `record-work` | TODO・議事録・README の更新 |
+| `ship` | チェック → コミット → プッシュ → PR → デプロイの見張り |
+| `research-requests` | 機能要望を調べて TODO に入れる |
+
+| エージェント | 役割 |
+|---|---|
+| `implementer` | 機能の実装 (決まりごとに沿って、設定の切り替えまで含める) |
+| `ui-verifier` | モック PDS の E2E とアクセシビリティ確認 |
+| `reviewer` | 変更のレビュー (バグ・仕様違反・決まりごと違反) |
+| `recorder` | TODO・議事録・README の記録 |
+| `researcher` | Bluesky の仕様や機能要望の調査 |
