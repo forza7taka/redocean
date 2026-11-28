@@ -54,6 +54,9 @@
               maxlength="2000"
               class="mt-1"
             />
+            <p v-if="img.altFromMetadata && img.alt === img.altFromMetadata" class="compose__alt-source text-body-small">
+              {{ $t('smallPost.altFromMetadata.filled') }}
+            </p>
           </figure>
         </div>
 
@@ -366,6 +369,7 @@ import { formatDate } from '@/lib/format'
 import { useBskyStore } from '@/stores/bsky'
 import { resolvePds, useAgent } from '@/lib/agent'
 import { prepareImage, MAX_IMAGES } from '@/lib/image'
+import { descriptionFromFile } from '@/lib/imageDescription'
 import { buildVideoEmbed, checkVideo, isGif, MAX_VIDEO_ALT, readVideoMeta, uploadVideo, VIDEO_TYPES, VideoUploadError } from '@/lib/video'
 import type { UploadPhase } from '@/lib/video'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
@@ -406,6 +410,8 @@ interface DraftImage {
   file: File
   url: string
   alt: string
+  /** 画像の埋め込み情報から入れた ALT の初期値 (#108) */
+  altFromMetadata?: string
 }
 
 const images = ref<DraftImage[]>([])
@@ -596,8 +602,17 @@ onChange((files) => {
     if (images.value.length >= MAX_IMAGES) break
     if (!file.type.startsWith('image/')) continue
     images.value.push({ file, url: URL.createObjectURL(file), alt: '' })
+    if (settings.features.altFromMetadata) prefillAlt(images.value[images.value.length - 1])
   }
 })
+
+/** 画像の埋め込み情報 (Exif・XMP・PNG のテキスト) の説明文を、ALT が空なら初期値として入れる (#108) */
+async function prefillAlt(img: DraftImage) {
+  const description = await descriptionFromFile(img.file)
+  if (!description || img.alt.trim() || !images.value.includes(img)) return
+  img.alt = description
+  img.altFromMetadata = description
+}
 const openFiles = () => open()
 
 function removeImage(index: number) {
@@ -845,6 +860,11 @@ async function send() {
   position: absolute;
   top: 4px;
   right: 4px;
+}
+
+.compose__alt-source {
+  margin: 2px 0 0;
+  color: var(--dads-text-sub);
 }
 
 .compose__video {

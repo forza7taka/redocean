@@ -498,6 +498,7 @@ const en: Messages = {
       composeLabels: 'Add content labels (adult, graphic media) to images and videos in posts',
       composeLabelReminder: 'Remind me when images or videos have no content label',
       postTags: 'Add and show post tags (up to 8, outside the text)',
+      altFromMetadata: 'Prefill ALT text from image metadata (such as the Exif description)',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -978,6 +979,9 @@ const en: Messages = {
         duplicate: 'This tag is already added',
         full: 'Up to {n} tags',
       },
+    },
+    altFromMetadata: {
+      filled: 'Filled from image metadata',
     },
   },
 }

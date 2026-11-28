@@ -497,6 +497,7 @@ const ko: Messages = {
       composeLabels: '게시물의 이미지·동영상에 콘텐츠 라벨(성인용·자극적인 미디어) 붙이기',
       composeLabelReminder: '이미지·동영상에 라벨이 없으면 알림 표시',
       postTags: '게시물 태그(본문 밖, 최대 8개) 붙이기와 표시',
+      altFromMetadata: '이미지 메타데이터(Exif 설명 등)로 ALT 미리 채우기',
     },
     locale: '표시 언어',
     localeAuto: '기기 설정 사용',
@@ -974,6 +975,9 @@ const ko: Messages = {
         duplicate: '이미 추가된 태그입니다',
         full: '태그는 최대 {n}개입니다',
       },
+    },
+    altFromMetadata: {
+      filled: '이미지 정보에서 입력함',
     },
   },
 }

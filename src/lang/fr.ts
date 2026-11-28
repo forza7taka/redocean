@@ -507,6 +507,7 @@ const fr: Messages = {
       composeLabels: 'Ajouter des étiquettes de contenu (adulte, médias choquants) aux images et vidéos',
       composeLabelReminder: 'Me rappeler quand des images ou vidéos n’ont pas d’étiquette',
       postTags: 'Ajouter et afficher des tags de post (jusqu’à 8, hors du texte)',
+      altFromMetadata: 'Préremplir le texte ALT depuis les métadonnées de l’image (description Exif, etc.)',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -993,6 +994,9 @@ const fr: Messages = {
         duplicate: 'Ce tag est déjà ajouté',
         full: '{n} tags maximum',
       },
+    },
+    altFromMetadata: {
+      filled: 'Repris des métadonnées',
     },
   },
 }

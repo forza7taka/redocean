@@ -162,6 +162,8 @@ export const useSettingsStore = defineStore('settings', {
       composeLabelReminder: true,
       /** 投稿タグ (本文の外に付けるタグ、最大 8 個) の付与と、投稿に付いたタグの表示 */
       postTags: true,
+      /** 画像の埋め込み情報 (Exif の ImageDescription など) から ALT の初期値を入れる */
+      altFromMetadata: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -236,6 +238,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'composeLabels',
       'composeLabelReminder',
       'postTags',
+      'altFromMetadata',
     ],
   },
   {

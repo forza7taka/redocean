@@ -510,6 +510,7 @@ const es: Messages = {
       composeLabels: 'Añadir etiquetas de contenido (adultos, contenido gráfico) a imágenes y vídeos',
       composeLabelReminder: 'Avisarme si las imágenes o vídeos no tienen etiqueta',
       postTags: 'Añadir y mostrar etiquetas de publicación (hasta 8, fuera del texto)',
+      altFromMetadata: 'Rellenar el texto ALT con los metadatos de la imagen (como la descripción Exif)',
     },
     locale: 'Idioma de la interfaz',
     localeAuto: 'Usar el ajuste del dispositivo',
@@ -996,6 +997,9 @@ const es: Messages = {
         duplicate: 'Esta etiqueta ya está añadida',
         full: 'Hasta {n} etiquetas',
       },
+    },
+    altFromMetadata: {
+      filled: 'Tomado de los metadatos',
     },
   },
 }

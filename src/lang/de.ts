@@ -506,6 +506,7 @@ const de: Messages = {
       composeLabels: 'Inhaltslabels (für Erwachsene, drastische Medien) zu Bildern und Videos hinzufügen',
       composeLabelReminder: 'Erinnern, wenn Bilder oder Videos kein Label haben',
       postTags: 'Post-Tags hinzufügen und anzeigen (bis zu 8, außerhalb des Textes)',
+      altFromMetadata: 'ALT-Text aus Bild-Metadaten vorausfüllen (z. B. Exif-Beschreibung)',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -993,6 +994,9 @@ const de: Messages = {
         duplicate: 'Dieser Tag ist schon vorhanden',
         full: 'Höchstens {n} Tags',
       },
+    },
+    altFromMetadata: {
+      filled: 'Aus Bild-Metadaten übernommen',
     },
   },
 }

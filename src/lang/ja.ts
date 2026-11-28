@@ -496,6 +496,7 @@ const ja = {
       composeLabels: '投稿の画像・動画に内容ラベル（成人向け・刺激の強いメディア）を付ける',
       composeLabelReminder: '画像・動画にラベルがないときに、付け忘れの注意を出す',
       postTags: '投稿タグ（本文の外に付けるタグ、最大 8 個）の付与と表示',
+      altFromMetadata: '画像の埋め込み情報（Exif の説明など）から ALT の初期値を入れる',
     },
     locale: '表示言語',
     localeAuto: '端末の設定に合わせる',
@@ -975,6 +976,9 @@ const ja = {
         duplicate: '同じタグがあります',
         full: 'タグは {n} 個までです',
       },
+    },
+    altFromMetadata: {
+      filled: '画像の情報から入力しました',
     },
   },
 }

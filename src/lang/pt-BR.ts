@@ -499,6 +499,7 @@ const ptBr: Messages = {
       composeLabels: 'Adicionar rótulos de conteúdo (adulto, mídia explícita) a imagens e vídeos',
       composeLabelReminder: 'Lembrar quando imagens ou vídeos estiverem sem rótulo',
       postTags: 'Adicionar e mostrar tags de post (até 8, fora do texto)',
+      altFromMetadata: 'Preencher o texto ALT com os metadados da imagem (como a descrição Exif)',
     },
     locale: 'Idioma de exibição',
     localeAuto: 'Usar a configuração do dispositivo',
@@ -983,6 +984,9 @@ const ptBr: Messages = {
         duplicate: 'Esta tag já foi adicionada',
         full: 'Até {n} tags',
       },
+    },
+    altFromMetadata: {
+      filled: 'Preenchido pelos metadados',
     },
   },
 }
