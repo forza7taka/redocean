@@ -131,6 +131,8 @@
         />
       </div>
 
+      <AgeAssuranceSettings v-if="settings.features.ageAssurance" />
+
       <v-list class="mt-4" lines="two" role="none">
         <v-list-item
           :to="{ name: 'moderationSettings' }"
@@ -188,6 +190,7 @@
 <script setup lang="ts">
 import SettingsSyncPanel from '@/components/settings/SettingsSyncPanel.vue'
 import FeedReadingSettings from '@/components/settings/FeedReadingSettings.vue'
+import AgeAssuranceSettings from '@/components/settings/AgeAssuranceSettings.vue'
 import { FEATURE_GROUPS } from '@/stores/settings'
 import { computed } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
