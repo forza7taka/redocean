@@ -412,6 +412,7 @@ const ja = {
       unfollowBlocker: 'ブロックしてきた相手のフォロー解除ボタンを表示する',
       infiniteScroll: '下までスクロールしたら続きを自動で読み込む（オフにすると「さらに読み込む」ボタンで読み込みます）',
       mergedFeed: '保存したフィードをまとめた「すべて」タブ',
+      searchTabs: 'ハッシュタグや検索をホームのタブに追加する',
     },
     locale: '表示言語',
     localeAuto: '端末の設定に合わせる',
@@ -555,6 +556,13 @@ const ja = {
   feedsPlus: {
     merged: 'すべて',
     mergedNote: '保存したフィードのうち、先頭の {n} 件をまとめて表示しています。',
+    searchTab: '検索: {q}',
+    openSearch: '検索画面で開く',
+    addTab: 'ホームのタブに追加',
+    removeTab: 'ホームのタブから外す',
+    tabAdded: 'ホームのタブに追加しました',
+    tabRemoved: 'ホームのタブから外しました',
+    tabsFull: 'ホームのタブに追加できる検索は {n} 件までです',
   },
 }
 
@@ -971,6 +979,7 @@ const en = {
       unfollowBlocker: 'Show a button to unfollow accounts that blocked you',
       infiniteScroll: 'Load more automatically when you scroll to the bottom (when off, use the “Load more” button)',
       mergedFeed: 'An "All" tab that merges your saved feeds',
+      searchTabs: 'Add hashtags and searches as home tabs',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -1114,6 +1123,13 @@ const en = {
   feedsPlus: {
     merged: 'All',
     mergedNote: 'Showing the first {n} of your saved feeds merged together.',
+    searchTab: 'Search: {q}',
+    openSearch: 'Open in search',
+    addTab: 'Add to home tabs',
+    removeTab: 'Remove from home tabs',
+    tabAdded: 'Added to your home tabs',
+    tabRemoved: 'Removed from your home tabs',
+    tabsFull: 'You can add up to {n} searches to your home tabs',
   },
 }
 

@@ -90,7 +90,11 @@ export const useSettingsStore = defineStore('settings', {
       infiniteScroll: true,
       /** 保存したフィードをまとめた「全部入り」フィード (ホーム・フィードのタブ) */
       mergedFeed: true,
+      /** ハッシュタグ・検索語をホームのタブに追加する */
+      searchTabs: true,
     },
+    /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
+    searchTabs: [] as string[],
     /** 設定の同期 (アカウントごと。キーは DID) */
     sync: {} as Record<string, SyncState>,
     /** 動画の音量 (前回の値を次の動画にも使う) */
@@ -130,7 +134,10 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
     label: 'post',
     keys: ['bookmarks', 'drafts', 'interactionSettings', 'threadMute', 'pinPost', 'engagementLists', 'translation', 'permalink'],
   },
-  { label: 'browse', keys: ['trends', 'popular', 'suggestions', 'searchMediaFilter', 'listMemberCount', 'infiniteScroll', 'mergedFeed'] },
+  {
+    label: 'browse',
+    keys: ['trends', 'popular', 'suggestions', 'searchMediaFilter', 'listMemberCount', 'infiniteScroll', 'mergedFeed', 'searchTabs'],
+  },
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },
   { label: 'chat', keys: ['chat'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt'] },

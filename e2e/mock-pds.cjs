@@ -179,6 +179,18 @@ async function install(page, { log = [] } = {}) {
       if (url.searchParams.get('cursor')) u.searchParams.set('cursor', url.searchParams.get('cursor'))
       target = u.href
     }
+    // 投稿検索は公開 AppView が認証なしでは返さないため、bsky.app の投稿を検索結果として返す
+    if (nsid === 'app.bsky.feed.searchPosts') {
+      const u = new URL('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed')
+      u.searchParams.set('actor', 'bsky.app'); u.searchParams.set('limit', '10'); u.searchParams.set('filter', 'posts_no_replies')
+      if (url.searchParams.get('cursor')) u.searchParams.set('cursor', url.searchParams.get('cursor'))
+      try {
+        const data = await (await fetch(u.href)).json()
+        return json({ posts: (data.feed ?? []).map((i) => i.post), cursor: data.cursor })
+      } catch (e) {
+        return json({ error: 'Proxy', message: String(e) }, 502)
+      }
+    }
     if (nsid === 'app.bsky.notification.listNotifications') return json({ notifications: [] })
     if (nsid === 'app.bsky.graph.getMutes') return json({ mutes: [] })
     if (nsid === 'app.bsky.graph.getBlocks') return json({ blocks: [] })
