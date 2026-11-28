@@ -25,9 +25,8 @@ description: redocean の変更を出荷する手順。npm run check、コミッ
 
 ## 3. プッシュ
 
-- **TODO 1 件ごとにプッシュして PR を作る。ブランチは作業ブランチ 1 本だけ。**
-  - 複数の TODO のコミットが手元にあるときは、最初の 1 件のコミットまでを `git push origin <コミット>:<作業ブランチ>` でプッシュする。
-  - PR がマージされたら、`git fetch origin main && git merge origin/main` を作業ブランチで行い (force push しない)、次の 1 件をプッシュする。
+- **PR は複数の TODO をまとめてよい** (コミットは TODO ごと)。ブランチは作業ブランチ 1 本だけ。
+  - PR がマージされたら、`git fetch origin main && git merge origin/main` を作業ブランチで行う (force push しない)。
 
 - 作業ブランチ (セッションで指定されたもの) へ `git push -u origin <branch>`。
 - 通信エラーは間隔を空けて最大 4 回まで再試行する。
@@ -36,7 +35,7 @@ description: redocean の変更を出荷する手順。npm run check、コミッ
 ## 4. PR
 
 - 作るのは、ユーザーが PR を求めたとき、またはこのリポジトリの流れで毎回作っている場合。
-- **1 つの PR に入れるのは TODO 1 件だけ。** 題名の先頭に TODO 番号を書く。前の PR がマージされるまで次の PR は作らない (同じブランチのため)。
+- 題名・本文に、含まれる TODO 番号をすべて書く。開いている PR があるあいだは、同じブランチへのプッシュはその PR に加わる (同じブランチのため)。
 - 本文
   - 「## 概要」と「## 確認」の 2 節にする。
   - issue を閉じる場合は `Closes #NN` を書く。
