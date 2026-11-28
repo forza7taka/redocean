@@ -4,6 +4,7 @@
       variant="text"
       size="small"
       prepend-icon="mdi-comment-outline"
+      data-shortcut="reply"
       :disabled="post.viewer?.replyDisabled"
       :to="{ name: 'reply', params: { uri: post.uri } }"
       :aria-label="settings.display.hideCounts ? $t('post.reply') : $t('post.replyWithCount', { n: post.replyCount ?? 0 })"
@@ -18,6 +19,7 @@
           variant="text"
           size="small"
           prepend-icon="mdi-repeat"
+          data-shortcut="repost"
           :color="post.viewer?.repost ? 'success' : undefined"
           :aria-label="
             settings.display.hideCounts
@@ -48,6 +50,7 @@
       variant="text"
       size="small"
       :prepend-icon="post.viewer?.like ? 'mdi-heart' : 'mdi-heart-outline'"
+      data-shortcut="like"
       :color="post.viewer?.like ? 'error' : undefined"
       :aria-label="
         settings.display.hideCounts

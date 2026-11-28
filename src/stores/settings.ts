@@ -144,6 +144,8 @@ export const useSettingsStore = defineStore('settings', {
       mediaGrid: true,
       /** プロフィールへの自分用メモ (この端末だけに保存し、同期しない) */
       profileNotes: true,
+      /** キーボードショートカット (j/k で移動、l いいね など。? で一覧) */
+      keyboardShortcuts: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -233,6 +235,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'codeHighlight',
       'selfLabels',
       'collapseReplies',
+      'keyboardShortcuts',
     ],
   },
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker', 'mediaGrid', 'profileNotes'] },

@@ -83,6 +83,7 @@
       >
     </v-bottom-navigation>
 
+    <KeyboardShortcuts v-if="accounts.isLoggedIn && settings.features.keyboardShortcuts" />
     <v-snackbar-queue v-model="toastQueue" location="top right" />
   </v-app>
 </template>
@@ -95,6 +96,7 @@ import { useI18n } from 'vue-i18n'
 import AppNav from '@/components/layout/AppNav.vue'
 import BrandLogo from '@/components/layout/BrandLogo.vue'
 import AccountMenu from '@/components/layout/AccountMenu.vue'
+import KeyboardShortcuts from '@/components/layout/KeyboardShortcuts.vue'
 import { toastQueue, useToast } from '@/common/toast'
 import { useNotificationPoller } from '@/lib/useNotificationPoller'
 import { useMuteExpiry } from '@/lib/mutes'
