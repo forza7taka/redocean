@@ -7,6 +7,8 @@
         :post="posts[n.uri]"
         :class="{ 'notification--unread': !n.isRead }"
         hide-filtered
+        :author-actions="settings.features.notificationBlock"
+        @author-hidden="hide"
       />
       <div v-else class="notification" :class="{ 'notification--unread': !n.isRead }">
         <v-icon :icon="iconOf(n.reason)" :color="colorOf(n.reason)" class="notification__icon" />
@@ -25,6 +27,26 @@
             {{ recordOf(posts[n.reasonSubject])?.text || $t('notification.yourPost') }}
           </router-link>
         </div>
+        <!-- 通知の相手をその場でミュート・ブロック (#109) -->
+        <template v-if="settings.features.notificationBlock && n.author.did !== accounts.activeDid">
+          <v-menu>
+            <template #activator="{ props: menuProps }">
+              <v-btn
+                v-bind="menuProps"
+                icon="mdi-dots-horizontal"
+                size="small"
+                variant="text"
+                class="notification__menu"
+                :aria-label="$t('smallProfile.notification.actions', { name: n.author.displayName || n.author.handle })"
+              />
+            </template>
+            <v-list density="compact">
+              <v-list-item prepend-icon="mdi-volume-off" :title="$t('profile.mute')" @click="moderation[n.uri]?.mute()" />
+              <v-list-item prepend-icon="mdi-account-cancel" :title="$t('profile.block')" @click="moderation[n.uri]?.block()" />
+            </v-list>
+          </v-menu>
+          <AuthorModeration :ref="(el) => setModeration(n.uri, el)" :author="n.author" @hidden="hide" />
+        </template>
       </div>
     </template>
     <InfiniteLoader :loading="loading" :done="done" :error="error" :empty="items.length === 0" @load="loadMore" />
@@ -43,11 +65,17 @@ import { useFeed } from '@/lib/useFeed'
 import { formatDate } from '@/lib/format'
 import { profileRoute, threadRoute } from '@/lib/uri'
 import { useBskyStore } from '@/stores/bsky'
+import { useAccountsStore } from '@/stores/accounts'
+import { useSettingsStore } from '@/stores/settings'
+import { visibleNotifications } from '@/lib/notificationItems'
+import AuthorModeration from '@/components/common/AuthorModeration.vue'
 import type { Notification, PostView } from '@/types'
 import { recordOf } from '@/lib/post'
 
 const { t, locale } = useI18n()
 const bsky = useBskyStore()
+const accounts = useAccountsStore()
+const settings = useSettingsStore()
 /** URI -> postView */
 const posts = reactive<Record<string, PostView>>({})
 
@@ -95,8 +123,20 @@ const { items, loading, done, error, loadMore, reset } = useFeed<Notification>(
   { keyOf: (n) => n.uri },
 )
 
-// ミュート・ブロック中のユーザーからの通知は表示しない
-const visible = computed(() => items.value.filter((n) => !n.author.viewer?.muted && !n.author.viewer?.blocking))
+// ミュート・ブロック中のユーザーからの通知は表示しない (この画面でミュート・ブロックした相手も)
+const hidden = reactive(new Set<string>())
+const visible = computed(() => visibleNotifications(items.value, hidden))
+function hide(did: string) {
+  hidden.add(did)
+}
+
+// 通知ごとのミュート・ブロックのダイアログ (#109)
+type Moderation = InstanceType<typeof AuthorModeration>
+const moderation: Record<string, Moderation | undefined> = {}
+function setModeration(uri: string, el: unknown) {
+  if (el) moderation[uri] = el as Moderation
+  else delete moderation[uri]
+}
 
 async function markSeen() {
   try {
@@ -142,6 +182,11 @@ onActivated(async () => {
 .notification__body {
   flex: 1;
   min-width: 0;
+}
+
+.notification__menu {
+  flex-shrink: 0;
+  margin: -4px -8px 0 0;
 }
 
 .notification__text {

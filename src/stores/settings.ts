@@ -175,6 +175,8 @@ export const useSettingsStore = defineStore('settings', {
       profileSelfLabels: true,
       /** 期限付きブロック (オフにすると期限での自動解除も止まる) */
       timedBlock: true,
+      /** 通知の画面から、通知の相手をそのままミュート・ブロックする */
+      notificationBlock: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -293,6 +295,6 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
     ],
   },
   { label: 'chat', keys: ['chat', 'chatEmbedGuard'] },
-  { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute', 'ageAssurance', 'timedBlock'] },
+  { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute', 'ageAssurance', 'timedBlock', 'notificationBlock'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload', 'videoDownload'] },
 ]

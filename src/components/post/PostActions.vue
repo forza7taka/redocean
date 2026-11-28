@@ -135,6 +135,19 @@
           @click="onDownloadVideo"
         />
         <v-list-item prepend-icon="mdi-content-copy" :title="$t('post.copyText')" :disabled="!record?.text" @click="copyText" />
+        <!-- 通知から投稿者をミュート・ブロック (#109) -->
+        <template v-if="authorActions && !isMine">
+          <v-list-item
+            prepend-icon="mdi-volume-off"
+            :title="$t('smallProfile.notification.muteAuthor')"
+            @click="authorModeration?.mute()"
+          />
+          <v-list-item
+            prepend-icon="mdi-account-cancel"
+            :title="$t('smallProfile.notification.blockAuthor')"
+            @click="authorModeration?.block()"
+          />
+        </template>
         <v-list-item prepend-icon="mdi-flag-outline" :title="$t('post.report')" :to="{ name: 'reportPost', params: { uri: post.uri } }" />
         <v-list-item
           v-if="isMine"
@@ -146,6 +159,12 @@
       </v-list>
     </v-menu>
 
+    <AuthorModeration
+      v-if="authorActions && !isMine"
+      ref="authorModeration"
+      :author="post.author"
+      @hidden="$emit('authorHidden', $event)"
+    />
     <v-dialog v-model="confirmDelete" max-width="400">
       <v-card :title="$t('post.deleteConfirmTitle')" :text="$t('post.deleteConfirm')">
         <v-card-actions>
@@ -159,7 +178,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
+import AuthorModeration from '@/components/common/AuthorModeration.vue'
 import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
 import { useAccountsStore } from '@/stores/accounts'
@@ -172,8 +192,13 @@ import { useToast } from '@/common/toast'
 import type { PostView } from '@/types'
 import { recordOf, videoCidOf } from '@/lib/post'
 
-const props = defineProps<{ post: PostView }>()
-const emit = defineEmits<{ deleted: [uri: string]; translate: [] }>()
+const props = defineProps<{
+  post: PostView
+  /** メニューに投稿者のミュート・ブロックを出す (通知 #109) */
+  authorActions?: boolean
+}>()
+const emit = defineEmits<{ deleted: [uri: string]; translate: []; authorHidden: [did: string] }>()
+const authorModeration = useTemplateRef<InstanceType<typeof AuthorModeration>>('authorModeration')
 
 const { t, locale } = useI18n()
 const accounts = useAccountsStore()

@@ -76,7 +76,13 @@
           <span v-if="record?.langs?.length"> · {{ record.langs.join(', ') }}</span>
         </div>
 
-        <PostActions :post="post" @deleted="$emit('deleted', $event)" @translate="doTranslate" />
+        <PostActions
+          :post="post"
+          :author-actions="authorActions"
+          @deleted="$emit('deleted', $event)"
+          @translate="doTranslate"
+          @author-hidden="$emit('authorHidden', $event)"
+        />
       </div>
     </div>
   </article>
@@ -117,8 +123,10 @@ const props = defineProps<{
   threadLine?: boolean
   /** スレッド表示内 (返信先ラベルを出さない) */
   inThread?: boolean
+  /** 投稿のメニューに投稿者のミュート・ブロックを出す (通知 #109) */
+  authorActions?: boolean
 }>()
-defineEmits<{ deleted: [uri: string] }>()
+defineEmits<{ deleted: [uri: string]; authorHidden: [did: string] }>()
 
 const uid = useId()
 const router = useRouter()

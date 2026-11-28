@@ -501,6 +501,7 @@ const ko: Messages = {
       profileJoinedDate: '프로필에 가입일(계정을 만든 달) 표시',
       profileSelfLabels: '프로필 편집 화면의 자체 라벨 (내 계정을 성인 콘텐츠로 표시)',
       timedBlock: '기간 지정 차단 (끄면 자동 차단 해제도 멈춰요)',
+      notificationBlock: '알림에서 바로 뮤트·차단 (알림 메뉴)',
     },
     locale: '표시 언어',
     localeAuto: '기기 설정 사용',
@@ -1004,6 +1005,11 @@ const ko: Messages = {
       timedNone: '기간 지정 차단이 없어요',
       unblockNow: '지금 {name} 님 차단 해제',
       unblocked: '차단을 해제했어요',
+    },
+    notification: {
+      actions: '{name} 님에 대한 작업',
+      muteAuthor: '작성자 뮤트',
+      blockAuthor: '작성자 차단',
     },
   },
 }

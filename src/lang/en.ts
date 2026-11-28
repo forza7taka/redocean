@@ -502,6 +502,7 @@ const en: Messages = {
       profileJoinedDate: 'Show the join date (month the account was created) on profiles',
       profileSelfLabels: 'Self-labels on the profile edit screen (mark your account as adult content)',
       timedBlock: 'Timed blocks (turning this off also stops automatic unblocking)',
+      notificationBlock: 'Mute or block people straight from notifications (notification menu)',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -1008,6 +1009,11 @@ const en: Messages = {
       timedNone: 'No timed blocks',
       unblockNow: 'Unblock {name} now',
       unblocked: 'Unblocked',
+    },
+    notification: {
+      actions: 'Actions for {name}',
+      muteAuthor: 'Mute author',
+      blockAuthor: 'Block author',
     },
   },
 }

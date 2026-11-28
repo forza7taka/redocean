@@ -510,6 +510,7 @@ const de: Messages = {
       profileJoinedDate: 'Beitrittsdatum (Monat der Kontoerstellung) im Profil anzeigen',
       profileSelfLabels: 'Selbst-Labels beim Bearbeiten des Profils (Konto als Inhalte für Erwachsene kennzeichnen)',
       timedBlock: 'Zeitlich begrenztes Blockieren (wenn aus, endet auch das automatische Entblocken)',
+      notificationBlock: 'Direkt aus Mitteilungen stummschalten oder blockieren (Menü der Mitteilung)',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -1023,6 +1024,11 @@ const de: Messages = {
       timedNone: 'Keine befristeten Blockierungen',
       unblockNow: '{name} jetzt entblocken',
       unblocked: 'Entblockt',
+    },
+    notification: {
+      actions: 'Aktionen für {name}',
+      muteAuthor: 'Verfasser*in stummschalten',
+      blockAuthor: 'Verfasser*in blockieren',
     },
   },
 }

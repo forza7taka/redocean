@@ -1,10 +1,10 @@
 // プロフィール・モデレーションの小さな機能の動作確認
-// #102 登録日 / #105 アカウントの自己ラベル / #107 期限付きブロック
+// #102 登録日 / #105 アカウントの自己ラベル / #107 期限付きブロック / #109 通知からミュート・ブロック
 // 使い方: BASE_URL=http://127.0.0.1:4173 node e2e/small-profile.cjs
 const { chromium } = require('playwright')
 const { lexicons, jsonToLex } = require('@atproto/api')
 const { BASE, OUT, login, audit } = require('./helpers.cjs')
-const { calls, records, posted, blockRecords } = require('./mock-pds.cjs')
+const { calls, records, posted, blockRecords, notifications } = require('./mock-pds.cjs')
 
 const ALICE = 'did:plc:ewvi7nxzyoun6zhxrhs64oiz'
 
@@ -142,6 +142,83 @@ async function timedBlock(page, tag) {
   check(await page.getByText('期限付きのブロックはありません').isVisible(), `${tag} 管理画面の一覧から消える`)
 }
 
+// #109 通知からそのままミュート・ブロック
+/** 通知に使う実在の投稿 (自分・ALICE 以外の人の投稿) */
+let replyPost = null
+async function findReplyPost() {
+  if (replyPost) return replyPost
+  const r = await fetch('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=pfrazee.com&limit=30&filter=posts_no_replies')
+  const { feed } = await r.json()
+  replyPost = feed.map((i) => i.post).find((p) => p.author.did !== ALICE && p.author.did !== 'did:plc:z72i7hdynmk6r22z27h6tvur')
+  return replyPost
+}
+
+async function notificationBlock(page, tag) {
+  const post = await findReplyPost()
+  const at = new Date().toISOString()
+  notifications.length = 0
+  notifications.push(
+    {
+      uri: post.uri,
+      cid: post.cid,
+      author: post.author,
+      reason: 'reply',
+      record: post.record,
+      isRead: false,
+      indexedAt: at,
+      labels: [],
+    },
+    {
+      uri: `at://${ALICE}/app.bsky.graph.follow/3kfollowaaa22`,
+      cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm',
+      author: { did: ALICE, handle: 'atproto.com', displayName: 'AT Protocol' },
+      reason: 'follow',
+      record: { $type: 'app.bsky.graph.follow', subject: 'did:plc:z72i7hdynmk6r22z27h6tvur', createdAt: at },
+      isRead: false,
+      indexedAt: at,
+      labels: [],
+    },
+  )
+  await page.goto(BASE + '/notification')
+  await page.waitForTimeout(3000)
+
+  // 投稿以外の通知 (フォロー): 通知のメニューからブロック
+  await page.getByRole('button', { name: 'AT Protocol への操作' }).click()
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${OUT}/small-${tag}-notification-menu.png` })
+  await a11y(page, tag, '通知のメニュー')
+  await page.locator('.v-overlay--active .v-list-item-title').getByText('ブロック', { exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await page.waitForTimeout(400)
+  check(await dialog.getByText('ブロックすると、相手は').isVisible(), `${tag} 通知からブロックするときに確認する`)
+  await page.screenshot({ path: `${OUT}/small-${tag}-notification-block.png` })
+  await a11y(page, tag, '通知のブロックのダイアログ')
+  const before = posted.length
+  await dialog.getByRole('button', { name: 'ブロックする' }).click()
+  await page.waitForTimeout(1500)
+  const block = posted.slice(before).find((p) => p.collection === 'app.bsky.graph.block')
+  check(block?.record.subject === ALICE && valid('app.bsky.graph.block', block.record), `${tag} 通知の相手をブロック`)
+  check((await page.getByRole('button', { name: 'AT Protocol への操作' }).count()) === 0, `${tag} ブロックした相手の通知を隠す`)
+
+  // 投稿の通知 (返信): 投稿のメニューからミュート
+  const item = page.locator('article.post-item').first()
+  await item.getByRole('button', { name: 'その他の操作' }).click()
+  await page.waitForTimeout(600)
+  const muteItem = page.locator('.v-overlay--active .v-list-item').filter({ hasText: '投稿者をミュート' })
+  check(await muteItem.isVisible(), `${tag} 投稿のメニューに投稿者のミュート`)
+  await page.screenshot({ path: `${OUT}/small-${tag}-notification-post-menu.png` })
+  await muteItem.click()
+  await page.waitForTimeout(400)
+  const before2 = calls.length
+  await page.getByRole('dialog').getByRole('button', { name: 'ミュートする' }).click()
+  await page.waitForTimeout(1500)
+  const mute = calls.slice(before2).find((c) => c.nsid === 'app.bsky.graph.muteActor')
+  check(mute?.body.actor === post.author.did, `${tag} 投稿者をミュート`, mute?.body)
+  check((await page.locator('article.post-item').count()) === 0, `${tag} ミュートした相手の通知を隠す`)
+  await a11y(page, tag, '通知')
+  notifications.length = 0
+}
+
 ;(async () => {
   const browser = await chromium.launch()
   for (const [width, mobile, tag] of [
@@ -153,6 +230,7 @@ async function timedBlock(page, tag) {
     await joined(page, tag)
     await selfLabels(page, tag)
     await timedBlock(page, tag)
+    await notificationBlock(page, tag)
     check(errors.length === 0, `${tag} JS エラーなし`, errors)
     await page.context().close()
   }

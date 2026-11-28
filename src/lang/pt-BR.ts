@@ -503,6 +503,7 @@ const ptBr: Messages = {
       profileJoinedDate: 'Mostrar a data de entrada (mês em que a conta foi criada) nos perfis',
       profileSelfLabels: 'Autorrótulos na edição do perfil (marcar sua conta como conteúdo adulto)',
       timedBlock: 'Bloqueio temporário (desativar isto também interrompe o desbloqueio automático)',
+      notificationBlock: 'Silenciar ou bloquear direto das notificações (menu da notificação)',
     },
     locale: 'Idioma de exibição',
     localeAuto: 'Usar a configuração do dispositivo',
@@ -1013,6 +1014,11 @@ const ptBr: Messages = {
       timedNone: 'Nenhum bloqueio temporário',
       unblockNow: 'Desbloquear {name} agora',
       unblocked: 'Conta desbloqueada',
+    },
+    notification: {
+      actions: 'Ações para {name}',
+      muteAuthor: 'Silenciar autor',
+      blockAuthor: 'Bloquear autor',
     },
   },
 }

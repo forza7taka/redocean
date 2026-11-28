@@ -511,6 +511,7 @@ const fr: Messages = {
       profileJoinedDate: 'Afficher la date d’inscription (mois de création du compte) sur les profils',
       profileSelfLabels: 'Auto-étiquettes dans la modification du profil (signaler votre compte comme contenu pour adultes)',
       timedBlock: 'Blocages temporaires (désactiver ceci arrête aussi le déblocage automatique)',
+      notificationBlock: 'Masquer ou bloquer directement depuis les notifications (menu de la notification)',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -1023,6 +1024,11 @@ const fr: Messages = {
       timedNone: 'Aucun blocage temporaire',
       unblockNow: 'Débloquer {name} maintenant',
       unblocked: 'Compte débloqué',
+    },
+    notification: {
+      actions: 'Actions pour {name}',
+      muteAuthor: 'Masquer l’auteur',
+      blockAuthor: 'Bloquer l’auteur',
     },
   },
 }

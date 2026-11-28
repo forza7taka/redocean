@@ -500,6 +500,7 @@ const ja = {
       profileJoinedDate: 'プロフィールに登録日（アカウントを作った月）を表示',
       profileSelfLabels: 'プロフィール編集画面の自己ラベル（自分のアカウントを成人向けと申告）',
       timedBlock: '期限付きブロック（オフにすると期限での解除も止まります）',
+      notificationBlock: '通知の相手をそのままミュート・ブロック（通知のメニュー）',
     },
     locale: '表示言語',
     localeAuto: '端末の設定に合わせる',
@@ -1005,6 +1006,11 @@ const ja = {
       timedNone: '期限付きのブロックはありません',
       unblockNow: '{name} のブロックを今すぐ解除',
       unblocked: 'ブロックを解除しました',
+    },
+    notification: {
+      actions: '{name} への操作',
+      muteAuthor: '投稿者をミュート',
+      blockAuthor: '投稿者をブロック',
     },
   },
 }

@@ -514,6 +514,7 @@ const es: Messages = {
       profileJoinedDate: 'Mostrar la fecha de registro (mes en que se creó la cuenta) en los perfiles',
       profileSelfLabels: 'Autoetiquetas en la edición del perfil (marcar tu cuenta como contenido para adultos)',
       timedBlock: 'Bloqueos temporales (al desactivarlo también se detiene el desbloqueo automático)',
+      notificationBlock: 'Silenciar o bloquear directamente desde las notificaciones (menú de la notificación)',
     },
     locale: 'Idioma de la interfaz',
     localeAuto: 'Usar el ajuste del dispositivo',
@@ -1026,6 +1027,11 @@ const es: Messages = {
       timedNone: 'No hay bloqueos temporales',
       unblockNow: 'Desbloquear a {name} ahora',
       unblocked: 'Cuenta desbloqueada',
+    },
+    notification: {
+      actions: 'Acciones para {name}',
+      muteAuthor: 'Silenciar al autor',
+      blockAuthor: 'Bloquear al autor',
     },
   },
 }
