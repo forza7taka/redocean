@@ -1,7 +1,7 @@
 import '@mdi/font/css/materialdesignicons.css'
 import 'vuetify/styles'
 import { createVuetify } from 'vuetify'
-import { ja, en } from 'vuetify/locale'
+import { ja, en, es, de, pt, fr, ko } from 'vuetify/locale'
 
 /**
  * デジタル庁デザインシステム (DADS) のデザイントークンに合わせた Vuetify テーマ。
@@ -53,7 +53,7 @@ export default createVuetify({
   locale: {
     locale: 'ja',
     fallback: 'en',
-    messages: { ja, en },
+    messages: { ja, en, es, de, pt, fr, ko },
   },
   theme: {
     defaultTheme: 'dadsLight',

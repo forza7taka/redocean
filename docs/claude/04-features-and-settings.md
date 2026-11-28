@@ -14,7 +14,7 @@
 1. `src/stores/settings.ts` の `features` にキーを足し、コメントで説明を書く。
    - 既定値は原則 `true` (従来の動作)。
 2. 同じファイルの `FEATURE_GROUPS` で、どれかのまとまりに入れる (post / browse / profile / chat / video)。
-3. `src/lang/message.ts` の `settings.feature.<key>` に日本語と英語を書く。
+3. `src/lang/<言語>.ts` (全 7 言語) の `settings.feature.<key>` に文言を書く。
 4. 機能の入口すべてを `settings.features.<key>` で囲む。
    - メニュー: `AppNav.vue` の `FEATURE_OF`
    - 下部ナビ、ボタン、タブ

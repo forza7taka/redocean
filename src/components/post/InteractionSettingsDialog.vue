@@ -72,6 +72,18 @@ const summary = computed(() => {
 
 <style scoped>
 .interaction-btn {
+  /* 長い文言 (フランス語など) でも切れないよう折り返す */
+  height: auto !important;
+  min-height: 32px;
+  white-space: normal;
+  text-align: start;
   max-width: 100%;
 }
+
+.interaction-btn :deep(.v-btn__content) {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 </style>

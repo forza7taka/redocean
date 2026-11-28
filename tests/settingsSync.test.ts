@@ -41,7 +41,7 @@ describe('settingsSync', () => {
     applySyncedSettings(DID, {
       app: {
         handed: 'up',
-        locale: 'fr',
+        locale: 'zz',
         display: { hideCounts: 'yes', unknown: true },
         features: { chat: 1 },
         translationTargetLang: '<script>',

@@ -10,6 +10,7 @@ import router from './router'
 import vuetify from './plugins/vuetify'
 import { installAnalytics } from './plugins/analytics'
 import messages from '@/lang/message'
+import { detectLocale } from '@/lang/locales'
 import '@digital-go-jp/design-tokens/dist/tokens.css'
 import '@fontsource-variable/noto-sans-jp/wght.css'
 import '@/styles/main.css'
@@ -21,7 +22,7 @@ pinia.use(piniaPluginPersistedstate)
 const i18n = createI18n({
   legacy: false,
   globalInjection: true,
-  locale: navigator.language?.startsWith('ja') ? 'ja' : 'en',
+  locale: detectLocale(navigator.languages ?? [navigator.language]),
   fallbackLocale: 'en',
   messages,
 })
