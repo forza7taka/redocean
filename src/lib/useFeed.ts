@@ -1,0 +1,135 @@
+import { ref, onActivated, onDeactivated, onBeforeUnmount } from 'vue'
+import type { Ref } from 'vue'
+import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
+
+export interface FeedPage<T> {
+  items: T[]
+  cursor?: string
+}
+
+export type FetchPage<T> = (cursor?: string) => Promise<FeedPage<T>>
+
+interface FeedKeyable {
+  post?: { uri: string }
+  uri?: string
+  did?: string
+  reason?: { $type?: string; by?: { did: string } }
+}
+
+/** フィードアイテムの重複判定キー (同じ投稿でもリポストは別アイテム) */
+export function feedItemKey(item: FeedKeyable): string {
+  const reason = item.reason
+  const by = reason?.by?.did ?? ''
+  return `${item.post?.uri ?? item.uri ?? item.did}|${reason?.$type ?? ''}|${by}`
+}
+
+export interface UseFeedOptions<T> {
+  keyOf?: (item: T) => string
+  /** 定期的に新着を確認する間隔 (ミリ秒)。0 なら確認しない */
+  refreshInterval?: number
+}
+
+/**
+ * カーソル方式の一覧取得 (無限スクロール + 定期的な新着取得) を扱う。
+ */
+export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0 }: UseFeedOptions<T> = {}) {
+  const keyFn = keyOf ?? ((item: T) => feedItemKey(item as FeedKeyable))
+  const items = ref([]) as Ref<T[]>
+  /** 読み込み済みだが、スクロール位置を保つためにまだ表示していない新着 */
+  const pending = ref([]) as Ref<T[]>
+  const cursor = ref<string | undefined>(undefined)
+  const loading = ref(false)
+  const done = ref(false)
+  /** 直近の読み込みが失敗した (再試行できる) */
+  const error = ref<string | null>(null)
+  const seen = new Set<string>()
+  let generation = 0
+
+  async function loadMore() {
+    if (loading.value || done.value) return
+    loading.value = true
+    error.value = null
+    const gen = generation
+    try {
+      const res = await fetchPage(cursor.value)
+      if (gen !== generation) return
+      for (const item of res.items) {
+        const key = keyFn(item)
+        if (!seen.has(key)) {
+          seen.add(key)
+          items.value.push(item)
+        }
+      }
+      cursor.value = res.cursor
+      done.value = !res.cursor || res.items.length === 0
+    } catch (e) {
+      // 一時的な失敗で以降の読み込みが止まらないよう done にはしない
+      if (gen === generation) error.value = e instanceof Error ? e.message : String(e)
+    } finally {
+      if (gen === generation) loading.value = false
+    }
+  }
+
+  /**
+   * 先頭ページを取得し、未表示の新着を先頭に追加する。
+   * 読み進めている途中 (画面上部にいない) なら表示がずれないよう pending に保留する。
+   */
+  async function refresh() {
+    if (loading.value) return
+    const gen = generation
+    try {
+      const res = await fetchPage(undefined)
+      if (gen !== generation) return
+      const fresh = res.items.filter((item) => !seen.has(keyFn(item)))
+      fresh.forEach((item) => seen.add(keyFn(item)))
+      if (!fresh.length) return
+      if (window.scrollY < 120) {
+        // 保留中の新着より新しいものが上に来るよう、まとめて先頭に追加する
+        items.value.unshift(...fresh, ...pending.value)
+        pending.value = []
+      } else {
+        pending.value = [...fresh, ...pending.value]
+      }
+    } catch {
+      // 定期更新の失敗は通知しない (次回再試行)
+    }
+  }
+
+  /** 保留中の新着を表示して先頭へスクロールする */
+  function showPending() {
+    if (pending.value.length) {
+      items.value.unshift(...pending.value)
+      pending.value = []
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function reset() {
+    generation++
+    items.value = []
+    pending.value = []
+    seen.clear()
+    cursor.value = undefined
+    done.value = false
+    loading.value = false
+    error.value = null
+    return loadMore()
+  }
+
+  function remove(predicate: (item: T) => boolean) {
+    items.value = items.value.filter((item) => !predicate(item))
+    pending.value = pending.value.filter((item) => !predicate(item))
+  }
+
+  if (refreshInterval > 0) {
+    const visibility = useDocumentVisibility()
+    const { pause, resume } = useIntervalFn(() => {
+      if (visibility.value === 'visible' && items.value.length) refresh()
+    }, refreshInterval)
+    onActivated(resume)
+    onDeactivated(pause)
+    onBeforeUnmount(pause)
+  }
+
+  return { items, pending, cursor, loading, done, error, loadMore, refresh, showPending, reset, remove }
+}

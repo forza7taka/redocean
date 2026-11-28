@@ -1,0 +1,301 @@
+/*
+ * デジタル庁デザインシステム (DADS) に合わせた共通スタイル
+ * https://design.digital.go.jp/
+ * トークンは @digital-go-jp/design-tokens の CSS 変数を使用する。
+ */
+
+:root {
+  --dads-text: var(--color-neutral-solid-gray-800);
+  --dads-text-sub: var(--color-neutral-solid-gray-600);
+  --dads-border: var(--color-neutral-solid-gray-420);
+  --dads-divider: var(--color-neutral-solid-gray-200);
+  --dads-link: var(--color-primitive-blue-1000);
+  --dads-link-hover: var(--color-primitive-blue-1100);
+  --dads-link-visited: var(--color-primitive-magenta-1000);
+  --dads-key: var(--color-key-900);
+  --dads-key-hover: var(--color-key-1000);
+  --dads-key-active: var(--color-key-1200);
+  --dads-key-bg: var(--color-key-50);
+  --dads-focus: var(--color-primitive-yellow-300);
+}
+
+/* タイポグラフィ: Noto Sans JP / 本文 16px・行間 1.7 (Std-16N-170) */
+html,
+body,
+.v-application {
+  font-family: 'Noto Sans JP Variable', var(--font-family-sans), 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+  color: var(--dads-text);
+  font-size: 100%;
+  letter-spacing: 0.02em;
+}
+.v-application {
+  line-height: var(--line-height-170);
+}
+.v-application [class*='text-'] {
+  font-family: inherit;
+  letter-spacing: inherit;
+}
+.text-medium-emphasis {
+  color: var(--dads-text-sub) !important;
+  opacity: 1 !important;
+}
+h1,
+h2,
+h3 {
+  font-weight: var(--font-weight-700);
+  line-height: var(--line-height-150);
+  color: var(--color-neutral-solid-gray-900);
+}
+
+/* リンク: 下線あり・訪問済みは別色 */
+.v-application a:not(.v-btn):not(.v-list-item):not(.v-tab):not([class*='__']):not(.app-bar__brand) {
+  color: var(--dads-link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.v-application a:not(.v-btn):not(.v-list-item):not(.v-tab):not([class*='__']):not(.app-bar__brand):hover {
+  color: var(--dads-link-hover);
+  text-decoration-thickness: 3px;
+}
+.rich-text a:visited {
+  color: var(--dads-link-visited);
+}
+
+/* フォーカスリング: 黒 4px のアウトライン + 黄色 (yellow-300) 2px のリング */
+@layer dads-a11y {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+  .v-btn:focus-visible,
+  .v-list-item:focus-visible,
+  .v-tab:focus-visible {
+    outline: 4px solid var(--color-neutral-black) !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 2px var(--dads-focus) !important;
+  }
+  .v-btn:focus-visible > .v-btn__overlay,
+  .v-list-item:focus-visible > .v-list-item__overlay {
+    opacity: 0 !important;
+  }
+}
+.v-field--focused .v-field__outline {
+  --v-field-border-width: 2px;
+}
+
+/* ボタン: 角丸 8px / 太字 16px / 大文字変換なし。ホバーで濃色 + 下線 */
+.dads-btn.v-btn {
+  font-weight: var(--font-weight-700);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.dads-btn.v-btn--variant-flat.bg-primary:hover,
+.dads-btn.v-btn--variant-elevated.bg-primary:hover {
+  background-color: var(--dads-key-hover) !important;
+}
+.dads-btn.v-btn--variant-flat.bg-primary:active {
+  background-color: var(--dads-key-active) !important;
+}
+.dads-btn.v-btn--variant-flat:not(.v-btn--icon):hover .v-btn__content,
+.dads-btn.v-btn--variant-outlined:not(.v-btn--icon):hover .v-btn__content,
+.dads-btn.v-btn--variant-text:not(.v-btn--icon):hover .v-btn__content {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.dads-btn.v-btn--variant-outlined.text-primary {
+  border-color: var(--dads-key);
+  background: var(--color-neutral-white);
+}
+.dads-btn.v-btn--variant-outlined.text-primary:hover {
+  background: var(--color-key-50);
+}
+.dads-btn.v-btn--variant-outlined:not(.text-primary) {
+  border-color: var(--dads-border);
+}
+.dads-btn.v-btn--size-default:not(.v-btn--icon) {
+  min-height: 48px;
+}
+.dads-btn.v-btn--size-large:not(.v-btn--icon) {
+  min-height: 56px;
+}
+.v-btn--disabled.v-btn--variant-flat {
+  background: var(--color-neutral-solid-gray-300) !important;
+  color: var(--color-neutral-white) !important;
+  opacity: 1 !important;
+}
+.v-btn--disabled.v-btn--variant-flat .v-btn__overlay {
+  opacity: 0 !important;
+}
+
+/* 投稿の操作ボタンはカウント表示のため下線を付けない */
+.post-actions .v-btn:hover .v-btn__content {
+  text-decoration: none !important;
+}
+.post-actions .v-btn {
+  font-size: var(--font-size-14) !important;
+  font-weight: var(--font-weight-400);
+  color: var(--dads-text-sub);
+  min-width: 56px;
+}
+
+/* 入力欄: 枠線 solid-gray-600、エラーは red-800 */
+.v-field--variant-outlined .v-field__outline {
+  --v-field-border-opacity: 1;
+}
+.v-input--error .v-field__outline {
+  color: var(--color-primitive-red-800) !important;
+}
+.v-messages__message {
+  line-height: var(--line-height-150);
+  font-size: var(--font-size-14);
+}
+.v-input--error .v-messages__message {
+  color: var(--color-primitive-red-800);
+}
+.v-label {
+  opacity: 1;
+  color: var(--dads-text-sub);
+}
+
+/* タブ: 選択中は太字 + 4px の下線 */
+.v-tab.v-tab--selected {
+  font-weight: var(--font-weight-700);
+}
+.v-tab {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: var(--font-size-16);
+}
+.v-tabs .v-tab__slider {
+  height: 4px;
+}
+
+/* ナビゲーション: 選択中は key-50 の背景 + 左の 4px バー */
+.app-nav .v-list-item {
+  border-radius: var(--border-radius-8) !important;
+  min-height: 48px;
+}
+.app-nav .v-list-item--active {
+  background: var(--dads-key-bg);
+  color: var(--dads-key) !important;
+  font-weight: var(--font-weight-700);
+  box-shadow: inset 4px 0 0 var(--dads-key);
+}
+.app-nav .v-list-item--active > .v-list-item__overlay {
+  opacity: 0;
+}
+.app-nav .v-list-item-title {
+  font-size: var(--font-size-16);
+  line-height: var(--line-height-150);
+  letter-spacing: 0.02em;
+}
+
+/* ヘッダー */
+.app-bar.v-app-bar {
+  background: var(--color-neutral-white) !important;
+  color: var(--dads-text) !important;
+  border-bottom: 1px solid var(--dads-divider);
+}
+.app-bar__brand {
+  color: var(--color-neutral-solid-gray-900);
+  font-size: var(--font-size-20);
+  letter-spacing: 0.04em;
+}
+.app-bar__brand-mark {
+  color: var(--dads-key);
+}
+
+/* ナビゲーションドロワー・下部ナビ */
+.v-navigation-drawer {
+  border-color: var(--dads-divider) !important;
+}
+.v-bottom-navigation {
+  border-top: 1px solid var(--dads-divider);
+}
+.v-bottom-navigation .v-btn {
+  font-size: 0.75rem !important;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.v-bottom-navigation .v-btn--active {
+  color: var(--dads-key);
+  font-weight: var(--font-weight-700);
+}
+.v-bottom-navigation .v-btn--active .v-btn__overlay {
+  opacity: 0;
+}
+
+/* カード・メニュー・ダイアログ: DADS のエレベーション */
+.v-overlay__content > .v-list,
+.v-overlay__content > .v-card {
+  box-shadow: var(--elevation-2) !important;
+  border-radius: var(--border-radius-8) !important;
+}
+.v-dialog > .v-overlay__content > .v-card {
+  box-shadow: var(--elevation-4) !important;
+  border-radius: var(--border-radius-16) !important;
+  border: none;
+}
+.v-dialog > .v-overlay__content > .v-card .v-card-title {
+  font-weight: var(--font-weight-700);
+  white-space: normal;
+}
+
+/* 通知 (スナックバー) */
+.v-snackbar__wrapper {
+  border-radius: var(--border-radius-8) !important;
+  box-shadow: var(--elevation-3) !important;
+}
+
+/* 区切り線・境界 */
+.page-header,
+.post-item,
+.actor-item,
+.feed-gen,
+.notification,
+.settings-section,
+.home-tabs,
+.profile__tabs {
+  border-color: var(--dads-divider) !important;
+}
+
+/* チップ (ラベル表示) */
+.v-chip {
+  letter-spacing: 0.02em;
+  font-weight: var(--font-weight-700);
+}
+
+/* 下線付きの小さいテキストリンク */
+.text-body-small {
+  font-size: var(--font-size-14) !important;
+  line-height: var(--line-height-150) !important;
+}
+.text-body-medium {
+  font-size: var(--font-size-16) !important;
+  line-height: var(--line-height-170) !important;
+}
+.text-body-large {
+  font-size: var(--font-size-17) !important;
+  line-height: var(--line-height-170) !important;
+}
+
+/* 動きを減らす設定を尊重する */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* アコーディオン: 影ではなく枠線で区切る */
+.v-expansion-panel {
+  border: 1px solid var(--dads-border);
+  border-radius: var(--border-radius-8) !important;
+}
+.v-expansion-panel::after {
+  display: none;
+}
+.v-expansion-panel-title {
+  font-weight: var(--font-weight-700);
+}

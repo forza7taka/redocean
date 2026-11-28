@@ -1,0 +1,250 @@
+<template>
+  <div v-if="embed" class="post-embed" @click.stop>
+    <!-- 画像 / ギャラリー / 動画 / 外部リンク (メディア) -->
+    <ContentWarning v-if="media" :ui="mediaUi">
+      <ImageGrid v-if="media.kind === 'images'" :images="media.images" />
+      <VideoPlayer v-else-if="media.kind === 'video'" :video="media.video" />
+      <a
+        v-else-if="media.kind === 'external' && externalHref"
+        :href="externalHref"
+        target="_blank"
+        rel="noopener noreferrer nofollow ugc"
+        class="external-card"
+      >
+        <img v-if="media.external.thumb" :src="media.external.thumb" alt="" loading="lazy" class="external-card__thumb" />
+        <span class="external-card__body">
+          <span class="external-card__title">{{ media.external.title || externalHost }}</span>
+          <span v-if="media.external.description" class="external-card__desc">{{ media.external.description }}</span>
+          <span class="external-card__host"><v-icon icon="mdi-open-in-new" size="14" /> {{ externalHost }}</span>
+        </span>
+      </a>
+    </ContentWarning>
+
+    <!-- 引用 (record) -->
+    <template v-if="record">
+      <div v-if="record.kind === 'post'" class="quote-card">
+        <ContentWarning :ui="quoteUi" :allow-filter="true">
+          <router-link :to="threadRoute(record.view.uri)" class="quote-card__link">
+            <span class="quote-card__author">
+              <UserAvatar :profile="record.view.author" :size="20" :link="false" />
+              <strong class="text-truncate">{{ record.view.author.displayName || record.view.author.handle }}</strong>
+              <span class="text-medium-emphasis text-truncate">@{{ record.view.author.handle }}</span>
+            </span>
+            <RichTextView v-if="quoteRecord?.text" :text="quoteRecord.text" :facets="quoteRecord.facets" />
+          </router-link>
+          <PostEmbed v-if="depth < 1 && record.view.embeds?.length" :embed="record.view.embeds[0]" :media-ui="quoteMediaUi" :depth="depth + 1" />
+        </ContentWarning>
+      </div>
+      <div v-else-if="record.kind === 'feed'" class="quote-card quote-card--row">
+        <v-avatar rounded="lg" size="40" color="surface-variant">
+          <v-img v-if="record.view.avatar" :src="record.view.avatar" alt="" cover />
+          <v-icon v-else icon="mdi-rss" />
+        </v-avatar>
+        <div>
+          <router-link :to="{ name: 'feed', params: { uri: record.view.uri } }" class="font-weight-bold">{{ record.view.displayName }}</router-link>
+          <div class="text-medium-emphasis text-body-small">{{ $t('feeds.by', { handle: record.view.creator?.handle }) }}</div>
+        </div>
+      </div>
+      <div v-else-if="record.kind === 'list'" class="quote-card quote-card--row">
+        <v-icon icon="mdi-format-list-bulleted" />
+        <div>
+          <strong>{{ record.view.name }}</strong>
+          <div class="text-medium-emphasis text-body-small">{{ $t('post.listBy', { handle: record.view.creator?.handle }) }}</div>
+        </div>
+      </div>
+      <div v-else-if="record.kind === 'other'" class="quote-card quote-card--muted">
+        <v-icon icon="mdi-link-variant" size="18" /> {{ $t('post.unsupportedEmbed') }}
+      </div>
+      <div v-else class="quote-card quote-card--muted">
+        <v-icon icon="mdi-eye-off-outline" size="18" />
+        {{ record.kind === 'blocked' ? $t('post.quoteBlocked') : record.kind === 'detached' ? $t('post.quoteDetached') : $t('post.quoteNotFound') }}
+      </div>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import {
+  AppBskyEmbedExternal,
+  AppBskyEmbedGallery,
+  AppBskyEmbedImages,
+  AppBskyEmbedRecord,
+  AppBskyEmbedRecordWithMedia,
+  AppBskyEmbedVideo,
+  AppBskyFeedDefs,
+  AppBskyGraphDefs,
+} from '@atproto/api'
+import type { $Typed } from '@atproto/api'
+import ImageGrid from './ImageGrid.vue'
+import VideoPlayer from './VideoPlayer.vue'
+import RichTextView from './RichTextView.vue'
+import ContentWarning from './ContentWarning.vue'
+import UserAvatar from '@/components/common/UserAvatar.vue'
+import { postModeration, uiOf } from '@/lib/moderation'
+import type { ModerationUILike } from '@/lib/moderation'
+import { recordOf } from '@/lib/post'
+import { safeHttpUrl, threadRoute } from '@/lib/uri'
+import type { DisplayImage, PostView } from '@/types'
+
+type EmbedView = NonNullable<PostView['embed']>
+
+type Media =
+  | { kind: 'images'; images: DisplayImage[] }
+  | { kind: 'video'; video: AppBskyEmbedVideo.View }
+  | { kind: 'external'; external: AppBskyEmbedExternal.ViewExternal }
+
+type QuotedRecord =
+  | { kind: 'post'; view: AppBskyEmbedRecord.ViewRecord }
+  | { kind: 'feed'; view: AppBskyFeedDefs.GeneratorView }
+  | { kind: 'list'; view: AppBskyGraphDefs.ListView }
+  | { kind: 'notFound' | 'blocked' | 'detached' | 'other' }
+
+const props = withDefaults(
+  defineProps<{
+    embed?: EmbedView | { $type: string } | null
+    /** 親投稿のメディア用モデレーション UI (contentMedia) */
+    mediaUi?: ModerationUILike | null
+    depth?: number
+  }>(),
+  { embed: null, mediaUi: null, depth: 0 },
+)
+
+function toMedia(view: { $type?: string } | null | undefined): Media | null {
+  switch (view?.$type) {
+    case 'app.bsky.embed.images#view':
+      return { kind: 'images', images: (view as AppBskyEmbedImages.View).images }
+    case 'app.bsky.embed.gallery#view':
+      return {
+        kind: 'images',
+        images: (view as AppBskyEmbedGallery.View).items
+          .filter((i): i is $Typed<AppBskyEmbedGallery.ViewImage> => i.$type === 'app.bsky.embed.gallery#viewImage')
+          .map((i) => ({ thumb: i.thumbnail, fullsize: i.fullsize, alt: i.alt, aspectRatio: i.aspectRatio })),
+      }
+    case 'app.bsky.embed.video#view':
+      return { kind: 'video', video: view as AppBskyEmbedVideo.View }
+    case 'app.bsky.embed.external#view':
+      return { kind: 'external', external: (view as AppBskyEmbedExternal.View).external }
+    default:
+      return null
+  }
+}
+
+function toRecord(view: AppBskyEmbedRecord.View): QuotedRecord {
+  const r = view.record
+  if (AppBskyEmbedRecord.isViewRecord(r)) return { kind: 'post', view: r }
+  if (AppBskyEmbedRecord.isViewNotFound(r)) return { kind: 'notFound' }
+  if (AppBskyEmbedRecord.isViewBlocked(r)) return { kind: 'blocked' }
+  if (AppBskyEmbedRecord.isViewDetached(r)) return { kind: 'detached' }
+  if (AppBskyFeedDefs.isGeneratorView(r)) return { kind: 'feed', view: r }
+  if (AppBskyGraphDefs.isListView(r)) return { kind: 'list', view: r }
+  return { kind: 'other' }
+}
+
+const media = computed<Media | null>(() => {
+  const e = props.embed
+  if (AppBskyEmbedRecordWithMedia.isView(e)) return toMedia(e.media)
+  return toMedia(e)
+})
+
+const record = computed<QuotedRecord | null>(() => {
+  const e = props.embed
+  if (AppBskyEmbedRecord.isView(e)) return toRecord(e)
+  if (AppBskyEmbedRecordWithMedia.isView(e)) return toRecord(e.record)
+  return null
+})
+
+const externalHref = computed(() => (media.value?.kind === 'external' ? safeHttpUrl(media.value.external.uri) : null))
+const externalHost = computed(() => {
+  try {
+    return externalHref.value ? new URL(externalHref.value).hostname : ''
+  } catch {
+    return ''
+  }
+})
+
+// 引用投稿にも公式のモデレーション判定を適用する (本文: contentList、画像など: contentMedia)
+const quoteDecision = computed(() => {
+  if (record.value?.kind !== 'post') return null
+  const v = record.value.view
+  const asPost: PostView = { $type: 'app.bsky.feed.defs#postView', uri: v.uri, cid: v.cid, author: v.author, record: v.value, labels: v.labels, indexedAt: v.indexedAt }
+  return postModeration(asPost)
+})
+const quoteUi = computed(() => uiOf(quoteDecision.value, 'contentList'))
+const quoteMediaUi = computed(() => uiOf(quoteDecision.value, 'contentMedia'))
+const quoteRecord = computed(() => (record.value?.kind === 'post' ? recordOf(record.value.view) : null))
+</script>
+
+<style scoped>
+.post-embed {
+  margin-top: 4px;
+}
+.external-card {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+  border: 1px solid rgb(var(--v-theme-outline-variant, 200, 200, 200));
+  border-radius: 8px;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+}
+.external-card:hover .external-card__title {
+  text-decoration: underline;
+}
+.external-card__thumb {
+  width: 100%;
+  aspect-ratio: 1.91 / 1;
+  object-fit: cover;
+}
+.external-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+}
+.external-card__title {
+  font-weight: 700;
+}
+.external-card__desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.875rem;
+}
+.external-card__host {
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+.quote-card {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid rgb(var(--v-theme-outline-variant, 200, 200, 200));
+  border-radius: 8px;
+}
+.quote-card--row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.quote-card--muted {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  opacity: 0.8;
+}
+.quote-card__link {
+  color: inherit;
+  text-decoration: none;
+  display: block;
+}
+.quote-card__author {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  margin-bottom: 4px;
+}
+</style>

@@ -1,0 +1,96 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useAccountsStore } from '@/stores/accounts'
+import { bootstrap } from '@/lib/bootstrap'
+import { hasAgent, resume } from '@/lib/agent'
+import { useBskyStore } from '@/stores/bsky'
+
+const auth = { auth: true }
+
+const routes = [
+  { path: '/', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { titleKey: 'login.title' } },
+  { path: '/home', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { ...auth, titleKey: 'nav.home', fab: true } },
+  { path: '/customFeed', name: 'customFeed', component: () => import('@/views/HomeView.vue'), props: { all: true }, meta: { ...auth, titleKey: 'nav.feeds', fab: true } },
+  { path: '/customFeedList', name: 'customFeedList', component: () => import('@/views/FeedDiscoverView.vue'), meta: { ...auth, titleKey: 'feeds.discover' } },
+  { path: '/customFeedSort', name: 'customFeedSort', component: () => import('@/views/FeedSortView.vue'), meta: { ...auth, titleKey: 'feeds.manage' } },
+  { path: '/feed/:uri', name: 'feed', component: () => import('@/views/FeedView.vue'), meta: { ...auth, fab: true } },
+  {
+    path: '/popular',
+    name: 'popular',
+    component: () => import('@/views/FeedView.vue'),
+    // app.bsky.unspecced.getPopular は廃止されたため公式の Discover フィードを表示する
+    props: { uri: 'at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot', defaultTitle: 'Discover' },
+    meta: { ...auth, titleKey: 'nav.popular', fab: true },
+  },
+  { path: '/thread/:uri', name: 'thread', component: () => import('@/views/ThreadView.vue'), meta: { ...auth, fab: true } },
+  { path: '/profile/:handle?', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { ...auth, fab: true } },
+  { path: '/profileEdit', name: 'profileEdit', component: () => import('@/views/ProfileEditView.vue'), meta: { ...auth, titleKey: 'profile.edit' } },
+  { path: '/followers/:handle', name: 'followers', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'followers' } },
+  { path: '/follows/:handle', name: 'follows', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'follows' } },
+  { path: '/mutes', name: 'mutes', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'mutes', titleKey: 'nav.mutes' } },
+  { path: '/blocks', name: 'blocks', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'blocks', titleKey: 'nav.blocks' } },
+  { path: '/suggestions', name: 'suggestions', component: () => import('@/views/ActorListView.vue'), meta: { ...auth, kind: 'suggestions', titleKey: 'nav.suggestions' } },
+  { path: '/notification', name: 'notification', component: () => import('@/views/NotificationView.vue'), meta: { ...auth, titleKey: 'notification.title' } },
+  { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue'), meta: { ...auth, titleKey: 'search.title' } },
+  { path: '/post', name: 'post', component: () => import('@/views/ComposeView.vue'), meta: { ...auth, titleKey: 'compose.title.post' } },
+  { path: '/reply/:uri', name: 'reply', component: () => import('@/views/ComposeView.vue'), meta: { ...auth, titleKey: 'compose.title.reply' } },
+  { path: '/quoteRepost/:uri', name: 'quote', component: () => import('@/views/ComposeView.vue'), meta: { ...auth, titleKey: 'compose.title.quote' } },
+  { path: '/reportPost/:uri', name: 'reportPost', component: () => import('@/views/ReportView.vue'), meta: { ...auth, titleKey: 'report.titlePost' } },
+  { path: '/reportUser/:handle', name: 'reportUser', component: () => import('@/views/ReportView.vue'), meta: { ...auth, titleKey: 'report.titleUser' } },
+  { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { titleKey: 'settings.title' } },
+  { path: '/settings/moderation', name: 'moderationSettings', component: () => import('@/views/ModerationSettingsView.vue'), meta: { ...auth, titleKey: 'settings.moderation' } },
+  { path: '/settings/mutedWords', name: 'mutedWords', component: () => import('@/views/MutedWordsView.vue'), meta: { ...auth, titleKey: 'settings.mutedWords' } },
+  { path: '/sync', name: 'sync', component: () => import('@/views/SyncView.vue'), meta: { titleKey: 'sync.title' } },
+  { path: '/about', name: 'about', component: () => import('@/views/AboutView.vue'), meta: { titleKey: 'nav.about' } },
+  { path: '/privacypolicy', name: 'privacypolicy', component: () => import('@/views/PrivacyPolicyView.vue'), meta: { titleKey: 'nav.privacy' } },
+
+  // 旧 URL との互換
+  { path: '/timeline/:uri?', redirect: { name: 'home' } },
+  { path: '/likes/:handle?', redirect: { name: 'profile' } },
+  { path: '/editPost/:uri', redirect: { name: 'post' } },
+  { path: '/inviteCodes', redirect: { name: 'settings' } },
+  { path: '/dsescription', redirect: { name: 'about' } },
+  { path: '/accountSetting/:did?/:handle?', redirect: { name: 'settings' } },
+  { path: '/accountSettingsPush/:did?/:handle?', redirect: { name: 'settings' } },
+  { path: '/accountSettingsFilter/:did?/:handle?', redirect: { name: 'moderationSettings' } },
+  { path: '/accountSettingsMuteWords/:did?/:handle?', redirect: { name: 'mutedWords' } },
+
+  { path: '/:pathMatch(.*)*', name: 'notFound', component: () => import('@/views/NotFoundView.vue'), meta: { titleKey: 'notFound.title' } },
+]
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes,
+  scrollBehavior(_to, _from, savedPosition) {
+    return savedPosition ?? { top: 0 }
+  },
+})
+
+let initialNavigation = true
+
+router.beforeEach(async (to) => {
+  const isInitial = initialNavigation
+  initialNavigation = false
+  // 保存済みセッションの再開とサーバ設定の読み込みを最初の遷移前に済ませる
+  await bootstrap()
+  const accounts = useAccountsStore()
+  // 起動時のセッション再開が (オフライン等で) 失敗していた場合はここで再試行する
+  if (to.meta.auth && accounts.isLoggedIn && !hasAgent()) {
+    try {
+      await resume(accounts.activeDid)
+      const bsky = useBskyStore()
+      if (!bsky.prefs) await bsky.loadPreferences()
+    } catch {
+      return { name: 'login', query: { redirect: to.fullPath } }
+    }
+  }
+  if (to.meta.auth && !accounts.isLoggedIn) {
+    return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : undefined }
+  }
+  // アプリ起動直後にログイン済みならホームを開く (アカウント管理は明示的に / を開いた場合のみ)
+  if (isInitial && to.name === 'login' && accounts.isLoggedIn && !to.query.redirect) {
+    return { name: 'home' }
+  }
+  return true
+})
+
+export default router

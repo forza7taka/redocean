@@ -1,0 +1,67 @@
+// アプリ全体で使う型 (@atproto/api の生成型の再エクスポートと、アプリ固有の型)
+import type {
+  AppBskyActorDefs,
+  AppBskyFeedDefs,
+  AppBskyNotificationListNotifications,
+  AtpSessionData,
+} from '@atproto/api'
+
+export type PostView = AppBskyFeedDefs.PostView
+export type FeedViewPost = AppBskyFeedDefs.FeedViewPost
+export type ThreadViewPost = AppBskyFeedDefs.ThreadViewPost
+export type GeneratorView = AppBskyFeedDefs.GeneratorView
+export type ProfileView = AppBskyActorDefs.ProfileView
+export type ProfileViewBasic = AppBskyActorDefs.ProfileViewBasic
+export type ProfileViewDetailed = AppBskyActorDefs.ProfileViewDetailed
+export type AnyProfileView = ProfileViewBasic | ProfileView | ProfileViewDetailed
+export type SavedFeed = AppBskyActorDefs.SavedFeed
+export type Notification = AppBskyNotificationListNotifications.Notification
+
+/** 端末に保存するログイン済みアカウント (パスワードは持たない) */
+export interface Account {
+  did: string
+  handle: string
+  service: string
+  displayName?: string
+  avatar?: string
+  session?: AtpSessionData
+}
+
+export interface PushPrefs {
+  enable: boolean
+  follow: boolean
+  repost: boolean
+  reply: boolean
+  like: boolean
+  mention: boolean
+  quote: boolean
+}
+
+export interface AccountPrefs {
+  color: string | null
+  postLangs: string[]
+  push: PushPrefs
+}
+
+export type Handed = 'right' | 'left'
+export type AppLocale = 'ja' | 'en'
+
+/** 画像表示用 (images#viewImage と gallery#viewImage の共通形) */
+export interface DisplayImage {
+  thumb: string
+  fullsize: string
+  alt: string
+  aspectRatio?: { width: number; height: number }
+}
+
+/** XRPC エラーなど、status / error / message を持ちうる例外 */
+export interface ErrorLike {
+  status?: number
+  error?: string
+  message?: string
+  response?: { data?: { message?: string } }
+}
+
+export function asError(e: unknown): ErrorLike {
+  return typeof e === 'object' && e !== null ? (e as ErrorLike) : { message: String(e) }
+}
