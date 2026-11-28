@@ -5,6 +5,36 @@ import vuetify from 'vite-plugin-vuetify'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
 
+// 本番ビルドの index.html に Content-Security-Policy を埋め込む
+// (GitHub Pages ではレスポンスヘッダーを設定できないため meta 要素で指定する)
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com",
+  // Vuetify がテーマ用の <style> と style 属性を使うため unsafe-inline が必要 (スクリプトは不可)
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' https: data: blob:",
+  "media-src 'self' https: blob:",
+  "font-src 'self' data:",
+  // PDS はユーザーごとに任意のホストになりうるため https: を許可する
+  "connect-src 'self' https:",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  'upgrade-insecure-requests',
+].join('; ')
+
+function cspPlugin() {
+  return {
+    name: 'redocean-csp',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n    <meta http-equiv="Content-Security-Policy" content="${CSP}">`)
+    },
+  }
+}
+
 export default defineConfig({
   base: '/',
   define: {
@@ -12,6 +42,7 @@ export default defineConfig({
   },
   plugins: [
     vue(),
+    cspPlugin(),
     vuetify({ autoImport: true }),
     VitePWA({
       registerType: 'autoUpdate',

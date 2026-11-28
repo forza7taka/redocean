@@ -1,6 +1,8 @@
 import { resume } from '@/lib/agent'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
+import { useSettingsStore } from '@/stores/settings'
+import { migrateLegacy } from '@/lib/legacyMigration'
 
 let ready = null
 
@@ -9,6 +11,8 @@ export function bootstrap() {
   if (!ready) {
     ready = (async () => {
       const accounts = useAccountsStore()
+      // 旧バージョンが平文で保存したパスワードを削除し、設定だけを引き継ぐ
+      migrateLegacy({ accounts, settings: useSettingsStore() })
       if (!accounts.activeDid) return
       try {
         const agent = await resume(accounts.activeDid)

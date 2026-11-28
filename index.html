@@ -9,20 +9,8 @@
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="/img/icons/android-chrome-192x192.png">
     <title>redocean</title>
-    <script>
-      // GitHub Pages での SPA アドレス解決用 (404.html からのリダイレクトを復元)
-      (function () {
-        var query = window.location.search;
-        if (query.indexOf('?p=') === 0) {
-          var route = decodeURIComponent(query.slice(3));
-          if (route.charAt(0) !== '/') route = '/' + route;
-          // 同一オリジンのパスのみ許可 (オープンリダイレクト防止)
-          if (route.indexOf('//') !== 0) {
-            window.history.replaceState(null, '', route);
-          }
-        }
-      })();
-    </script>
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <script src="/spa-redirect.js"></script>
   </head>
   <body>
     <noscript>

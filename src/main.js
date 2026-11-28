@@ -21,14 +21,21 @@ const i18n = createI18n({
   messages,
 })
 
-createApp(App)
-  .use(pinia)
-  .use(router)
-  .use(vuetify)
-  .use(i18n)
-  .mount('#app')
+// 他サイトの iframe 内では動作させない (クリックジャッキング対策。meta CSP では frame-ancestors を指定できない)
+const framed = window.top !== window.self
 
-installAnalytics(router, import.meta.env.VITE_GA_TRACKING_ID)
+if (framed) {
+  document.getElementById('app').textContent = 'redocean cannot be displayed in a frame.'
+} else {
+  createApp(App)
+    .use(pinia)
+    .use(router)
+    .use(vuetify)
+    .use(i18n)
+    .mount('#app')
+}
+
+if (!framed) installAnalytics(router, import.meta.env.VITE_GA_TRACKING_ID)
 
 if (import.meta.env.PROD) {
   registerSW({ immediate: true })
