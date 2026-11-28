@@ -37,7 +37,9 @@ for (const f of findings.values()) {
   const allowed = ALLOWED[f.id]
   const blocking = FAIL_LEVELS.has(f.severity) && !allowed
   if (blocking) failed++
-  console.log(`${blocking ? 'NG ' : allowed ? 'ALLOW' : 'OK '} ${f.severity} ${f.id} ${f.pkg} ${f.range} — ${allowed ?? f.title}`)
+  process.stdout.write(
+    `${blocking ? 'NG ' : allowed ? 'ALLOW' : 'OK '} ${f.severity} ${f.id} ${f.pkg} ${f.range} — ${allowed ?? f.title}\n`,
+  )
 }
-console.log(failed ? `\n${failed} 件の脆弱性 (high 以上) があります` : '\n重大度 high 以上の未対応の脆弱性はありません')
+process.stdout.write(failed ? `\n${failed} 件の脆弱性 (high 以上) があります\n` : '\n重大度 high 以上の未対応の脆弱性はありません\n')
 process.exit(failed ? 1 : 0)
