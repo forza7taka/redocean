@@ -59,6 +59,8 @@ export const useSettingsStore = defineStore('settings', {
       markLastRead: false,
       /** 既読の投稿まで来たら自動の読み込みを止める (markLastRead がオンのとき) */
       stopAtLastRead: false,
+      /** プロフィールのメディア・動画タブをグリッドで表示する (features.mediaGrid がオンのとき。オフは一覧) */
+      mediaGridView: true,
     },
     /** 機能ごとのオン / オフ */
     features: {
@@ -136,6 +138,8 @@ export const useSettingsStore = defineStore('settings', {
       selfLabels: true,
       /** スレッドの返信の折りたたみ */
       collapseReplies: true,
+      /** プロフィールのメディア・動画タブのグリッド表示 (一覧との切り替え) */
+      mediaGrid: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -217,7 +221,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'collapseReplies',
     ],
   },
-  { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },
+  { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker', 'mediaGrid'] },
   { label: 'chat', keys: ['chat'] },
   { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload', 'videoDownload'] },

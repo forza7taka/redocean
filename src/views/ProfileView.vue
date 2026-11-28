@@ -219,6 +219,46 @@
             @load="loadStarterPacks"
           />
         </template>
+        <template v-else-if="gridAvailable">
+          <!-- メディア・動画タブの表示方法 (#50) -->
+          <div class="profile__view-mode" role="group" :aria-label="$t('displayPlus.media.viewMode')">
+            <v-btn
+              icon="mdi-view-grid-outline"
+              size="small"
+              :variant="settings.display.mediaGridView ? 'tonal' : 'text'"
+              :aria-label="$t('displayPlus.media.grid')"
+              :aria-pressed="settings.display.mediaGridView"
+              @click="settings.display.mediaGridView = true"
+            />
+            <v-btn
+              icon="mdi-view-agenda-outline"
+              size="small"
+              :variant="settings.display.mediaGridView ? 'text' : 'tonal'"
+              :aria-label="$t('displayPlus.media.list')"
+              :aria-pressed="!settings.display.mediaGridView"
+              @click="settings.display.mediaGridView = false"
+            />
+          </div>
+          <MediaGrid
+            v-if="settings.display.mediaGridView"
+            :key="`grid-${tab}`"
+            :items="items"
+            :loading="loading"
+            :done="done"
+            :error="feedError"
+            @load="loadMore"
+          />
+          <FeedList
+            v-else
+            :key="tab"
+            :items="items"
+            :loading="loading"
+            :done="done"
+            :error="feedError"
+            @load="loadMore"
+            @deleted="(uri) => remove((i) => i.post.uri === uri)"
+          />
+        </template>
         <FeedList
           v-else
           :key="tab"
@@ -267,6 +307,7 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 import VerifiedBadge from '@/components/common/VerifiedBadge.vue'
 import RichTextView from '@/components/post/RichTextView.vue'
 import FeedList from '@/components/post/FeedList.vue'
+import MediaGrid from '@/components/post/MediaGrid.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
 import StarterPackItem from '@/components/common/StarterPackItem.vue'
 import type { StarterPackViewBasic } from '@/lib/starterPack'
@@ -310,6 +351,7 @@ const tab = ref<Tab>('posts')
 const confirmBlock = ref(false)
 
 const isMe = computed(() => profile.value?.did === accounts.activeDid)
+const gridAvailable = computed(() => settings.features.mediaGrid && (tab.value === 'media' || tab.value === 'videos'))
 const decision = computed(() => profileModeration(profile.value))
 const bannerUi = computed(() => uiOf(decision.value, 'banner'))
 const labelChips = computed(() => causeLabels(uiOf(decision.value, 'profileView'), t, locale.value))
@@ -737,5 +779,12 @@ onActivated(async () => {
 
 .profile__tabs {
   border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
+}
+
+.profile__view-mode {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 4px 8px;
 }
 </style>
