@@ -70,7 +70,13 @@ import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { buildLinkRefs, deleteLinks, loadProfileLinks, planLinkSave, withProfileLinks, writeLinks } from '@/lib/profileLinks'
 import type { EditableLink } from '@/lib/profileLinks'
-import { buildAccountSelfLabels, readAccountSelfLabels, sameAccountSelfLabels } from '@/lib/selfLabels'
+import {
+  buildAccountSelfLabels,
+  MAX_SELF_LABELS,
+  readAccountSelfLabels,
+  sameAccountSelfLabels,
+  SelfLabelsLimitError,
+} from '@/lib/selfLabels'
 import type { AccountSelfLabels } from '@/lib/selfLabels'
 import { asError } from '@/types'
 import { useCatchError } from '@/common/catchError'
@@ -224,7 +230,8 @@ async function save() {
     toast.success(t('common.saved'))
     router.push({ name: 'profile' })
   } catch (e) {
-    catchError(e)
+    if (e instanceof SelfLabelsLimitError) toast.error(t('smallProfile.selfLabel.tooMany', { n: MAX_SELF_LABELS }))
+    else catchError(e)
   } finally {
     busy.value = false
   }

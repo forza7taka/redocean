@@ -1018,6 +1018,7 @@ const es: Messages = {
       none: 'Ninguna',
       loadFailed: 'No se pudieron cargar tus autoetiquetas. Si guardas ahora, no cambiarán.',
       note: 'Cómo se aplican estas etiquetas a toda tu cuenta (perfil y publicaciones) depende de Bluesky y de otros servicios.',
+      tooMany: 'No se puede guardar: demasiadas autoetiquetas (máximo {n}). Quita algunas autoetiquetas añadidas por otras apps.',
     },
     block: {
       title: "Bloquear a {'@'}{handle}",

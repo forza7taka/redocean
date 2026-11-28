@@ -82,9 +82,19 @@ export function sameAccountSelfLabels(a: AccountSelfLabels, b: AccountSelfLabels
   return a.adult === b.adult && a.graphic === b.graphic
 }
 
+/** 上限 (MAX_SELF_LABELS) を超えて、残すべき値 (! で始まる値) と選んだ値を入れられないとき */
+export class SelfLabelsLimitError extends Error {
+  constructor() {
+    super(`Too many self-labels (max ${MAX_SELF_LABELS})`)
+    this.name = 'SelfLabelsLimitError'
+  }
+}
+
 /**
  * 申告を反映した labels を作る。redocean が扱わない値は残す。
  * 値がなくなったときは undefined (labels を消す)。
+ * 上限を超えるときは、! で始まる値 (!no-unauthenticated など、閲覧の制限に関わる値) を優先して残し、
+ * それでも入りきらなければ SelfLabelsLimitError を投げる (黙って消さない)。
  */
 export function buildAccountSelfLabels(
   labels: unknown,
@@ -92,7 +102,11 @@ export function buildAccountSelfLabels(
 ): { $type: typeof SELF_LABELS_TYPE; values: { val: string }[] } | undefined {
   const chosen = [...(choice.adult ? [choice.adult] : []), ...(choice.graphic ? [GRAPHIC_SELF_LABEL] : [])]
   const others = [...new Set(recordLabelValues(labels).filter((v) => !MANAGED.has(v)))]
-  const values = [...others.slice(0, MAX_SELF_LABELS - chosen.length), ...chosen]
+  const important = others.filter((v) => v.startsWith('!'))
+  const room = MAX_SELF_LABELS - chosen.length - important.length
+  if (room < 0) throw new SelfLabelsLimitError()
+  const kept = new Set([...important, ...others.filter((v) => !v.startsWith('!')).slice(0, room)])
+  const values = [...others.filter((v) => kept.has(v)), ...chosen]
   return values.length ? { $type: SELF_LABELS_TYPE, values: values.map((val) => ({ val })) } : undefined
 }
 

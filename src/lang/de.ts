@@ -1015,6 +1015,7 @@ const de: Messages = {
       none: 'Keins',
       loadFailed: 'Deine Selbst-Labels konnten nicht geladen werden. Beim Speichern bleiben sie unverändert.',
       note: 'Wie diese Labels auf dein gesamtes Konto (Profil und Beiträge) angewendet werden, hängt von Bluesky und anderen Diensten ab.',
+      tooMany: 'Speichern nicht möglich: zu viele Selbst-Labels (maximal {n}). Entferne einige von anderen Apps gesetzte Selbst-Labels.',
     },
     block: {
       title: "{'@'}{handle} blockieren",

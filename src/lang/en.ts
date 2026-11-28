@@ -1000,6 +1000,7 @@ const en: Messages = {
       none: 'None',
       loadFailed: 'Could not load your self-labels. Saving now will leave them unchanged.',
       note: 'How these labels apply to your whole account (profile and posts) depends on Bluesky and other services.',
+      tooMany: 'Cannot save: too many self-labels (up to {n}). Remove some self-labels added by other apps.',
     },
     block: {
       title: "Block {'@'}{handle}",

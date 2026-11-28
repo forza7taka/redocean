@@ -1015,6 +1015,8 @@ const fr: Messages = {
       none: 'Aucune',
       loadFailed: 'Impossible de charger vos auto-étiquettes. Si vous enregistrez maintenant, elles resteront inchangées.',
       note: 'La façon dont ces étiquettes s’appliquent à tout le compte (profil et publications) dépend de Bluesky et des autres services.',
+      tooMany:
+        'Enregistrement impossible : trop d’auto-étiquettes ({n} maximum). Retirez certaines auto-étiquettes ajoutées par d’autres apps.',
     },
     block: {
       title: "Bloquer {'@'}{handle}",

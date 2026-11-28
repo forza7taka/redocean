@@ -1005,6 +1005,7 @@ const ptBr: Messages = {
       none: 'Nenhum',
       loadFailed: 'Não foi possível carregar seus autorrótulos. Se salvar agora, eles não serão alterados.',
       note: 'Como esses rótulos se aplicam à conta inteira (perfil e posts) depende do Bluesky e de outros serviços.',
+      tooMany: 'Não foi possível salvar: autorrótulos demais (até {n}). Remova alguns autorrótulos adicionados por outros apps.',
     },
     block: {
       title: "Bloquear {'@'}{handle}",

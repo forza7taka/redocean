@@ -5,6 +5,7 @@ import {
   MAX_SELF_LABELS,
   readAccountSelfLabels,
   sameAccountSelfLabels,
+  SelfLabelsLimitError,
   selfLabelKey,
   selfLabelValues,
 } from '@/lib/selfLabels'
@@ -86,6 +87,19 @@ describe('アカウントの自己ラベル (#105)', () => {
     const labels = buildAccountSelfLabels(many, { adult: 'porn', graphic: true })
     expect(labels?.values).toHaveLength(10)
     expect(labels?.values.slice(-2)).toEqual([{ val: 'porn' }, { val: 'graphic-media' }])
+  })
+
+  it('上限を超えるときは ! で始まる値を優先して残し、それでも入らなければエラーにする', () => {
+    const vals = (xs: string[]) => ({ $type: 'com.atproto.label.defs#selfLabels', values: xs.map((val) => ({ val })) })
+    const others = Array.from({ length: 9 }, (_, i) => `x${i}`)
+    const labels = buildAccountSelfLabels(vals([...others, '!no-unauthenticated']), { adult: 'porn', graphic: true })
+    expect(labels?.values).toHaveLength(MAX_SELF_LABELS)
+    expect(labels?.values.map((v) => v.val)).toContain('!no-unauthenticated')
+    expect(labels?.values.slice(-2)).toEqual([{ val: 'porn' }, { val: 'graphic-media' }])
+    // ! で始まる値と選んだ値だけで上限を超えるときは、黙って消さずにエラー
+    const bangs = Array.from({ length: 9 }, (_, i) => `!x${i}`)
+    expect(() => buildAccountSelfLabels(vals(bangs), { adult: 'porn', graphic: true })).toThrow(SelfLabelsLimitError)
+    expect(buildAccountSelfLabels(vals(bangs), { adult: 'porn', graphic: false })?.values).toHaveLength(10)
   })
 
   it('プロフィールのレコードとして lexicon の検証を通る', () => {
