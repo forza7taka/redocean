@@ -501,6 +501,7 @@ const ptBr: Messages = {
       postTags: 'Adicionar e mostrar tags de post (até 8, fora do texto)',
       altFromMetadata: 'Preencher o texto ALT com os metadados da imagem (como a descrição Exif)',
       profileJoinedDate: 'Mostrar a data de entrada (mês em que a conta foi criada) nos perfis',
+      profileSelfLabels: 'Autorrótulos na edição do perfil (marcar sua conta como conteúdo adulto)',
     },
     locale: 'Idioma de exibição',
     localeAuto: 'Usar a configuração do dispositivo',
@@ -992,6 +993,14 @@ const ptBr: Messages = {
   },
   smallProfile: {
     joined: 'Entrou em {date}',
+    selfLabel: {
+      title: 'Autorrótulo de conteúdo adulto',
+      help: 'Rótulos que declaram o conteúdo da sua conta. Eles ficam salvos no registro do seu perfil e são públicos.',
+      adult: 'Conteúdo adulto',
+      none: 'Nenhum',
+      loadFailed: 'Não foi possível carregar seus autorrótulos. Se salvar agora, eles não serão alterados.',
+      note: 'Como esses rótulos se aplicam à conta inteira (perfil e posts) depende do Bluesky e de outros serviços.',
+    },
   },
 }
 

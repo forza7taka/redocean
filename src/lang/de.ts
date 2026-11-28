@@ -508,6 +508,7 @@ const de: Messages = {
       postTags: 'Post-Tags hinzufügen und anzeigen (bis zu 8, außerhalb des Textes)',
       altFromMetadata: 'ALT-Text aus Bild-Metadaten vorausfüllen (z. B. Exif-Beschreibung)',
       profileJoinedDate: 'Beitrittsdatum (Monat der Kontoerstellung) im Profil anzeigen',
+      profileSelfLabels: 'Selbst-Labels beim Bearbeiten des Profils (Konto als Inhalte für Erwachsene kennzeichnen)',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -1002,6 +1003,14 @@ const de: Messages = {
   },
   smallProfile: {
     joined: 'Dabei seit {date}',
+    selfLabel: {
+      title: 'Selbst-Label für Inhalte für Erwachsene',
+      help: 'Labels, mit denen du angibst, was dein Konto enthält. Sie werden in deinem Profil-Datensatz gespeichert und sind öffentlich.',
+      adult: 'Inhalte für Erwachsene',
+      none: 'Keins',
+      loadFailed: 'Deine Selbst-Labels konnten nicht geladen werden. Beim Speichern bleiben sie unverändert.',
+      note: 'Wie diese Labels auf dein gesamtes Konto (Profil und Beiträge) angewendet werden, hängt von Bluesky und anderen Diensten ab.',
+    },
   },
 }
 

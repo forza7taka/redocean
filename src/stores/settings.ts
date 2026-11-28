@@ -166,6 +166,8 @@ export const useSettingsStore = defineStore('settings', {
       altFromMetadata: true,
       /** プロフィールに登録日 (getProfile の createdAt。年と月) を表示する */
       profileJoinedDate: true,
+      /** プロフィール編集画面の自己ラベル (自分のアカウントを成人向けと申告する。app.bsky.actor.profile の labels) */
+      profileSelfLabels: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -275,6 +277,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'profileNotes',
       'profileLinks',
       'profileJoinedDate',
+      'profileSelfLabels',
     ],
   },
   { label: 'chat', keys: ['chat', 'chatEmbedGuard'] },

@@ -499,6 +499,7 @@ const ko: Messages = {
       postTags: '게시물 태그(본문 밖, 최대 8개) 붙이기와 표시',
       altFromMetadata: '이미지 메타데이터(Exif 설명 등)로 ALT 미리 채우기',
       profileJoinedDate: '프로필에 가입일(계정을 만든 달) 표시',
+      profileSelfLabels: '프로필 편집 화면의 자체 라벨 (내 계정을 성인 콘텐츠로 표시)',
     },
     locale: '표시 언어',
     localeAuto: '기기 설정 사용',
@@ -983,6 +984,14 @@ const ko: Messages = {
   },
   smallProfile: {
     joined: '{date}에 가입',
+    selfLabel: {
+      title: '성인 콘텐츠 자체 라벨',
+      help: '내 계정의 내용을 스스로 밝히는 라벨입니다. 프로필 레코드에 저장되며 누구나 볼 수 있습니다.',
+      adult: '성인 콘텐츠',
+      none: '없음',
+      loadFailed: '자체 라벨을 불러오지 못했습니다. 이대로 저장해도 자체 라벨은 바뀌지 않습니다.',
+      note: '이 라벨이 계정 전체(프로필과 게시물)에 어떻게 적용되는지는 Bluesky 등 각 서비스에 따라 다릅니다.',
+    },
   },
 }
 

@@ -500,6 +500,7 @@ const en: Messages = {
       postTags: 'Add and show post tags (up to 8, outside the text)',
       altFromMetadata: 'Prefill ALT text from image metadata (such as the Exif description)',
       profileJoinedDate: 'Show the join date (month the account was created) on profiles',
+      profileSelfLabels: 'Self-labels on the profile edit screen (mark your account as adult content)',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -987,6 +988,14 @@ const en: Messages = {
   },
   smallProfile: {
     joined: 'Joined {date}',
+    selfLabel: {
+      title: 'Adult content self-label',
+      help: 'Labels that declare what your account contains. They are saved in your profile record and are public.',
+      adult: 'Adult content',
+      none: 'None',
+      loadFailed: 'Could not load your self-labels. Saving now will leave them unchanged.',
+      note: 'How these labels apply to your whole account (profile and posts) depends on Bluesky and other services.',
+    },
   },
 }
 

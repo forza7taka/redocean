@@ -509,6 +509,7 @@ const fr: Messages = {
       postTags: 'Ajouter et afficher des tags de post (jusqu’à 8, hors du texte)',
       altFromMetadata: 'Préremplir le texte ALT depuis les métadonnées de l’image (description Exif, etc.)',
       profileJoinedDate: 'Afficher la date d’inscription (mois de création du compte) sur les profils',
+      profileSelfLabels: 'Auto-étiquettes dans la modification du profil (signaler votre compte comme contenu pour adultes)',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -1002,6 +1003,14 @@ const fr: Messages = {
   },
   smallProfile: {
     joined: 'Membre depuis {date}',
+    selfLabel: {
+      title: 'Auto-étiquette de contenu pour adultes',
+      help: 'Étiquettes qui indiquent ce que contient votre compte. Elles sont enregistrées dans votre profil et sont publiques.',
+      adult: 'Contenu pour adultes',
+      none: 'Aucune',
+      loadFailed: 'Impossible de charger vos auto-étiquettes. Si vous enregistrez maintenant, elles resteront inchangées.',
+      note: 'La façon dont ces étiquettes s’appliquent à tout le compte (profil et publications) dépend de Bluesky et des autres services.',
+    },
   },
 }
 

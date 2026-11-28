@@ -512,6 +512,7 @@ const es: Messages = {
       postTags: 'Añadir y mostrar etiquetas de publicación (hasta 8, fuera del texto)',
       altFromMetadata: 'Rellenar el texto ALT con los metadatos de la imagen (como la descripción Exif)',
       profileJoinedDate: 'Mostrar la fecha de registro (mes en que se creó la cuenta) en los perfiles',
+      profileSelfLabels: 'Autoetiquetas en la edición del perfil (marcar tu cuenta como contenido para adultos)',
     },
     locale: 'Idioma de la interfaz',
     localeAuto: 'Usar el ajuste del dispositivo',
@@ -1005,6 +1006,14 @@ const es: Messages = {
   },
   smallProfile: {
     joined: 'Se unió en {date}',
+    selfLabel: {
+      title: 'Autoetiqueta de contenido para adultos',
+      help: 'Etiquetas que declaran el contenido de tu cuenta. Se guardan en el registro de tu perfil y son públicas.',
+      adult: 'Contenido para adultos',
+      none: 'Ninguna',
+      loadFailed: 'No se pudieron cargar tus autoetiquetas. Si guardas ahora, no cambiarán.',
+      note: 'Cómo se aplican estas etiquetas a toda tu cuenta (perfil y publicaciones) depende de Bluesky y de otros servicios.',
+    },
   },
 }
 
