@@ -16,6 +16,23 @@
   - TID・CID・datetime の形式に注意する。
 - 公開 AppView (`public.api.bsky.app`) は、認証なしでは一部 API (searchPosts など) が結果を返さない。
 
+## ログイン
+
+- **OAuth (おすすめ)**: `src/lib/oauth.ts` (動的に読み込む) と `src/lib/oauth-env.ts` (設定)。
+  - 本番の client_id: `https://redocean.forza7.org/client-metadata.json` (`public/client-metadata.json`)
+    - 内容はアプリ内の `CLIENT_METADATA` と一致させる。テストで確かめる。
+  - 戻り先: 本番のオリジンのルート (fragment)。起動時 (bootstrap) に `#code=` を処理する。
+  - 権限: `atproto transition:generic transition:chat.bsky`
+    - 権限を足すときは、client-metadata とループバックの両方に反映する。
+  - 開発は 127.0.0.1 で開いたときだけループバック クライアントを使う (戻り先が 127.0.0.1 固定のため、localhost から始めると state が見えず失敗する)。
+    client_id のクエリで戻り先と権限を宣言する。
+  - 戻り先のパスは `safeRedirectPath` で検証する (`//`・`/\\` など他のオリジンへ出るものを拒否)。
+  - オフラインやサーバの一時的な不調ではログアウトにしない。失効・取り消し (`isOAuthSessionGone`) のときだけログアウト扱い。
+  - トークンと DPoP の鍵は SDK が IndexedDB に保存する。アカウントには `oauth: true` だけを持つ。
+- **アプリパスワード**: `AtpAgent`。セッション (JWT) を accounts ストアに保存する。
+- 画面側は共通の `Agent` 型で扱う (`useAgent()`)。DID は `agent.did` / `agent.assertDid` で得る。
+- ログイン中かどうかは `isSignedIn(account)` で判定する。
+
 ## 主な機能と仕様
 
 | 機能 | API / レコード | 上限・注意 |

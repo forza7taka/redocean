@@ -9,8 +9,9 @@
         </p>
         <h2>ログインについて</h2>
         <p>
-          ログインには Bluesky の「アプリパスワード」を使用してください。パスワードはこの端末にも保存されず、ログイン後は Bluesky
-          が発行するセッショントークンのみをこの端末のブラウザに保存します。
+          「Bluesky でログイン」（OAuth）がおすすめです。Bluesky の画面で許可するだけで、redocean にパスワードを入力しません。
+          アプリパスワードでもログインできます。どちらの場合もパスワードは保存せず、Bluesky
+          が発行するトークンのみをこの端末のブラウザに保存します。
         </p>
         <h2>設定の同期（任意）</h2>
         <p>
@@ -26,8 +27,9 @@
         </p>
         <h2>Signing in</h2>
         <p>
-          Please sign in with a Bluesky <em>app password</em>. Your password is never stored; only the session tokens issued by Bluesky are
-          kept in this browser.
+          We recommend "Sign in with Bluesky" (OAuth): you approve redocean on the Bluesky page and never enter your password here. You can
+          also sign in with an <em>app password</em>. Either way, your password is never stored; only the tokens issued by Bluesky are kept
+          in this browser.
         </p>
         <h2>Settings sync (optional)</h2>
         <p>

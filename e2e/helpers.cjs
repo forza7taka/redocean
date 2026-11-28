@@ -3,7 +3,8 @@ const fs = require('fs')
 const path = require('path')
 const { install } = require('./mock-pds.cjs')
 
-const BASE = process.env.BASE_URL || 'http://localhost:4173'
+// OAuth (開発用ループバック) の入口は 127.0.0.1 でのみ出るため、127.0.0.1 で開く
+const BASE = process.env.BASE_URL || 'http://127.0.0.1:4173'
 const OUT = process.env.OUT || path.join(__dirname, 'out')
 fs.mkdirSync(OUT, { recursive: true })
 
@@ -29,7 +30,7 @@ async function login(browser, { width = 1280, height = 900, mobile = false } = {
   await page.getByText('詳細設定（独自サーバ）').click()
   await page.getByRole('combobox', { name: 'サーバ（PDS）' }).fill('https://mock.pds.test')
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'ログイン' }).click()
+  await page.getByRole('button', { name: 'ログイン', exact: true }).click()
   await page.waitForURL('**/home')
   await page.waitForTimeout(2000)
   return { ctx, page, errors }

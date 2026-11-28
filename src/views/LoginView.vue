@@ -8,10 +8,10 @@
         <v-list-item
           v-for="(a, i) in accounts.accounts"
           :key="a.did"
-          :active="a.did === accounts.activeDid && Boolean(a.session)"
+          :active="a.did === accounts.activeDid && isSignedIn(a)"
           :title="a.displayName || a.handle"
           :subtitle="`@${a.handle}`"
-          @click="a.session ? choose(a.did) : prefill(a)"
+          @click="isSignedIn(a) ? choose(a.did) : prefill(a)"
         >
           <template #prepend>
             <v-avatar
@@ -23,7 +23,7 @@
             </v-avatar>
           </template>
           <template #append>
-            <v-chip v-if="!a.session" size="small" class="mr-2">{{ $t('login.signedOut') }}</v-chip>
+            <v-chip v-if="!isSignedIn(a)" size="small" class="mr-2">{{ $t('login.signedOut') }}</v-chip>
             <v-menu>
               <template #activator="{ props: menuProps }">
                 <v-btn
@@ -42,7 +42,7 @@
                   :title="$t('login.moveDown')"
                   @click="accounts.move(i, i + 1)"
                 />
-                <v-list-item v-if="a.session" prepend-icon="mdi-logout" :title="$t('login.logout')" @click="signOut(a.did)" />
+                <v-list-item v-if="isSignedIn(a)" prepend-icon="mdi-logout" :title="$t('login.logout')" @click="signOut(a.did)" />
                 <v-list-item
                   prepend-icon="mdi-delete-outline"
                   base-color="error"
@@ -58,6 +58,30 @@
 
     <section class="pa-4" :aria-labelledby="`${uid}-add`">
       <h2 :id="`${uid}-add`" class="section-title">{{ accounts.accounts.length ? $t('login.addAccount') : $t('login.signIn') }}</h2>
+
+      <!-- OAuth: パスワードを redocean に入力せず、Bluesky の画面で許可する (推奨) -->
+      <v-form v-if="oauthEnabled" class="mb-6" @submit.prevent="submitOAuth">
+        <h3 class="text-body-large font-weight-bold mb-1">{{ $t('login.oauthTitle') }}</h3>
+        <p class="text-body-small text-medium-emphasis mb-3">{{ $t('login.oauthHelp') }}</p>
+        <v-text-field
+          v-model="oauthHandle"
+          :label="$t('login.oauthHandle')"
+          :hint="$t('login.oauthHandleHint')"
+          persistent-hint
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          variant="outlined"
+          :rules="[required]"
+          class="mb-4"
+        />
+        <v-alert v-if="oauthErrorText" type="error" variant="tonal" class="mb-4" role="alert">{{ oauthErrorText }}</v-alert>
+        <v-btn type="submit" color="primary" variant="flat" size="large" block prepend-icon="mdi-butterfly" :loading="oauthBusy">
+          {{ $t('login.oauthSubmit') }}
+        </v-btn>
+      </v-form>
+
+      <h3 v-if="oauthEnabled" class="text-body-large font-weight-bold mb-1">{{ $t('login.appPasswordTitle') }}</h3>
       <v-form ref="form" @submit.prevent="submit">
         <v-text-field
           v-model="identifier"
@@ -108,7 +132,7 @@
           </v-expansion-panel>
         </v-expansion-panels>
         <v-alert v-if="error" type="error" variant="tonal" class="mb-4" role="alert">{{ error }}</v-alert>
-        <v-btn type="submit" color="primary" variant="flat" size="large" block :loading="busy">{{ $t('login.submit') }}</v-btn>
+        <v-btn type="submit" color="primary" :variant="submitVariant" size="large" block :loading="busy">{{ $t('login.submit') }}</v-btn>
       </v-form>
       <p class="mt-4 text-body-small">
         <a href="https://bsky.app/settings/app-passwords" target="_blank" rel="noopener noreferrer">{{ $t('login.createAppPassword') }}</a>
@@ -122,18 +146,20 @@ import { computed, ref, useId } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
-import { login } from '@/lib/agent'
+import { login, loginWithOAuth } from '@/lib/agent'
+import { oauthAvailable, safeRedirectPath } from '@/lib/oauth-env'
+import { takeOAuthError } from '@/lib/bootstrap'
 import { activateAccount, signOutAccount } from '@/lib/session'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 import type { VForm } from 'vuetify/components'
-import { asError } from '@/types'
+import { asError, isSignedIn } from '@/types'
 import type { Account } from '@/types'
 
 const router = useRouter()
 const route = useRoute()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const accounts = useAccountsStore()
 const settings = useSettingsStore()
 const { catchError } = useCatchError()
@@ -148,21 +174,40 @@ const busy = ref(false)
 const error = ref('')
 const form = ref<VForm | null>(null)
 
+// OAuth ログイン (本番のオリジンと開発用の 127.0.0.1 / localhost でのみ使える)
+const oauthEnabled = oauthAvailable(window.location)
+// OAuth が使えるときは、アプリパスワードのログインボタンを控えめにする
+const submitVariant: 'outlined' | 'flat' = oauthEnabled ? 'outlined' : 'flat'
+const oauthHandle = ref('')
+const oauthBusy = ref(false)
+const oauthErrorText = ref(takeOAuthError() ? t('login.oauthFailed') : '')
+
+async function submitOAuth() {
+  if (!oauthHandle.value.trim()) return
+  oauthBusy.value = true
+  oauthErrorText.value = ''
+  const redirect = safeRedirectPath(route.query.redirect)
+  try {
+    // 成功すると Bluesky の認可画面へ移動するため、ここには戻らない
+    await loginWithOAuth(oauthHandle.value, redirect, locale.value)
+  } catch (e) {
+    oauthErrorText.value = t('login.oauthStartFailed', { message: asError(e).message ?? String(e) })
+    oauthBusy.value = false
+  }
+}
+
 const required = (v: unknown) => Boolean(v && String(v).trim()) || t('common.required')
 const looksLikeAppPassword = computed(() => !password.value || /^[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/i.test(password.value))
 const colorOf = (did: string) => settings.prefsFor(did).color
 
 function prefill(account: Account) {
   identifier.value = account.handle
+  oauthHandle.value = account.handle
   service.value = account.service === 'https://bsky.social' ? '' : account.service
 }
 
 function goNext() {
-  const redirect =
-    typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') && !route.query.redirect.startsWith('//')
-      ? route.query.redirect
-      : '/home'
-  router.push(redirect)
+  router.push(safeRedirectPath(route.query.redirect))
 }
 
 async function submit() {
@@ -182,7 +227,7 @@ async function submit() {
     password.value = ''
     authFactorToken.value = ''
     needsAuthFactor.value = false
-    await activateAccount(agent.session!.did)
+    await activateAccount(agent.assertDid)
     goNext()
   } catch (e) {
     const err = asError(e)

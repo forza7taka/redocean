@@ -17,8 +17,8 @@
         <p>収集された情報は Google のプライバシーポリシーに従って取り扱われます。</p>
         <h2>3. 端末に保存する情報</h2>
         <p>
-          Bluesky
-          のセッショントークン、アプリ設定はこの端末のブラウザ（localStorage）に保存されます。パスワードは保存しません。ログアウトまたはアカウントの削除で消去できます。
+          Bluesky のセッショントークン（OAuth の場合はトークンと署名用の鍵を IndexedDB
+          に）、アプリ設定はこの端末のブラウザ（localStorage）に保存されます。パスワードは保存しません。ログアウトまたはアカウントの削除で消去できます。
         </p>
         <h2>4. 情報の保護</h2>
         <p>収集した情報は、アクセス制御等の適切な安全管理措置を講じて保護します。</p>
@@ -39,8 +39,8 @@
         <p>Collected information is handled according to Google's privacy policy.</p>
         <h2>3. Data stored on your device</h2>
         <p>
-          Bluesky session tokens and app settings are stored in this browser (localStorage). Passwords are never stored. You can erase them
-          by signing out or removing the account.
+          Bluesky session tokens (for OAuth, tokens and a signing key in IndexedDB) and app settings are stored in this browser
+          (localStorage). Passwords are never stored. You can erase them by signing out or removing the account.
         </p>
         <h2>4. Data protection</h2>
         <p>We protect collected information with appropriate safeguards such as access control.</p>

@@ -54,7 +54,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { LABELS } from '@atproto/api'
-import type { AtpAgent, LabelPreference } from '@atproto/api'
+import type { Agent, LabelPreference } from '@atproto/api'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { useAgent } from '@/lib/agent'
 import { useBskyStore } from '@/stores/bsky'
@@ -72,7 +72,7 @@ const prefs = computed(() => bsky.prefs)
 const isAdult = (label: ConfigurableLabel) => LABELS[label].flags.includes('adult')
 const valueOf = (label: ConfigurableLabel) => prefs.value?.moderationPrefs.labels[label] ?? LABELS[label].defaultSetting ?? 'warn'
 
-async function save(key: string, fn: (agent: AtpAgent) => Promise<unknown>) {
+async function save(key: string, fn: (agent: Agent) => Promise<unknown>) {
   saving.value = key
   try {
     await fn(useAgent())

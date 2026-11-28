@@ -43,7 +43,7 @@ import { useAgent } from '@/lib/agent'
 import { formatDate } from '@/lib/format'
 import { useBskyStore } from '@/stores/bsky'
 import { useCatchError } from '@/common/catchError'
-import type { AppBskyActorDefs, AtpAgent } from '@atproto/api'
+import type { AppBskyActorDefs, Agent } from '@atproto/api'
 
 type MutedWord = AppBskyActorDefs.MutedWord
 
@@ -73,7 +73,7 @@ function describe(w: MutedWord) {
   return parts.join(' · ')
 }
 
-async function withReload(fn: (agent: AtpAgent) => Promise<unknown>) {
+async function withReload(fn: (agent: Agent) => Promise<unknown>) {
   busy.value = true
   try {
     await fn(useAgent())

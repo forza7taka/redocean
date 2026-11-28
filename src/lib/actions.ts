@@ -137,7 +137,7 @@ export function toggleBlock(profile: AnyProfileView): Promise<void> {
 async function doToggleBlock(profile: AnyProfileView): Promise<void> {
   const agent = useAgent()
   const viewer = viewerOf(profile)
-  const repo = agent.session?.did
+  const repo = agent.did
   if (!repo) throw new Error('Not logged in')
   if (viewer.blocking) {
     const { rkey } = new AtUri(viewer.blocking)

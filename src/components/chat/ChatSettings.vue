@@ -49,7 +49,7 @@ const error = ref('')
 onMounted(async () => {
   const agent = useAgent()
   try {
-    const { data } = await agent.com.atproto.repo.getRecord({ repo: agent.session!.did, collection: COLLECTION, rkey: 'self' })
+    const { data } = await agent.com.atproto.repo.getRecord({ repo: agent.assertDid, collection: COLLECTION, rkey: 'self' })
     const value = data.value as { allowIncoming?: Allow; allowGroupInvites?: Allow }
     if (value.allowIncoming) allowIncoming.value = value.allowIncoming
     if (value.allowGroupInvites) allowGroupInvites.value = value.allowGroupInvites
@@ -66,7 +66,7 @@ async function save() {
   try {
     const agent = useAgent()
     await agent.com.atproto.repo.putRecord({
-      repo: agent.session!.did,
+      repo: agent.assertDid,
       collection: COLLECTION,
       rkey: 'self',
       record: { $type: COLLECTION, allowIncoming: allowIncoming.value, allowGroupInvites: allowGroupInvites.value },

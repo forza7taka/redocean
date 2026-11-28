@@ -1,5 +1,5 @@
 import { AtUri } from '@atproto/api'
-import type { $Typed, AppBskyActorDefs, AppBskyFeedPostgate, AppBskyFeedThreadgate, AtpAgent } from '@atproto/api'
+import type { $Typed, AppBskyActorDefs, AppBskyFeedPostgate, AppBskyFeedThreadgate, Agent } from '@atproto/api'
 
 export type ReplyRule = 'mention' | 'follower' | 'following'
 
@@ -53,7 +53,7 @@ export function postgateRules(settings: InteractionSettings): $Typed<AppBskyFeed
  * threadgate はスレッドの起点の投稿にのみ付けられる。
  */
 export async function applyInteractionSettings(
-  agent: AtpAgent,
+  agent: Agent,
   postUri: string,
   settings: InteractionSettings,
   { isRoot }: { isRoot: boolean },

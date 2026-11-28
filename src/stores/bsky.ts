@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { markRaw } from 'vue'
-import type { AtpAgent, BskyPreferences, InterpretedLabelValueDefinition, ModerationOpts } from '@atproto/api'
+import type { Agent, BskyPreferences, InterpretedLabelValueDefinition, ModerationOpts } from '@atproto/api'
 import { useAgent } from '@/lib/agent'
 import { isChatPermissionError, useChatAgent } from '@/lib/chat'
 import type { SavedFeed } from '@/types'
@@ -12,12 +12,12 @@ export interface LoadedPreferences {
 }
 
 /** 指定した Agent の preferences とラベル定義を取得する (ストアは変更しない) */
-export async function fetchPreferences(agent: AtpAgent): Promise<LoadedPreferences> {
+export async function fetchPreferences(agent: Agent): Promise<LoadedPreferences> {
   const prefs = await agent.getPreferences()
   // 購読中のラベラーをリクエストヘッダーに反映し、ラベル定義を取得する
   agent.configureLabelers(prefs.moderationPrefs.labelers.map((l) => l.did))
   const labelDefs = await agent.getLabelDefinitions(prefs).catch(() => ({}))
-  return { prefs, labelDefs, userDid: agent.session?.did ?? null }
+  return { prefs, labelDefs, userDid: agent.did ?? null }
 }
 
 const DEFAULT_HOME_VIEW_PREFS = { hideReplies: false, hideRepliesByUnfollowed: true, hideReposts: false, hideQuotePosts: false }

@@ -24,7 +24,7 @@
             <v-icon v-else icon="mdi-account" />
           </v-avatar>
         </template>
-        <template v-if="!a.session" #append>
+        <template v-if="!isSignedIn(a)" #append>
           <v-chip size="x-small">{{ $t('login.signedOut') }}</v-chip>
         </template>
       </v-list-item>
@@ -40,6 +40,7 @@ import { activateAccount } from '@/lib/session'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
+import { isSignedIn } from '@/types'
 import type { Account } from '@/types'
 
 const router = useRouter()
@@ -53,7 +54,7 @@ function ring(did: string | null) {
 }
 
 async function choose(account: Account) {
-  if (!account.session) {
+  if (!isSignedIn(account)) {
     router.push({ name: 'login' })
     return
   }

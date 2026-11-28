@@ -1,10 +1,12 @@
 import { defineStore } from 'pinia'
 import type { AtpSessionData } from '@atproto/api'
+import { isSignedIn } from '@/types'
 import type { Account, AnyProfileView } from '@/types'
 
 /**
  * ログイン済みアカウント (マルチアカウント) の一覧とアクティブアカウント。
  * パスワードは保持せず、@atproto/api のセッション (accessJwt / refreshJwt) のみ保存する。
+ * OAuth のアカウントはトークンを OAuth クライアント (IndexedDB) が持ち、ここには oauth: true だけを置く。
  */
 export const useAccountsStore = defineStore('accounts', {
   state: () => ({
@@ -14,7 +16,7 @@ export const useAccountsStore = defineStore('accounts', {
   getters: {
     active: (s): Account | null => s.accounts.find((a) => a.did === s.activeDid) ?? null,
     isLoggedIn(): boolean {
-      return Boolean(this.active?.session)
+      return isSignedIn(this.active)
     },
   },
   actions: {
@@ -30,6 +32,7 @@ export const useAccountsStore = defineStore('accounts', {
       const account = this.accounts.find((a) => a.did === did)
       if (account) {
         account.session = session
+        account.oauth = false
         account.handle = session.handle ?? account.handle
       }
     },
@@ -37,6 +40,7 @@ export const useAccountsStore = defineStore('accounts', {
       const account = this.accounts.find((a) => a.did === did)
       if (account) {
         delete account.session
+        account.oauth = false
       }
     },
     setProfile(did: string, profile: AnyProfileView) {
@@ -50,7 +54,7 @@ export const useAccountsStore = defineStore('accounts', {
     removeAccount(did: string) {
       this.accounts = this.accounts.filter((a) => a.did !== did)
       if (this.activeDid === did) {
-        this.activeDid = this.accounts.find((a) => a.session)?.did ?? null
+        this.activeDid = this.accounts.find(isSignedIn)?.did ?? null
       }
     },
     setActive(did: string | null) {

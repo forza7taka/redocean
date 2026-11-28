@@ -26,6 +26,8 @@ Bluesky (AT Protocol) の Web クライアント。Vue 3 + TypeScript (strict) +
   - 議事録は `docs/minutes/NN-*.md`。議題ごとに 1 ファイルで、`docs/minutes/README.md` の索引にも追加する。
 - 表示文言は `src/lang/message.ts` に日本語と英語の両方を書く。vue-i18n では `@` を `{'@'}` と書く。
 - 画面を変えたら、モック PDS の E2E と axe-core で確認する (違反 0 件・スマートフォン幅で横スクロールなし)。
+  - **追加・変更した画面は、必ずスマートフォン幅 (390px と 320px) でもスクリーンショットを撮り、目で確認する。**
+    `npm run e2e:shots -- /変更した画面 --narrow`。報告にもスマートフォンでの確認結果を書く。
 - Bluesky の公式仕様 (lexicon の上限など) と公式 SDK `@atproto/api` に従う。独自解釈で API を使わない。
 - 秘密情報 (API キー・トークン・パスワード) を保存・送信・コミットしない。
   - 設定の同期レコードは公開データなので、API キーを入れない。
@@ -38,7 +40,8 @@ Bluesky (AT Protocol) の Web クライアント。Vue 3 + TypeScript (strict) +
 npm run dev        # 開発サーバ
 npm run check      # コミット前に必ず
 npm test           # Vitest
-npm run e2e        # モック PDS の E2E (先に npm run build && npx vite preview --port 4173)
+npm run e2e        # モック PDS の E2E (先に npm run build && npx vite preview --host 127.0.0.1 --port 4173)
+npm run e2e:shots -- /settings --narrow   # 指定した画面を PC・390px・320px で撮影し、axe と横スクロールを確認
 ```
 
 ## エージェントとスキル

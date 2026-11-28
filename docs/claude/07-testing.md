@@ -14,10 +14,14 @@
 
 ```sh
 npm run build
-npx vite preview --port 4173 &
+npx vite preview --host 127.0.0.1 --port 4173 &
 npm run e2e        # 主要画面 × PC / スマートフォン: JS エラー、axe の違反、横スクロール
 ```
 
+- `npm run e2e:shots -- /画面 [/画面 ...] [--narrow] [--logged-out]` (`e2e/shots.cjs`)
+  - 指定した画面を PC 1280px・スマートフォン 390px (`--narrow` で 320px も) で撮影する。
+  - 同時に axe と横スクロールを確認する。
+  - **追加・変更した画面は必ずこれで撮影し、スクリーンショットを目で確認する。**
 - `e2e/helpers.cjs`
   - `login(browser, { width, mobile })`: 新しい端末としてログインする。
   - `audit(page)`: axe-core で検査する。
@@ -26,9 +30,16 @@ npm run e2e        # 主要画面 × PC / スマートフォン: JS エラー、
 - 新しい機能の確認スクリプトは `e2e/` に追加してよい。
   - モック PDS に足りない API があれば `mock-pds.cjs` に追加する。
 - 読み取りは公開 AppView への中継なので、実在のデータが表示される (ネットワークが必要)。
-- Playwright は環境のものを使う (devDependencies には入れていない)。
+- Playwright は環境のものを使う (devDependencies には入れていない)。CI では版を固定して入れる (`.github/workflows/e2e.yml`)。
+
+## CI
+
+- `.github/workflows/e2e.yml`: PR (main 向け) と main へのプッシュで、`npm run check` と `npm run e2e` を実行する。
+  - スクリーンショットは artifact。
+- `.github/workflows/static.yml`: main へのプッシュでビルドとデプロイ。E2E は条件にしない。
 
 ## 確認の限界 (報告時に明記する)
 
-- モックなので、実アカウントでの書き込みは未確認 (TODO #12)。
+- モックなので、実アカウントでの書き込みは未確認 (TODO #12。確認項目は `docs/real-account-check.md`)。
+- OAuth は認可画面への移動までしか自動では確認できない (許可には実際のパスワードが必要)。
 - 公開 AppView が認証なしで返さない API (投稿検索など) は、実データで確認できない。
