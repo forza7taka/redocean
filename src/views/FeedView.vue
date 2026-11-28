@@ -23,6 +23,7 @@ import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
 import { paramString } from '@/lib/uri'
 import type { FeedViewPost } from '@/types'
+import { useSettingsStore } from '@/stores/settings'
 
 // 単一のカスタムフィード (app.bsky.feed.generator) を表示する
 const props = withDefaults(
@@ -34,6 +35,7 @@ const props = withDefaults(
   { uri: '', defaultTitle: '' },
 )
 const route = useRoute()
+const settings = useSettingsStore()
 const feedUri = props.uri || paramString(route.params.uri)
 const title = ref(props.defaultTitle)
 
@@ -42,7 +44,7 @@ const { items, pending, loading, done, error, loadMore, showPending, remove } = 
     const { data } = await useAgent().app.bsky.feed.getFeed({ feed: feedUri, cursor, limit: 30 })
     return { items: data.feed, cursor: data.cursor }
   },
-  { refreshInterval: 60_000 },
+  { refreshInterval: 60_000, holdNew: () => settings.display.keepScrollOnNew },
 )
 
 function onDeleted(uri: string) {

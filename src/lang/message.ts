@@ -533,6 +533,10 @@ const ja = {
     imported: '設定を読み込みました',
     importFailed: 'このファイルは読み込めません',
   },
+  feedReading: {
+    settingsTitle: 'タイムラインの読み方',
+    keepScrollOnNew: '新着が届いても読んでいる位置を保つ（新着はボタンで表示）',
+  },
   notFound: {
     title: 'ページが見つかりません',
     message: 'お探しのページは存在しないか、移動した可能性があります。',
@@ -1073,6 +1077,10 @@ const en = {
     import: 'Import from file',
     imported: 'Settings imported',
     importFailed: 'This file cannot be imported',
+  },
+  feedReading: {
+    settingsTitle: 'Reading the timeline',
+    keepScrollOnNew: 'Keep my reading position when new posts arrive (show them with a button)',
   },
   notFound: {
     title: 'Page not found',
