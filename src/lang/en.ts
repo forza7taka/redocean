@@ -59,6 +59,8 @@ const en: Messages = {
     unreadConvos: '{n} conversations with unread messages',
     youPrefix: 'You: {text}',
     deletedMessage: 'Deleted message',
+    embedHidden: "This post with images or video is from someone you don't follow",
+    showEmbed: 'Show',
     systemMessage: 'Notice',
     unavailableTitle: 'Messages need an additional permission',
     unavailable:
@@ -462,6 +464,7 @@ const en: Messages = {
       activitySubscription: 'New post notifications (bell on profiles)',
       starterPacks: 'Starter packs',
       chat: 'Show Messages (DM) in the menu',
+      chatEmbedGuard: "Hide images and videos in DMs from people you don't follow",
       rememberVideoVolume: 'Remember video volume and mute',
       videoAlt: 'Show a button for video alt text',
       permalink: 'Show "Copy permanent link" in the post menu',

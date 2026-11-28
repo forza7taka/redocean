@@ -59,6 +59,8 @@ const fr: Messages = {
     unreadConvos: '{n} conversations avec des messages non lus',
     youPrefix: 'Vous : {text}',
     deletedMessage: 'Message supprimé',
+    embedHidden: "Cette publication avec images ou vidéo vient d'une personne que vous ne suivez pas",
+    showEmbed: 'Afficher',
     systemMessage: 'Avis',
     unavailableTitle: 'Les messages nécessitent une autorisation supplémentaire',
     unavailable:
@@ -470,6 +472,7 @@ const fr: Messages = {
       activitySubscription: 'Notifications de nouveaux posts (cloche sur les profils)',
       starterPacks: 'Kits de démarrage',
       chat: 'Afficher Messages (MP) dans le menu',
+      chatEmbedGuard: 'Masquer les images et vidéos des MP de personnes que vous ne suivez pas',
       rememberVideoVolume: 'Mémoriser le volume et la sourdine des vidéos',
       videoAlt: 'Afficher un bouton pour le texte alternatif des vidéos',
       permalink: 'Afficher « Copier le lien permanent » dans le menu du post',

@@ -51,7 +51,9 @@ const chat = {
       { $type: 'chat.bsky.convo.defs#messageView', id: 'm2', rev: '2', text: 'redocean で DM できるようになった？', sender: { did: ALICE.did }, sentAt: new Date(Date.now() - 600e3).toISOString(), reactions: [{ value: '👍', sender: { did: ME_P.did }, createdAt: now() }] },
     ],
     g1: [ { $type: 'chat.bsky.convo.defs#systemMessageView', id: 's1', rev: '1', sentAt: now(), data: { $type: 'chat.bsky.convo.defs#systemMessageDataMemberJoin', member: { did: ALICE.did }, role: 'standard' } } ],
-    r1: [ { $type: 'chat.bsky.convo.defs#messageView', id: 'm9', rev: '1', text: 'はじめまして', sender: { did: 'did:plc:vpkhqolt662uhesyj6nxm7ys' }, sentAt: now() } ],
+    // #97: フォローしていない相手 (Paul) から画像入りの投稿の埋め込み
+    r1: [ { $type: 'chat.bsky.convo.defs#messageView', id: 'm9', rev: '1', text: 'はじめまして', sender: { did: 'did:plc:vpkhqolt662uhesyj6nxm7ys' }, sentAt: now() },
+      { $type: 'chat.bsky.convo.defs#messageView', id: 'm10', rev: '2', text: 'これ見て', embed: { $type: 'app.bsky.embed.record#view', record: { $type: 'app.bsky.embed.record#viewRecord', uri: 'at://did:plc:vpkhqolt662uhesyj6nxm7ys/app.bsky.feed.post/3lembedimg0000', cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm', author: { did: 'did:plc:vpkhqolt662uhesyj6nxm7ys', handle: 'why.bsky.team', displayName: 'Paul' }, value: { $type: 'app.bsky.feed.post', text: '画像つきの投稿', createdAt: now() }, indexedAt: now(), embeds: [{ $type: 'app.bsky.embed.images#view', images: [{ thumb: 'https://cdn.bsky.app/img/feed_thumbnail/plain/did:plc:vpkhqolt662uhesyj6nxm7ys/bafkreia@jpeg', fullsize: 'https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:vpkhqolt662uhesyj6nxm7ys/bafkreia@jpeg', alt: '画像', aspectRatio: { width: 4, height: 3 } }] }] } }, sender: { did: 'did:plc:vpkhqolt662uhesyj6nxm7ys' }, sentAt: now() } ],
   },
 }
 async function install(page, { log = [] } = {}) {

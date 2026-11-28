@@ -57,6 +57,8 @@ const ja = {
     unreadConvos: '未読のメッセージがある会話 {n} 件',
     youPrefix: 'あなた: {text}',
     deletedMessage: '削除されたメッセージ',
+    embedHidden: 'フォローしていない相手からの画像・動画入りの投稿です',
+    showEmbed: '表示する',
     systemMessage: 'お知らせ',
     unavailableTitle: 'メッセージを使うには設定が必要です',
     unavailable:
@@ -460,6 +462,7 @@ const ja = {
       activitySubscription: '新着投稿の通知（プロフィールのベル）',
       starterPacks: 'スターターパック',
       chat: 'メッセージ（DM）をメニューに表示する',
+      chatEmbedGuard: 'フォローしていない相手からの DM の画像・動画を隠す',
       rememberVideoVolume: '動画の音量とミュートを覚える',
       videoAlt: '動画の ALT（代替テキスト）を表示するボタン',
       permalink: '投稿メニューに「変わらないリンクをコピー」を表示する',

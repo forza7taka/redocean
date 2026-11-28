@@ -59,6 +59,8 @@ const es: Messages = {
     unreadConvos: '{n} conversaciones con mensajes sin leer',
     youPrefix: 'Tú: {text}',
     deletedMessage: 'Mensaje eliminado',
+    embedHidden: 'Esta publicación con imágenes o vídeo es de alguien a quien no sigues',
+    showEmbed: 'Mostrar',
     systemMessage: 'Aviso',
     unavailableTitle: 'Los mensajes necesitan un permiso adicional',
     unavailable:
@@ -473,6 +475,7 @@ const es: Messages = {
       activitySubscription: 'Notificaciones de nuevas publicaciones (campana en los perfiles)',
       starterPacks: 'Packs de inicio',
       chat: 'Mostrar Mensajes (DM) en el menú',
+      chatEmbedGuard: 'Ocultar imágenes y vídeos en los MD de personas que no sigues',
       rememberVideoVolume: 'Recordar el volumen y el silencio de los videos',
       videoAlt: 'Mostrar un botón para el texto alternativo de los videos',
       permalink: 'Mostrar “Copiar enlace permanente” en el menú de la publicación',

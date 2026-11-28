@@ -59,6 +59,8 @@ const ptBr: Messages = {
     unreadConvos: '{n} conversas com mensagens não lidas',
     youPrefix: 'Você: {text}',
     deletedMessage: 'Mensagem excluída',
+    embedHidden: 'Este post com imagens ou vídeo é de alguém que você não segue',
+    showEmbed: 'Mostrar',
     systemMessage: 'Aviso',
     unavailableTitle: 'As mensagens precisam de uma permissão adicional',
     unavailable:
@@ -462,6 +464,7 @@ const ptBr: Messages = {
       activitySubscription: 'Notificações de novos posts (sino nos perfis)',
       starterPacks: 'Pacotes iniciais',
       chat: 'Mostrar Mensagens (DM) no menu',
+      chatEmbedGuard: 'Ocultar imagens e vídeos em DMs de pessoas que você não segue',
       rememberVideoVolume: 'Lembrar o volume e o mudo dos vídeos',
       videoAlt: 'Mostrar um botão para o texto alternativo do vídeo',
       permalink: 'Mostrar “Copiar link permanente” no menu do post',

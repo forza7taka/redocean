@@ -59,6 +59,8 @@ const ko: Messages = {
     unreadConvos: '읽지 않은 메시지가 있는 대화 {n}개',
     youPrefix: '나: {text}',
     deletedMessage: '삭제된 메시지',
+    embedHidden: '팔로우하지 않는 사람이 보낸 이미지·동영상이 포함된 게시물입니다',
+    showEmbed: '표시',
     systemMessage: '안내',
     unavailableTitle: '메시지를 사용하려면 추가 권한이 필요해요',
     unavailable:
@@ -461,6 +463,7 @@ const ko: Messages = {
       activitySubscription: '새 게시물 알림 (프로필의 종 아이콘)',
       starterPacks: '스타터 팩',
       chat: '메뉴에 메시지(DM) 표시',
+      chatEmbedGuard: '팔로우하지 않는 사람이 보낸 DM의 이미지·동영상 숨기기',
       rememberVideoVolume: '동영상 음량과 음소거 기억',
       videoAlt: '동영상 대체 텍스트 버튼 표시',
       permalink: '게시물 메뉴에 “고유 링크 복사” 표시',
