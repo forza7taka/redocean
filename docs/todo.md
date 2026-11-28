@@ -17,7 +17,7 @@
 - [x] #10 GitHub へのプッシュ (Claude GitHub App を redocean に設定後に成功)
 - [x] #16 TODO 管理 (todo.md) と作業記録 (minutes.md) を追加 — `d75464b`
 - [x] #17 TODO と議事録を docs/ に移動し、議事録を議題ごとのファイルに分割 (ビルド出力先は dist/ に変更)
-- [x] #18 Pages デプロイ失敗 ("No artifacts named github-pages") を修正: ビルドとデプロイをジョブ分割
+- [x] #18 Pages デプロイ失敗 ("No artifacts named github-pages") を修正: ビルドとデプロイをジョブ分割 — PR #107、デプロイ成功を確認
 
 ## 作業中
 
