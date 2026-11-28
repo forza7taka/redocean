@@ -230,6 +230,20 @@ h3 {
   font-size: var(--font-size-16);
 }
 
+/* 狭い画面ではタブの最小幅と余白を詰め、ラベルが途切れないようにする */
+@media (width < 840px) {
+  .v-tab.v-btn {
+    min-width: 0 !important;
+    padding: 0 12px !important;
+  }
+}
+
+@media (width < 360px) {
+  .v-tab.v-btn {
+    padding: 0 10px !important;
+  }
+}
+
 .v-tabs .v-tab__slider {
   height: 4px;
 }

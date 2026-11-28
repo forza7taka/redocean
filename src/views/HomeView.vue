@@ -2,7 +2,7 @@
   <div class="page">
     <h1 class="sr-only">{{ all ? $t('nav.feeds') : $t('nav.home') }}</h1>
     <div class="home-tabs">
-      <v-tabs v-model="tab" show-arrows density="comfortable" :aria-label="$t('feeds.tabs')">
+      <v-tabs v-model="tab" :show-arrows="mdAndUp" density="comfortable" :aria-label="$t('feeds.tabs')">
         <v-tab v-for="f in tabs" :key="f.id" :value="f.id">{{ nameOf(f) }}</v-tab>
       </v-tabs>
       <v-btn v-if="all" icon="mdi-cog-outline" variant="text" :to="{ name: 'customFeedSort' }" :aria-label="$t('feeds.manage')" />
@@ -18,6 +18,7 @@
 </template>
 
 <script setup lang="ts">
+import { useDisplay } from 'vuetify'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SavedFeedPane from '@/components/post/SavedFeedPane.vue'
@@ -25,6 +26,8 @@ import { useBskyStore } from '@/stores/bsky'
 import { feedName, loadFeedNames } from '@/lib/feedNames'
 import type { SavedFeed } from '@/types'
 
+// スマートフォンではタブの左右矢印を出さず、スワイプで横スクロールさせる
+const { mdAndUp } = useDisplay()
 const props = defineProps({
   /** true: 保存済みフィードすべて / false: ピン留めのみ (ホーム) */
   all: Boolean,
