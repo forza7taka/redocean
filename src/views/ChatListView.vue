@@ -2,14 +2,43 @@
   <div class="page">
     <PageHeader :title="$t('chat.title')" :back="false">
       <template #actions>
-        <v-btn variant="text" prepend-icon="mdi-account-multiple-plus-outline" :disabled="unavailable" @click="groupOpen = true">
-          <span class="d-none d-sm-inline">{{ $t('chat.newGroup') }}</span>
-          <span class="sr-only d-sm-none">{{ $t('chat.newGroup') }}</span>
+        <!-- スマートフォンではアイコンだけのボタンにする (文字を隠すと余白だけが残るため) -->
+        <v-btn
+          v-if="smAndUp"
+          variant="text"
+          prepend-icon="mdi-account-multiple-plus-outline"
+          :disabled="unavailable"
+          @click="groupOpen = true"
+        >
+          {{ $t('chat.newGroup') }}
         </v-btn>
-        <v-btn color="primary" variant="flat" prepend-icon="mdi-message-plus-outline" :disabled="unavailable" @click="newOpen = true">
-          <span class="d-none d-sm-inline">{{ $t('chat.new') }}</span>
-          <span class="sr-only d-sm-none">{{ $t('chat.new') }}</span>
+        <v-btn
+          v-else
+          variant="text"
+          icon="mdi-account-multiple-plus-outline"
+          :aria-label="$t('chat.newGroup')"
+          :disabled="unavailable"
+          @click="groupOpen = true"
+        />
+        <v-btn
+          v-if="smAndUp"
+          color="primary"
+          variant="flat"
+          prepend-icon="mdi-message-plus-outline"
+          :disabled="unavailable"
+          @click="newOpen = true"
+        >
+          {{ $t('chat.new') }}
         </v-btn>
+        <v-btn
+          v-else
+          color="primary"
+          variant="flat"
+          icon="mdi-message-plus-outline"
+          :aria-label="$t('chat.new')"
+          :disabled="unavailable"
+          @click="newOpen = true"
+        />
       </template>
     </PageHeader>
 
@@ -82,6 +111,7 @@
 
 <script setup lang="ts">
 import { onActivated, onMounted, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
@@ -97,6 +127,7 @@ import { useBskyStore } from '@/stores/bsky'
 type Tab = 'accepted' | 'request'
 
 const { t, locale } = useI18n()
+const { smAndUp } = useDisplay()
 const accounts = useAccountsStore()
 const bsky = useBskyStore()
 const tab = ref<Tab>('accepted')

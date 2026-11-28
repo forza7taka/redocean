@@ -325,6 +325,14 @@ h3 {
   max-width: 100%;
 }
 
+/* 最小幅 (320px 程度) では 5 項目の文字が切れないよう少し小さくする */
+@media (width < 360px) {
+  .v-bottom-navigation .v-btn {
+    padding: 0 !important;
+    font-size: 0.65rem !important;
+  }
+}
+
 .v-bottom-navigation .v-btn--active {
   color: var(--dads-key);
   font-weight: var(--font-weight-700);

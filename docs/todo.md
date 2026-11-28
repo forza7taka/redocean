@@ -54,6 +54,8 @@
 - [x] #84 モック PDS の E2E をリポジトリに移した (e2e/、npm run e2e。主要画面 × PC / スマートフォンで JS エラー・axe・横スクロールを確認)
 - [x] #11 OAuth ログイン (@atproto/oauth-client-browser)。本番は client_id = https://redocean.forza7.org/client-metadata.json、開発はループバック クライアント。アプリパスワードのログインも残す
 - [x] #14 PR と main へのプッシュで、チェック (npm run check) と E2E を実行する (.github/workflows/e2e.yml)
+- [x] #85 追加・変更した画面をスマートフォン幅 (390px・320px) でも必ず確認するよう、スキル・エージェント・ガイドを変更 (npm run e2e:shots を追加)
+- [x] #86 320px でメッセージ一覧のヘッダーのボタンに余白が残る・下部ナビの「プロフィール」が切れる問題を修正
 
 ## 作業中
 

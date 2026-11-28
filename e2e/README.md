@@ -8,6 +8,10 @@ Playwright でビルド済みの redocean を開き、**モック PDS** でロ�
   - 読み取り系は公開 AppView (`public.api.bsky.app`) に中継する。そのため実在のデータが表示される。ネットワークが必要。
 - `helpers.cjs`: `login()` (新しい端末としてログイン)、`audit()` (axe-core で WCAG 2.2 AA を検査)
 - `smoke.cjs`: 主要画面を PC / スマートフォン幅で開き、JS エラー・axe の違反・横スクロールを確認する
+- `shots.cjs`: 指定した画面を PC・390px (`--narrow` で 320px も) で撮影し、axe と横スクロールを確認する。
+  追加・変更した画面の確認に使う。
+  - 例: `npm run e2e:shots -- /settings /messages --narrow`
+  - ログイン前の画面は `--logged-out` を付ける。
 
 ```sh
 npm run build

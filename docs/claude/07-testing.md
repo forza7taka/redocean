@@ -18,6 +18,10 @@ npx vite preview --host 127.0.0.1 --port 4173 &
 npm run e2e        # 主要画面 × PC / スマートフォン: JS エラー、axe の違反、横スクロール
 ```
 
+- `npm run e2e:shots -- /画面 [/画面 ...] [--narrow] [--logged-out]` (`e2e/shots.cjs`)
+  - 指定した画面を PC 1280px・スマートフォン 390px (`--narrow` で 320px も) で撮影する。
+  - 同時に axe と横スクロールを確認する。
+  - **追加・変更した画面は必ずこれで撮影し、スクリーンショットを目で確認する。**
 - `e2e/helpers.cjs`
   - `login(browser, { width, mobile })`: 新しい端末としてログインする。
   - `audit(page)`: axe-core で検査する。
