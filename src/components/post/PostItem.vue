@@ -38,6 +38,18 @@
             chip
           }}</v-chip>
         </div>
+        <div v-if="selfLabelNames.length" class="post-item__labels">
+          <span class="sr-only">{{ $t('displayPlus.selfLabel.title') }}</span>
+          <v-chip
+            v-for="name in selfLabelNames"
+            :key="name"
+            size="x-small"
+            variant="tonal"
+            prepend-icon="mdi-tag-outline"
+            :title="$t('displayPlus.selfLabel.title')"
+            >{{ name }}</v-chip
+          >
+        </div>
 
         <ContentWarning :ui="main ? viewUi : listUi" :allow-filter="!hideFiltered">
           <RichTextView
@@ -81,6 +93,8 @@ import { profileRoute, threadRoute } from '@/lib/uri'
 import { translate } from '@/lib/translate'
 import { useCatchError } from '@/common/catchError'
 import { recordOf } from '@/lib/post'
+import { selfLabelKey, selfLabelValues } from '@/lib/selfLabels'
+import { useSettingsStore } from '@/stores/settings'
 import { AppBskyFeedDefs } from '@atproto/api'
 import type { FeedViewPost, PostView } from '@/types'
 
@@ -104,6 +118,7 @@ const uid = useId()
 const router = useRouter()
 const { t, locale } = useI18n()
 const { catchError } = useCatchError()
+const settings = useSettingsStore()
 const translated = ref('')
 
 const decision = computed(() => postModeration(props.post))
@@ -113,6 +128,16 @@ const mediaUi = computed(() => uiOf(decision.value, 'contentMedia'))
 const labelChips = computed(() => {
   const ui = props.main ? viewUi.value : listUi.value
   return [...new Set([...ui.alerts, ...ui.informs].map((c) => describeCause(c, t, locale.value)))]
+})
+
+// 投稿者が付けたラベル (自己ラベル) はモデレーションの設定に関わらず表示する (#78)
+const selfLabelNames = computed(() => {
+  if (!settings.features.selfLabels) return []
+  const names = selfLabelValues(props.post).map((v) => {
+    const key = selfLabelKey(v)
+    return key ? t(key) : v
+  })
+  return [...new Set(names)].filter((n) => !labelChips.value.includes(n))
 })
 
 const record = computed(() => recordOf(props.post))

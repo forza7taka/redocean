@@ -132,6 +132,8 @@ export const useSettingsStore = defineStore('settings', {
       videoDownload: true,
       /** 本文中のコード (``` と `) の表示とシンタックスハイライト */
       codeHighlight: true,
+      /** 投稿者が自分で付けたラベル (自己ラベル) を常に表示する */
+      selfLabels: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -209,6 +211,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'intentLinks',
       'deck',
       'codeHighlight',
+      'selfLabels',
     ],
   },
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },

@@ -479,6 +479,7 @@ const ja = {
       scheduledPosts: '予約投稿（redocean を開いている間に投稿します）',
       videoDownload: '投稿メニューに「動画をダウンロード」を表示する',
       codeHighlight: '本文中のコード（``` で囲んだ部分）に色を付けて表示する',
+      selfLabels: '投稿者が付けたラベル（自己ラベル）を常に表示する',
     },
     locale: '表示言語',
     localeAuto: '端末の設定に合わせる',
@@ -754,6 +755,10 @@ const ja = {
   displayPlus: {
     codeBlock: 'コード',
     codeBlockLang: 'コード（{lang}）',
+    selfLabel: {
+      title: '投稿者が付けたラベル',
+      noUnauthenticated: 'ログインしていない人には非表示',
+    },
   },
   notFound: {
     title: 'ページが見つかりません',
@@ -1283,6 +1288,7 @@ const en = {
       scheduledPosts: 'Scheduled posts (posted while redocean is open)',
       videoDownload: 'Show “Download video” in the post menu',
       codeHighlight: 'Highlight code in posts (text wrapped in ```)',
+      selfLabels: 'Always show labels the author added to their own post (self-labels)',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -1558,6 +1564,10 @@ const en = {
   displayPlus: {
     codeBlock: 'Code',
     codeBlockLang: 'Code ({lang})',
+    selfLabel: {
+      title: 'Label added by the author',
+      noUnauthenticated: 'Hidden from logged-out users',
+    },
   },
   notFound: {
     title: 'Page not found',
