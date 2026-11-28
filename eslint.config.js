@@ -4,7 +4,7 @@ import globals from 'globals'
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript'
 
 export default defineConfigWithVueTs(
-  { ignores: ['docs/**', 'dist/**', 'node_modules/**'] },
+  { ignores: ['dist/**', 'node_modules/**'] },
   js.configs.recommended,
   pluginVue.configs['flat/recommended'],
   vueTsConfigs.recommended,
