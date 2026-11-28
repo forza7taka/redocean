@@ -536,6 +536,12 @@ const ja = {
   feedReading: {
     settingsTitle: 'タイムラインの読み方',
     keepScrollOnNew: '新着が届いても読んでいる位置を保つ（新着はボタンで表示）',
+    markLastRead: '前回読んだ位置を覚えて「ここまで読みました」を表示する（Following・リスト）',
+    readDivider: 'ここまで読みました',
+    resume: '前回の続きから',
+    unread: '未読 {n} 件',
+    unreadMore: '未読 {n} 件以上',
+    notFound: '前回読んだ位置が見つかりませんでした',
   },
   notFound: {
     title: 'ページが見つかりません',
@@ -1081,6 +1087,12 @@ const en = {
   feedReading: {
     settingsTitle: 'Reading the timeline',
     keepScrollOnNew: 'Keep my reading position when new posts arrive (show them with a button)',
+    markLastRead: 'Remember where I stopped reading (Following and lists)',
+    readDivider: 'You’re caught up to here',
+    resume: 'Resume where I left off',
+    unread: '{n} unread',
+    unreadMore: '{n}+ unread',
+    notFound: 'Could not find where you left off',
   },
   notFound: {
     title: 'Page not found',

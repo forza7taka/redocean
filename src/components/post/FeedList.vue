@@ -1,19 +1,31 @@
 <template>
-  <div class="feed-list">
+  <div ref="root" class="feed-list">
     <div v-if="pendingCount" class="feed-list__pending">
-      <v-btn color="primary" variant="flat" rounded="pill" prepend-icon="mdi-arrow-up" size="small" @click="$emit('showPending')">
+      <v-btn color="primary" variant="flat" rounded="pill" prepend-icon="mdi-arrow-up" size="small" @click="onShowPending">
         {{ $t('feeds.newPosts', { n: pendingCount }) }}
       </v-btn>
     </div>
-    <PostItem
-      v-for="item in visibleItems"
-      :key="keyOf(item)"
-      :post="item.post"
-      :reason="item.reason"
-      :parent="parentOf(item)"
-      hide-filtered
-      @deleted="$emit('deleted', $event)"
-    />
+    <div v-if="reading.enabled.value && reading.unread.value.count > 0" class="feed-list__resume">
+      <span class="text-body-small text-medium-emphasis">
+        {{ $t(reading.unread.value.more ? 'feedReading.unreadMore' : 'feedReading.unread', { n: reading.unread.value.count }) }}
+      </span>
+      <v-btn variant="tonal" color="primary" size="small" prepend-icon="mdi-history" :loading="resuming" @click="resume">
+        {{ $t('feedReading.resume') }}
+      </v-btn>
+    </div>
+    <template v-for="(item, i) in visibleItems" :key="keyOf(item)">
+      <div v-if="i > 0 && i === reading.dividerAt.value" ref="divider" class="feed-list__divider" tabindex="-1">
+        <span>{{ $t('feedReading.readDivider') }}</span>
+      </div>
+      <PostItem
+        :post="item.post"
+        :reason="item.reason"
+        :parent="parentOf(item)"
+        :data-feed-key="readMarkerId ? keyOf(item) : undefined"
+        hide-filtered
+        @deleted="$emit('deleted', $event)"
+      />
+    </template>
     <InfiniteLoader
       :loading="loading"
       :done="done"
@@ -26,7 +38,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
+import { until } from '@vueuse/core'
+import { useI18n } from 'vue-i18n'
 import PostItem from './PostItem.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
 import { feedItemKey as keyOf } from '@/lib/useFeed'
@@ -36,6 +50,8 @@ import type { FeedViewPost, PostView } from '@/types'
 import { hasImageWithoutAlt } from '@/lib/post'
 import { useSettingsStore } from '@/stores/settings'
 import { useAccountsStore } from '@/stores/accounts'
+import { useReadMarker } from '@/lib/useReadMarker'
+import { useToast } from '@/common/toast'
 
 const settings = useSettingsStore()
 const accounts = useAccountsStore()
@@ -56,10 +72,12 @@ const props = withDefaults(
     viewPrefs?: Partial<BskyFeedViewPreference> | null
     /** 保留中の新着件数 */
     pendingCount?: number
+    /** 既読位置を覚えるときのキー (readMarkerId)。時系列のフィードだけで渡す */
+    readMarkerId?: string | null
   }>(),
-  { error: null, emptyText: '', viewPrefs: null, pendingCount: 0 },
+  { error: null, emptyText: '', viewPrefs: null, pendingCount: 0, readMarkerId: null },
 )
-defineEmits(['load', 'deleted', 'showPending'])
+const emit = defineEmits(['load', 'deleted', 'showPending'])
 
 const visibleItems = computed(() => {
   const p = props.viewPrefs
@@ -79,9 +97,84 @@ const visibleItems = computed(() => {
     return true
   })
 })
+
+// 既読位置 (TODO #64)
+const { t } = useI18n()
+const toast = useToast()
+const root = ref<HTMLElement | null>(null)
+const divider = ref<HTMLElement[]>([])
+const reading = useReadMarker({
+  id: () => (settings.display.markLastRead && props.readMarkerId ? props.readMarkerId : null),
+  items: () => visibleItems.value,
+  root,
+})
+const resuming = ref(false)
+
+function onShowPending() {
+  // 新着を表示したら、区切りをいまの既読位置に置き直す
+  reading.markJump()
+  reading.resetShown()
+  emit('showPending')
+}
+
+/** 前回読んだ位置まで (なければ最大 10 ページ) 読み込み、区切りが画面の下の方に来るようスクロールする */
+async function resume() {
+  if (resuming.value) return
+  resuming.value = true
+  try {
+    for (let page = 0; page < 10 && reading.dividerAt.value < 0 && !props.done && !props.error; page++) {
+      emit('load')
+      await nextTick()
+      await until(() => props.loading).toBe(false, { timeout: 15_000 })
+    }
+    await nextTick()
+    const el = divider.value[0]
+    if (!el) {
+      toast.info(t('feedReading.notFound'))
+      return
+    }
+    reading.markJump()
+    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.7) })
+    el.focus({ preventScroll: true })
+  } finally {
+    resuming.value = false
+  }
+}
 </script>
 
 <style scoped>
+.feed-list__resume {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
+}
+
+.feed-list__divider {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 16px;
+  font-size: var(--font-size-14);
+  font-weight: 700;
+  color: rgb(var(--v-theme-primary));
+}
+
+.feed-list__divider::before,
+.feed-list__divider::after {
+  content: '';
+  flex: 1;
+  border-top: 2px solid currentcolor;
+}
+
+.feed-list__divider:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: -2px;
+}
+
 .feed-list__pending {
   position: sticky;
   top: 72px;

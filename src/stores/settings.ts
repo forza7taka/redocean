@@ -39,6 +39,8 @@ export const useSettingsStore = defineStore('settings', {
       hideCounts: false,
       /** 新着を自動で先頭に差し込まず、読んでいた位置を保つ (「新しい投稿」ボタンで表示する) */
       keepScrollOnNew: false,
+      /** Following・リストで前回読んだ位置に「ここまで読みました」を表示し、「前回の続きから」で戻れるようにする */
+      markLastRead: false,
     },
     /** 機能ごとのオン / オフ */
     features: {
