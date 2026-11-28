@@ -61,7 +61,9 @@ async function install(page, { log = [] } = {}) {
         state.preferences = body.preferences
         return json({})
       }
-      // リスト (#38)
+      // リスト・ミュート (#38・#67)
+      case 'app.bsky.graph.muteActor':
+      case 'app.bsky.graph.unmuteActor':
       case 'app.bsky.graph.muteActorList':
       case 'app.bsky.graph.unmuteActorList': {
         const body = JSON.parse(req.postData() || '{}'); calls.push({ nsid, body }); return json({})

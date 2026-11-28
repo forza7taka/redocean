@@ -195,6 +195,12 @@ const routes = [
     component: () => import('@/views/LabelerView.vue'),
     meta: { ...auth, titleKey: 'moderationPlus.labeler' },
   },
+  {
+    path: '/settings/softMutes',
+    name: 'softMutes',
+    component: () => import('@/views/SoftMutesView.vue'),
+    meta: { ...auth, titleKey: 'moderationPlus.manageTitle' },
+  },
   // 旧「設定の同期」(Parse Server) 画面は廃止。設定画面へ案内する
   { path: '/sync', redirect: { name: 'settings', hash: '#settings-sync' } },
   { path: '/about', name: 'about', component: () => import('@/views/AboutView.vue'), meta: { titleKey: 'nav.about' } },

@@ -97,6 +97,7 @@ import BrandLogo from '@/components/layout/BrandLogo.vue'
 import AccountMenu from '@/components/layout/AccountMenu.vue'
 import { toastQueue, useToast } from '@/common/toast'
 import { useNotificationPoller } from '@/lib/useNotificationPoller'
+import { useMuteExpiry } from '@/lib/mutes'
 import { useSettingsSync } from '@/lib/settingsSync'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
@@ -131,6 +132,8 @@ const accentStyle = computed(() => {
 })
 
 useNotificationPoller()
+// 期限付きミュートの解除 (redocean を開いている間のみ)
+useMuteExpiry()
 // 設定の同期 (有効なアカウントのみ)
 useSettingsSync()
 

@@ -79,6 +79,7 @@
                   <v-list-item
                     :prepend-icon="profile.viewer?.muted ? 'mdi-volume-high' : 'mdi-volume-off'"
                     :title="profile.viewer?.muted ? $t('profile.unmute') : $t('profile.mute')"
+                    :subtitle="muteExpiryText"
                     @click="onMute"
                   />
                   <v-list-item
@@ -226,6 +227,7 @@
     </template>
 
     <AddToListDialog v-if="profile && settings.features.lists" v-model="addingToList" :profile="profile" />
+    <MuteDurationDialog v-if="profile" v-model="choosingMute" :handle="profile.handle" @select="onMuteFor" />
 
     <v-dialog v-model="confirmBlock" max-width="420">
       <v-card
@@ -266,6 +268,9 @@ import { useFeed } from '@/lib/useFeed'
 import type { FeedPage } from '@/lib/useFeed'
 import { toggleFollow, toggleMute, toggleBlock, unfollowByDid } from '@/lib/actions'
 import AddToListDialog from '@/components/lists/AddToListDialog.vue'
+import MuteDurationDialog from '@/components/common/MuteDurationDialog.vue'
+import { muteExpiryOf, muteFor, setMuteExpiry } from '@/lib/mutes'
+import type { MuteDuration } from '@/lib/mutes'
 import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
 import { formatCount } from '@/lib/format'
 import { bskyAppUrl, paramString, safeHttpUrl } from '@/lib/uri'
@@ -492,10 +497,36 @@ function onFollow() {
 }
 
 const addingToList = ref(false)
+const choosingMute = ref(false)
+const muteExpiry = computed(() =>
+  profile.value?.viewer?.muted && settings.features.timedMute ? muteExpiryOf(accounts.activeDid, profile.value.did) : null,
+)
+const muteExpiryText = computed(() =>
+  muteExpiry.value ? t('moderationPlus.mutedUntil', { time: new Date(muteExpiry.value.until).toLocaleString(locale.value) }) : undefined,
+)
 
 function onMute() {
   const target = profile.value
-  if (target) run(() => toggleMute(target))
+  if (!target) return
+  // ミュートするときは期間を選ぶ (期限付きミュートがオンのとき)
+  if (!target.viewer?.muted && settings.features.timedMute) {
+    choosingMute.value = true
+    return
+  }
+  run(async () => {
+    await toggleMute(target)
+    if (!target.viewer?.muted) setMuteExpiry(accounts.activeDid, target, null)
+  })
+}
+
+function onMuteFor(duration: MuteDuration) {
+  const target = profile.value
+  const myDid = accounts.activeDid
+  if (!target || !myDid) return
+  run(async () => {
+    await muteFor(myDid, target, duration)
+    toast.success(t('moderationPlus.muted'))
+  })
 }
 
 async function doBlock() {

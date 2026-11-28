@@ -1,4 +1,4 @@
-// リスト (#38)・ラベラー (#45) の動作確認
+// リスト (#38)・ラベラー (#45)・期限付きミュート (#67) の動作確認
 // 使い方: BASE_URL=http://127.0.0.1:4173 node e2e/lists-moderation.cjs
 const { chromium } = require('playwright')
 const { lexicons } = require('@atproto/api')
@@ -94,6 +94,42 @@ function check(ok, label, extra = '') {
     check((await audit(page)).length === 0, `${tag} リストに追加のダイアログで axe の違反なし`)
     await page.keyboard.press('Escape')
     await page.waitForTimeout(500)
+
+    // ---- #67 期限付きミュート ----
+    await page.getByRole('button', { name: 'その他' }).first().click()
+    await page.getByText('ミュート', { exact: true }).click()
+    await page.getByText('1 日').click()
+    await page.screenshot({ path: `${OUT}/mutes-${tag}-duration.png` })
+    check((await audit(page)).length === 0, `${tag} ミュート期間のダイアログで axe の違反なし`)
+    await page.getByRole('button', { name: 'ミュートする' }).click()
+    await page.waitForTimeout(1000)
+    check(
+      calls.some((c) => c.nsid === 'app.bsky.graph.muteActor'),
+      `${tag} ミュート (muteActor)`,
+    )
+    const expiry = await page.evaluate(() => JSON.parse(localStorage.getItem('redocean-settings')).muteExpiry)
+    const entry = Object.values(expiry)[0]?.['did:plc:ewvi7nxzyoun6zhxrhs64oiz']
+    const hours = entry ? (Date.parse(entry.until) - Date.now()) / 3600e3 : 0
+    check(hours > 23 && hours <= 24, `${tag} 解除予定 (1 日後) を端末に保存`, entry)
+    // 期限を過ぎたことにして、再読み込みで解除されるか
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('redocean-settings'))
+      for (const k of Object.keys(s.muteExpiry))
+        for (const d of Object.keys(s.muteExpiry[k])) s.muteExpiry[k][d].until = '2000-01-01T00:00:00.000Z'
+      localStorage.setItem('redocean-settings', JSON.stringify(s))
+    })
+    const unmutesBefore = calls.filter((c) => c.nsid === 'app.bsky.graph.unmuteActor').length
+    await page.reload()
+    await page.waitForTimeout(3000)
+    check(
+      calls.filter((c) => c.nsid === 'app.bsky.graph.unmuteActor').length > unmutesBefore,
+      `${tag} 起動時に期限を過ぎたミュートを解除 (unmuteActor)`,
+    )
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem('redocean-settings')).muteExpiry)
+    check(
+      Object.values(after).every((m) => Object.keys(m).length === 0),
+      `${tag} 解除した予定を消す`,
+    )
 
     // ---- #45 ラベラー ----
     await page.goto(BASE + '/labeler/skywatch.blue')

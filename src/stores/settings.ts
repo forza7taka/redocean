@@ -8,6 +8,13 @@ export interface SyncState {
   syncedAt: string | null
 }
 
+/** 期限付きミュートの解除予定 */
+export interface MuteExpiryEntry {
+  /** 解除する日時 (ISO 8601) */
+  until: string
+  handle: string
+}
+
 export const DEFAULT_PUSH: PushPrefs = {
   enable: false,
   follow: true,
@@ -100,6 +107,8 @@ export const useSettingsStore = defineStore('settings', {
       lists: true,
       /** ラベラー (モデレーションサービス) の購読・ラベルごとの設定 */
       labelers: true,
+      /** 期限付きミュート (オフにすると期限での自動解除も止まる) */
+      timedMute: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -107,6 +116,11 @@ export const useSettingsStore = defineStore('settings', {
     sync: {} as Record<string, SyncState>,
     /** 動画の音量 (前回の値を次の動画にも使う) */
     video: { volume: 1, muted: false },
+    /**
+     * 期限付きミュートの解除予定 (アカウントの DID → 相手の DID → 解除予定)。
+     * 端末にだけ保存する (同期レコードは公開されるため入れない)
+     */
+    muteExpiry: {} as Record<string, Record<string, MuteExpiryEntry>>,
     /** アカウントごとの設定 (キーは DID) */
     accountPrefs: {} as Record<string, Partial<AccountPrefs>>,
   }),
@@ -160,5 +174,5 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },
   { label: 'chat', keys: ['chat'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt'] },
-  { label: 'moderation', keys: ['lists', 'labelers'] },
+  { label: 'moderation', keys: ['lists', 'labelers', 'timedMute'] },
 ]
