@@ -57,7 +57,12 @@
         <v-icon icon="mdi-format-list-bulleted" />
         <div>
           <strong>{{ record.view.name }}</strong>
-          <div class="text-medium-emphasis text-body-small">{{ $t('post.listBy', { handle: record.view.creator?.handle }) }}</div>
+          <div class="text-medium-emphasis text-body-small">
+            {{ $t('post.listBy', { handle: record.view.creator?.handle }) }}
+            <template v-if="record.view.listItemCount !== undefined">
+              · {{ $t('post.listMembers', { n: record.view.listItemCount }) }}</template
+            >
+          </div>
         </div>
       </div>
       <StarterPackItem v-else-if="record.kind === 'starterPack'" :pack="record.view" compact />

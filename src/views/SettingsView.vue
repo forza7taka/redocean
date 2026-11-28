@@ -21,6 +21,19 @@
     </section>
 
     <section class="settings-section">
+      <h2 class="section-title">{{ $t('settings.display') }}</h2>
+      <v-switch
+        v-model="settings.display.collapseDuplicateReposts"
+        :label="$t('settings.collapseDuplicateReposts')"
+        color="primary"
+        hide-details
+        inset
+      />
+      <v-switch v-model="settings.display.hideNoAltImages" :label="$t('settings.hideNoAltImages')" color="primary" hide-details inset />
+      <v-switch v-model="settings.display.hideCounts" :label="$t('settings.hideCounts')" color="primary" hide-details inset />
+    </section>
+
+    <section class="settings-section">
       <h2 class="section-title">{{ $t('settings.translation') }}</h2>
       <p class="text-body-medium mb-4">{{ $t('settings.translationHelp') }}</p>
       <v-text-field

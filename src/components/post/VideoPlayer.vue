@@ -8,7 +8,13 @@
       :poster="video.thumbnail"
       :aria-label="video.alt || $t('post.video')"
       @play="attach"
+      @volumechange="saveVolume"
     />
+  </div>
+  <!-- 動画の ALT (代替テキスト) は画面にも出せるようにする -->
+  <div v-if="video.alt" class="video-alt">
+    <v-btn size="x-small" variant="tonal" :aria-expanded="showAlt" @click.stop="showAlt = !showAlt">ALT</v-btn>
+    <p v-if="showAlt" class="video-alt__text">{{ video.alt }}</p>
   </div>
 </template>
 
@@ -16,9 +22,12 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import type { AppBskyEmbedVideo } from '@atproto/api'
 import type Hls from 'hls.js'
+import { useSettingsStore } from '@/stores/settings'
 
 const props = defineProps<{ video: AppBskyEmbedVideo.View }>()
+const settings = useSettingsStore()
 const el = ref<HTMLVideoElement | null>(null)
+const showAlt = ref(false)
 let hls: Hls | null = null
 let attached = false
 
@@ -34,6 +43,9 @@ async function attach() {
   attached = true
   const video = el.value
   if (!video) return
+  // 前回の音量・ミュートを引き継ぐ
+  video.volume = settings.video.volume
+  video.muted = settings.video.muted
   if (video.canPlayType('application/vnd.apple.mpegurl')) {
     video.src = props.video.playlist
     video.play()
@@ -46,6 +58,12 @@ async function attach() {
     hls.attachMedia(video)
     hls.on(HlsClass.Events.MANIFEST_PARSED, () => video.play())
   }
+}
+
+function saveVolume() {
+  const video = el.value
+  if (!video || !attached) return
+  settings.video = { volume: video.volume, muted: video.muted }
 }
 
 onBeforeUnmount(() => hls?.destroy())
@@ -64,5 +82,18 @@ onBeforeUnmount(() => hls?.destroy())
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.video-alt {
+  margin-top: 4px;
+}
+
+.video-alt__text {
+  margin: 4px 0 0;
+  padding: 8px;
+  border-radius: 4px;
+  background: var(--dads-bg-sub, rgb(0 0 0 / 4%));
+  font-size: var(--font-size-14);
+  white-space: pre-wrap;
 }
 </style>

@@ -155,6 +155,19 @@
 
       <v-alert v-if="profile.viewer?.blocking || profile.viewer?.blockedBy" type="info" variant="tonal" class="ma-4">
         {{ profile.viewer?.blocking ? $t('profile.youBlocked') : $t('profile.blockedYou') }}
+        <!-- ブロックされても自分のフォローは残るため、解除できるようにする -->
+        <div v-if="profile.viewer?.blockedBy && !isMe" class="mt-3">
+          <v-btn
+            variant="outlined"
+            size="small"
+            prepend-icon="mdi-account-remove-outline"
+            :loading="unfollowingBlocker"
+            :disabled="blockerUnfollowed"
+            @click="onUnfollowBlocker"
+          >
+            {{ blockerUnfollowed ? $t('profile.blockerUnfollowed') : $t('profile.unfollowBlocker') }}
+          </v-btn>
+        </div>
       </v-alert>
       <template v-else>
         <v-tabs v-model="tab" :show-arrows="mdAndUp" class="profile__tabs" :aria-label="$t('profile.tabsLabel')">
@@ -229,7 +242,7 @@ import type { StarterPackViewBasic } from '@/lib/starterPack'
 import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
 import type { FeedPage } from '@/lib/useFeed'
-import { toggleFollow, toggleMute, toggleBlock } from '@/lib/actions'
+import { toggleFollow, toggleMute, toggleBlock, unfollowByDid } from '@/lib/actions'
 import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
 import { formatCount } from '@/lib/format'
 import { bskyAppUrl, paramString, safeHttpUrl } from '@/lib/uri'
@@ -466,6 +479,26 @@ async function doBlock() {
     await toggleBlock(target)
     await load()
   })
+}
+
+const unfollowingBlocker = ref(false)
+const blockerUnfollowed = ref(false)
+
+/** 自分をブロックした相手へのフォローを探して解除する (相手の情報が見えないため、自分の follow レコードから探す) */
+async function onUnfollowBlocker() {
+  const target = profile.value
+  const myDid = accounts.activeDid
+  if (!target || !myDid) return
+  unfollowingBlocker.value = true
+  try {
+    const n = await unfollowByDid(myDid, target.did)
+    blockerUnfollowed.value = true
+    toast.success(n ? t('profile.blockerUnfollowed') : t('profile.notFollowing'))
+  } catch (e) {
+    catchError(e)
+  } finally {
+    unfollowingBlocker.value = false
+  }
 }
 
 async function copyLink() {

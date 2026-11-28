@@ -22,6 +22,17 @@ export const useSettingsStore = defineStore('settings', {
       apiKey: '',
       targetLang: 'ja',
     },
+    /** 表示の設定 */
+    display: {
+      /** 同じ投稿の 2 回目以降のリポストを畳む */
+      collapseDuplicateReposts: true,
+      /** ALT (代替テキスト) のない画像を含む投稿をフィードで隠す */
+      hideNoAltImages: false,
+      /** いいね・リポスト・返信の数を隠す */
+      hideCounts: false,
+    },
+    /** 動画の音量 (前回の値を次の動画にも使う) */
+    video: { volume: 1, muted: false },
     /** アカウントごとの設定 (キーは DID) */
     accountPrefs: {} as Record<string, Partial<AccountPrefs>>,
   }),

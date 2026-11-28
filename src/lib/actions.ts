@@ -196,3 +196,24 @@ export async function togglePinPost(post: PostView): Promise<void> {
   })
   viewer.pinned = pin
 }
+
+/**
+ * 自分の follow レコードを走査して、指定した相手へのフォローをすべて削除する。
+ * ブロックされた相手は viewer.following が返らないため、レコードを直接探す。戻り値は削除した件数。
+ */
+export async function unfollowByDid(myDid: string, subject: string): Promise<number> {
+  const agent = useAgent()
+  const found: string[] = []
+  let cursor: string | undefined
+  // 1 ページ 100 件、最大 100 ページ (1 万フォロー) まで探す
+  for (let page = 0; page < 100; page++) {
+    const { data } = await agent.com.atproto.repo.listRecords({ repo: myDid, collection: 'app.bsky.graph.follow', cursor, limit: 100 })
+    for (const r of data.records) {
+      if ((r.value as { subject?: string }).subject === subject) found.push(r.uri)
+    }
+    cursor = data.cursor
+    if (!cursor || data.records.length === 0) break
+  }
+  for (const uri of found) await agent.deleteFollow(uri)
+  return found.length
+}
