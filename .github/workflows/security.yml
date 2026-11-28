@@ -1,0 +1,59 @@
+# セキュリティのチェック: 依存の脆弱性 (npm audit)・秘密情報の混入 (gitleaks)・コードの静的解析 (CodeQL)
+# PR と main へのプッシュで実行し、新しく公開された脆弱性に気付けるよう毎週も実行する
+name: Security
+
+on:
+  pull_request:
+    branches: ['main']
+  push:
+    branches: ['main']
+  schedule:
+    # 毎週月曜 06:17 (UTC)
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: npm audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # 重大度 high 以上で失敗 (修正できない既知の指摘は scripts/audit-check.mjs で理由を付けて除外)
+      - run: npm run audit
+
+  secrets:
+    name: 秘密情報のスキャン (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  codeql:
+    name: CodeQL
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v4

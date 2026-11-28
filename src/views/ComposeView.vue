@@ -54,6 +54,23 @@
               maxlength="2000"
               class="mt-1"
             />
+            <!-- 埋め込み情報の説明は公開される ALT に自動では入れず、候補として示して利用者が選ぶ (#108) -->
+            <div v-if="img.altSuggestion && !img.alt.trim()" class="compose__alt-suggestion">
+              <p class="compose__alt-suggestion-label text-body-small">{{ $t('smallPost.altFromMetadata.suggestion') }}</p>
+              <p class="compose__alt-suggestion-text text-body-small">{{ img.altSuggestion }}</p>
+              <v-btn
+                size="small"
+                variant="tonal"
+                class="compose__alt-use"
+                prepend-icon="mdi-text-box-check-outline"
+                @click="img.alt = img.altSuggestion"
+              >
+                {{ $t('smallPost.altFromMetadata.use') }}
+              </v-btn>
+            </div>
+            <p v-else-if="img.altSuggestion && img.alt === img.altSuggestion" class="compose__alt-source text-body-small">
+              {{ $t('smallPost.altFromMetadata.filled') }}
+            </p>
           </figure>
         </div>
 
@@ -130,7 +147,63 @@
             {{ remaining }}
           </span>
         </div>
+        <template v-if="settings.features.postTags && (tagsOpen || tags.length)">
+          <div class="compose__tags">
+            <v-text-field
+              v-model="tagInput"
+              :label="$t('smallPost.tags.label')"
+              prepend-inner-icon="mdi-pound"
+              density="compact"
+              variant="outlined"
+              :hint="$t('smallPost.tags.hint', { n: MAX_TAGS })"
+              :error-messages="tagError ? $t(`smallPost.tags.problem.${tagError}`, { n: MAX_TAGS }) : undefined"
+              :disabled="tags.length >= MAX_TAGS"
+              maxlength="640"
+              class="compose__tag-input"
+              @update:model-value="tagError = null"
+              @keydown.enter="onTagEnter"
+            />
+            <v-btn variant="outlined" class="compose__tag-add" :disabled="!tagInput.trim()" @click="addTagFromInput">{{
+              $t('smallPost.tags.add')
+            }}</v-btn>
+          </div>
+          <div v-if="tags.length" class="compose__tag-chips" role="group" :aria-label="$t('smallPost.tags.title')">
+            <v-chip
+              v-for="(tag, i) in tags"
+              :key="tag"
+              size="small"
+              closable
+              :close-label="$t('smallPost.tags.remove', { tag })"
+              @click:close="tags.splice(i, 1)"
+              >#{{ tag }}</v-chip
+            >
+          </div>
+        </template>
+        <p v-if="labelReminder" class="compose__hint text-body-small">
+          <v-icon icon="mdi-information-outline" size="16" />
+          <span>{{ $t('smallPost.labels.reminder') }}</span>
+        </p>
         <div class="compose__options">
+          <v-btn
+            v-if="settings.features.postTags"
+            variant="text"
+            size="small"
+            prepend-icon="mdi-pound"
+            :aria-expanded="tagsOpen || tags.length > 0"
+            @click="tagsOpen = !tagsOpen"
+          >
+            {{ tags.length ? $t('smallPost.tags.buttonWith', { n: tags.length }) : $t('smallPost.tags.button') }}
+          </v-btn>
+          <v-btn
+            v-if="settings.features.composeLabels && hasMedia"
+            variant="text"
+            size="small"
+            prepend-icon="mdi-shield-alert-outline"
+            class="compose__label-btn"
+            @click="labelsOpen = true"
+          >
+            <span class="text-truncate">{{ labelButtonText }}</span>
+          </v-btn>
           <InteractionSettingsDialog
             v-if="settings.features.interactionSettings"
             v-model="interaction"
@@ -163,6 +236,41 @@
         </div>
       </div>
     </div>
+
+    <v-dialog v-model="labelsOpen" max-width="480" scrollable>
+      <v-card :title="$t('smallPost.labels.title')">
+        <v-card-text>
+          <p class="text-body-small mb-2">{{ $t('smallPost.labels.help') }}</p>
+          <v-radio-group v-model="adultChoice" :label="$t('smallPost.labels.adult')" hide-details>
+            <v-radio value="" :label="$t('smallPost.labels.none')" />
+            <v-radio v-for="v in ADULT_LABELS" :key="v" :value="v">
+              <template #label>
+                <span class="compose__label-option">
+                  <strong>{{ labelName(v) }}</strong>
+                  <span class="text-body-small">{{ $t(`smallPost.labels.desc.${v}`) }}</span>
+                </span>
+              </template>
+            </v-radio>
+          </v-radio-group>
+          <h3 class="text-title-small mt-3">{{ $t('smallPost.labels.other') }}</h3>
+          <v-checkbox v-model="contentLabels.graphic" hide-details>
+            <template #label>
+              <span class="compose__label-option">
+                <strong>{{ labelName(GRAPHIC_LABEL) }}</strong>
+                <span class="text-body-small">{{ $t('smallPost.labels.desc.graphic') }}</span>
+              </span>
+            </template>
+          </v-checkbox>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn variant="text" :disabled="!labelValues(contentLabels).length" @click="contentLabels = { ...NO_LABELS }">{{
+            $t('smallPost.labels.clear')
+          }}</v-btn>
+          <v-spacer />
+          <v-btn variant="text" @click="labelsOpen = false">{{ $t('common.close') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <v-dialog v-model="scheduleOpen" max-width="520" scrollable>
       <v-card :title="$t('composePlus.scheduleTitle')">
@@ -275,9 +383,15 @@ import { formatDate } from '@/lib/format'
 import { useBskyStore } from '@/stores/bsky'
 import { resolvePds, useAgent } from '@/lib/agent'
 import { prepareImage, MAX_IMAGES } from '@/lib/image'
+import { descriptionFromFile } from '@/lib/imageDescription'
 import { buildVideoEmbed, checkVideo, isGif, MAX_VIDEO_ALT, readVideoMeta, uploadVideo, VIDEO_TYPES, VideoUploadError } from '@/lib/video'
 import type { UploadPhase } from '@/lib/video'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
+import { ADULT_LABELS, buildSelfLabels, GRAPHIC_LABEL, isAdultLabel, labelValues, NO_LABELS, shouldRemindLabels } from '@/lib/postLabels'
+import type { ContentLabels } from '@/lib/postLabels'
+import { BUILTIN_LABEL_KEYS } from '@/lib/moderation'
+import { addTag, MAX_TAGS } from '@/lib/postTags'
+import type { TagProblem } from '@/lib/postTags'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
@@ -310,6 +424,8 @@ interface DraftImage {
   file: File
   url: string
   alt: string
+  /** 画像の埋め込み情報にあった説明 (ALT の候補。利用者がボタンで選んだときだけ入れる) (#108) */
+  altSuggestion?: string
 }
 
 const images = ref<DraftImage[]>([])
@@ -320,6 +436,44 @@ const sending = ref(false)
 const interaction = ref<InteractionSettings>(
   bsky.prefs ? interactionFromPrefs(bsky.prefs.postInteractionSettings) : { ...DEFAULT_INTERACTION },
 )
+// 内容ラベル (自己ラベル)。画像・動画を付けたときだけ選べる (#100)
+const contentLabels = ref<ContentLabels>({ ...NO_LABELS })
+const labelsOpen = ref(false)
+const hasMedia = computed(() => images.value.length > 0 || Boolean(video.value))
+const adultChoice = computed({
+  get: () => contentLabels.value.adult ?? '',
+  set: (v: string) => (contentLabels.value = { ...contentLabels.value, adult: isAdultLabel(v) ? v : null }),
+})
+const labelName = (v: string) => (BUILTIN_LABEL_KEYS[v] ? t(BUILTIN_LABEL_KEYS[v]) : v)
+const labelButtonText = computed(() => {
+  const values = labelValues(contentLabels.value)
+  return values.length ? t('smallPost.labels.buttonWith', { labels: values.map(labelName).join('・') }) : t('smallPost.labels.button')
+})
+const labelReminder = computed(
+  () =>
+    settings.features.composeLabels && settings.features.composeLabelReminder && shouldRemindLabels(contentLabels.value, hasMedia.value),
+)
+// 投稿タグ (本文の外に付けるタグ、最大 8 個) (#96)
+const tags = ref<string[]>([])
+const tagsOpen = ref(false)
+const tagInput = ref('')
+const tagError = ref<TagProblem | null>(null)
+/** 入力中のタグを足す。足せなければ false (理由を表示する) */
+function addTagFromInput(): boolean {
+  if (!tagInput.value.trim()) return true
+  const { tags: next, problem } = addTag(tags.value, tagInput.value)
+  tagError.value = problem
+  if (problem) return false
+  tags.value = next
+  tagInput.value = ''
+  return true
+}
+/** Enter でタグを足す (日本語入力の変換確定の Enter では足さない) */
+function onTagEnter(e: KeyboardEvent) {
+  if (e.isComposing || e.keyCode === 229) return
+  e.preventDefault()
+  addTagFromInput()
+}
 // 下書き (サーバ保存)
 const draftId = ref<string | undefined>(undefined)
 const drafts = ref<DraftView[]>([])
@@ -462,8 +616,20 @@ onChange((files) => {
     if (images.value.length >= MAX_IMAGES) break
     if (!file.type.startsWith('image/')) continue
     images.value.push({ file, url: URL.createObjectURL(file), alt: '' })
+    if (settings.features.altFromMetadata) suggestAlt(images.value[images.value.length - 1])
   }
 })
+
+/**
+ * 画像の埋め込み情報 (Exif・XMP・PNG のテキスト) の説明文を、ALT の候補として示す (#108)。
+ * 埋め込み情報には撮影場所などの本人が意図しない内容もあり得るため、公開される ALT には自動で入れない。
+ */
+async function suggestAlt(img: DraftImage) {
+  const description = await descriptionFromFile(img.file)
+  const current = images.value.find((i) => i.url === img.url)
+  if (!description || !current) return
+  current.altSuggestion = description
+}
 const openFiles = () => open()
 
 function removeImage(index: number) {
@@ -605,6 +771,8 @@ async function uploadImages() {
 
 async function send() {
   if (!canSend.value) return
+  // 入力途中のタグも付ける (付けられないときは送らずに理由を表示する)
+  if (settings.features.postTags && !addTagFromInput()) return
   sending.value = true
   try {
     const agent = useAgent()
@@ -641,6 +809,9 @@ async function send() {
     } else if (media) {
       record.embed = media
     }
+    const selfLabels = settings.features.composeLabels ? buildSelfLabels(contentLabels.value, Boolean(media)) : undefined
+    if (selfLabels) record.labels = selfLabels
+    if (settings.features.postTags && tags.value.length) record.tags = [...tags.value]
 
     const created = await agent.post(record)
     // 返信・引用の制限 (threadgate / postgate) を設定する。
@@ -692,6 +863,7 @@ async function send() {
 .compose__image {
   position: relative;
   margin: 0;
+  min-width: 0;
 }
 
 .compose__image img {
@@ -706,6 +878,46 @@ async function send() {
   position: absolute;
   top: 4px;
   right: 4px;
+}
+
+.compose__alt-source {
+  margin: 2px 0 0;
+  color: var(--dads-text-sub);
+}
+
+.compose__alt-suggestion {
+  margin-top: 4px;
+  min-width: 0;
+}
+
+.compose__alt-use {
+  max-width: 100%;
+  height: auto !important;
+  min-height: 32px;
+  padding-block: 4px;
+  white-space: normal;
+  text-align: start;
+}
+
+.compose__alt-use :deep(.v-btn__content) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.compose__alt-suggestion-label {
+  margin: 0;
+  color: var(--dads-text-sub);
+}
+
+.compose__alt-suggestion-text {
+  margin: 2px 0 4px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .compose__video {
@@ -752,6 +964,61 @@ async function send() {
   align-items: center;
   gap: 4px 8px;
   margin-top: 8px;
+}
+
+.compose__tags {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.compose__tag-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.compose__tag-add {
+  flex-shrink: 0;
+  height: 40px !important;
+}
+
+.compose__tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.compose__tag-chips .v-chip {
+  max-width: 100%;
+}
+
+.compose__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 8px 0 0;
+  color: var(--dads-text-sub);
+}
+
+.compose__hint .v-icon {
+  margin-top: 3px;
+}
+
+/* 選んだラベルの名前が長くても、狭い画面ではみ出さないよう省略する */
+.compose__label-btn {
+  max-width: 100%;
+}
+
+.compose__label-btn :deep(.v-btn__content) {
+  min-width: 0;
+}
+
+.compose__label-option {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
 }
 
 .compose__counter {

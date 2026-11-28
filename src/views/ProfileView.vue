@@ -97,7 +97,8 @@
                   <v-list-item
                     :prepend-icon="profile.viewer?.blocking ? 'mdi-account-lock-open' : 'mdi-account-cancel'"
                     :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')"
-                    @click="confirmBlock = true"
+                    :subtitle="blockExpiryText"
+                    @click="onBlock"
                   />
                   <v-list-item
                     prepend-icon="mdi-flag-outline"
@@ -141,6 +142,10 @@
             </div>
             <p class="profile__note-text">{{ note }}</p>
           </section>
+          <p v-if="joinedText" class="profile__joined">
+            <v-icon icon="mdi-calendar-month-outline" size="16" />
+            <time :datetime="profile.createdAt">{{ joinedText }}</time>
+          </p>
           <ul class="profile__stats">
             <li>
               <router-link :to="{ name: 'followers', params: { handle: profile.handle } }"
@@ -196,6 +201,7 @@
 
       <v-alert v-if="profile.viewer?.blocking || profile.viewer?.blockedBy" type="info" variant="tonal" class="ma-4">
         {{ profile.viewer?.blocking ? $t('profile.youBlocked') : $t('profile.blockedYou') }}
+        <div v-if="blockExpiryText" class="text-body-small mt-1">{{ blockExpiryText }}</div>
         <!-- ブロックされても自分のフォローは残るため、解除できるようにする -->
         <div v-if="profile.viewer?.blockedBy && !isMe && settings.features.unfollowBlocker" class="mt-3">
           <v-btn
@@ -291,6 +297,7 @@
 
     <AddToListDialog v-if="profile && settings.features.lists" v-model="addingToList" :profile="profile" />
     <MuteDurationDialog v-if="profile" v-model="choosingMute" :handle="profile.handle" @select="onMuteFor" />
+    <BlockDialog v-if="profile" v-model="choosingBlock" :handle="profile.handle" @select="onBlockFor" />
     <v-dialog v-model="noteDialog" max-width="480">
       <v-card :title="note ? $t('displayPlus.notes.edit') : $t('displayPlus.notes.add')">
         <v-card-text>
@@ -315,11 +322,7 @@
     </v-dialog>
 
     <v-dialog v-model="confirmBlock" max-width="420">
-      <v-card
-        v-if="profile"
-        :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')"
-        :text="profile.viewer?.blocking ? $t('profile.unblockConfirm') : $t('profile.blockConfirm')"
-      >
+      <v-card v-if="profile" :title="$t('profile.unblock')" :text="$t('profile.unblockConfirm')">
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="confirmBlock = false">{{ $t('common.cancel') }}</v-btn>
@@ -355,10 +358,11 @@ import type { FeedPage } from '@/lib/useFeed'
 import { toggleFollow, toggleMute, toggleBlock, unfollowByDid } from '@/lib/actions'
 import AddToListDialog from '@/components/lists/AddToListDialog.vue'
 import MuteDurationDialog from '@/components/common/MuteDurationDialog.vue'
-import { isSoftMuted, muteExpiryOf, muteFor, setMuteExpiry, setSoftMute } from '@/lib/mutes'
+import BlockDialog from '@/components/common/BlockDialog.vue'
+import { blockExpiryOf, blockFor, isSoftMuted, muteExpiryOf, muteFor, setBlockExpiry, setMuteExpiry, setSoftMute } from '@/lib/mutes'
 import type { MuteDuration } from '@/lib/mutes'
 import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatJoinedMonth } from '@/lib/format'
 import { getNote, MAX_NOTE_LENGTH, normalizeNote } from '@/lib/profileNotes'
 import { bskyAppUrl, paramString, safeHttpUrl } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
@@ -435,6 +439,13 @@ const liveEmbed = computed(() => {
 })
 const liveUrl = computed(() => (isLive.value ? safeHttpUrl(liveEmbed.value?.uri) : null))
 const liveTitle = computed(() => liveEmbed.value?.title ?? '')
+
+// 登録日 (#102。getProfile の createdAt を表示言語で「2023年4月」のように表示する)
+const joinedText = computed(() => {
+  if (!settings.features.profileJoinedDate) return ''
+  const month = formatJoinedMonth(profile.value?.createdAt, locale.value)
+  return month ? t('smallProfile.joined', { date: month }) : ''
+})
 
 // Web サイト (profile.website) とリンク (app.bsky.actor.link)
 const websites = computed(() => {
@@ -645,12 +656,39 @@ function onSoftMute() {
   toast.success(t(on ? 'moderationPlus.softMuted' : 'moderationPlus.softUnmuted'))
 }
 
+// ブロックは期間を選ぶダイアログ (#107)、解除は確認ダイアログを開く
+const choosingBlock = ref(false)
+const blockExpiry = computed(() =>
+  profile.value?.viewer?.blocking && settings.features.timedBlock ? blockExpiryOf(accounts.activeDid, profile.value.did) : null,
+)
+const blockExpiryText = computed(() =>
+  blockExpiry.value ? t('smallProfile.block.until', { time: new Date(blockExpiry.value.until).toLocaleString(locale.value) }) : undefined,
+)
+
+function onBlock() {
+  if (profile.value?.viewer?.blocking) confirmBlock.value = true
+  else choosingBlock.value = true
+}
+
+function onBlockFor(duration: MuteDuration) {
+  const target = profile.value
+  const myDid = accounts.activeDid
+  if (!target || !myDid) return
+  run(async () => {
+    await blockFor(myDid, target, duration)
+    toast.success(t('smallProfile.block.done'))
+    await load()
+  })
+}
+
+/** ブロックを解除する */
 async function doBlock() {
   confirmBlock.value = false
   const target = profile.value
-  if (!target) return
+  if (!target?.viewer?.blocking) return
   await run(async () => {
     await toggleBlock(target)
+    setBlockExpiry(accounts.activeDid, target, null)
     await load()
   })
 }
@@ -756,6 +794,15 @@ onActivated(async () => {
 
 .profile__handle {
   opacity: 0.8;
+}
+
+.profile__joined {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 0;
+  font-size: var(--font-size-14);
+  color: var(--dads-text-sub);
 }
 
 .profile__stats {

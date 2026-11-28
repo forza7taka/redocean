@@ -18,3 +18,14 @@
 - **秘密情報**: API キー・トークンをコミットしない。CI のシークレットはビルド時の環境変数としてのみ渡す。
 - 依存の脆弱性で修正できないものは、影響を評価して TODO の見送り欄に記録する (例: #13 zod)。
 - 脆弱性の報告先は GitHub の Security Advisories。
+
+## 必ず行うチェック
+
+- **CI (`.github/workflows/security.yml`)**: PR・main へのプッシュ・毎週月曜に実行する。
+  - `npm audit` (`npm run audit`): 重大度 high 以上で失敗する。
+    - 修正できない既知の指摘は、`scripts/audit-check.mjs` の `ALLOWED` に理由と TODO 番号を書いて除外する (例: zod、#13)。
+  - gitleaks: 秘密情報 (API キー・トークンなど) がコミットに入っていないか、履歴全体を調べる。
+  - CodeQL (`security-extended`): JavaScript / TypeScript の静的解析。結果は GitHub の Security タブに出る。
+- **PR を出す前のセキュリティレビュー**: `reviewer` エージェントに、セキュリティの観点に絞ってレビューを依頼する。
+  - 観点: XSS (v-html・外部データ・URL のスキーム)、外部データ・ファイルの解析での DoS、他人のレコードを書き換えないか、公開の同期や localStorage に載せてよいか、複数アカウントでの取り違え、破壊的な操作の確認。
+  - 指摘 (高・中) は直してから PR を出す。直さないものは理由を議事録に書く。

@@ -16,6 +16,19 @@
               />
               <v-list-item prepend-icon="mdi-delete-outline" :title="$t('starterPack.delete')" @click="confirmDelete = true" />
             </template>
+            <!-- 公開の表示から自分を外してもらう (#121) -->
+            <v-list-item
+              v-if="optOut === 'optOut'"
+              prepend-icon="mdi-account-remove-outline"
+              :title="$t('smallProfile.optOut.menu')"
+              @click="confirmOptOut = true"
+            />
+            <v-list-item
+              v-else-if="optOut === 'undo'"
+              prepend-icon="mdi-undo"
+              :title="$t('smallProfile.optOut.undoMenu')"
+              @click="confirmUndo = true"
+            />
           </v-list>
         </v-menu>
       </template>
@@ -41,6 +54,9 @@
         </div>
       </section>
       <div class="px-4 pb-2">
+        <v-alert v-if="optOut === 'undo'" type="info" variant="tonal" density="compact" class="mb-3">
+          {{ $t('smallProfile.optOut.notice') }}
+        </v-alert>
         <RichTextView v-if="record?.description" :text="record.description" :facets="record.descriptionFacets" />
         <p class="sp-head__stats">
           <span>{{ $t('starterPack.memberCount', { n: formatCount(pack.list?.listItemCount ?? members.length, locale) }) }}</span>
@@ -85,6 +101,31 @@
       />
     </template>
 
+    <v-dialog v-model="confirmOptOut" max-width="460">
+      <v-card :title="$t('smallProfile.optOut.title')">
+        <v-card-text>
+          <p>{{ $t('smallProfile.optOut.text') }}</p>
+          <p class="text-body-small text-medium-emphasis mb-0">{{ $t('smallProfile.optOut.note') }}</p>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="confirmOptOut = false">{{ $t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="optingOut" @click="onOptOut">{{ $t('smallProfile.optOut.confirm') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+    <v-dialog v-model="confirmUndo" max-width="460">
+      <v-card :title="$t('smallProfile.optOut.undoMenu')" :text="$t('smallProfile.optOut.undoText')">
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="confirmUndo = false">{{ $t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="optingOut" @click="onUndoOptOut">{{
+            $t('smallProfile.optOut.undoConfirm')
+          }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <v-dialog v-model="confirmDelete" max-width="420">
       <v-card :title="$t('starterPack.delete')" :text="$t('starterPack.deleteConfirm')">
         <v-card-actions>
@@ -114,7 +155,9 @@ import { formatCount } from '@/lib/format'
 import { paramString, profileRoute } from '@/lib/uri'
 import { deleteStarterPack, fetchMembers, followAll, starterPackRecord, starterPackUri, starterPackWebUrl } from '@/lib/starterPack'
 import type { StarterPackView } from '@/lib/starterPack'
+import { optOutAction, optOutOfList, undoOptOut } from '@/lib/listOptOut'
 import { useAccountsStore } from '@/stores/accounts'
+import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
 import { asError } from '@/types'
@@ -126,6 +169,7 @@ const route = useRoute()
 const router = useRouter()
 const { t, locale } = useI18n()
 const accounts = useAccountsStore()
+const settings = useSettingsStore()
 const { catchError } = useCatchError()
 const toast = useToast()
 const { copy } = useClipboard({ legacy: true })
@@ -141,6 +185,55 @@ const membersLoaded = ref(false)
 const tab = ref<Tab>('members')
 const following = ref(false)
 const confirmDelete = ref(false)
+
+// 公開の表示から自分を外してもらう (#121。app.bsky.graph.referencelistoptout)
+const confirmOptOut = ref(false)
+const confirmUndo = ref(false)
+const optingOut = ref(false)
+/** 自分の referencelistoptout のレコードの URI (list.viewer.referenceListOptOut) */
+const optOutUri = ref<string | undefined>()
+const optOut = computed(() => {
+  const p = pack.value
+  if (!p?.list || !accounts.activeDid || !settings.features.starterPackOptOut || !membersLoaded.value) return null
+  return optOutAction({
+    isCreator: p.creator.did === accounts.activeDid,
+    isMember: members.value.some((m) => m.did === accounts.activeDid),
+    purpose: p.list.purpose,
+    optOutUri: optOutUri.value,
+  })
+})
+
+async function onOptOut() {
+  const me = accounts.activeDid
+  const list = pack.value?.list?.uri
+  if (!me || !list) return
+  optingOut.value = true
+  try {
+    optOutUri.value = await optOutOfList(me, list)
+    confirmOptOut.value = false
+    toast.success(t('smallProfile.optOut.done'))
+  } catch (e) {
+    catchError(e)
+  } finally {
+    optingOut.value = false
+  }
+}
+
+async function onUndoOptOut() {
+  const me = accounts.activeDid
+  if (!me || !optOutUri.value) return
+  optingOut.value = true
+  try {
+    await undoOptOut(me, optOutUri.value)
+    optOutUri.value = undefined
+    confirmUndo.value = false
+    toast.success(t('smallProfile.optOut.undone'))
+  } catch (e) {
+    catchError(e)
+  } finally {
+    optingOut.value = false
+  }
+}
 const deleting = ref(false)
 
 const record = computed(() => (pack.value ? starterPackRecord(pack.value) : null))
@@ -170,6 +263,7 @@ async function load() {
     const did = handle.startsWith('did:') ? handle : (await agent.resolveHandle({ handle })).data.did
     const { data } = await agent.app.bsky.graph.getStarterPack({ starterPack: starterPackUri(did, rkey) })
     pack.value = data.starterPack
+    optOutUri.value = data.starterPack.list?.viewer?.referenceListOptOut
     if (data.starterPack.list) {
       members.value = (await fetchMembers(data.starterPack.list.uri)).map((i) => i.subject)
     }

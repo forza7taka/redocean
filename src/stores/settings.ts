@@ -18,6 +18,11 @@ export interface MuteExpiryEntry {
   handle: string
 }
 
+/** 期限付きブロックの解除予定 (#107)。uri は自分の app.bsky.graph.block レコード */
+export interface BlockExpiryEntry extends MuteExpiryEntry {
+  uri: string
+}
+
 /** 弱いミュートの相手 (一覧の表示用にハンドルなども持つ) */
 export interface SoftMuteEntry {
   did: string
@@ -154,6 +159,26 @@ export const useSettingsStore = defineStore('settings', {
       profileLinks: true,
       /** 年齢確認 (Age Assurance) の状態の確認と開始 (設定画面。国・地域は状態の計算のために Bluesky に送る) */
       ageAssurance: true,
+      /** 記事リンクカードに公開日・読了時間・配信元・書き手を表示する (AppView が返すときだけ) */
+      externalDetails: true,
+      /** 投稿画面で、画像・動画に内容ラベル (成人向け・刺激の強いメディア) を付ける */
+      composeLabels: true,
+      /** 画像・動画にラベルを付けていないときに、付け忘れの注意を出す (投稿は止めない) */
+      composeLabelReminder: true,
+      /** 投稿タグ (本文の外に付けるタグ、最大 8 個) の付与と、投稿に付いたタグの表示 */
+      postTags: true,
+      /** 画像の埋め込み情報 (Exif の ImageDescription など) を ALT の候補として示す (自動では入れない) */
+      altFromMetadata: true,
+      /** プロフィールに登録日 (getProfile の createdAt。年と月) を表示する */
+      profileJoinedDate: true,
+      /** プロフィール編集画面の自己ラベル (自分のアカウントを成人向けと申告する。app.bsky.actor.profile の labels) */
+      profileSelfLabels: true,
+      /** 期限付きブロック (オフにすると期限での自動解除も止まる) */
+      timedBlock: true,
+      /** 通知の画面から、通知の相手をそのままミュート・ブロックする */
+      notificationBlock: true,
+      /** メンバーに入れられたスターターパックの公開の表示から、自分を外してもらう (app.bsky.graph.referencelistoptout) */
+      starterPackOptOut: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -166,6 +191,11 @@ export const useSettingsStore = defineStore('settings', {
      * 端末にだけ保存する (同期レコードは公開されるため入れない)
      */
     muteExpiry: {} as Record<string, Record<string, MuteExpiryEntry>>,
+    /**
+     * 期限付きブロックの解除予定 (アカウントの DID → 相手の DID → 解除予定)。
+     * 端末にだけ保存する (同期レコードは公開されるため入れない)
+     */
+    blockExpiry: {} as Record<string, Record<string, BlockExpiryEntry>>,
     /** 弱いミュートの相手 (アカウントの DID → 相手)。端末にだけ保存する */
     softMutes: {} as Record<string, SoftMuteEntry[]>,
     /** アカウントごとの設定 (キーは DID) */
@@ -225,6 +255,10 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'keepOriginalImage',
       'scheduledPosts',
       'emojiAutocomplete',
+      'composeLabels',
+      'composeLabelReminder',
+      'postTags',
+      'altFromMetadata',
     ],
   },
   {
@@ -245,13 +279,25 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'selfLabels',
       'collapseReplies',
       'keyboardShortcuts',
+      'externalDetails',
     ],
   },
   {
     label: 'profile',
-    keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker', 'mediaGrid', 'profileNotes', 'profileLinks'],
+    keys: [
+      'knownFollowers',
+      'activitySubscription',
+      'starterPacks',
+      'unfollowBlocker',
+      'mediaGrid',
+      'profileNotes',
+      'profileLinks',
+      'profileJoinedDate',
+      'profileSelfLabels',
+      'starterPackOptOut',
+    ],
   },
   { label: 'chat', keys: ['chat', 'chatEmbedGuard'] },
-  { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute', 'ageAssurance'] },
+  { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute', 'ageAssurance', 'timedBlock', 'notificationBlock'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload', 'videoDownload'] },
 ]

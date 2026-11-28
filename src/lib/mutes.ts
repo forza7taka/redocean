@@ -4,7 +4,9 @@ import { hasAgent, useAgent } from '@/lib/agent'
 import { bootstrap } from '@/lib/bootstrap'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
-import type { MuteExpiryEntry, SoftMuteEntry } from '@/stores/settings'
+import type { BlockExpiryEntry, MuteExpiryEntry, SoftMuteEntry } from '@/stores/settings'
+import { AtUri } from '@atproto/api'
+import { toggleBlock } from '@/lib/actions'
 import type { AnyProfileView, FeedViewPost } from '@/types'
 
 // ---- 期限付きミュート (#67) ----
@@ -77,19 +79,98 @@ export async function processExpiredMutes(now = Date.now()): Promise<number> {
   return n
 }
 
-/** 起動時・アカウントの切り替え時・開いている間は 1 分ごとに、期限を過ぎたミュートを解除する */
+// ---- 期限付きブロック (#107) ----
+// ブロックにも期限はないため、ブロックのレコードの URI と解除予定を端末に保存し、期限を過ぎたらレコードを消す。
+// 期限付きミュートと同じく、redocean を開いている間にしか解除されない。
+
+const BLOCK_COLLECTION = 'app.bsky.graph.block'
+
+/** 解除してよいブロックのレコードの rkey (自分のリポジトリの app.bsky.graph.block 以外は null) */
+export function blockRkeyOf(uri: string | undefined, accountDid: string): string | null {
+  if (!uri) return null
+  try {
+    const u = new AtUri(uri)
+    return u.host === accountDid && u.collection === BLOCK_COLLECTION && u.rkey ? u.rkey : null
+  } catch {
+    return null
+  }
+}
+
+export function blockExpiryOf(accountDid: string | null, target: string): BlockExpiryEntry | null {
+  if (!accountDid) return null
+  return useSettingsStore().blockExpiry[accountDid]?.[target] ?? null
+}
+
+export function setBlockExpiry(
+  accountDid: string | null,
+  target: { did: string; handle: string },
+  expiry: { until: string; uri: string } | null,
+) {
+  if (!accountDid) return
+  const settings = useSettingsStore()
+  const current = { ...(settings.blockExpiry[accountDid] ?? {}) }
+  if (expiry) current[target.did] = { until: expiry.until, uri: expiry.uri, handle: target.handle }
+  else delete current[target.did]
+  settings.blockExpiry = { ...settings.blockExpiry, [accountDid]: current }
+}
+
+/** 期間を指定してブロックする (無期限なら解除予定を消す)。すでにブロック中なら期限だけ付け直す */
+export async function blockFor(accountDid: string, profile: AnyProfileView, duration: MuteDuration): Promise<void> {
+  // 操作中にアカウントを切り替えたとき、別のアカウントでブロックしたり、別のアカウントの解除予定として保存したりしない
+  if (useAgent().did !== accountDid) throw new Error('The active account has changed')
+  if (!profile.viewer?.blocking) await toggleBlock(profile)
+  if (useAgent().did !== accountDid) throw new Error('The active account has changed')
+  const until = muteUntil(duration)
+  const uri = profile.viewer?.blocking
+  setBlockExpiry(accountDid, profile, until && uri ? { until, uri } : null)
+}
+
+/** 期限を過ぎたブロックを解除する (アクティブなアカウントのみ)。戻り値は解除した人数 */
+export async function processExpiredBlocks(now = Date.now()): Promise<number> {
+  const accounts = useAccountsStore()
+  const settings = useSettingsStore()
+  const did = accounts.activeDid
+  if (!did || !hasAgent()) return 0
+  const agent = useAgent()
+  let n = 0
+  for (const target of dueExpiries(settings.blockExpiry[did], now)) {
+    const entry = settings.blockExpiry[did]?.[target]
+    const rkey = blockRkeyOf(entry?.uri, did)
+    if (rkey) {
+      try {
+        await agent.app.bsky.graph.block.delete({ repo: did, rkey })
+        n++
+      } catch {
+        // 失敗したら次回に再試行する
+        continue
+      }
+    }
+    if (accounts.activeDid !== did) break
+    // 解除できない (自分のブロックのレコードではない) ものは予定だけ消す
+    setBlockExpiry(did, { did: target, handle: entry?.handle ?? '' }, null)
+  }
+  return n
+}
+
+/**
+ * 起動時・アカウントの切り替え時・開いている間は 1 分ごとに、期限を過ぎたミュート・ブロックを解除する
+ * (期限付きミュート #67 / 期限付きブロック #107)
+ */
 export function useMuteExpiry(interval = 60_000) {
   const accounts = useAccountsStore()
   const settings = useSettingsStore()
   const visibility = useDocumentVisibility()
   let running = false
   async function tick() {
-    if (running || !settings.features.timedMute || !accounts.isLoggedIn) return
+    const mutes = settings.features.timedMute
+    const blocks = settings.features.timedBlock
+    if (running || (!mutes && !blocks) || !accounts.isLoggedIn) return
     running = true
     try {
       // 起動直後はセッションの再開 (bootstrap) を待ってから解除する
       await bootstrap().catch(() => undefined)
-      await processExpiredMutes()
+      if (mutes) await processExpiredMutes()
+      if (blocks) await processExpiredBlocks()
     } finally {
       running = false
     }

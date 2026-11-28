@@ -45,6 +45,12 @@
         :rules="[(v) => graphemes(v) <= 256 || $t('common.tooLong')]"
       />
       <ProfileLinksEditor v-if="settings.features.profileLinks" v-model="links" :loaded="linksLoaded" :error="linksError" />
+      <ProfileSelfLabelsEditor
+        v-if="settings.features.profileSelfLabels"
+        v-model="selfLabels"
+        :loaded="selfLabelsLoaded"
+        :error="selfLabelsError"
+      />
     </div>
   </div>
 </template>
@@ -57,12 +63,22 @@ import { useFileDialog } from '@vueuse/core'
 import { RichText } from '@atproto/api'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ProfileLinksEditor from '@/components/profile/ProfileLinksEditor.vue'
+import ProfileSelfLabelsEditor from '@/components/profile/ProfileSelfLabelsEditor.vue'
 import { useAgent } from '@/lib/agent'
 import { prepareImage } from '@/lib/image'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { buildLinkRefs, deleteLinks, loadProfileLinks, planLinkSave, withProfileLinks, writeLinks } from '@/lib/profileLinks'
 import type { EditableLink } from '@/lib/profileLinks'
+import {
+  buildAccountSelfLabels,
+  MAX_SELF_LABELS,
+  readAccountSelfLabels,
+  sameAccountSelfLabels,
+  SelfLabelsLimitError,
+} from '@/lib/selfLabels'
+import type { AccountSelfLabels } from '@/lib/selfLabels'
+import { asError } from '@/types'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
 
@@ -87,6 +103,11 @@ const links = ref<EditableLink[]>([])
 const linksLoaded = ref(false)
 const linksError = ref(false)
 let originalLinkUris: string[] = []
+/** アカウントの自己ラベル (features.profileSelfLabels)。読み込めて、変えたときだけ保存時に書き込む */
+const selfLabels = ref<AccountSelfLabels>({ adult: null, graphic: false })
+const selfLabelsLoaded = ref(false)
+const selfLabelsError = ref(false)
+let originalSelfLabels: AccountSelfLabels = { adult: null, graphic: false }
 
 const graphemes = (v: string | null | undefined) => new RichText({ text: v ?? '' }).graphemeLength
 
@@ -127,8 +148,26 @@ async function loadLinks() {
   }
 }
 
+async function loadSelfLabels() {
+  const did = accounts.activeDid
+  if (!settings.features.profileSelfLabels || !did) return
+  try {
+    const { data } = await useAgent().com.atproto.repo.getRecord({ repo: did, collection: 'app.bsky.actor.profile', rkey: 'self' })
+    originalSelfLabels = readAccountSelfLabels((data.value as { labels?: unknown }).labels)
+  } catch (e) {
+    // プロフィールのレコードがまだない場合は、ラベルなしとして扱う
+    if (asError(e).error !== 'RecordNotFound') {
+      selfLabelsError.value = true
+      return
+    }
+  }
+  selfLabels.value = { ...originalSelfLabels }
+  selfLabelsLoaded.value = true
+}
+
 onMounted(async () => {
   void loadLinks()
+  void loadSelfLabels()
   try {
     const { data } = await useAgent().getProfile({ actor: accounts.activeDid ?? '' })
     displayName.value = data.displayName ?? ''
@@ -161,6 +200,10 @@ async function save() {
     const editLinks = settings.features.profileLinks && linksLoaded.value
     const plan = editLinks ? planLinkSave(links.value, originalLinkUris, new Date().toISOString(), did) : null
     const refs = plan ? buildLinkRefs(links.value, await writeLinks(agent, did, plan)) : null
+    const labelChoice =
+      settings.features.profileSelfLabels && selfLabelsLoaded.value && !sameAccountSelfLabels(selfLabels.value, originalSelfLabels)
+        ? { ...selfLabels.value }
+        : null
     // 既存レコードを基に更新する (バナーや固定投稿・リンクなど他のフィールドを消さない)
     await agent.upsertProfile((existing) => {
       const next = {
@@ -170,6 +213,12 @@ async function save() {
         pronouns: pronouns.value.trim() || undefined,
         ...(avatar ? { avatar } : {}),
         ...(banner ? { banner } : {}),
+      }
+      // 自己ラベルは変えたときだけ書き換える (redocean が扱わない値は残す)
+      if (labelChoice) {
+        const labels = buildAccountSelfLabels(existing?.labels, labelChoice)
+        if (labels) next.labels = labels
+        else delete next.labels
       }
       return refs ? withProfileLinks(next, refs) : next
     })
@@ -181,7 +230,8 @@ async function save() {
     toast.success(t('common.saved'))
     router.push({ name: 'profile' })
   } catch (e) {
-    catchError(e)
+    if (e instanceof SelfLabelsLimitError) toast.error(t('smallProfile.selfLabel.tooMany', { n: MAX_SELF_LABELS }))
+    else catchError(e)
   } finally {
     busy.value = false
   }

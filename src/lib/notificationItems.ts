@@ -22,7 +22,7 @@ interface NotificationLike {
   uri: string
   reason: string
   reasonSubject?: string
-  author: { viewer?: { muted?: boolean; blocking?: string } }
+  author: { did?: string; viewer?: { muted?: boolean; blocking?: string } }
 }
 
 /** 投稿の内容を取得する必要がある URI (取得済みは除く。getPosts は 25 件ずつ) */
@@ -35,7 +35,10 @@ export function urisToHydrate(list: readonly NotificationLike[], known: (uri: st
   return [...uris].filter((u) => !known(u))
 }
 
-/** ミュート・ブロック中のユーザーからの通知は表示しない */
-export function visibleNotifications<T extends NotificationLike>(list: readonly T[]): T[] {
-  return list.filter((n) => !n.author.viewer?.muted && !n.author.viewer?.blocking)
+/**
+ * ミュート・ブロック中のユーザーからの通知は表示しない。
+ * hidden は通知の画面でその場でミュート・ブロックした相手 (#109。同じ相手の他の通知もまとめて隠す)
+ */
+export function visibleNotifications<T extends NotificationLike>(list: readonly T[], hidden?: ReadonlySet<string>): T[] {
+  return list.filter((n) => !n.author.viewer?.muted && !n.author.viewer?.blocking && !(n.author.did && hidden?.has(n.author.did)))
 }

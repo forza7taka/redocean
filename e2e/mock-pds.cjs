@@ -11,6 +11,10 @@ const proxies = new Set()
 const records = {}
 // プロフィールのリンク (app.bsky.actor.link): rkey -> レコード (#93)
 const linkRecords = {}
+// ブロック (app.bsky.graph.block): rkey -> 相手の DID。getProfile の viewer.blocking に反映する (#107)
+const blockRecords = {}
+// 通知 (listNotifications が返すもの。E2E で必要なときだけ入れる)
+const notifications = []
 const B32 = '234567abcdefghijklmnopqrstuvwxyz'
 let tidSeq = 0
 const nextTid = () => { const n = tidSeq++; return '3mlinkaaaa' + B32[(n >> 10) & 31] + B32[(n >> 5) & 31] + B32[n & 31] }
@@ -38,6 +42,23 @@ const state = { preferences: null }
 const ALICE = { did: 'did:plc:ewvi7nxzyoun6zhxrhs64oiz', handle: 'atproto.com', displayName: 'AT Protocol' }
 const ME_P = { did: 'did:plc:z72i7hdynmk6r22z27h6tvur', handle: 'bsky.app', displayName: 'Bluesky' }
 const now = () => new Date().toISOString()
+// 他の人 (atproto.com) が作り、自分 (bsky.app) をメンバーに入れたスターターパック (#121)
+const ALICE_FULL = { ...ALICE, indexedAt: '2024-01-01T00:00:00.000Z', viewer: {}, labels: [] }
+const MOCK_LIST = `at://${ALICE.did}/app.bsky.graph.list/3kmocklist222`
+const MOCK_PACK = { uri: `at://${ALICE.did}/app.bsky.graph.starterpack/3kmockpack222`, rkey: '3kmockpack222' }
+// 公開の表示から外してもらうレコード (app.bsky.graph.referencelistoptout): リストの URI -> レコードの URI
+const optOuts = {}
+function mockListView() {
+  const viewer = optOuts[MOCK_LIST] ? { referenceListOptOut: optOuts[MOCK_LIST] } : {}
+  return { uri: MOCK_LIST, cid: CID, creator: ALICE_FULL, name: 'redocean テスト用パック', purpose: 'app.bsky.graph.defs#referencelist', listItemCount: 2, indexedAt: '2024-01-01T00:00:00.000Z', viewer, labels: [] }
+}
+function mockPackView() {
+  return {
+    uri: MOCK_PACK.uri, cid: CID, creator: ALICE_FULL, indexedAt: '2024-01-01T00:00:00.000Z', labels: [],
+    record: { $type: 'app.bsky.graph.starterpack', name: 'redocean テスト用パック', description: 'E2E 用のスターターパック', list: MOCK_LIST, createdAt: '2024-01-01T00:00:00.000Z' },
+    list: mockListView(), listItemsSample: [], feeds: [], joinedAllTimeCount: 0, joinedWeekCount: 0,
+  }
+}
 const chat = {
   convos: [
     { id: 'c1', rev: '1', members: [ME_P, ALICE], muted: false, status: 'accepted', unreadCount: 2, kind: { $type: 'chat.bsky.convo.defs#directConvo' } },
@@ -188,6 +209,18 @@ async function install(page, { log = [] } = {}) {
         return json({ drafts })
       case 'app.bsky.graph.getKnownFollowers':
         return json({ subject: {}, followers: [] })
+      // 自分 (bsky.app) がメンバーに入った、他の人のスターターパック (#121)。それ以外は公開 AppView へ
+      case 'app.bsky.graph.getStarterPack':
+        if (url.searchParams.get('starterPack') === MOCK_PACK.uri) return json({ starterPack: mockPackView() })
+        break
+      case 'app.bsky.graph.getList':
+        if (url.searchParams.get('list') === MOCK_LIST) {
+          return json({ list: mockListView(), items: [ALICE_FULL, ME_P].map((subject, i) => ({ uri: `at://${ALICE.did}/app.bsky.graph.listitem/3kmockitem${i}22`, subject })) })
+        }
+        break
+      case 'app.bsky.feed.getListFeed':
+        if (url.searchParams.get('list') === MOCK_LIST) return json({ feed: [] })
+        break
       case 'com.atproto.repo.applyWrites': {
         const body = JSON.parse(req.postData()); calls.push({ nsid, body })
         // 書き込みごとの結果を返す。リンクのレコードは保持して getRecord で返す
@@ -243,10 +276,25 @@ async function install(page, { log = [] } = {}) {
       case 'com.atproto.repo.createRecord': {
         const body = JSON.parse(req.postData())
         posted.push(body)
+        if (body.collection === 'app.bsky.graph.block') {
+          const rkey = nextTid()
+          blockRecords[rkey] = body.record.subject
+          return json({ uri: `at://${ME}/${body.collection}/${rkey}`, cid: CID })
+        }
+        if (body.collection === 'app.bsky.graph.referencelistoptout') {
+          const uri = `at://${ME}/${body.collection}/${nextTid()}`
+          optOuts[body.record.subject] = uri
+          return json({ uri, cid: CID })
+        }
         return json({ uri: `at://${ME}/${body.collection}/3kxxxxxxxxx2a`, cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm' })
       }
       case 'com.atproto.repo.deleteRecord': {
-        const body = JSON.parse(req.postData() || '{}'); calls.push({ nsid, body }); return json({})
+        const body = JSON.parse(req.postData() || '{}'); calls.push({ nsid, body })
+        if (body.collection === 'app.bsky.graph.block') delete blockRecords[body.rkey]
+        if (body.collection === 'app.bsky.graph.referencelistoptout') {
+          for (const [list, uri] of Object.entries(optOuts)) if (uri.endsWith('/' + body.rkey)) delete optOuts[list]
+        }
+        return json({})
       }
       case 'com.atproto.repo.deleteRecord':
         return json({})
@@ -280,13 +328,19 @@ async function install(page, { log = [] } = {}) {
         return json({ error: 'Proxy', message: String(e) }, 502)
       }
     }
-    if (nsid === 'app.bsky.notification.listNotifications') return json({ notifications: [] })
+    if (nsid === 'app.bsky.notification.listNotifications') return json({ notifications })
     if (nsid === 'app.bsky.graph.getMutes') return json({ mutes: [] })
     if (nsid === 'app.bsky.graph.getBlocks') return json({ blocks: [] })
     if (nsid === 'app.bsky.feed.getActorLikes') return json({ feed: [] })
     try {
       const r = await fetch(target, { headers: { 'atproto-accept-labelers': req.headers()['atproto-accept-labelers'] ?? '' } })
-      const text = await r.text()
+      let text = await r.text()
+      // ブロック中の相手は viewer.blocking を付ける (公開 AppView は認証なしのため viewer を返さない)
+      if (nsid === 'app.bsky.actor.getProfile' && r.ok) {
+        const p = JSON.parse(text)
+        const rkey = Object.keys(blockRecords).find((k) => blockRecords[k] === p.did)
+        if (rkey) text = JSON.stringify({ ...p, viewer: { ...(p.viewer ?? {}), blocking: `at://${ME}/app.bsky.graph.block/${rkey}` } })
+      }
       return route.fulfill({ status: r.status, contentType: 'application/json', body: text, headers: { 'access-control-allow-origin': '*' } })
     } catch (e) {
       return json({ error: 'Proxy', message: String(e) }, 502)
@@ -294,4 +348,4 @@ async function install(page, { log = [] } = {}) {
   })
   // 外部画像 CDN はそのまま
 }
-module.exports = { install, posted, calls, ME, proxies, records, linkRecords, ageAssurance }
+module.exports = { install, posted, calls, ME, proxies, records, linkRecords, ageAssurance, blockRecords, notifications, optOuts, MOCK_PACK, MOCK_LIST }
