@@ -443,6 +443,7 @@ onActivated(async () => {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+
   /* アイコンはバナーに重ねるが、ボタンはバナーの下に置く (ヘッダーはバナーから 44px 上に食い込んでいる) */
   padding-top: 52px;
 }
