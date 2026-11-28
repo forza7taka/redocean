@@ -411,6 +411,7 @@ const ja = {
       listMemberCount: '埋め込まれたリストにメンバー数を表示する',
       unfollowBlocker: 'ブロックしてきた相手のフォロー解除ボタンを表示する',
       infiniteScroll: '下までスクロールしたら続きを自動で読み込む（オフにすると「さらに読み込む」ボタンで読み込みます）',
+      mergedFeed: '保存したフィードをまとめた「すべて」タブ',
     },
     locale: '表示言語',
     localeAuto: '端末の設定に合わせる',
@@ -550,6 +551,10 @@ const ja = {
     title: 'ページが見つかりません',
     message: 'お探しのページは存在しないか、移動した可能性があります。',
     home: 'ホームへ戻る',
+  },
+  feedsPlus: {
+    merged: 'すべて',
+    mergedNote: '保存したフィードのうち、先頭の {n} 件をまとめて表示しています。',
   },
 }
 
@@ -965,6 +970,7 @@ const en = {
       listMemberCount: 'Show member counts of embedded lists',
       unfollowBlocker: 'Show a button to unfollow accounts that blocked you',
       infiniteScroll: 'Load more automatically when you scroll to the bottom (when off, use the “Load more” button)',
+      mergedFeed: 'An "All" tab that merges your saved feeds',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -1104,6 +1110,10 @@ const en = {
     title: 'Page not found',
     message: 'The page you are looking for does not exist or has moved.',
     home: 'Back to home',
+  },
+  feedsPlus: {
+    merged: 'All',
+    mergedNote: 'Showing the first {n} of your saved feeds merged together.',
   },
 }
 

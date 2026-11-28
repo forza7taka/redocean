@@ -4,6 +4,7 @@
     <div class="home-tabs">
       <v-tabs v-model="tab" :show-arrows="mdAndUp" density="comfortable" :aria-label="$t('feeds.tabs')">
         <v-tab v-for="f in tabs" :key="f.id" :value="f.id">{{ nameOf(f) }}</v-tab>
+        <v-tab v-if="showMerged" :value="MERGED_TAB_ID" prepend-icon="mdi-layers-outline">{{ $t('feedsPlus.merged') }}</v-tab>
       </v-tabs>
       <v-btn v-if="all" icon="mdi-cog-outline" variant="text" :to="{ name: 'customFeedSort' }" :aria-label="$t('feeds.manage')" />
     </div>
@@ -12,7 +13,8 @@
       <v-btn class="mt-4" :to="{ name: 'customFeedList' }" variant="flat" color="primary">{{ $t('feeds.discover') }}</v-btn>
     </div>
     <keep-alive :max="5">
-      <SavedFeedPane v-if="current" :key="current.id" :feed="current" />
+      <MergedFeedPane v-if="tab === MERGED_TAB_ID && showMerged" :key="mergedKey" :feeds="mergedSources" />
+      <SavedFeedPane v-else-if="current" :key="current.id" :feed="current" />
     </keep-alive>
   </div>
 </template>
@@ -22,7 +24,10 @@ import { useDisplay } from 'vuetify'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SavedFeedPane from '@/components/post/SavedFeedPane.vue'
+import MergedFeedPane from '@/components/post/MergedFeedPane.vue'
+import { MERGED_TAB_ID } from '@/lib/mergedFeed'
 import { useBskyStore } from '@/stores/bsky'
+import { useSettingsStore } from '@/stores/settings'
 import { feedName, loadFeedNames } from '@/lib/feedNames'
 import type { SavedFeed } from '@/types'
 
@@ -34,6 +39,7 @@ const props = defineProps({
 })
 const { t } = useI18n()
 const bsky = useBskyStore()
+const settings = useSettingsStore()
 const tab = ref<string | null>(null)
 
 const FOLLOWING: SavedFeed = { id: 'following', type: 'timeline', value: 'following', pinned: true }
@@ -46,6 +52,21 @@ const tabs = computed(() => {
   return list
 })
 const current = computed(() => tabs.value.find((f) => f.id === tab.value) ?? tabs.value[0] ?? null)
+
+// 「すべて」: 保存済みフィード (ピン留めしていないものも含む) を時刻順にまとめる。2 つ以上あるときだけ出す
+const mergedSources = computed(() => {
+  const list = bsky.savedFeeds.filter((f) => ['timeline', 'feed', 'list'].includes(f.type))
+  return list.some((f) => f.type === 'timeline') ? list : [FOLLOWING, ...list]
+})
+const showMerged = computed(() => settings.features.mergedFeed && mergedSources.value.length >= 2)
+// まとめるフィードが変わったら作り直す
+const mergedKey = computed(() => `merged:${mergedSources.value.map((f) => f.value).join(',')}`)
+
+// 選んでいたタブが消えた (機能をオフにした) ときは先頭に戻す
+watch(showMerged, () => {
+  const exists = tabs.value.some((f) => f.id === tab.value) || (tab.value === MERGED_TAB_ID && showMerged.value)
+  if (!exists) tab.value = tabs.value[0]?.id ?? null
+})
 
 function nameOf(f: SavedFeed) {
   if (f.type === 'timeline') return t('feeds.following')

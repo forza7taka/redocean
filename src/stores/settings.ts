@@ -88,6 +88,8 @@ export const useSettingsStore = defineStore('settings', {
       unfollowBlocker: true,
       /** 無限スクロール (下までスクロールしたら続きを自動で読み込む。オフでは「さらに読み込む」ボタン) */
       infiniteScroll: true,
+      /** 保存したフィードをまとめた「全部入り」フィード (ホーム・フィードのタブ) */
+      mergedFeed: true,
     },
     /** 設定の同期 (アカウントごと。キーは DID) */
     sync: {} as Record<string, SyncState>,
@@ -128,7 +130,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
     label: 'post',
     keys: ['bookmarks', 'drafts', 'interactionSettings', 'threadMute', 'pinPost', 'engagementLists', 'translation', 'permalink'],
   },
-  { label: 'browse', keys: ['trends', 'popular', 'suggestions', 'searchMediaFilter', 'listMemberCount', 'infiniteScroll'] },
+  { label: 'browse', keys: ['trends', 'popular', 'suggestions', 'searchMediaFilter', 'listMemberCount', 'infiniteScroll', 'mergedFeed'] },
   { label: 'profile', keys: ['knownFollowers', 'activitySubscription', 'starterPacks', 'unfollowBlocker'] },
   { label: 'chat', keys: ['chat'] },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt'] },
