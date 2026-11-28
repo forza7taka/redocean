@@ -3,6 +3,7 @@ import { watchDebounced } from '@vueuse/core'
 import { hasAgent, useAgent } from '@/lib/agent'
 import { asError } from '@/types'
 import type { AppLocale, Handed, PushPrefs } from '@/types'
+import { isAppLocale } from '@/lang/locales'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
@@ -76,7 +77,7 @@ export function applySyncedSettings(did: string, data: unknown): boolean {
   const app = data.app
   if (isRecord(app)) {
     if (app.handed === 'left' || app.handed === 'right') settings.handed = app.handed
-    if (app.locale === null || app.locale === 'ja' || app.locale === 'en') settings.locale = app.locale
+    if (app.locale === null || isAppLocale(app.locale)) settings.locale = app.locale
     if (typeof app.translationTargetLang === 'string' && /^[a-zA-Z-]{2,10}$/.test(app.translationTargetLang)) {
       settings.translation.targetLang = app.translationTargetLang
     }

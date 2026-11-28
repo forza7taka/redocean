@@ -26,7 +26,8 @@ Bluesky (AT Protocol) の Web クライアント。Vue 3 + TypeScript (strict) +
 - **TODO と議事録を残す**。
   - TODO は `docs/todo.md`。通し番号で、振り直さない。
   - 議事録は `docs/minutes/NN-*.md`。議題ごとに 1 ファイルで、`docs/minutes/README.md` の索引にも追加する。
-- 表示文言は `src/lang/message.ts` に日本語と英語の両方を書く。vue-i18n では `@` を `{'@'}` と書く。
+- 表示文言は `src/lang/<言語>.ts` に書く (ja が基準。en・es・de・pt-BR・fr・ko も同じキーが必要で、抜けは型チェックと tests/i18n.test.ts で検出)。
+  vue-i18n では `@` を `{'@'}` と書く。新しい文言は全言語に足す (訳せない場合は英語を入れ、議事録に残す)。
 - 画面を変えたら、モック PDS の E2E と axe-core で確認する (違反 0 件・スマートフォン幅で横スクロールなし)。
   - **追加・変更した画面は、必ずスマートフォン幅 (390px と 320px) でもスクリーンショットを撮り、目で確認する。**
     `npm run e2e:shots -- /変更した画面 --narrow`。報告にもスマートフォンでの確認結果を書く。

@@ -59,10 +59,10 @@
 
     <v-bottom-navigation v-if="accounts.isLoggedIn && !mdAndUp" grow :aria-label="$t('nav.main')">
       <v-btn :to="{ name: 'home' }"
-        ><v-icon icon="mdi-home-outline" /><span class="bottom-nav__label">{{ $t('nav.home') }}</span></v-btn
+        ><v-icon icon="mdi-home-outline" /><span class="bottom-nav__label">{{ $t('nav.short.home') }}</span></v-btn
       >
       <v-btn :to="{ name: 'search' }"
-        ><v-icon icon="mdi-magnify" /><span class="bottom-nav__label">{{ $t('nav.search') }}</span></v-btn
+        ><v-icon icon="mdi-magnify" /><span class="bottom-nav__label">{{ $t('nav.short.search') }}</span></v-btn
       >
       <v-btn
         v-if="settings.features.chat"
@@ -71,15 +71,15 @@
       >
         <v-badge v-if="bsky.chatUnread" dot color="error"><v-icon icon="mdi-message-outline" /></v-badge>
         <v-icon v-else icon="mdi-message-outline" />
-        <span class="bottom-nav__label">{{ $t('nav.chat') }}</span>
+        <span class="bottom-nav__label">{{ $t('nav.short.chat') }}</span>
       </v-btn>
       <v-btn :to="{ name: 'notification' }" :aria-label="bsky.unreadCount ? $t('notification.unread', { n: bsky.unreadCount }) : undefined">
         <v-badge v-if="bsky.unreadCount" dot color="error"><v-icon icon="mdi-bell-outline" /></v-badge>
         <v-icon v-else icon="mdi-bell-outline" />
-        <span class="bottom-nav__label">{{ $t('nav.notifications') }}</span>
+        <span class="bottom-nav__label">{{ $t('nav.short.notifications') }}</span>
       </v-btn>
       <v-btn :to="{ name: 'profile' }" exact
-        ><v-icon icon="mdi-account-outline" /><span class="bottom-nav__label">{{ $t('nav.profile') }}</span></v-btn
+        ><v-icon icon="mdi-account-outline" /><span class="bottom-nav__label">{{ $t('nav.short.profile') }}</span></v-btn
       >
     </v-bottom-navigation>
 
@@ -105,6 +105,7 @@ import { useSettingsSync } from '@/lib/settingsSync'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
+import { detectLocale, vuetifyLocaleOf } from '@/lang/locales'
 
 const route = useRoute()
 const router = useRouter()
@@ -145,9 +146,9 @@ useSettingsSync()
 
 // 表示言語の反映
 watchEffect(() => {
-  const preferred = settings.locale ?? (navigator.language?.startsWith('ja') ? 'ja' : 'en')
+  const preferred = settings.locale ?? detectLocale(navigator.languages ?? [navigator.language])
   locale.value = preferred
-  vuetifyLocale.current.value = preferred
+  vuetifyLocale.current.value = vuetifyLocaleOf(preferred)
   document.documentElement.lang = preferred
 })
 

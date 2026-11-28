@@ -59,7 +59,7 @@
 - Bluesky 公式のモデレーション設定（成人向けコンテンツ・ラベル・ミュートワード）、ラベラーの購読と管理
 - 期限付きミュート、弱いミュート（フィードだけ隠す）
 - 複数アカウントの切り替え（アカウントごとの識別色）
-- 表示言語（日本語 / English）、投稿ボタンの左右位置
+- 表示言語（日本語・English・Español・Deutsch・Português (Brasil)・Français・한국어）、投稿ボタンの左右位置
 - 表示の設定（同じ投稿のリポストをまとめる、ALT のない画像を隠す、いいね数などを隠す）
 - Google Cloud Translation API による翻訳（任意、API キーが必要）
 - 設定の同期（Bluesky のアカウントに保存して他の端末で読み込む、ファイルへの書き出し・読み込み）
@@ -128,7 +128,7 @@ src/
   lib/          Bluesky 連携・フィード取得・モデレーション・投稿の制限・下書きなどのロジック
   stores/       Pinia ストア (accounts / settings / bsky)
   styles/       共通スタイルと DADS 用の上書き (配色は styles/dads.css と plugins/vuetify.ts)
-  lang/         表示文言 (日本語 / 英語)
+  lang/         表示文言 (言語ごとのファイル。ja.ts が基準、一覧は locales.ts)
   types.ts      共通の型定義
 public/
   logo.svg      ロゴ (アイコン類はここから生成)

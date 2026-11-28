@@ -6,11 +6,7 @@
       <h2 class="section-title">{{ $t('settings.app') }}</h2>
       <v-select
         v-model="settings.locale"
-        :items="[
-          { title: $t('settings.localeAuto'), value: null },
-          { title: '日本語', value: 'ja' },
-          { title: 'English', value: 'en' },
-        ]"
+        :items="[{ title: $t('settings.localeAuto'), value: null }, ...LOCALES.map((l) => ({ title: l.name, value: l.code }))]"
         :label="$t('settings.locale')"
         variant="outlined"
       />
@@ -192,6 +188,7 @@ import SettingsSyncPanel from '@/components/settings/SettingsSyncPanel.vue'
 import FeedReadingSettings from '@/components/settings/FeedReadingSettings.vue'
 import AgeAssuranceSettings from '@/components/settings/AgeAssuranceSettings.vue'
 import { FEATURE_GROUPS } from '@/stores/settings'
+import { LOCALES } from '@/lang/locales'
 import { computed } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ChatSettings from '@/components/chat/ChatSettings.vue'

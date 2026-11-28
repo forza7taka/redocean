@@ -16,7 +16,7 @@ description: redocean の機能を実装する担当。TODO 番号や要望を�
 - Bluesky の API は公式 SDK `@atproto/api` で呼ぶ。上限値は lexicon から確認する。
 - 基本機能以外は `settings.features` にキーを足す。
   - `FEATURE_GROUPS` に入れ、文言を ja / en で書き、入口すべてをその設定で囲む。
-- 文言は `src/lang/message.ts` に ja / en を書く (`@` は `{'@'}`)。
+- 文言は `src/lang/<言語>.ts` の全 7 言語に書く (`@` は `{'@'}`。抜けは tests/i18n.test.ts で検出)。
 - KeepAlive のため、ルートパラメータは setup で 1 回だけ `paramString` で読む。
 - スマートフォン幅 (320〜390px) で崩れないようにし、アイコンボタンには aria-label を付ける。
 - ロジックは `src/lib/` に切り出し、`tests/` にユニットテストを追加する。

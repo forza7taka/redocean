@@ -99,7 +99,8 @@ export function isPlausibleEmail(v: string): boolean {
 
 /** 手順のメールの言語 (表示言語に合わせる) */
 export function beginLanguage(locale: string): string {
-  return locale.toLowerCase().startsWith('ja') ? 'ja' : 'en'
+  const base = locale.toLowerCase().split('-')[0]
+  return ['ja', 'en', 'es', 'de', 'pt', 'fr', 'ko'].includes(base) ? base : 'en'
 }
 
 export type BeginErrorKey = 'invalidEmail' | 'regionNotSupported' | 'invalidInitiation' | 'unknown'

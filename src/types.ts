@@ -55,7 +55,7 @@ export interface AccountPrefs {
 }
 
 export type Handed = 'right' | 'left'
-export type AppLocale = 'ja' | 'en'
+export type { AppLocale } from '@/lang/locales'
 
 /** 画像表示用 (images#viewImage と gallery#viewImage の共通形) */
 export interface DisplayImage {

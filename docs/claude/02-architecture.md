@@ -20,7 +20,7 @@ src/
                     - moderation, chat, starterPack, settingsSync, post, uri など
   stores/           accounts (ログイン中のアカウント)、settings (端末の設定)、bsky (Bluesky の preferences・未読数)
   common/           catchError, toast
-  lang/message.ts   文言 (ja / en)
+  lang/             文言。言語ごとのファイル (ja.ts が基準、en・es・de・pt-BR・fr・ko)、一覧は locales.ts、message.ts で束ねる
   styles/           dads.css (配色・トークン)、layers.css、main.css
   types.ts          共通の型、asError
 tests/              Vitest
