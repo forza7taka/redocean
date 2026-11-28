@@ -70,6 +70,7 @@ npm run typecheck      # vue-tsc による型チェック (strict)
 npm test               # Vitest
 npm run build          # 型チェック後、dist/ に本番ビルドを出力
 npm run preview        # ビルド結果の確認
+npm run check          # CI と同じチェック (lint・書式・テスト・型チェック・ビルド) をまとめて実行
 ```
 
 ### 環境変数
