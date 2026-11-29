@@ -171,6 +171,8 @@ export const useSettingsStore = defineStore('settings', {
       postTags: true,
       /** 画像の埋め込み情報 (Exif の ImageDescription など) を ALT の候補として示す (自動では入れない) */
       altFromMetadata: true,
+      /** 5〜10 枚の画像投稿 (app.bsky.embed.gallery。オフでは従来どおり 4 枚まで) */
+      galleryPost: true,
       /** プロフィールに登録日 (getProfile の createdAt。年と月) を表示する */
       profileJoinedDate: true,
       /** プロフィール編集画面の自己ラベル (自分のアカウントを成人向けと申告する。app.bsky.actor.profile の labels) */
@@ -273,6 +275,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'composeLabelReminder',
       'postTags',
       'altFromMetadata',
+      'galleryPost',
     ],
   },
   {

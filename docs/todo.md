@@ -114,6 +114,7 @@
 - [x] #129 スレッドの先頭へ戻るボタン (#12343: 0)。親投稿のあるスレッドで下へスクロールすると「先頭の投稿へ」ボタンを浮かせて出す。設定でオフにできる ([議事録 36](./minutes/36-thread-top-button.md))
 - [x] #153 依存の更新 (2026-11-29)。Capacitor 8.6.3、AndroidX (activity 1.13.0・appcompat 1.8.0・core 1.18.0・fragment 1.9.1・webkit 1.18.0)、AGP 8.13.2、google-services 4.6.0、Gradle 8.14.8。TypeScript 7・AGP 9 / Gradle 9 / compileSdk 37・Cordova 15 は対応待ちで見送り。間接依存は #154 ([議事録 37](./minutes/37-dependency-update.md))
 - [x] #89 使っていないブランチの削除 (2026-11-29)。dev・staging と、閉じた Dependabot の PR のブランチ 2 本 (同じ変更は main に入っている) を削除した。どれも main にない変更はなかった。戻すときの最後のコミット: dev `a3879d9`、staging `9a7e3dc`、dependabot/github_actions/actions/checkout-7 `353b85a`、dependabot/github_actions/actions/upload-pages-artifact-5 `77d39b5`
+- [x] #95 5〜10 枚の画像投稿 (ギャラリー)。5 枚以上は app.bsky.embed.gallery、4 枚までは従来の app.bsky.embed.images で送る。設定でオフにでき、オフでは 4 枚まで ([議事録 38](./minutes/38-gallery-post.md))
 
 ## 作業中
 
@@ -160,9 +161,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 2026-11-28 の要望調査から (議事録 26)。
 - 要望の強さは social-app の issue の 👍 数 (https://github.com/bluesky-social/social-app/issues/番号)。他クライアントの状況はほぼ未確認。
 
-- [ ] #95 5〜10 枚の画像投稿 (ギャラリー)
-  - 要望: #10339 (👍 79)、#10828 (👍 4)。公式アプリは対応済み。redocean は表示のみ対応 (投稿は 4 枚まで)
-  - 実装メモ: app.bsky.embed.gallery (lexicon 上限 20、作成画面のソフト上限 10)。各 2MB、aspectRatio 必須
 - [ ] #98 フォロー中の人をまとめてリストに追加
   - 要望: #5818 (👍 24)
   - 実装メモ: getFollows + applyWrites (listitem)

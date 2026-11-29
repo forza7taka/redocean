@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { lexicons } from '@atproto/api'
-import { canSendOriginal, encodeCandidates, hasTransparency, MAX_IMAGE_BYTES, stripJpegMetadata, stripPngMetadata } from '@/lib/image'
+import { BlobRef, lexicons } from '@atproto/api'
+import { CID } from 'multiformats/cid'
+import {
+  canSendOriginal,
+  encodeCandidates,
+  hasTransparency,
+  imageEmbedOf,
+  MAX_GALLERY_IMAGES,
+  MAX_IMAGE_BYTES,
+  stripJpegMetadata,
+  stripPngMetadata,
+} from '@/lib/image'
 
 const seg = (marker: number, payload: number[]) => [0xff, marker, (payload.length + 2) >> 8, (payload.length + 2) & 0xff, ...payload]
 const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0))
@@ -108,5 +118,41 @@ describe('stripPngMetadata', () => {
   })
   it('PNG でなければ null', () => {
     expect(stripPngMetadata(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]))).toBe(null)
+  })
+})
+
+describe('imageEmbedOf (#95)', () => {
+  const blob = new BlobRef(CID.parse('bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku'), 'image/jpeg', 1000)
+  const uploaded = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ image: blob, alt: `画像 ${i + 1}`, aspectRatio: { width: 4, height: 3 } }))
+  const post = (embed: unknown) => ({ $type: 'app.bsky.feed.post', text: '', createdAt: new Date().toISOString(), embed })
+
+  it('4 枚までは従来の images、5 枚以上は gallery にする', () => {
+    expect(imageEmbedOf(uploaded(4)).$type).toBe('app.bsky.embed.images')
+    const g = imageEmbedOf(uploaded(5))
+    expect(g.$type).toBe('app.bsky.embed.gallery')
+    expect(g.$type === 'app.bsky.embed.gallery' && g.items.length).toBe(5)
+  })
+
+  it('作れる投稿レコードは lexicon に合う (1・4・5・10 枚)', () => {
+    for (const n of [1, 4, 5, MAX_GALLERY_IMAGES]) {
+      expect(() => lexicons.assertValidRecord('app.bsky.feed.post', post(imageEmbedOf(uploaded(n))))).not.toThrow()
+    }
+  })
+
+  it('引用に付けたギャラリーも lexicon に合う', () => {
+    const quoted = { uri: 'at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3n2ozugncr22j', cid: blob.ref.toString() }
+    const embed = {
+      $type: 'app.bsky.embed.recordWithMedia',
+      record: { $type: 'app.bsky.embed.record', record: quoted },
+      media: imageEmbedOf(uploaded(5)),
+    }
+    expect(() => lexicons.assertValidRecord('app.bsky.feed.post', post(embed))).not.toThrow()
+  })
+
+  it('作成画面の上限 (10 枚) は lexicon の上限 (20) 以下で、超えると作らない', () => {
+    const def = lexicons.getDef('app.bsky.embed.gallery') as unknown as { properties: { items: { maxLength: number } } }
+    expect(MAX_GALLERY_IMAGES).toBeLessThanOrEqual(def.properties.items.maxLength)
+    expect(() => imageEmbedOf(uploaded(MAX_GALLERY_IMAGES + 1))).toThrow()
   })
 })

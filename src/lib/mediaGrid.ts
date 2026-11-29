@@ -12,6 +12,7 @@ export interface MediaThumb {
 interface EmbedLike {
   $type?: string
   images?: { thumb?: unknown; alt?: unknown }[]
+  items?: { $type?: unknown; thumbnail?: unknown; alt?: unknown }[]
   thumbnail?: unknown
   alt?: unknown
   media?: EmbedLike
@@ -29,6 +30,12 @@ export function mediaThumb(post: { embed?: unknown } | null | undefined): MediaT
     const first = e.images[0]!
     const thumb = httpUrl(first.thumb)
     return thumb ? { thumb, alt: text(first.alt), count: e.images.length, video: false } : null
+  }
+  // ギャラリー (5 枚以上。#95)
+  if (e.$type === 'app.bsky.embed.gallery#view') {
+    const items = (e.items ?? []).filter((i) => i.$type === 'app.bsky.embed.gallery#viewImage')
+    const thumb = httpUrl(items[0]?.thumbnail)
+    return thumb ? { thumb, alt: text(items[0]!.alt), count: items.length, video: false } : null
   }
   if (e.$type === 'app.bsky.embed.video#view') {
     const thumb = httpUrl(e.thumbnail)

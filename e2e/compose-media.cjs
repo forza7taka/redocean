@@ -185,6 +185,34 @@ async function attach(page, files) {
     check(false, `lexicon の検証: ${e.message}`)
   }
 
+  // ---- #95 5 枚以上はギャラリー (app.bsky.embed.gallery)。上限 10 枚 ----
+  await page.goto(BASE + '/post')
+  await page.waitForTimeout(1000)
+  const small = await makeImage(page, { width: 160, height: 90, type: 'image/jpeg' })
+  const many = Array.from({ length: 11 }, (_, i) => ({ name: `g${i + 1}.jpg`, mimeType: 'image/jpeg', buffer: small }))
+  await attach(page, many.slice(0, 6))
+  await attach(page, many.slice(6))
+  const attached = await page.locator('.compose__image').count()
+  check(attached === 10, `画像は 10 枚まで付けられる (${attached})`)
+  check(await page.getByRole('button', { name: '画像を追加' }).isDisabled(), '10 枚付けたら画像の追加ボタンを無効にする')
+  const uploadsBefore = uploads.length
+  await page.getByLabel('本文').fill('ギャラリーのテスト')
+  await page.getByRole('button', { name: '投稿する' }).click()
+  await page.waitForURL('**/home', { timeout: 60000 }).catch(() => undefined)
+  check(uploads.length - uploadsBefore === 10, `画像を 10 枚アップロード (${uploads.length - uploadsBefore})`)
+  const galleryRecord = posted.at(-1)?.record
+  try {
+    lexicons.assertValidRecord('app.bsky.feed.post', jsonToLex(galleryRecord))
+    check(
+      galleryRecord.embed.$type === 'app.bsky.embed.gallery' &&
+        galleryRecord.embed.items.length === 10 &&
+        galleryRecord.embed.items.every((i) => i.$type === 'app.bsky.embed.gallery#image' && i.aspectRatio.width === 160),
+      'gallery の投稿レコードは lexicon に合い、各画像に aspectRatio が付く',
+    )
+  } catch (e) {
+    check(false, `gallery の lexicon の検証: ${e.message}`)
+  }
+
   // ---- #30 動画 ----
   const mp4 = makeVideo('mp4', ['-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=10', '-t', '2', '-pix_fmt', 'yuv420p'])
   const gif = makeVideo('gif', ['-f', 'lavfi', '-i', 'testsrc=size=120x80:rate=5', '-t', '1'])

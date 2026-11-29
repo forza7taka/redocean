@@ -515,6 +515,8 @@ const fr: Messages = {
       composeLabelReminder: 'Me rappeler quand des images ou vidéos n’ont pas d’étiquette',
       postTags: 'Ajouter et afficher des tags de post (jusqu’à 8, hors du texte)',
       altFromMetadata: 'Suggérer un texte ALT depuis les métadonnées de l’image (description Exif, etc.)',
+      galleryPost:
+        'Joindre jusqu’à 10 images à une publication (désactivé : jusqu’à 4. Les publications de 5 images ou plus peuvent ne pas s’afficher dans les apps qui ne les prennent pas en charge)',
       profileJoinedDate: 'Afficher la date d’inscription (mois de création du compte) sur les profils',
       profileSelfLabels: 'Auto-étiquettes dans la modification du profil (signaler votre compte comme contenu pour adultes)',
       timedBlock: 'Blocages temporaires (désactiver ceci arrête aussi le déblocage automatique)',

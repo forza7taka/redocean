@@ -116,7 +116,7 @@
           <v-btn
             icon="mdi-image-plus-outline"
             variant="text"
-            :disabled="images.length >= MAX_IMAGES || Boolean(video)"
+            :disabled="images.length >= maxImages || Boolean(video)"
             :aria-label="$t('compose.addImage')"
             @click="openFiles()"
           />
@@ -382,7 +382,7 @@ import type { DraftView } from '@/lib/drafts'
 import { formatDate } from '@/lib/format'
 import { useBskyStore } from '@/stores/bsky'
 import { resolvePds, useAgent } from '@/lib/agent'
-import { prepareImage, MAX_IMAGES } from '@/lib/image'
+import { imageEmbedOf, prepareImage, MAX_GALLERY_IMAGES, MAX_IMAGES } from '@/lib/image'
 import { descriptionFromFile } from '@/lib/imageDescription'
 import { buildVideoEmbed, checkVideo, isGif, MAX_VIDEO_ALT, readVideoMeta, uploadVideo, VIDEO_TYPES, VideoUploadError } from '@/lib/video'
 import type { UploadPhase } from '@/lib/video'
@@ -401,7 +401,7 @@ import { composeIntentText } from '@/lib/intent'
 import { recordOf } from '@/lib/post'
 import type { PostRecord } from '@/lib/post'
 import { AtpAgent } from '@atproto/api'
-import type { $Typed, AppBskyEmbedImages, AppBskyEmbedVideo, BlobRef } from '@atproto/api'
+import type { $Typed, AppBskyEmbedGallery, AppBskyEmbedImages, AppBskyEmbedVideo, BlobRef } from '@atproto/api'
 import type { PostView } from '@/types'
 import { IS_ANDROID_APP } from '@/lib/platform'
 
@@ -441,6 +441,8 @@ const interaction = ref<InteractionSettings>(
 const contentLabels = ref<ContentLabels>({ ...NO_LABELS })
 const labelsOpen = ref(false)
 const hasMedia = computed(() => images.value.length > 0 || Boolean(video.value))
+// 付けられる画像の枚数 (#95: ギャラリーがオンなら 10 枚まで)
+const maxImages = computed(() => (settings.features.galleryPost ? MAX_GALLERY_IMAGES : MAX_IMAGES))
 const adultChoice = computed({
   get: () => contentLabels.value.adult ?? '',
   set: (v: string) => (contentLabels.value = { ...contentLabels.value, adult: isAdultLabel(v) ? v : null }),
@@ -607,6 +609,8 @@ const canSend = computed(
     remaining.value >= 0 &&
     langs.value.length <= 3 &&
     (text.value.trim().length > 0 || images.value.length > 0 || Boolean(video.value)) &&
+    // 付けたあとに設定で上限が下がったときは送らない (#95)
+    images.value.length <= maxImages.value &&
     (!video.value || Boolean(video.value.blob)) &&
     (mode === 'post' || Boolean(target.value)),
 )
@@ -614,7 +618,7 @@ const canSend = computed(
 const { open, onChange } = useFileDialog({ accept: 'image/*', multiple: true, reset: true })
 onChange((files) => {
   for (const file of Array.from(files ?? [])) {
-    if (images.value.length >= MAX_IMAGES) break
+    if (images.value.length >= maxImages.value) break
     if (!file.type.startsWith('image/')) continue
     images.value.push({ file, url: URL.createObjectURL(file), alt: '' })
     if (settings.features.altFromMetadata) suggestAlt(images.value[images.value.length - 1])
@@ -789,10 +793,10 @@ async function send() {
     }
 
     const v = video.value
-    const media: $Typed<AppBskyEmbedImages.Main> | $Typed<AppBskyEmbedVideo.Main> | null = v?.blob
+    const media: $Typed<AppBskyEmbedImages.Main> | $Typed<AppBskyEmbedGallery.Main> | $Typed<AppBskyEmbedVideo.Main> | null = v?.blob
       ? buildVideoEmbed({ blob: v.blob, alt: v.alt, aspectRatio: v.aspectRatio, gif: v.gif })
       : images.value.length
-        ? { $type: 'app.bsky.embed.images', images: await uploadImages() }
+        ? imageEmbedOf(await uploadImages())
         : null
 
     if (mode === 'reply' && parentPost) {
