@@ -7,7 +7,13 @@ describe('notificationIdOf (#138)', () => {
     expect(notificationIdOf('at://did:plc:a/app.bsky.feed.like/1')).toBe(a)
     expect(notificationIdOf('at://did:plc:a/app.bsky.feed.like/2')).not.toBe(a)
     expect(Number.isInteger(a)).toBe(true)
-    expect(a).toBeGreaterThanOrEqual(-(2 ** 31))
+    expect(a).toBeGreaterThanOrEqual(0)
     expect(a).toBeLessThan(2 ** 31)
+  })
+
+  it('別の通知どうしは重ならない (連番)', () => {
+    const seen = new Set<number>()
+    for (let i = 0; i < 1000; i++) seen.add(notificationIdOf(`at://did:plc:x/app.bsky.feed.like/${i}`))
+    expect(seen.size).toBe(1000)
   })
 })

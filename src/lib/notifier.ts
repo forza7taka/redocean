@@ -34,11 +34,22 @@ export async function requestNotifyPermission(): Promise<boolean> {
   return Notification.permission === 'granted'
 }
 
-/** Android の通知の ID (32 ビットの整数) を識別子から作る */
+/**
+ * Android の通知の ID (32 ビットの整数)。
+ * ハッシュだと別の通知と重なり上書きされることがあるため、起動時刻 (秒) から始まる連番にする。
+ * 同じ通知 (識別子) には同じ ID を返す。
+ */
+const ids = new Map<string, number>()
+let nextId = Math.floor(Date.now() / 1000) % 2_000_000_000
+
 export function notificationIdOf(tag: string): number {
-  let h = 0
-  for (let i = 0; i < tag.length; i++) h = (Math.imul(h, 31) + tag.charCodeAt(i)) | 0
-  return h
+  let id = ids.get(tag)
+  if (id === undefined) {
+    id = nextId
+    nextId = (nextId + 1) % 2_000_000_000
+    ids.set(tag, id)
+  }
+  return id
 }
 
 /** Android の通知チャンネル。ロック画面では内容 (相手の名前など) を隠す */
