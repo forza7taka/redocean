@@ -251,6 +251,7 @@ const fr: Messages = {
     notFound: 'Post introuvable',
     blocked: 'Post bloqué',
     moreReplies: 'Afficher plus de réponses',
+    toTop: 'Aller à la première publication',
   },
   compose: {
     title: { post: 'Nouveau post', reply: 'Répondre', quote: 'Citer le post' },
@@ -509,6 +510,7 @@ const fr: Messages = {
       profileLinks: 'Modifier les liens de votre profil (écran de modification du profil)',
       ageAssurance: 'Vérification de l’âge (à consulter et lancer dans les paramètres)',
       externalDetails: 'Afficher la date de publication, le temps de lecture, la source et les auteurs sur les cartes de lien',
+      threadTopButton: 'Afficher le bouton « Aller à la première publication » dans les fils',
       composeLabels: 'Ajouter des étiquettes de contenu (adulte, médias choquants) aux images et vidéos',
       composeLabelReminder: 'Me rappeler quand des images ou vidéos n’ont pas d’étiquette',
       postTags: 'Ajouter et afficher des tags de post (jusqu’à 8, hors du texte)',

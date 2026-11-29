@@ -251,6 +251,7 @@ const ko: Messages = {
     notFound: '게시물을 찾을 수 없어요',
     blocked: '차단된 게시물',
     moreReplies: '답글 더 보기',
+    toTop: '첫 게시물로',
   },
   compose: {
     title: { post: '새 게시물', reply: '답글', quote: '인용 게시물' },
@@ -499,6 +500,7 @@ const ko: Messages = {
       profileLinks: '프로필 링크 편집 (프로필 편집 화면)',
       ageAssurance: '연령 확인 (설정에서 확인 및 시작)',
       externalDetails: '링크 카드에 게시일·읽는 시간·출처·작성자 표시',
+      threadTopButton: '스레드에 ‘첫 게시물로’ 버튼 표시',
       composeLabels: '게시물의 이미지·동영상에 콘텐츠 라벨(성인용·자극적인 미디어) 붙이기',
       composeLabelReminder: '이미지·동영상에 라벨이 없으면 알림 표시',
       postTags: '게시물 태그(본문 밖, 최대 8개) 붙이기와 표시',

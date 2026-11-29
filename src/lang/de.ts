@@ -251,6 +251,7 @@ const de: Messages = {
     notFound: 'Beitrag nicht gefunden',
     blocked: 'Blockierter Beitrag',
     moreReplies: 'Weitere Antworten anzeigen',
+    toTop: 'Zum ersten Beitrag',
   },
   compose: {
     title: { post: 'Neuer Beitrag', reply: 'Antworten', quote: 'Beitrag zitieren' },
@@ -508,6 +509,7 @@ const de: Messages = {
       profileLinks: 'Links in deinem Profil bearbeiten (Profil bearbeiten)',
       ageAssurance: 'Altersverifizierung (in den Einstellungen prüfen und starten)',
       externalDetails: 'Veröffentlichungsdatum, Lesezeit, Quelle und Autor:innen auf Link-Karten anzeigen',
+      threadTopButton: 'Schaltfläche „Zum ersten Beitrag“ in Threads anzeigen',
       composeLabels: 'Inhaltslabels (für Erwachsene, drastische Medien) zu Bildern und Videos hinzufügen',
       composeLabelReminder: 'Erinnern, wenn Bilder oder Videos kein Label haben',
       postTags: 'Post-Tags hinzufügen und anzeigen (bis zu 8, außerhalb des Textes)',

@@ -251,6 +251,7 @@ const ptBr: Messages = {
     notFound: 'Post não encontrado',
     blocked: 'Post bloqueado',
     moreReplies: 'Mostrar mais respostas',
+    toTop: 'Ir para a primeira publicação',
   },
   compose: {
     title: { post: 'Novo post', reply: 'Responder', quote: 'Citar post' },
@@ -501,6 +502,7 @@ const ptBr: Messages = {
       profileLinks: 'Editar os links do seu perfil (tela de edição do perfil)',
       ageAssurance: 'Verificação de idade (verificar e iniciar nas configurações)',
       externalDetails: 'Mostrar data de publicação, tempo de leitura, fonte e autores nos cartões de link',
+      threadTopButton: 'Mostrar o botão “Ir para a primeira publicação” nas threads',
       composeLabels: 'Adicionar rótulos de conteúdo (adulto, mídia explícita) a imagens e vídeos',
       composeLabelReminder: 'Lembrar quando imagens ou vídeos estiverem sem rótulo',
       postTags: 'Adicionar e mostrar tags de post (até 8, fora do texto)',

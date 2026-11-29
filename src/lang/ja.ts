@@ -249,6 +249,7 @@ const ja = {
     notFound: '投稿が見つかりません',
     blocked: 'ブロックされた投稿',
     moreReplies: 'さらに返信を表示',
+    toTop: '先頭の投稿へ',
   },
   compose: {
     title: { post: '新規投稿', reply: '返信', quote: '引用投稿' },
@@ -498,6 +499,7 @@ const ja = {
       profileLinks: 'プロフィールのリンクの編集（プロフィール編集画面）',
       ageAssurance: '年齢確認（設定画面で状態の確認と開始）',
       externalDetails: '記事リンクカードに公開日・読了時間・配信元・書き手を表示する',
+      threadTopButton: 'スレッド画面に「先頭の投稿へ」ボタンを表示する',
       composeLabels: '投稿の画像・動画に内容ラベル（成人向け・刺激の強いメディア）を付ける',
       composeLabelReminder: '画像・動画にラベルがないときに、付け忘れの注意を出す',
       postTags: '投稿タグ（本文の外に付けるタグ、最大 8 個）の付与と表示',

@@ -251,6 +251,7 @@ const es: Messages = {
     notFound: 'No se encontró la publicación',
     blocked: 'Publicación bloqueada',
     moreReplies: 'Mostrar más respuestas',
+    toTop: 'Ir a la primera publicación',
   },
   compose: {
     title: { post: 'Nueva publicación', reply: 'Responder', quote: 'Citar publicación' },
@@ -512,6 +513,7 @@ const es: Messages = {
       profileLinks: 'Editar los enlaces de tu perfil (pantalla de edición del perfil)',
       ageAssurance: 'Verificación de edad (consúltala e iníciala en los ajustes)',
       externalDetails: 'Mostrar fecha de publicación, tiempo de lectura, fuente y autores en las tarjetas de enlaces',
+      threadTopButton: 'Mostrar el botón «Ir a la primera publicación» en los hilos',
       composeLabels: 'Añadir etiquetas de contenido (adultos, contenido gráfico) a imágenes y vídeos',
       composeLabelReminder: 'Avisarme si las imágenes o vídeos no tienen etiqueta',
       postTags: 'Añadir y mostrar etiquetas de publicación (hasta 8, fuera del texto)',

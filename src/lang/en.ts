@@ -251,6 +251,7 @@ const en: Messages = {
     notFound: 'Post not found',
     blocked: 'Blocked post',
     moreReplies: 'Show more replies',
+    toTop: 'Go to first post',
   },
   compose: {
     title: { post: 'New post', reply: 'Reply', quote: 'Quote post' },
@@ -500,6 +501,7 @@ const en: Messages = {
       profileLinks: 'Edit the links on your profile (profile edit screen)',
       ageAssurance: 'Age assurance (check and start it in settings)',
       externalDetails: 'Show the published date, reading time, source and authors on article link cards',
+      threadTopButton: 'Show a “Go to first post” button on threads',
       composeLabels: 'Add content labels (adult, graphic media) to images and videos in posts',
       composeLabelReminder: 'Remind me when images or videos have no content label',
       postTags: 'Add and show post tags (up to 8, outside the text)',
