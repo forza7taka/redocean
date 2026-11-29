@@ -54,6 +54,8 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ >/dev/null && exit 0; sleep 1; done
           echo "preview server did not start" && exit 1
       - run: npm run e2e
+      # 本番と同じく CSP を効かせて、読み込みが拒否されないか確かめる (ほかの E2E は axe のため CSP を無視している)
+      - run: node e2e/csp.cjs
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v7

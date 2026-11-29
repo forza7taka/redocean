@@ -11,9 +11,10 @@ fs.mkdirSync(OUT, { recursive: true })
 const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
 /** 新しい端末 (ブラウザのコンテキスト) を作り、モック PDS で bsky.app としてログインする */
-async function login(browser, { width = 1280, height = 900, mobile = false } = {}) {
+async function login(browser, { width = 1280, height = 900, mobile = false, csp = false } = {}) {
   const ctx = await browser.newContext({
-    bypassCSP: true, // axe-core を差し込むため
+    // axe-core を差し込むため、通常は CSP を無視する (csp: true のときは本番と同じく CSP を効かせる)
+    bypassCSP: !csp,
     viewport: { width, height },
     locale: 'ja-JP',
     isMobile: mobile,

@@ -5,7 +5,7 @@ import vue from '@vitejs/plugin-vue'
 import vuetify from 'vite-plugin-vuetify'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
-import { buildCsp } from './csp.config'
+import { buildCsp, injectCsp } from './csp.config'
 
 // 本番ビルドの index.html に Content-Security-Policy を埋め込む
 // (GitHub Pages ではレスポンスヘッダーを設定できないため meta 要素で指定する)
@@ -14,12 +14,7 @@ function cspPlugin(mode: string): Plugin {
   return {
     name: 'redocean-csp',
     apply: 'build',
-    transformIndexHtml(html: string) {
-      return html.replace(
-        '<meta charset="utf-8">',
-        `<meta charset="utf-8">\n    <meta http-equiv="Content-Security-Policy" content="${csp}">`,
-      )
-    },
+    transformIndexHtml: (html: string) => injectCsp(html, csp),
   }
 }
 

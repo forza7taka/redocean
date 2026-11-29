@@ -34,7 +34,8 @@ npm run e2e        # 主要画面 × PC / スマートフォン: JS エラー、
 
 ## CI
 
-- `.github/workflows/e2e.yml`: PR (main 向け) と main へのプッシュで、`npm run check` と `npm run e2e` を実行する。
+- `.github/workflows/e2e.yml`: PR (main 向け) と main へのプッシュで、`npm run check` と `npm run e2e`、CSP を効かせた `node e2e/csp.cjs` を実行する。
+  - ほかの E2E は axe-core を差し込むため CSP を無視している (`login()` の `bypassCSP`)。CSP の確認は `e2e/csp.cjs` だけで行う。
   - スクリーンショットは artifact。
 - `.github/workflows/static.yml`: main へのプッシュでビルドとデプロイ。E2E は条件にしない。
 

@@ -22,3 +22,17 @@ export function buildCsp(mode: string): string {
     'upgrade-insecure-requests',
   ].join('; ')
 }
+
+/** charset の meta 要素 (`<meta charset="utf-8">`・`<meta charset="utf-8" />` など、書き方の違いを許す) */
+const CHARSET_META = /<meta\s+charset=["']?utf-8["']?\s*\/?>/i
+
+/**
+ * index.html の charset の直後に CSP の meta 要素を入れる。
+ * 入れる場所が見つからないときは、CSP のないまま公開しないようビルドを失敗させる。
+ */
+export function injectCsp(html: string, csp: string): string {
+  const match = CHARSET_META.exec(html)
+  if (!match) throw new Error('redocean-csp: index.html に <meta charset="utf-8"> がないため CSP を埋め込めません')
+  const at = match.index + match[0].length
+  return `${html.slice(0, at)}\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />${html.slice(at)}`
+}

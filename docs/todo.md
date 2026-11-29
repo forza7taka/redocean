@@ -98,6 +98,7 @@
 - [x] #108 画像の埋め込み情報 (EXIF・XMP・PNG のテキスト) から ALT の初期値
 - [x] #134 セキュリティチェックを必ず行う仕組み: CI に npm audit・gitleaks・CodeQL (毎週も実行)、PR 前のセキュリティレビューを必須化
 - [x] #135 データの保存先を README の表にまとめ、新しいデータを保存するときのルールを CLAUDE.md・04 章に追加、プライバシーポリシーを具体化
+- [x] #139 本番に CSP が入っていなかった不具合を修正 (index.html の書き方が変わり置換が空振りしていた)。見つからなければビルドを失敗させ、CSP を効かせた E2E を CI に追加 ([議事録 33](./minutes/33-csp-missing.md))
 - [x] #136 Android アプリ版 (Capacitor)。ブラウザ版と同じソースから `npm run build:android` でビルドし、CI でデバッグ用 APK を作る。ログインはアプリパスワード ([議事録 32](./minutes/32-android-app.md))
 
 ## 作業中
