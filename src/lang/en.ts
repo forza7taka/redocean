@@ -78,6 +78,8 @@ const en: Messages = {
     leave: 'Leave conversation',
     leaveTitle: 'Leave this conversation?',
     leaveConfirm: 'It will be removed from your list. Others will still see it.',
+    leaveConfirmOwner:
+      'You created this group. The creator can only leave after locking the group, so leaving will lock it and remaining members will no longer be able to send messages. Only the creator can unlock it, so this cannot be undone.',
     left: 'You left the conversation',
     requestTitle: 'Message request',
     requestHelp: 'This message is from someone you do not follow. Accept to continue the conversation.',

@@ -64,7 +64,7 @@ function mockPackView() {
 const chat = {
   convos: [
     { id: 'c1', rev: '1', members: [ME_P, ALICE], muted: false, status: 'accepted', unreadCount: 2, kind: { $type: 'chat.bsky.convo.defs#directConvo' } },
-    { id: 'g1', rev: '1', members: [ME_P, ALICE, { did: 'did:plc:vpkhqolt662uhesyj6nxm7ys', handle: 'why.bsky.team', displayName: 'Paul' }], muted: false, status: 'accepted', unreadCount: 0,
+    { id: 'g1', rev: '1', ownerDid: ME_P.did, members: [{ ...ME_P, kind: { $type: 'chat.bsky.actor.defs#groupConvoMember', role: 'owner' } }, ALICE, { did: 'did:plc:vpkhqolt662uhesyj6nxm7ys', handle: 'why.bsky.team', displayName: 'Paul' }], muted: false, status: 'accepted', unreadCount: 0,
       kind: { $type: 'chat.bsky.convo.defs#groupConvo', createdAt: now(), lockStatus: 'unlocked', lockStatusModerationOverride: false, memberCount: 3, memberLimit: 100, name: 'redocean 開発' } },
   ],
   requests: [ { id: 'r1', rev: '1', members: [ME_P, { did: 'did:plc:vpkhqolt662uhesyj6nxm7ys', handle: 'why.bsky.team', displayName: 'Paul' }], muted: false, status: 'request', unreadCount: 1, kind: { $type: 'chat.bsky.convo.defs#directConvo' } } ],
@@ -163,8 +163,23 @@ async function install(page, { log = [] } = {}) {
         const { $type, ...view } = m
         return json({ message: view })
       }
-      case 'chat.bsky.convo.acceptConvo':
+      case 'chat.bsky.convo.lockConvo': {
+        const body = JSON.parse(req.postData()); calls.push({ nsid, body })
+        const c = chat.convos.find((x) => x.id === body.convoId)
+        if (!c) return json({ error: 'InvalidConvo', message: 'not found' }, 400)
+        if (c.kind.lockStatus !== 'unlocked') return json({ error: 'ConvoLocked', message: 'already locked' }, 400)
+        c.kind = { ...c.kind, lockStatus: 'locked' }
+        return json({ convo: c })
+      }
       case 'chat.bsky.convo.leaveConvo': {
+        const body = JSON.parse(req.postData()); calls.push({ nsid, body })
+        // 作成者はロックしてからでないと抜けられない (lexicon の OwnerCannotLeave)
+        const c = chat.convos.find((x) => x.id === body.convoId)
+        // 作成者はサーバ側で覚えている (画面に返すメンバー情報に役割がなくても拒否する)
+        if (c?.kind?.lockStatus === 'unlocked' && c.ownerDid === ME) return json({ error: 'OwnerCannotLeave', message: 'owner must lock first' }, 400)
+        return json({ rev: '9', convoId: body.convoId })
+      }
+      case 'chat.bsky.convo.acceptConvo': {
         const body = JSON.parse(req.postData()); calls.push({ nsid, body }); return json({ rev: '9', convoId: body.convoId })
       }
       case 'chat.bsky.convo.getConvoAvailability':
@@ -357,4 +372,4 @@ async function install(page, { log = [] } = {}) {
   })
   // 外部画像 CDN はそのまま
 }
-module.exports = { install, failNextPost, posted, calls, ME, proxies, records, linkRecords, ageAssurance, blockRecords, notifications, optOuts, MOCK_PACK, MOCK_LIST }
+module.exports = { install, chat, failNextPost, posted, calls, ME, proxies, records, linkRecords, ageAssurance, blockRecords, notifications, optOuts, MOCK_PACK, MOCK_LIST }

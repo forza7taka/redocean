@@ -78,6 +78,8 @@ const fr: Messages = {
     leave: 'Quitter la conversation',
     leaveTitle: 'Quitter cette conversation ?',
     leaveConfirm: 'Elle sera retirée de votre liste. Les autres participants la verront toujours.',
+    leaveConfirmOwner:
+      'Vous avez créé ce groupe. Le créateur ne peut le quitter qu’après l’avoir verrouillé : en partant, le groupe sera verrouillé et les autres membres ne pourront plus envoyer de messages. Seul le créateur peut le déverrouiller : cette action est irréversible.',
     left: 'Vous avez quitté la conversation',
     requestTitle: 'Demande de message',
     requestHelp: 'Ce message vient d’une personne que vous ne suivez pas. Acceptez pour poursuivre la conversation.',

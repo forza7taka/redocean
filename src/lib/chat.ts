@@ -51,6 +51,23 @@ export function groupInfo(convo: ConvoView): ChatBskyConvoDefs.GroupConvo | null
   return isGroup(convo) ? (convo.kind as ChatBskyConvoDefs.GroupConvo) : null
 }
 
+/** 自分がグループの作成者 (owner) か */
+export function isGroupOwner(convo: ConvoView, myDid: string | null): boolean {
+  if (!groupInfo(convo) || !myDid) return false
+  const me = convo.members.find((m) => m.did === myDid)
+  const kind = me?.kind as { $type?: string; role?: string } | undefined
+  return kind?.$type === 'chat.bsky.actor.defs#groupConvoMember' && kind.role === 'owner'
+}
+
+/**
+ * 抜ける前にグループをロックする必要があるか (#156)。
+ * chat.bsky.convo.leaveConvo の仕様で、作成者はロックしてからでないと抜けられない (OwnerCannotLeave)。
+ */
+export function mustLockBeforeLeave(convo: ConvoView, myDid: string | null): boolean {
+  const group = groupInfo(convo)
+  return Boolean(group && group.lockStatus === 'unlocked' && isGroupOwner(convo, myDid))
+}
+
 /** 会話の相手 (自分以外のメンバー) */
 export function otherMembers(convo: ConvoView, myDid: string | null): ChatMember[] {
   return convo.members.filter((m) => m.did !== myDid)

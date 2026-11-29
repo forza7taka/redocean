@@ -78,6 +78,8 @@ const de: Messages = {
     leave: 'Unterhaltung verlassen',
     leaveTitle: 'Diese Unterhaltung verlassen?',
     leaveConfirm: 'Sie wird aus deiner Liste entfernt. Andere sehen sie weiterhin.',
+    leaveConfirmOwner:
+      'Du hast diese Gruppe erstellt. Die erstellende Person kann sie erst verlassen, nachdem sie gesperrt wurde. Beim Verlassen wird die Gruppe gesperrt, und die übrigen Mitglieder können keine Nachrichten mehr senden. Nur die erstellende Person kann sie entsperren, daher lässt sich das nicht rückgängig machen.',
     left: 'Du hast die Unterhaltung verlassen',
     requestTitle: 'Nachrichtenanfrage',
     requestHelp: 'Diese Nachricht stammt von jemandem, dem du nicht folgst. Nimm sie an, um die Unterhaltung fortzusetzen.',

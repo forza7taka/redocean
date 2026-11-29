@@ -116,6 +116,7 @@
 - [x] #89 使っていないブランチの削除 (2026-11-29)。dev・staging と、閉じた Dependabot の PR のブランチ 2 本 (同じ変更は main に入っている) を削除した。どれも main にない変更はなかった。戻すときの最後のコミット: dev `a3879d9`、staging `9a7e3dc`、dependabot/github_actions/actions/checkout-7 `353b85a`、dependabot/github_actions/actions/upload-pages-artifact-5 `77d39b5`
 - [x] #95 5〜10 枚の画像投稿 (ギャラリー)。5 枚以上は app.bsky.embed.gallery、4 枚までは従来の app.bsky.embed.images で送る。設定でオフにでき、オフでは 4 枚まで ([議事録 38](./minutes/38-gallery-post.md))
 - [x] #127 スレッドを続けて書いて一度に投稿。2 件目以降は文字だけで、1 件ずつ前の投稿への返信として投稿する。途中で失敗したら残りを画面に残し、続きから投稿できる。連番は付けない ([議事録 39](./minutes/39-thread-compose.md))
+- [x] #156 グループチャットで作成者が抜けられない不具合を修正。作成者はロックしてからでないと抜けられない仕様 (leaveConvo の OwnerCannotLeave) のため、抜けるときに先にロックし、確認の文言でロックされることを知らせる ([議事録 40](./minutes/40-chat-owner-leave.md))
 
 ## 作業中
 
