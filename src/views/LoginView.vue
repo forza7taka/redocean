@@ -63,6 +63,7 @@
       <v-form v-if="oauthEnabled" class="mb-6" @submit.prevent="submitOAuth">
         <h3 class="text-body-large font-weight-bold mb-1">{{ $t('login.oauthTitle') }}</h3>
         <p class="text-body-small text-medium-emphasis mb-3">{{ $t('login.oauthHelp') }}</p>
+        <p v-if="IS_ANDROID_APP" class="text-body-small text-medium-emphasis mb-3">{{ $t('login.oauthAppHint') }}</p>
         <v-text-field
           v-model="oauthHandle"
           :label="$t('login.oauthHandle')"
@@ -148,6 +149,7 @@ import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { login, loginWithOAuth } from '@/lib/agent'
 import { oauthAvailable, safeRedirectPath } from '@/lib/oauth-env'
+import { IS_ANDROID_APP } from '@/lib/platform'
 import { takeOAuthError } from '@/lib/bootstrap'
 import { activateAccount, signOutAccount } from '@/lib/session'
 import { useAccountsStore } from '@/stores/accounts'
@@ -188,8 +190,10 @@ async function submitOAuth() {
   oauthErrorText.value = ''
   const redirect = safeRedirectPath(route.query.redirect)
   try {
-    // 成功すると Bluesky の認可画面へ移動するため、ここには戻らない
+    // ブラウザ版は Bluesky の認可画面へ移動するため、ここには戻らない。
+    // アプリ版は外部のブラウザで開き、戻ってきたら androidApp.ts がログインを完了する
     await loginWithOAuth(oauthHandle.value, redirect, locale.value)
+    oauthBusy.value = false
   } catch (e) {
     oauthErrorText.value = t('login.oauthStartFailed', { message: asError(e).message ?? String(e) })
     oauthBusy.value = false

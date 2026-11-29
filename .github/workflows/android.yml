@@ -1,0 +1,52 @@
+# Android アプリ版 (Capacitor) のデバッグ用 APK をビルドする。
+# ブラウザ版のデプロイ (static.yml) とは独立している。APK はこのワークフローの成果物からダウンロードできる。
+# 署名鍵 (リリース用) はここでは使わない。
+# デバッグ用 APK はデバッグ可能なビルドなので、動作確認用に限る (USB デバッグでログイン情報を取り出せるため、普段使いには入れない)。
+name: Android
+
+on:
+  pull_request:
+    branches: ['main']
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      # コミットされた gradle-wrapper.jar が Gradle 公式のものか確かめる
+      - uses: gradle/actions/wrapper-validation@v6
+      - run: npm ci
+      # 型チェック → アプリ用のビルド (dist-android/) → Android プロジェクトへの取り込み
+      - run: npm run build:android
+      # Robolectric で、起動・読み込み先・外部リンク・バックアップの設定を確かめる (エミュレータは不要)
+      - name: Unit tests (Robolectric)
+        working-directory: android
+        run: ./gradlew testDebugUnitTest --no-daemon
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v7
+        with:
+          name: redocean-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

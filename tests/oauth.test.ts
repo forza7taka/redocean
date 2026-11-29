@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import published from '../public/client-metadata.json'
-import { CLIENT_METADATA, OAUTH_SCOPE, PRODUCTION_ORIGIN, oauthAvailable, safeRedirectPath } from '@/lib/oauth-env'
+import publishedAndroid from '../public/client-metadata-android.json'
+import {
+  ANDROID_CLIENT_METADATA,
+  ANDROID_REDIRECT_URI,
+  CLIENT_METADATA,
+  OAUTH_SCOPE,
+  PRODUCTION_ORIGIN,
+  isUnknownOAuthState,
+  oauthAvailable,
+  parseAppCallbackUrl,
+  safeRedirectPath,
+} from '@/lib/oauth-env'
 import { createPinia, setActivePinia } from 'pinia'
 import { useAccountsStore } from '@/stores/accounts'
 import { isSignedIn } from '@/types'
@@ -27,6 +38,51 @@ describe('OAuth の設定', () => {
     expect(oauthAvailable({ origin: 'http://127.0.0.1:5173', hostname: '127.0.0.1' })).toBe(true)
     expect(oauthAvailable({ origin: 'http://localhost:5173', hostname: 'localhost' })).toBe(false)
     expect(oauthAvailable({ origin: 'https://example.com', hostname: 'example.com' })).toBe(false)
+  })
+
+  it('Android アプリ版 (WebView のオリジンは https://localhost) では、外部のブラウザでログインして戻る形で使う (#137)', () => {
+    expect(oauthAvailable({ origin: 'https://localhost', hostname: 'localhost' }, true)).toBe(true)
+    // ブラウザ版で https://localhost を開いた場合は使わない
+    expect(oauthAvailable({ origin: 'https://localhost', hostname: 'localhost' }, false)).toBe(false)
+  })
+})
+
+describe('Android アプリ版の OAuth (#137)', () => {
+  it('公開する client-metadata-android.json とアプリ内の設定が一致する', () => {
+    expect(publishedAndroid).toEqual(ANDROID_CLIENT_METADATA)
+  })
+
+  it('ネイティブアプリとして、client_id のホスト名を逆順にした独自スキームで戻る (AT Protocol の仕様)', () => {
+    expect(ANDROID_CLIENT_METADATA.application_type).toBe('native')
+    expect(ANDROID_CLIENT_METADATA.token_endpoint_auth_method).toBe('none')
+    expect(ANDROID_CLIENT_METADATA.dpop_bound_access_tokens).toBe(true)
+    const host = new URL(ANDROID_CLIENT_METADATA.client_id!).hostname
+    expect(ANDROID_REDIRECT_URI).toBe(`${host.split('.').reverse().join('.')}:/callback`)
+    expect(ANDROID_CLIENT_METADATA.redirect_uris).toEqual([ANDROID_REDIRECT_URI])
+    // client_uri は client_id と同じオリジン
+    expect(new URL(ANDROID_CLIENT_METADATA.client_uri!).origin).toBe(new URL(ANDROID_CLIENT_METADATA.client_id!).origin)
+  })
+
+  it('アプリに戻ってきた URL から応答を取り出す', () => {
+    const params = parseAppCallbackUrl(`${ANDROID_REDIRECT_URI}#state=s1&iss=https%3A%2F%2Fbsky.social&code=c1`)
+    expect(params?.get('state')).toBe('s1')
+    expect(params?.get('code')).toBe('c1')
+    expect(parseAppCallbackUrl(`${ANDROID_REDIRECT_URI}#state=s1&error=access_denied`)?.get('error')).toBe('access_denied')
+  })
+
+  it('戻り先と違う URL・応答のない URL は扱わない', () => {
+    for (const url of [
+      'org.forza7.redocean:/other#state=s&code=c',
+      'org.forza7.redocean://evil/callback#state=s&code=c',
+      'com.example.app:/callback#state=s&code=c',
+      'https://redocean.forza7.org/callback#state=s&code=c',
+      `${ANDROID_REDIRECT_URI}#code=c`,
+      `${ANDROID_REDIRECT_URI}#state=s`,
+      ANDROID_REDIRECT_URI,
+      'not a url',
+    ]) {
+      expect(parseAppCallbackUrl(url), url).toBeNull()
+    }
   })
 })
 
@@ -62,5 +118,14 @@ describe('アカウントのログイン状態', () => {
     expect(accounts.active?.oauth).toBe(false)
     accounts.clearSession('did:plc:a')
     expect(accounts.isLoggedIn).toBe(false)
+  })
+})
+
+describe('isUnknownOAuthState (#137)', () => {
+  it('処理済み・この端末で始めていない応答のエラーだけを当てる (アプリの再起動で同じ戻りが届いても失敗と表示しない)', () => {
+    expect(isUnknownOAuthState(new Error('Unknown authorization session "abc"'))).toBe(true)
+    expect(isUnknownOAuthState(new Error('Issuer mismatch'))).toBe(false)
+    expect(isUnknownOAuthState(new Error('access_denied'))).toBe(false)
+    expect(isUnknownOAuthState('Unknown authorization session')).toBe(false)
   })
 })

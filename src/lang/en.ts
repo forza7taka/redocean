@@ -148,6 +148,7 @@ const en: Messages = {
     oauthSubmit: 'Sign in with Bluesky',
     oauthFailed: 'Could not finish signing in with Bluesky. Please try again.',
     oauthStartFailed: 'Could not start signing in with Bluesky ({message})',
+    oauthAppHint: 'Sign in to Bluesky and approve in your browser, then you will return to the app.',
     appPasswordTitle: 'Sign in with an app password',
     title: 'Accounts',
     accounts: 'Signed-in accounts',
@@ -533,6 +534,8 @@ const en: Messages = {
     postLangsHint: 'Up to 3. You can change them when posting',
     push: 'Browser notifications',
     pushEnable: 'Notify me of new notifications in the browser',
+    pushApp: 'Device notifications',
+    pushEnableApp: 'Notify me of new notifications on this device (while the app is open)',
     pushReasons: {
       follow: 'Follows',
       like: 'Likes',

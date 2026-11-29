@@ -87,6 +87,7 @@ redocean は運営者のサーバを持たず、データは **Bluesky のサー
 | 弱いミュート・自分用メモ・検索のタブ・デッキの列・動画の音量 | この端末 (`redocean-settings`) | 端末のみ |
 | 既読位置 | この端末 (`redocean-read-markers`) | 端末のみ |
 | 予約投稿 | この端末 (`redocean-scheduled-posts`) | 端末のみ |
+| (Android アプリ版) 上の「この端末」のデータすべて | アプリのデータ (ブラウザ版とは別) | 端末のみ (Android のバックアップ・端末間の移行に含めない。アンインストールで消える) |
 
 「この端末のみ」のデータは、ほかの端末や公式アプリには引き継がれず、ブラウザのサイトデータを消すと消えます。特に次の点に注意してください。
 
@@ -97,7 +98,7 @@ redocean は運営者のサーバを持たず、データは **Bluesky のサー
 Bluesky 以外に送るもの:
 
 - **翻訳** (API キーを設定して使った場合): 投稿の本文を Google Cloud Translation に送ります (あなたの API キーを使います)。
-- **アクセス解析**: Google Analytics にページの閲覧状況を送ります。ハンドル・投稿の URI・検索語は含めません。
+- **アクセス解析**: Google Analytics にページの閲覧状況を送ります。ハンドル・投稿の URI・検索語は含めません。Android アプリ版は送りません (コードと CSP で止めています)。
 - **動画の投稿**: 動画は Bluesky の動画サービス (video.bsky.app) に送ります。
 - **年齢確認**: 状態の確認・開始のときに、選んだ国・地域とメールアドレスを Bluesky に送ります (保存はしません)。
 
@@ -127,6 +128,21 @@ npm run preview        # ビルド結果の確認
 npm run check          # CI と同じチェック (lint・書式・テスト・型チェック・ビルド) をまとめて実行
 npm run e2e            # モック PDS の E2E (先にビルドし、vite preview を 127.0.0.1:4173 で起動)
 ```
+
+### Android アプリ版
+
+ブラウザ版と同じソースから、[Capacitor](https://capacitorjs.com/) で Android アプリを作ります。ブラウザ版のビルド (`dist/`) とデプロイには影響しません。
+
+```sh
+npm run build:android   # 型チェック → dist-android/ にビルド → android/ に取り込む (Service Worker は使わない)
+cd android && ./gradlew assembleDebug   # デバッグ用 APK (Android SDK と JDK 21 が必要)
+```
+
+- PR と `main` へのプッシュで `.github/workflows/android.yml` がデバッグ用 APK を作り、ワークフローの成果物 (`redocean-debug-apk`) に置きます。
+  - **デバッグ用 APK は動作確認用です。** デバッグ可能なビルドのため、USB デバッグで接続するとログイン情報を取り出せます。普段使いには入れないでください (配る段階ではリリース用のビルドにします)。
+- ログインは「Bluesky でログイン」(OAuth) とアプリパスワードの両方が使えます。OAuth は外部のブラウザで Bluesky にログインして許可し、`org.forza7.redocean:/callback` でアプリに戻ります (client_id は `public/client-metadata-android.json`)。
+- 通知は Android の通知で知らせます。アプリを開いている間 (またはバックグラウンドで動いている間) に確認した新しい通知だけで、アプリを終了しているときは届きません。
+- Google Play に出すための署名鍵はリポジトリに入れません。
 
 ### 環境変数
 

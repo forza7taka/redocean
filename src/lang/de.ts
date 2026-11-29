@@ -148,6 +148,7 @@ const de: Messages = {
     oauthSubmit: 'Mit Bluesky anmelden',
     oauthFailed: 'Die Anmeldung mit Bluesky konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
     oauthStartFailed: 'Die Anmeldung mit Bluesky konnte nicht gestartet werden ({message})',
+    oauthAppHint: 'Melde dich im Browser bei Bluesky an und erteile die Erlaubnis, dann kehrst du zur App zurück.',
     appPasswordTitle: 'Mit App-Passwort anmelden',
     title: 'Accounts',
     accounts: 'Angemeldete Accounts',
@@ -542,6 +543,8 @@ const de: Messages = {
     postLangsHint: 'Bis zu 3. Du kannst sie beim Posten ändern',
     push: 'Browser-Mitteilungen',
     pushEnable: 'Neue Mitteilungen im Browser anzeigen',
+    pushApp: 'Geräte-Mitteilungen',
+    pushEnableApp: 'Neue Mitteilungen auf diesem Gerät anzeigen (während die App geöffnet ist)',
     pushReasons: {
       follow: 'Neue Follower',
       like: 'Likes',

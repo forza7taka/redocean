@@ -5,50 +5,70 @@ import vue from '@vitejs/plugin-vue'
 import vuetify from 'vite-plugin-vuetify'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
+import { buildCsp, injectCsp } from './csp.config'
 
 // 本番ビルドの index.html に Content-Security-Policy を埋め込む
 // (GitHub Pages ではレスポンスヘッダーを設定できないため meta 要素で指定する)
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com",
-  // Vuetify がテーマ用の <style> と style 属性を使うため unsafe-inline が必要 (スクリプトは不可)
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' https: data: blob:",
-  "media-src 'self' https: blob:",
-  "font-src 'self' data:",
-  // PDS はユーザーごとに任意のホストになりうるため https: を許可する
-  "connect-src 'self' https:",
-  "worker-src 'self' blob:",
-  "manifest-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  'upgrade-insecure-requests',
-].join('; ')
-
-function cspPlugin(): Plugin {
+function cspPlugin(mode: string): Plugin {
+  const csp = buildCsp(mode)
   return {
     name: 'redocean-csp',
     apply: 'build',
-    transformIndexHtml(html: string) {
-      return html.replace(
-        '<meta charset="utf-8">',
-        `<meta charset="utf-8">\n    <meta http-equiv="Content-Security-Policy" content="${CSP}">`,
-      )
+    transformIndexHtml: (html: string) => injectCsp(html, csp),
+  }
+}
+
+/**
+ * どこからも読み込まれないチャンクを出力しない。
+ * アプリ版だけの処理 (if (__ANDROID_APP__) の中の動的 import) は、ブラウザ版では呼ばれないが、チャンクとしては
+ * 出力されてしまう。そのままだと Service Worker の事前キャッシュに入り、ブラウザ版の利用者もダウンロードするため除く。
+ * 判定は、エントリ (index.html) から、各チャンクのコードに書かれたファイル名をたどって届くかどうかで行う。
+ * 誤って必要なチャンクを消さないよう、消すのはアプリ版だけのモジュール (Capacitor と androidApp) だけでできたチャンクに限る。
+ */
+const ANDROID_ONLY_MODULE = /[\\/](node_modules[\\/]@capacitor[\\/]|src[\\/]lib[\\/]androidApp\.ts)/
+function dropUnreachableChunks(): Plugin {
+  return {
+    name: 'redocean-drop-unreachable-chunks',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const chunks = Object.values(bundle).filter((c) => c.type === 'chunk')
+      const nameOf = (fileName: string) => fileName.split('/').pop()!
+      const reachable = new Set<string>()
+      const queue = chunks.filter((c) => c.isEntry).map((c) => c.fileName)
+      while (queue.length) {
+        const file = queue.pop()!
+        if (reachable.has(file)) continue
+        reachable.add(file)
+        const chunk = bundle[file]
+        if (chunk?.type !== 'chunk') continue
+        for (const other of chunks) {
+          if (!reachable.has(other.fileName) && chunk.code.includes(nameOf(other.fileName))) queue.push(other.fileName)
+        }
+      }
+      for (const c of chunks) {
+        if (reachable.has(c.fileName) || c.moduleIds.length === 0) continue
+        if (c.moduleIds.every((id) => ANDROID_ONLY_MODULE.test(id))) delete bundle[c.fileName]
+      }
     },
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    // ブラウザ版では false に置き換わり、アプリ版だけの処理と動的 import がビルドから除かれる
+    __ANDROID_APP__: JSON.stringify(mode === 'android'),
   },
   plugins: [
     vue(),
-    cspPlugin(),
+    cspPlugin(mode),
+    dropUnreachableChunks(),
     vuetify({ autoImport: true }),
     VitePWA({
+      // Android アプリ版 (--mode android) は Service Worker を使わない (古いファイルが残り、更新が反映されなくなるため)
+      disable: mode === 'android',
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'img/icons/*.png'],
       manifest: false,
@@ -76,7 +96,8 @@ export default defineConfig({
     extensions: ['.mjs', '.js', '.ts', '.json', '.vue'],
   },
   build: {
-    outDir: 'dist',
+    // Android アプリ版はブラウザ版 (dist/、GitHub Pages に出す) と分ける
+    outDir: mode === 'android' ? 'dist-android' : 'dist',
     sourcemap: false,
   },
   test: {
@@ -84,4 +105,4 @@ export default defineConfig({
     // エージェント用の作業コピー (.claude/worktrees/) と E2E は対象外
     exclude: ['**/node_modules/**', '**/dist/**', '.claude/**', 'e2e/**'],
   },
-})
+}))

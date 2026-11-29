@@ -1,4 +1,5 @@
 import type { OAuthClientMetadataInput } from '@atproto/oauth-client-browser'
+import { IS_ANDROID_APP } from '@/lib/platform'
 
 /**
  * OAuth ログインの設定 (軽い部分だけ。OAuth クライアント本体は lib/oauth.ts で遅延読み込みする)
@@ -29,6 +30,47 @@ export const CLIENT_METADATA: OAuthClientMetadataInput = {
   dpop_bound_access_tokens: true,
 }
 
+/**
+ * Android アプリ版の戻り先 (#137)。AT Protocol の仕様で、独自スキームは client_id のホスト名を逆順にしたもの
+ * (redocean.forza7.org → org.forza7.redocean) で、コロンのあとはスラッシュ 1 つにする。
+ */
+export const ANDROID_REDIRECT_URI = 'org.forza7.redocean:/callback'
+
+/** Android アプリ版の client metadata (public/client-metadata-android.json と同じ内容。テストで一致を確かめる) */
+export const ANDROID_CLIENT_METADATA: OAuthClientMetadataInput = {
+  ...CLIENT_METADATA,
+  client_id: `${PRODUCTION_ORIGIN}/client-metadata-android.json`,
+  redirect_uris: [ANDROID_REDIRECT_URI],
+  application_type: 'native',
+}
+
+/**
+ * アプリに戻ってきた URL (org.forza7.redocean:/callback#state=...&code=...) から OAuth の応答を取り出す。
+ * 戻り先と違う URL、応答を含まない URL は null。
+ */
+export function parseAppCallbackUrl(url: string): URLSearchParams | null {
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return null
+  }
+  const expected = new URL(ANDROID_REDIRECT_URI)
+  if (parsed.protocol !== expected.protocol || parsed.pathname !== expected.pathname || parsed.host !== '') return null
+  // 応答は fragment (#) で返る (responseMode: 'fragment')
+  const params = new URLSearchParams(parsed.hash.slice(1))
+  if (!params.has('state') || !(params.has('code') || params.has('error'))) return null
+  return params
+}
+
+/**
+ * この端末に記録のない state の応答か (OAuth クライアントが "Unknown authorization session" で拒否したもの)。
+ * 処理済みの戻り (state はクライアントが処理時に消す) や、ほかから送られた偽の応答がこれに当たる。
+ */
+export function isUnknownOAuthState(e: unknown): boolean {
+  return e instanceof Error && /^Unknown authorization session\b/.test(e.message)
+}
+
 /** ハンドルの解決に使うサービス (公開 AppView) */
 export const HANDLE_RESOLVER = 'https://public.api.bsky.app'
 
@@ -43,9 +85,9 @@ export function isLoopback(location: Location): boolean {
   return location.hostname === '127.0.0.1'
 }
 
-/** このオリジンで OAuth ログインを使えるか */
-export function oauthAvailable(location: Location = window.location): boolean {
-  return location.origin === PRODUCTION_ORIGIN || isLoopback(location)
+/** このオリジンで OAuth ログインを使えるか (Android アプリ版は外部のブラウザでログインして戻る。#137) */
+export function oauthAvailable(location: Location = window.location, androidApp = IS_ANDROID_APP): boolean {
+  return androidApp || location.origin === PRODUCTION_ORIGIN || isLoopback(location)
 }
 
 /**

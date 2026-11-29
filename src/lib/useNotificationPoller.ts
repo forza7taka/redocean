@@ -5,6 +5,7 @@ import { useAgent, hasAgent } from '@/lib/agent'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
+import { canNotify, showNotification } from '@/lib/notifier'
 import type { PushPrefs } from '@/types'
 
 type PushReason = Exclude<keyof PushPrefs, 'enable'>
@@ -14,7 +15,7 @@ function isPushReason(reason: string): reason is PushReason {
   return PUSH_REASONS.includes(reason)
 }
 
-/** 未読数を定期取得し、設定に応じてブラウザ通知を出す */
+/** 未読数を定期取得し、設定に応じて端末の通知 (ブラウザ版は Notification API、アプリ版は Android の通知) を出す */
 export function useNotificationPoller(interval = 30_000) {
   const { t } = useI18n()
   const accounts = useAccountsStore()
@@ -35,18 +36,15 @@ export function useNotificationPoller(interval = 30_000) {
       if (n.isRead || notified.has(n.uri)) continue
       notified.add(n.uri)
       if (firstRun) continue
-      if (!prefs.enable || !('Notification' in window) || Notification.permission !== 'granted') continue
-      if (!isPushReason(n.reason) || !prefs[n.reason]) continue
+      if (!prefs.enable || !isPushReason(n.reason) || !prefs[n.reason]) continue
+      if (!(await canNotify())) continue
       const name = n.author.displayName || n.author.handle
-      const notification = new Notification('redocean', {
+      await showNotification({
+        title: 'redocean',
         body: `${name} ${t(`notification.reasons.${n.reason}`)}`,
-        icon: n.author.avatar || '/favicon.ico',
+        icon: n.author.avatar,
         tag: n.uri,
-      })
-      notification.onclick = () => {
-        window.focus()
-        notification.close()
-      }
+      }).catch(() => undefined)
     }
   }
 

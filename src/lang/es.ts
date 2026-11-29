@@ -148,6 +148,7 @@ const es: Messages = {
     oauthSubmit: 'Iniciar sesión con Bluesky',
     oauthFailed: 'No se pudo completar el inicio de sesión con Bluesky. Inténtalo de nuevo.',
     oauthStartFailed: 'No se pudo iniciar sesión con Bluesky ({message})',
+    oauthAppHint: 'Inicia sesión en Bluesky y autoriza en el navegador; después volverás a la app.',
     appPasswordTitle: 'Iniciar sesión con una contraseña de app',
     title: 'Cuentas',
     accounts: 'Cuentas con sesión iniciada',
@@ -546,6 +547,8 @@ const es: Messages = {
     postLangsHint: 'Hasta 3. Puedes cambiarlos al publicar',
     push: 'Notificaciones del navegador',
     pushEnable: 'Avisarme de nuevas notificaciones en el navegador',
+    pushApp: 'Notificaciones del dispositivo',
+    pushEnableApp: 'Avisarme de nuevas notificaciones en este dispositivo (con la app abierta)',
     pushReasons: {
       follow: 'Seguimientos',
       like: 'Me gusta',

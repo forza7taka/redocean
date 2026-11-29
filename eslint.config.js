@@ -5,7 +5,7 @@ import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescri
 import eslintConfigPrettier from 'eslint-config-prettier'
 
 export default defineConfigWithVueTs(
-  { ignores: ['dist/**', 'node_modules/**', 'e2e/**', '.claude/**'] },
+  { ignores: ['dist/**', 'dist-android/**', 'android/**', 'node_modules/**', 'e2e/**', '.claude/**'] },
   js.configs.recommended,
   pluginVue.configs['flat/recommended'],
   vueTsConfigs.recommended,

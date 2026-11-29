@@ -1,0 +1,21 @@
+{
+  "client_id": "https://redocean.forza7.org/client-metadata-android.json",
+  "client_name": "redocean",
+  "client_uri": "https://redocean.forza7.org/",
+  "logo_uri": "https://redocean.forza7.org/img/icons/android-chrome-192x192.png",
+  "policy_uri": "https://redocean.forza7.org/privacypolicy",
+  "redirect_uris": [
+    "org.forza7.redocean:/callback"
+  ],
+  "scope": "atproto transition:generic transition:chat.bsky",
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
+  "token_endpoint_auth_method": "none",
+  "application_type": "native",
+  "dpop_bound_access_tokens": true
+}

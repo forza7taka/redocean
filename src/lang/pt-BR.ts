@@ -148,6 +148,7 @@ const ptBr: Messages = {
     oauthSubmit: 'Entrar com o Bluesky',
     oauthFailed: 'Não foi possível concluir o login com o Bluesky. Tente novamente.',
     oauthStartFailed: 'Não foi possível iniciar o login com o Bluesky ({message})',
+    oauthAppHint: 'Entre no Bluesky e autorize no navegador; depois você voltará ao app.',
     appPasswordTitle: 'Entrar com uma senha de app',
     title: 'Contas',
     accounts: 'Contas conectadas',
@@ -534,6 +535,8 @@ const ptBr: Messages = {
     postLangsHint: 'Até 3. Você pode alterá-los ao postar',
     push: 'Notificações do navegador',
     pushEnable: 'Avisar sobre novas notificações no navegador',
+    pushApp: 'Notificações do dispositivo',
+    pushEnableApp: 'Avisar sobre novas notificações neste dispositivo (com o app aberto)',
     pushReasons: {
       follow: 'Novos seguidores',
       like: 'Curtidas',

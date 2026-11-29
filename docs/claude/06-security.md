@@ -4,7 +4,9 @@
   - OAuth: トークンと DPoP の鍵は SDK が IndexedDB に保存する。ログアウト時は revoke する。
   - アプリパスワード: セッショントークンだけを localStorage に保存する。
   - 旧版が平文で保存したパスワードは、起動時に削除する (`legacyMigration`)。
-- **CSP**: 本番ビルドで `vite.config.ts` が meta タグに入れる。
+- **CSP**: 本番ビルドで `csp.config.ts` の内容を meta タグに入れる (`vite.config.ts` のプラグイン)。
+  - 入れる場所 (`<meta charset>`) が見つからないとビルドを失敗させる。以前は置換が黙って空振りし、本番に CSP がなかった (#139)。
+  - CSP を効かせた E2E (`e2e/csp.cjs`) を CI で実行する。外部のスクリプトや接続先を足すときは CSP も見直す。
   - インラインスクリプトは使えない。
   - 外部スクリプトは Google Analytics のみ。
 - **URL**

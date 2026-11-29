@@ -20,7 +20,7 @@ Bluesky (AT Protocol) の Web クライアント。Vue 3 + TypeScript (strict) +
 - **コミット前に `npm run check`** (lint・書式・テスト・型チェック・ビルド。CI と同じ)。通らないものはコミットしない。
   - コマンドをつなぐときは `if npm run check; then git commit ...; fi` の形にし、失敗してもコミットが進まないようにする。
 - **PR を出す前に、変更のセキュリティレビューを必ず行う** (`reviewer` エージェントにセキュリティの観点で依頼する。06 章)。
-  指摘 (高・中) は直してから出す。依存を変えたら `npm run audit` も実行する。
+  指摘 (高・中) は直してから出す。**直す前にコミット・プッシュしない** (開いている PR にそのまま加わるため)。依存を変えたら `npm run audit` も実行する。
   - 過去にこれを怠り、デプロイが失敗した (議事録 15)。
 - **基本機能以外の機能は、設定でオン / オフできるようにする**。`settings.features` に追加し、`FEATURE_GROUPS` と文言 (ja / en) も足す。
   テストで漏れを検出する。詳細は 04 章。
@@ -50,6 +50,7 @@ npm run check      # コミット前に必ず
 npm test           # Vitest
 npm run e2e        # モック PDS の E2E (先に npm run build && npx vite preview --host 127.0.0.1 --port 4173)
 npm run e2e:shots -- /settings --narrow   # 指定した画面を PC・390px・320px で撮影し、axe と横スクロールを確認
+npm run build:android   # Android アプリ版 (Capacitor) を dist-android/ にビルドして android/ に取り込む
 npm run audit      # 依存の脆弱性チェック (high 以上で失敗。既知の除外は scripts/audit-check.mjs)
 ```
 

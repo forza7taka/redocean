@@ -148,6 +148,7 @@ const ko: Messages = {
     oauthSubmit: 'Bluesky로 로그인',
     oauthFailed: 'Bluesky 로그인을 완료하지 못했어요. 다시 시도해 주세요.',
     oauthStartFailed: 'Bluesky 로그인을 시작하지 못했어요 ({message})',
+    oauthAppHint: '브라우저에서 Bluesky에 로그인하고 허용하면 앱으로 돌아와요.',
     appPasswordTitle: '앱 비밀번호로 로그인',
     title: '계정',
     accounts: '로그인한 계정',
@@ -532,6 +533,8 @@ const ko: Messages = {
     postLangsHint: '최대 3개. 게시할 때 바꿀 수 있어요',
     push: '브라우저 알림',
     pushEnable: '새 알림을 브라우저로 알려 주기',
+    pushApp: '기기 알림',
+    pushEnableApp: '새 알림을 이 기기로 알려 주기 (앱이 열려 있는 동안)',
     pushReasons: {
       follow: '팔로우',
       like: '좋아요',

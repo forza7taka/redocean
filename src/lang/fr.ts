@@ -148,6 +148,7 @@ const fr: Messages = {
     oauthSubmit: 'Se connecter avec Bluesky',
     oauthFailed: 'Impossible de terminer la connexion avec Bluesky. Veuillez réessayer.',
     oauthStartFailed: 'Impossible de lancer la connexion avec Bluesky ({message})',
+    oauthAppHint: 'Connectez-vous à Bluesky et autorisez dans le navigateur, puis vous reviendrez dans l’app.',
     appPasswordTitle: 'Se connecter avec un mot de passe d’application',
     title: 'Comptes',
     accounts: 'Comptes connectés',
@@ -542,6 +543,8 @@ const fr: Messages = {
     postLangsHint: 'Jusqu’à 3. Vous pouvez les changer au moment de publier',
     push: 'Notifications du navigateur',
     pushEnable: 'M’avertir des nouvelles notifications dans le navigateur',
+    pushApp: 'Notifications de l’appareil',
+    pushEnableApp: 'M’avertir des nouvelles notifications sur cet appareil (quand l’app est ouverte)',
     pushReasons: {
       follow: 'Abonnements',
       like: 'J’aime',

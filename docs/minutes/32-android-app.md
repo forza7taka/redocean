@@ -1,0 +1,74 @@
+# Android アプリ版 (Capacitor) (TODO #136〜#138)
+
+- 日付: 2026-11-29
+- 議題番号: 32
+
+**要望**
+- Vue のソースから Android アプリを作りたい。PWA (と、PWA をもとにする TWA) は使わない。
+- ブラウザ版も残したまま、同じソースから作る。
+
+**検討した方法**
+- **Capacitor (採用)**: ビルドした web の資産を Android の WebView に入れる。いまの Vue・Vuetify・Pinia をそのまま使え、ブラウザ版との差が最も小さい。
+- Tauri 2: 考え方は同じだが、Rust の環境が要り、Android 向けの情報が少ない。
+- React Native・Flutter: 画面を作り直すことになるため見送り。
+
+**対応 (#136)**
+- Capacitor 8.6.2 (`@capacitor/core`・`@capacitor/android`・`@capacitor/cli`) を追加。公開から 2 週間以上たった版に固定した。`npm run audit` は既知の除外 (zod) のみ。
+- `npm run build:android`: 型チェック → `vite build --mode android` (`dist-android/` に出力) → `cap sync android`。
+  - ブラウザ版のビルド (`dist/`) と GitHub Pages へのデプロイは変えていない。
+  - アプリ版では Service Worker を使わない (古いファイルが残って更新が反映されなくなるため)。
+- Android プロジェクト (`android/`) を追加。アプリ ID は `org.forza7.redocean`。
+  - バックアップを無効にした (`allowBackup="false"`、クラウドへのバックアップと端末間の移行も対象外)。ログインのトークンを含むため。
+  - http:// の読み込みを許さない (`allowMixedContent: false`)。
+  - アイコン (通常・丸形・アダプティブ) と起動画面を redocean のロゴにした。
+- ログインはアプリパスワードのみ。WebView のオリジンは `https://localhost` なので、OAuth のボタンは出ない (既存の判定のまま。テストを追加)。
+- アクセス解析: アプリ版は Google Analytics に送らない。測定 ID が手元の .env にあっても使わず (`analyticsIdFor`)、CSP でも読み込み先を許可しない。プライバシーポリシー (ja / en) にもアプリ版の扱いを足した。
+- CI: `.github/workflows/android.yml` で PR と main へのプッシュのたびにデバッグ用 APK を作り、成果物 `redocean-debug-apk` に 14 日間置く。
+- README (Android アプリ版・データの保存先)、CLAUDE.md (コマンド)、02 章 (決まりごと) を更新。
+- 設定での切り替え: 機能ではなく配布の形なので、`settings.features` には入れない。
+
+**セキュリティレビュー (reviewer エージェント) の指摘と対応**
+- 中: 手元でビルドすると .env の測定 ID で GA が入る → コードと CSP で止めた (上記)。
+- 中: 署名鍵のファイルが android/.gitignore で除外されていない → `*.jks`・`*.keystore`・`keystore.properties`・`google-services.json` を除外。
+- 低: デバッグ用 APK はデバッグ可能 (USB デバッグでログイン情報を取り出せる) → README とワークフローに「動作確認用で、普段使いには入れない」と明記。配る段階でリリース用のビルドにする。
+- 低: Gradle wrapper の検証がない → CI に `gradle/actions/wrapper-validation` を追加し、`distributionSha256Sum` を指定。
+- 低: FileProvider の範囲が外部ストレージ全体 → キャッシュの `share/` だけにした。
+- 低: アプリ内のプライバシーポリシーがアプリ版に触れていない → ja / en に追記。
+- 低: 安全な設定の前提をテストで固定していない → `server.url`・`cleartext`・`allowNavigation` がないこと、exported が MainActivity だけであることをテストに追加。
+
+**確認できたこと**
+- このコンテナで Android SDK (platform 36・build-tools 36) を入れ、`./gradlew assembleDebug` でデバッグ用 APK (約 13 MB) を作れた。
+- アプリ用のビルド (`dist-android/`) をモック PDS の E2E (PC・スマートフォン幅の全画面) で動かし、すべて OK。Service Worker が登録されないことも確認した。
+- `npm run check` が通る。
+
+**Robolectric による確認 (ユーザーの提案)**
+- エミュレータなしで Android 側を確かめるため、Robolectric 4.18.1 のテスト (`android/app/src/test/`) を追加し、CI でも実行する。
+- 確かめること (6 件、すべて通過):
+  - MainActivity が起動し、同梱の画面を `https://localhost` から読み込む
+  - `server.url`・`allowNavigation` がなく、http の読み込み (mixed content) を許さない
+  - アプリ内の画面 (`https://localhost/...`) への移動はアプリの中で開く
+  - 外部のリンク (bsky.app・ほかのサイト・http) は外部のアプリ (ブラウザ) で開き、アプリ内には読み込まない。`target="_blank"` も同じ処理を通る (Capacitor は複数ウィンドウを使わないため)
+  - `http://localhost` もアプリ内には読み込まない
+  - バックアップを許さない
+- Robolectric にない `ServiceWorkerController` はテスト用の代役を作った。WebView の描画と JavaScript の実行は確かめられない。
+- 作業中に Maven Central から 429 (リクエストが多すぎる) が返り、間をあけて再試行した。
+
+**確認できていないこと・制限**
+- 実機・エミュレータでの動作 (このコンテナにはエミュレータを動かす仕組みがない)。特に次の点:
+  - ステータスバー・ナビゲーションバーと画面が重ならないか (Capacitor 8 の既定の処理に任せている)
+  - 外部リンクが実際に外部ブラウザで開くか (振り分けの処理は Robolectric で確認済み)
+  - 戻るボタン、画像の保存・共有、動画の再生
+- Google Play への公開 (デベロッパー登録と署名鍵が必要。署名鍵は秘密情報なのでリポジトリに入れない)。
+
+**残り**
+- #137 アプリ版の OAuth ログイン: 外部ブラウザでログインし、ディープリンクでアプリに戻す。ネイティブ用の client-metadata (`application_type: "native"`、戻り先 `org.forza7.redocean:/callback`) を別に用意する。
+- #138 アプリ版の通知: Android の通知の仕組みを使う。
+
+**iPhone 版の検討 (2026-11-29、TODO #142)**
+- Capacitor の iOS で、同じソースから作れる。OAuth (外部のブラウザで認可して戻る)・アプリへの戻り・通知のプラグインは iOS にも対応している。
+- 制約:
+  - ビルドには Mac と Xcode が必要。このコンテナ (Linux) ではビルドできない。GitHub Actions の macOS 環境なら、ビルドとシミュレータのテストはできる。実機の確認はユーザーの Mac と iPhone が必要。
+  - 配布には Apple Developer Program (年 99 ドル) と App Store の審査が要る。Web をアプリにしただけのものは「機能が少ない」として断られることがある。登録しなくても Xcode で自分の iPhone に入れられるが、7 日ごとに入れ直しが要る。
+  - 署名の証明書はユーザーの Apple アカウントで作成・保管する (リポジトリに入れない)。
+  - iOS はアプリが裏に回るとすぐ止めるため、通知はアプリを開いている間に限られる。
+- 結論: ユーザーの判断で、いまは TODO に入れるだけにする。Apple Developer に登録するか決まってから進める。

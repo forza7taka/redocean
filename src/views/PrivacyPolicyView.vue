@@ -15,6 +15,7 @@
         </p>
         <p><strong>利用目的：</strong>サイトの利用状況の分析と改善に使用します。</p>
         <p>収集された情報は Google のプライバシーポリシーに従って取り扱われます。</p>
+        <p>Android アプリ版では Google Analytics を使いません。</p>
         <h2>3. 端末に保存する情報</h2>
         <p>
           次の情報はこの端末のブラウザ（localStorage・IndexedDB）にだけ保存され、運営者のサーバには送信しません。ブラウザのサイトデータを削除すると消えます。
@@ -29,6 +30,10 @@
           <li>期限付きミュート・ブロックの解除予定、弱いミュート、自分用メモ、検索のタブ、デッキの列、既読位置、予約投稿</li>
         </ul>
         <p>ログアウトまたはアカウントの削除でセッションは消去できます。</p>
+        <p>
+          Android アプリ版では、これらはアプリのデータとして保存され、アンインストールで消えます。Android
+          のバックアップや端末間の移行には含めません。
+        </p>
         <h2>4. 外部サービスへの送信</h2>
         <ul>
           <li>翻訳を使うと、投稿の本文を Google Cloud Translation に送ります（あなたが設定した API キーを使います）。</li>
@@ -54,6 +59,7 @@
         </p>
         <p><strong>Use:</strong> To analyze and improve the website.</p>
         <p>Collected information is handled according to Google's privacy policy.</p>
+        <p>The Android app does not use Google Analytics.</p>
         <h2>3. Data stored on your device</h2>
         <p>
           The following is stored only in this browser (localStorage / IndexedDB) and is never sent to our servers. It is erased if you
@@ -71,6 +77,10 @@
           </li>
         </ul>
         <p>You can erase sessions by signing out or removing the account.</p>
+        <p>
+          In the Android app, this data is stored as app data and is erased when you uninstall the app. It is excluded from Android backups
+          and device-to-device transfers.
+        </p>
         <h2>4. Data sent to external services</h2>
         <ul>
           <li>When you use translation, the post text is sent to Google Cloud Translation (using the API key you set).</li>
