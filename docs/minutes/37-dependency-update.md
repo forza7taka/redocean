@@ -41,9 +41,12 @@
 - 間接依存を戻した状態で、`npm ci` のあと `npm run check` (326 テスト)・`npm run build:android`・`npm run e2e` が通った。
 - `npm audit`: high は既知の除外 GHSA-mrhx-c7xc-m3w5 (zod、TODO #13) だけで、更新前と同じ。
   - `npm run audit` は Windows では `npm` を呼べず失敗する (scripts/audit-check.mjs の execFileSync)。CI (Linux) では動くため、ここでは `npm audit` を直接実行した。
-- Gradle でのビルドと Robolectric のテストは、手元に JDK 21 がないため未確認。PR の CI (apk ジョブ) で確かめる。
+- Gradle (JDK 21 = Temurin 21.0.13.1、Windows):
+  - `./gradlew testDebugUnitTest`: Robolectric の 8 テストが成功。`:capacitor-local-notifications:compileDebugKotlin` も警告なしで通り、Kotlin の版の心配 (レビューの低) は問題なかった。
+  - `./gradlew assembleRelease`: 成功。APK の署名の証明書 (SHA-256 `33:A2:4D:…:C7:56`) が、android/signing/README.md の暫定の鍵と一致した。
+  - compileSdk 36 の SDK Platform は、Gradle が自動で入れた (ライセンスは受け入れ済みだった)。
 - reviewer のレビュー: 高はなし。中 2 件 (公開直後の版) は、間接依存の更新を見送って対応した。低は次のとおり。
-  - Kotlin: activity 1.13.0・core 1.18.0 は kotlin-stdlib 2.1.20 を要求し、local-notifications は KGP 2.0.21 でコンパイルする。通るはずだが、CI の apk ジョブで確かめる。失敗したら `kotlin_version` を上げる。
+  - Kotlin: activity 1.13.0・core 1.18.0 は kotlin-stdlib 2.1.20 を要求し、local-notifications は KGP 2.0.21 でコンパイルする。手元のビルドで警告なしに通ることを確かめた。
   - gradle-wrapper.jar と gradlew は 8.14.3 のときのまま (動作には影響しない)。JDK 21 のある環境で `./gradlew wrapper` を実行してそろえるとよい。
 - 今後、依存の更新では公開から数日たった版を使う。決まり (06 章) にするかはユーザーと相談する。
 - 実機では未確認。
