@@ -67,7 +67,8 @@ jobs:
           path: redocean-${{ env.REDOCEAN_VERSION }}.apk
           archive: false
           if-no-files-found: error
-          retention-days: 14
+          # main の APK はリリースに残るため、成果物は短めに置く
+          retention-days: 7
 
   # main に入るたびに、APK を GitHub のリリース (プレリリース) に出す。
   # 書き込み権限 (contents: write) はこのジョブだけに与え、このジョブではリポジトリのコードを動かさない
@@ -116,3 +117,17 @@ jobs:
             gh release create "v${VERSION}" "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
               --prerelease --title "redocean ${VERSION} (Android・動作確認用)" --notes-file notes.md
           fi
+      # 容量を使いすぎないよう、自動で作ったプレリリース (v<x.y.z.実行番号>) は新しいものから 5 件だけ残し、
+      # 古いものはタグごと消す。手で作った正式なリリースや、ほかの形のタグには触れない
+      - name: Delete old pre-releases
+        shell: bash # -eo pipefail: 一覧の取得に失敗したら止める
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # このワークフロー (github-actions[bot]) が作った、下書きでないプレリリースだけを、公開した日時の新しい順に並べる
+          tags=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq '[.[] | select(.prerelease and (.draft | not) and .author.login == "github-actions[bot]" and (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$")))] | sort_by(.published_at) | reverse | .[5:] | .[].tag_name')
+          for tag in $tags; do
+            echo "delete ${tag}"
+            gh release delete "$tag" --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || echo "::warning::${tag} を削除できませんでした"
+          done
