@@ -79,9 +79,13 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "../${file}"
           bt=$(ls -d "$ANDROID_HOME"/build-tools/* | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
           # 暫定の鍵 (android/signing/provisional.jks) で署名されていることを確かめる (別の鍵に置き換わっていたら止める)
-          cert=$("$bt/apksigner" verify --print-certs "../${file}" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          echo "build-tools: ${bt}"
+          # 出力の形は build-tools の版で違うことがあるため、最初の「SHA-256 digest: <16 進数>」を取り出す
+          certs=$("$bt/apksigner" verify --print-certs "../${file}" 2>&1)
+          cert=$(grep -m1 -oiE 'SHA-256 digest: [0-9a-f]{64}' <<<"$certs" | awk '{print tolower($NF)}' || true)
           if [ "$cert" != "$PROVISIONAL_CERT_SHA256" ]; then
-            echo "::error::署名の証明書が暫定の鍵のものと違います: ${cert}"
+            echo "$certs"
+            echo "::error::署名の証明書が暫定の鍵のものと違います: ${cert:-(読めません)}"
             exit 1
           fi
           badging=$("$bt/aapt2" dump badging "../${file}")
