@@ -23,7 +23,7 @@
   - アイコン (通常・丸形・アダプティブ) と起動画面を redocean のロゴにした。
 - ログインはアプリパスワードのみ。WebView のオリジンは `https://localhost` なので、OAuth のボタンは出ない (既存の判定のまま。テストを追加)。
 - アクセス解析: アプリ版は Google Analytics に送らない。測定 ID が手元の .env にあっても使わず (`analyticsIdFor`)、CSP でも読み込み先を許可しない。プライバシーポリシー (ja / en) にもアプリ版の扱いを足した。
-- CI: `.github/workflows/android.yml` で PR と main へのプッシュのたびにデバッグ用 APK を作り、成果物 `redocean-debug-apk` に 14 日間置く。
+- CI: `.github/workflows/android.yml` で PR と main へのプッシュのたびにデバッグ用 APK を作り、成果物 `redocean-debug-apk` に 14 日間置く (#143 で `redocean-<版>.apk` に変更)。
 - README (Android アプリ版・データの保存先)、CLAUDE.md (コマンド)、02 章 (決まりごと) を更新。
 - 設定での切り替え: 機能ではなく配布の形なので、`settings.features` には入れない。
 
@@ -72,3 +72,14 @@
   - 署名の証明書はユーザーの Apple アカウントで作成・保管する (リポジトリに入れない)。
   - iOS はアプリが裏に回るとすぐ止めるため、通知はアプリを開いている間に限られる。
 - 結論: ユーザーの判断で、いまは TODO に入れるだけにする。Apple Developer に登録するか決まってから進める。
+
+**APK の名前と版 (2026-11-29、TODO #143)**
+- 要望: 成果物を zip ではなく APK のまま置く。ファイル名から debug を外し、GitHub に連動した版を入れる。
+- 対応:
+  - upload-artifact の `archive: false` で、APK をそのまま置く (ファイル名がそのまま成果物の名前になる)。
+  - 版は `package.json` の version に GitHub Actions の実行番号を付ける (例: `0.2.0.57`)。ファイル名 `redocean-0.2.0.57.apk`、アプリの versionName、「redocean について」の画面に同じ版が出る。versionCode は実行番号 (更新のたびに増え、上書きインストールできる向きになる)。
+  - 手元のビルドは `package.json` の version と versionCode 1。
+  - `package.json` の version は x.y.z の形だけ受け付け、それ以外 (改行など) ではビルドを止める (GITHUB_ENV に別の値を書き込ませないため)。
+- 確認: 手元で版を与えてビルドし、APK の versionName `0.2.0.7`・versionCode 7 と、about 画面の `v0.2.0.7` を確かめた。版を与えないときは `0.2.0`・1。
+- レビュー (低): 成果物が見つからないときに失敗させる (`if-no-files-found: error`)。versionCode は実行番号なので、ワークフローを作り直すと 1 に戻り、PR と main で同じ番号の列を使う。デバッグ用 APK では影響がないが、リリース用のビルドを作るとき (#141) に付け方を決め直す。
+- 注意: デバッグ用 APK は CI の実行ごとに署名鍵が変わるため、版が上がっても上書きインストールはできない (いったん削除してから入れる)。リリース用の署名鍵ができれば上書きできる (TODO #141 と同じ前提)。

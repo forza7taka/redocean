@@ -57,7 +57,8 @@ function dropUnreachableChunks(): Plugin {
 export default defineConfig(({ mode }) => ({
   base: '/',
   define: {
-    __APP_VERSION__: JSON.stringify(pkg.version),
+    // 画面に出す版。CI の Android 版では実行番号付きの版 (REDOCEAN_VERSION) を使う
+    __APP_VERSION__: JSON.stringify(process.env.REDOCEAN_VERSION || pkg.version),
     // ブラウザ版では false に置き換わり、アプリ版だけの処理と動的 import がビルドから除かれる
     __ANDROID_APP__: JSON.stringify(mode === 'android'),
   },

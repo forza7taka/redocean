@@ -1,5 +1,6 @@
 # Android アプリ版 (Capacitor) のデバッグ用 APK をビルドする。
-# ブラウザ版のデプロイ (static.yml) とは独立している。APK はこのワークフローの成果物からダウンロードできる。
+# ブラウザ版のデプロイ (static.yml) とは独立している。APK はこのワークフローの成果物から、zip ではなく
+# redocean-<版>.apk のままダウンロードできる (版は package.json の version と実行番号。例: 0.2.0.57)。
 # 署名鍵 (リリース用) はここでは使わない。
 # デバッグ用 APK はデバッグ可能なビルドなので、動作確認用に限る (USB デバッグでログイン情報を取り出せるため、普段使いには入れない)。
 name: Android
@@ -36,6 +37,13 @@ jobs:
       # コミットされた gradle-wrapper.jar が Gradle 公式のものか確かめる
       - uses: gradle/actions/wrapper-validation@v6
       - run: npm ci
+      # 版: package.json の version に GitHub Actions の実行番号を付ける (例: 0.2.0.57)。versionCode は実行番号
+      - name: Set version
+        run: |
+          # package.json の version は x.y.z の形だけ受け付ける (改行などで GITHUB_ENV に別の値を書き込ませない)
+          version=$(node -p "const v = require('./package.json').version; if (!/^\\d+\\.\\d+\\.\\d+$/.test(v)) throw new Error('bad version: ' + v); v")
+          echo "REDOCEAN_VERSION=${version}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "REDOCEAN_VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
       # 型チェック → アプリ用のビルド (dist-android/) → Android プロジェクトへの取り込み
       - run: npm run build:android
       # Robolectric で、起動・読み込み先・外部リンク・バックアップの設定を確かめる (エミュレータは不要)
@@ -45,8 +53,13 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
+      # ファイル名に版を入れる (例: redocean-0.2.0.57.apk)
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "redocean-${REDOCEAN_VERSION}.apk"
+      # zip にせず APK のまま置く (archive: false のときは、ファイル名がそのまま成果物の名前になる)
       - uses: actions/upload-artifact@v7
         with:
-          name: redocean-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: redocean-${{ env.REDOCEAN_VERSION }}.apk
+          archive: false
+          if-no-files-found: error
           retention-days: 14
