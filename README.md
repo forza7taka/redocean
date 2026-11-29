@@ -141,6 +141,7 @@ cd android && ./gradlew assembleDebug   # デバッグ用 APK (Android SDK と J
 - PR と `main` へのプッシュで `.github/workflows/android.yml` がデバッグ用 APK を作り、ワークフローの実行ページの「Artifacts」に `redocean-<版>.apk` (zip ではなく APK のまま) を置きます。
   - 版は `package.json` の version に GitHub Actions の実行番号を付けたもの (例: `0.2.0.57`)。アプリの versionName と「redocean について」の画面にも同じ版が出ます。versionCode は実行番号です。
   - デバッグ用 APK は実行のたびに署名鍵が変わるため、新しい版を入れるときは、いったん古いアプリを削除してください。
+- `main` に入るたびに、APK を [GitHub のリリース](https://github.com/forza7taka/redocean/releases) にプレリリース (`v<版>`。動作確認用) として出します。
   - **デバッグ用 APK は動作確認用です。** デバッグ可能なビルドのため、USB デバッグで接続するとログイン情報を取り出せます。普段使いには入れないでください (配る段階ではリリース用のビルドにします)。
 - ログインは「Bluesky でログイン」(OAuth) とアプリパスワードの両方が使えます。OAuth は外部のブラウザで Bluesky にログインして許可し、`org.forza7.redocean:/callback` でアプリに戻ります (client_id は `public/client-metadata-android.json`)。
 - 通知は Android の通知で知らせます。アプリを開いている間 (またはバックグラウンドで動いている間) に確認した新しい通知だけで、アプリを終了しているときは届きません。

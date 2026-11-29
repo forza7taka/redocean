@@ -100,6 +100,7 @@
 - [x] #135 データの保存先を README の表にまとめ、新しいデータを保存するときのルールを CLAUDE.md・04 章に追加、プライバシーポリシーを具体化
 - [x] #137 Android アプリ版の OAuth ログイン (外部のブラウザでログインし、`org.forza7.redocean:/callback` でアプリに戻る。ネイティブ用の client-metadata) ([議事録 34](./minutes/34-android-oauth-notifications.md))
 - [x] #138 Android アプリ版の通知 (Android の通知。アプリを開いている間) ([議事録 34](./minutes/34-android-oauth-notifications.md))
+- [x] #144 main に入るたびに、APK を GitHub のリリース (プレリリース `v<版>`、動作確認用のデバッグ版と明記) に出す。書き込み権限はリポジトリのコードを動かさないリリース用のジョブだけに与える ([議事録 32](./minutes/32-android-app.md))
 - [x] #143 Android の APK を zip ではなく `redocean-<版>.apk` で成果物に置く。版は package.json の version と GitHub Actions の実行番号 (versionName・versionCode・about 画面に反映) ([議事録 32](./minutes/32-android-app.md))
 - [x] #140 PR の決まりを強化: レビューの指摘 (高・中) を直す前にコミット・プッシュしない (CLAUDE.md・ship スキル)
 - [x] #139 本番に CSP が入っていなかった不具合を修正 (index.html の書き方が変わり置換が空振りしていた)。見つからなければビルドを失敗させ、CSP を効かせた E2E を CI に追加 ([議事録 33](./minutes/33-csp-missing.md))
