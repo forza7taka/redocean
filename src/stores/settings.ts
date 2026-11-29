@@ -161,6 +161,8 @@ export const useSettingsStore = defineStore('settings', {
       ageAssurance: true,
       /** 記事リンクカードに公開日・読了時間・配信元・書き手を表示する (AppView が返すときだけ) */
       externalDetails: true,
+      /** スレッド画面の「先頭の投稿へ」ボタン (親投稿があるとき) */
+      threadTopButton: true,
       /** 投稿画面で、画像・動画に内容ラベル (成人向け・刺激の強いメディア) を付ける */
       composeLabels: true,
       /** 画像・動画にラベルを付けていないときに、付け忘れの注意を出す (投稿は止めない) */
@@ -292,6 +294,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'collapseReplies',
       'keyboardShortcuts',
       'externalDetails',
+      'threadTopButton',
     ],
   },
   {
