@@ -112,6 +112,7 @@
 - [x] #139 本番に CSP が入っていなかった不具合を修正 (index.html の書き方が変わり置換が空振りしていた)。見つからなければビルドを失敗させ、CSP を効かせた E2E を CI に追加 ([議事録 33](./minutes/33-csp-missing.md))
 - [x] #136 Android アプリ版 (Capacitor)。ブラウザ版と同じソースから `npm run build:android` でビルドし、CI でデバッグ用 APK を作る。ログインはアプリパスワード ([議事録 32](./minutes/32-android-app.md))
 - [x] #129 スレッドの先頭へ戻るボタン (#12343: 0)。親投稿のあるスレッドで下へスクロールすると「先頭の投稿へ」ボタンを浮かせて出す。設定でオフにできる ([議事録 36](./minutes/36-thread-top-button.md))
+- [x] #153 依存の更新 (2026-11-29)。Capacitor 8.6.3、AndroidX (activity 1.13.0・appcompat 1.8.0・core 1.18.0・fragment 1.9.1・webkit 1.18.0)、AGP 8.13.2、google-services 4.6.0、Gradle 8.14.8。TypeScript 7・AGP 9 / Gradle 9 / compileSdk 37・Cordova 15 は対応待ちで見送り。間接依存は #154 ([議事録 37](./minutes/37-dependency-update.md))
 
 ## 作業中
 
@@ -217,6 +218,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 制約: Safari のネイティブ HLS では画質を選べない
 - [ ] #131 要検討: 名前・タグでの自動ブロック (#12124: 0) — 誤ってブロックしやすく、書き込みが多い。ミュートワードで足りるか検討
 - [ ] #132 要検討: 自分の投稿の一括管理・一括削除 (#11859: 0) — 戻せない操作のため、確認画面と件数の上限を決めてから
+- [ ] #154 (2026-12-02 以降) 間接依存の更新。2026-11-29 に `npm update` で上がる版は、どれも公開から 3 日未満だったため見送った (cross-spawn 7.1.2 は provenance なし)。公開から数日たったものだけを取り込み、`npm audit` とレビューで確かめる ([議事録 37](./minutes/37-dependency-update.md))
 
 ## 見送り (サーバ・プロトコル側の対応待ち)
 
