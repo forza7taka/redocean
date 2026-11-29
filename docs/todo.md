@@ -100,6 +100,7 @@
 - [x] #135 データの保存先を README の表にまとめ、新しいデータを保存するときのルールを CLAUDE.md・04 章に追加、プライバシーポリシーを具体化
 - [x] #137 Android アプリ版の OAuth ログイン (外部のブラウザでログインし、`org.forza7.redocean:/callback` でアプリに戻る。ネイティブ用の client-metadata) ([議事録 34](./minutes/34-android-oauth-notifications.md))
 - [x] #138 Android アプリ版の通知 (Android の通知。アプリを開いている間) ([議事録 34](./minutes/34-android-oauth-notifications.md))
+- [x] #149 main の APK を、リリース用の鍵で署名したリリース用ビルドにする (デバッグ不可・上書き更新できる)。署名は依存を動かさない専用のジョブで、鍵は main だけに制限した Environment のシークレットに置く。鍵の作成と登録はユーザー側 ([議事録 32](./minutes/32-android-app.md))
 - [x] #148 リリースの説明文から、USB デバッグと上書き更新の 2 つの注意を外す (ユーザーの判断) ([議事録 32](./minutes/32-android-app.md))
 - [x] #147 ブラウザ版とアプリ版で合わない文言を直す (About 画面・プライバシーポリシーの書き出し)。アプリ版では効かない「外部サイトから開くリンク」の設定を隠す。reviewer エージェントの確認項目に版ごとの文言を追加 ([議事録 35](./minutes/35-android-scheduled-posts.md))
 - [x] #146 Android アプリ版の予約投稿: 予約した時刻に通知でお知らせし、押して開くと投稿する。アプリ版では「ブラウザ」の文言を出さない。README に注意を追記 ([議事録 35](./minutes/35-android-scheduled-posts.md))

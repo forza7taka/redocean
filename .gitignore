@@ -11,3 +11,7 @@ e2e/out/
 
 # Claude のエージェント用の作業コピー
 .claude/worktrees/
+
+# 署名鍵 (リポジトリに入れない)
+*.jks
+*.keystore

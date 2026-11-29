@@ -139,15 +139,26 @@ npm run build:android   # 型チェック → dist-android/ にビルド → and
 cd android && ./gradlew assembleDebug   # デバッグ用 APK (Android SDK と JDK 21 が必要)
 ```
 
-- PR と `main` へのプッシュで `.github/workflows/android.yml` がデバッグ用 APK を作り、ワークフローの実行ページの「Artifacts」に `redocean-<版>.apk` (zip ではなく APK のまま) を置きます。
+- `.github/workflows/android.yml` が APK を作り、ワークフローの実行ページの「Artifacts」に `redocean-<版>.apk` (zip ではなく APK のまま) を置きます。
   - 版は `package.json` の version に GitHub Actions の実行番号を付けたもの (例: `0.2.0.57`)。アプリの versionName と「redocean について」の画面にも同じ版が出ます。versionCode は実行番号です。
-  - デバッグ用 APK は実行のたびに署名鍵が変わるため、新しい版を入れるときは、いったん古いアプリを削除してください。
-- `main` に入るたびに、APK を [GitHub のリリース](https://github.com/forza7taka/redocean/releases) にプレリリース (`v<版>`。動作確認用) として出します。
+  - `main` へのプッシュでは、リリース用の鍵で署名した**リリース用ビルド**を作ります (root 化していない端末では、USB デバッグでアプリのデータを取り出せません)。デバッグ不可で、毎回同じ鍵で署名するので上書きで更新できます。
+  - PR では、署名鍵を使わずにデバッグ用ビルドを作ります (PR のコードに鍵を渡さないため)。デバッグ用ビルドは実行のたびに鍵が変わり、デバッグ可能なので、動作確認にだけ使ってください。
+- `main` に入るたびに、リリース用ビルドの APK を [GitHub のリリース](https://github.com/forza7taka/redocean/releases) にプレリリース (`v<版>`) として出します。署名鍵のシークレットがないときはリリースを作りません。
   - 容量を使いすぎないよう、自動で作ったプレリリースは新しいものから 5 件だけ残し、古いものはタグごと消します。Actions の成果物の APK は 7 日で消えます。
-  - **デバッグ用 APK は動作確認用です。** デバッグ可能なビルドのため、USB デバッグで接続するとログイン情報を取り出せます。普段使いには入れないでください (配る段階ではリリース用のビルドにします)。
 - ログインは「Bluesky でログイン」(OAuth) とアプリパスワードの両方が使えます。OAuth は外部のブラウザで Bluesky にログインして許可し、`org.forza7.redocean:/callback` でアプリに戻ります (client_id は `public/client-metadata-android.json`)。
 - 通知は Android の通知で知らせます。アプリを開いている間 (またはバックグラウンドで動いている間) に確認した新しい通知だけで、アプリを終了しているときは届きません。
-- Google Play に出すための署名鍵はリポジトリに入れません。
+- 署名鍵はリポジトリに入れず、GitHub の Environment「android-release」のシークレットに置きます。署名は専用のジョブ (`sign`) だけが行い、そのジョブではリポジトリのコードや依存 (npm・Gradle) を動かしません。
+  1. 鍵を作る: `keytool -genkeypair -keystore release.jks -alias redocean -keyalg RSA -keysize 4096 -validity 10000`
+  2. リポジトリの Settings → Environments → New environment で `android-release` を作り、Deployment branches を `main` だけに制限する
+  3. その Environment の Secrets に 4 つを登録する
+     - `ANDROID_KEYSTORE_BASE64`: `base64 -w 0 release.jks` (macOS は `base64 -i release.jks`) の出力
+     - `ANDROID_KEYSTORE_PASSWORD`・`ANDROID_KEY_ALIAS` (上の例では `redocean`)・`ANDROID_KEY_PASSWORD`
+  4. (任意) Variables に `ANDROID_CERT_SHA256` (`keytool -list -v -keystore release.jks` の SHA256。公開してよい値) を登録すると、違う鍵で署名したときに止まる
+  - シークレットは必ず Environment に置いてください。リポジトリのシークレットに置くと、全ブランチのジョブから読めてしまいます。
+  - Environment を作る前に main で動くと、制限のない `android-release` が自動で作られます。その場合も、あとで必ず Deployment branches を `main` だけにしてください。
+  - keytool の既定 (PKCS12) では、鍵のパスワードは鍵ストアのパスワードと同じです。`ANDROID_KEY_PASSWORD` にも同じ値を入れます。
+  - 鍵ファイルとパスワードは安全な場所に保管してください。なくすと、上書きで更新できる APK を作れなくなります (利用者は入れ直しになります)。
+  - 以前のデバッグ版から移るときだけ、一度アプリを削除してから入れてください。
 
 ### 環境変数
 
