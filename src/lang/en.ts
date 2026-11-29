@@ -268,6 +268,13 @@ const en: Messages = {
     langsMax: 'Up to 3 languages',
     gateFailed: 'Posted, but the reply/quote settings could not be applied.',
   },
+  composeThread: {
+    add: 'Add to thread',
+    nth: 'Post {n}',
+    remove: 'Remove post {n}',
+    partial: 'Published {n} post(s). The rest failed, so post again to continue from there',
+    scheduleNoThread: 'Threads cannot be scheduled',
+  },
   composePlus: {
     addVideo: 'Add video or GIF',
     removeVideo: 'Remove video',
@@ -508,6 +515,7 @@ const en: Messages = {
       altFromMetadata: 'Suggest ALT text from image metadata (such as the Exif description)',
       galleryPost:
         'Attach up to 10 images to a post (off: up to 4. Posts with 5 or more images may not appear in apps that do not support them)',
+      threadCompose: 'Write a thread and post it at once ("Add to thread" on the compose screen; posts after the first are text only)',
       profileJoinedDate: 'Show the join date (month the account was created) on profiles',
       profileSelfLabels: 'Self-labels on the profile edit screen (mark your account as adult content)',
       timedBlock: 'Timed blocks (turning this off also stops automatic unblocking)',

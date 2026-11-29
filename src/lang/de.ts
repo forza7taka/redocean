@@ -268,6 +268,13 @@ const de: Messages = {
     langsMax: 'Bis zu 3 Sprachen',
     gateFailed: 'Gepostet, aber die Antwort- und Zitiereinstellungen konnten nicht angewendet werden.',
   },
+  composeThread: {
+    add: 'Zum Thread hinzufügen',
+    nth: 'Beitrag {n}',
+    remove: 'Beitrag {n} entfernen',
+    partial: '{n} Beiträge veröffentlicht. Der Rest ist fehlgeschlagen – erneut senden, um fortzufahren',
+    scheduleNoThread: 'Threads können nicht geplant werden',
+  },
   composePlus: {
     addVideo: 'Video oder GIF hinzufügen',
     removeVideo: 'Video entfernen',
@@ -516,6 +523,8 @@ const de: Messages = {
       altFromMetadata: 'ALT-Text aus Bild-Metadaten vorschlagen (z. B. Exif-Beschreibung)',
       galleryPost:
         'Bis zu 10 Bilder an einen Beitrag anhängen (aus: bis zu 4. Beiträge mit 5 oder mehr Bildern werden in Apps ohne Unterstützung eventuell nicht angezeigt)',
+      threadCompose:
+        'Einen Thread schreiben und auf einmal veröffentlichen („Zum Thread hinzufügen“ beim Verfassen; ab dem zweiten Beitrag nur Text)',
       profileJoinedDate: 'Beitrittsdatum (Monat der Kontoerstellung) im Profil anzeigen',
       profileSelfLabels: 'Selbst-Labels beim Bearbeiten des Profils (Konto als Inhalte für Erwachsene kennzeichnen)',
       timedBlock: 'Zeitlich begrenztes Blockieren (wenn aus, endet auch das automatische Entblocken)',

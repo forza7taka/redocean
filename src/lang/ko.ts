@@ -268,6 +268,13 @@ const ko: Messages = {
     langsMax: '최대 3개 언어',
     gateFailed: '게시했지만 답글·인용 설정을 적용하지 못했어요.',
   },
+  composeThread: {
+    add: '스레드에 추가',
+    nth: '{n}번째',
+    remove: '{n}번째 삭제',
+    partial: '{n}개를 게시했습니다. 나머지는 실패했으니 다시 게시해 주세요 (이어서 게시합니다)',
+    scheduleNoThread: '스레드는 예약할 수 없습니다',
+  },
   composePlus: {
     addVideo: '동영상 또는 GIF 추가',
     removeVideo: '동영상 삭제',
@@ -506,6 +513,7 @@ const ko: Messages = {
       postTags: '게시물 태그(본문 밖, 최대 8개) 붙이기와 표시',
       altFromMetadata: '이미지 메타데이터(Exif 설명 등)를 ALT 후보로 제안',
       galleryPost: '게시물에 이미지를 최대 10장까지 첨부 (끄면 4장까지. 5장 이상인 게시물은 지원하지 않는 앱에서 보이지 않을 수 있음)',
+      threadCompose: '스레드를 이어 써서 한 번에 게시 (작성 화면의 ‘스레드에 추가’. 두 번째부터는 글자만)',
       profileJoinedDate: '프로필에 가입일(계정을 만든 달) 표시',
       profileSelfLabels: '프로필 편집 화면의 자체 라벨 (내 계정을 성인 콘텐츠로 표시)',
       timedBlock: '기간 지정 차단 (끄면 자동 차단 해제도 멈춰요)',

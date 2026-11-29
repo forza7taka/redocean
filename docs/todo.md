@@ -115,6 +115,7 @@
 - [x] #153 依存の更新 (2026-11-29)。Capacitor 8.6.3、AndroidX (activity 1.13.0・appcompat 1.8.0・core 1.18.0・fragment 1.9.1・webkit 1.18.0)、AGP 8.13.2、google-services 4.6.0、Gradle 8.14.8。TypeScript 7・AGP 9 / Gradle 9 / compileSdk 37・Cordova 15 は対応待ちで見送り。間接依存は #154 ([議事録 37](./minutes/37-dependency-update.md))
 - [x] #89 使っていないブランチの削除 (2026-11-29)。dev・staging と、閉じた Dependabot の PR のブランチ 2 本 (同じ変更は main に入っている) を削除した。どれも main にない変更はなかった。戻すときの最後のコミット: dev `a3879d9`、staging `9a7e3dc`、dependabot/github_actions/actions/checkout-7 `353b85a`、dependabot/github_actions/actions/upload-pages-artifact-5 `77d39b5`
 - [x] #95 5〜10 枚の画像投稿 (ギャラリー)。5 枚以上は app.bsky.embed.gallery、4 枚までは従来の app.bsky.embed.images で送る。設定でオフにでき、オフでは 4 枚まで ([議事録 38](./minutes/38-gallery-post.md))
+- [x] #127 スレッドを続けて書いて一度に投稿。2 件目以降は文字だけで、1 件ずつ前の投稿への返信として投稿する。途中で失敗したら残りを画面に残し、続きから投稿できる。連番は付けない ([議事録 39](./minutes/39-thread-compose.md))
 
 ## 作業中
 
@@ -203,11 +204,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 要望: 公式アプリが対応 (GIGAZINE 2026-11-12)。#114 (まとめ表示・フォロー中の人だけ) とは別
   - 他クライアント: 未確認
   - 実装メモ: app.bsky.notification.listNotifications の reasons で絞る (サーバ側で絞り込み)
-- [ ] #127 スレッドを続けて書いて一度に投稿 (投稿画面で 2 件目以降を追加。連番 1/n は任意)
-  - 要望: 公式アプリは対応済み (v1.132 で連番が正式提供。GIGAZINE 2026-09-07)
-  - 他クライアント: 未確認
-  - 実装メモ: 1 件ずつ createRecord し、2 件目以降は reply の root / parent に前の投稿を入れる。applyWrites でまとめる案もある
-  - 制約: 途中で失敗したときに、投稿済みの分をどう扱うか決める必要がある
 - [ ] #128 フィードを投稿の言語で絞り込む (#12259: 1)
   - 他クライアント: 未確認
   - 実装メモ: 投稿の langs を見て表示側で絞る。言語の付いていない投稿は表示する
@@ -217,6 +213,10 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #131 要検討: 名前・タグでの自動ブロック (#12124: 0) — 誤ってブロックしやすく、書き込みが多い。ミュートワードで足りるか検討
 - [ ] #132 要検討: 自分の投稿の一括管理・一括削除 (#11859: 0) — 戻せない操作のため、確認画面と件数の上限を決めてから
 - [ ] #154 (2026-12-02 以降) 間接依存の更新。2026-11-29 に `npm update` で上がる版は、どれも公開から 3 日未満だったため見送った (cross-spawn 7.1.2 は provenance なし)。公開から数日たったものだけを取り込み、`npm audit` とレビューで確かめる ([議事録 37](./minutes/37-dependency-update.md))
+- [ ] #155 通知 (スナックバー) の位置。右上に出るため、見出しの右のボタン (「投稿する」など) を 8 秒間覆い、その間押せない (マウスを重ねるとタイマーも止まる)。#127 の確認中に気づいた ([議事録 39](./minutes/39-thread-compose.md))
+  - 案 1: 見出しの下に出す (`.v-snackbar--top` を 64px 下げる)。1280・390・320px で投稿ボタンと重ならないことを確認済み。キーボードにも隠れない
+  - 案 2: 下に出す (Material の標準)。スマートフォンでは下部のナビと投稿ボタン (✏️) を避けるため下から 150px ほど上になる。Android の Chrome ではキーボードの裏に隠れることがある
+  - どちらにするかユーザーが決める
 
 ## 見送り (サーバ・プロトコル側の対応待ち)
 

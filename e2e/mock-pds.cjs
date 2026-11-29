@@ -15,6 +15,8 @@ const linkRecords = {}
 const blockRecords = {}
 // 通知 (listNotifications が返すもの。E2E で必要なときだけ入れる)
 const notifications = []
+// 次の投稿 (app.bsky.feed.post の createRecord) を失敗させる回数
+const failNextPost = { count: 0 }
 const B32 = '234567abcdefghijklmnopqrstuvwxyz'
 let tidSeq = 0
 const nextTid = () => { const n = tidSeq++; return '3mlinkaaaa' + B32[(n >> 10) & 31] + B32[(n >> 5) & 31] + B32[n & 31] }
@@ -286,7 +288,14 @@ async function install(page, { log = [] } = {}) {
           optOuts[body.record.subject] = uri
           return json({ uri, cid: CID })
         }
-        return json({ uri: `at://${ME}/${body.collection}/3kxxxxxxxxx2a`, cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm' })
+        // E2E で失敗させたい投稿 (#127 の続きから投稿する確認)
+        if (body.collection === 'app.bsky.feed.post' && failNextPost.count > 0) {
+          failNextPost.count--
+          return json({ error: 'InternalServerError', message: 'mock failure' }, 500)
+        }
+        // 投稿ごとに別の URI を返す (スレッドの返信先を確かめられるように)
+        const rkey = body.collection === 'app.bsky.feed.post' ? nextTid() : '3kxxxxxxxxx2a'
+        return json({ uri: `at://${ME}/${body.collection}/${rkey}`, cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm' })
       }
       case 'com.atproto.repo.deleteRecord': {
         const body = JSON.parse(req.postData() || '{}'); calls.push({ nsid, body })
@@ -348,4 +357,4 @@ async function install(page, { log = [] } = {}) {
   })
   // 外部画像 CDN はそのまま
 }
-module.exports = { install, posted, calls, ME, proxies, records, linkRecords, ageAssurance, blockRecords, notifications, optOuts, MOCK_PACK, MOCK_LIST }
+module.exports = { install, failNextPost, posted, calls, ME, proxies, records, linkRecords, ageAssurance, blockRecords, notifications, optOuts, MOCK_PACK, MOCK_LIST }

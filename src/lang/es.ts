@@ -268,6 +268,13 @@ const es: Messages = {
     langsMax: 'Hasta 3 idiomas',
     gateFailed: 'Se publicó, pero no se pudieron aplicar los ajustes de respuestas y citas.',
   },
+  composeThread: {
+    add: 'Añadir al hilo',
+    nth: 'Publicación {n}',
+    remove: 'Quitar la publicación {n}',
+    partial: 'Se publicaron {n} publicaciones. El resto falló; vuelve a publicar para continuar desde ahí',
+    scheduleNoThread: 'Los hilos no se pueden programar',
+  },
   composePlus: {
     addVideo: 'Añadir video o GIF',
     removeVideo: 'Quitar video',
@@ -520,6 +527,8 @@ const es: Messages = {
       altFromMetadata: 'Sugerir texto ALT a partir de los metadatos de la imagen (como la descripción Exif)',
       galleryPost:
         'Adjuntar hasta 10 imágenes a una publicación (desactivado: hasta 4. Las publicaciones con 5 o más imágenes pueden no verse en apps que no las admiten)',
+      threadCompose:
+        'Escribir un hilo y publicarlo de una vez («Añadir al hilo» en la pantalla de redacción; a partir de la segunda solo texto)',
       profileJoinedDate: 'Mostrar la fecha de registro (mes en que se creó la cuenta) en los perfiles',
       profileSelfLabels: 'Autoetiquetas en la edición del perfil (marcar tu cuenta como contenido para adultos)',
       timedBlock: 'Bloqueos temporales (al desactivarlo también se detiene el desbloqueo automático)',

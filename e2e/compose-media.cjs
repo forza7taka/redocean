@@ -4,7 +4,7 @@
 const { chromium } = require('playwright')
 const { lexicons, jsonToLex } = require('@atproto/api')
 const { BASE, login, audit } = require('./helpers.cjs')
-const { posted, calls } = require('./mock-pds.cjs')
+const { posted, calls, failNextPost } = require('./mock-pds.cjs')
 const { execFileSync } = require('child_process')
 const fs = require('fs')
 const os = require('os')
@@ -212,6 +212,81 @@ async function attach(page, files) {
   } catch (e) {
     check(false, `gallery の lexicon の検証: ${e.message}`)
   }
+
+  // ---- #127 スレッドを続けて書いて一度に投稿 ----
+  const postsOf = () => posted.filter((p) => p.collection === 'app.bsky.feed.post')
+  await page.goto(BASE + '/post')
+  await page.waitForTimeout(1000)
+  await page.getByLabel('本文').fill('スレッド 1')
+  await page.getByRole('button', { name: 'スレッドに追加' }).click()
+  await page.getByLabel('2 件目', { exact: true }).fill('スレッド 2')
+  await page.getByRole('button', { name: 'スレッドに追加' }).click()
+  await page.getByLabel('3 件目', { exact: true }).fill('スレッド 3')
+  const threadViolations = await audit(page)
+  check(threadViolations.length === 0, `スレッドの投稿画面の axe 違反なし ${threadViolations.map((v) => v.id).join(' ')}`)
+  const threadStart = postsOf().length
+  await page.getByRole('button', { name: '投稿する' }).click()
+  await page.waitForURL('**/home', { timeout: 30000 }).catch(() => undefined)
+  const thread = postsOf().slice(threadStart)
+  check(thread.length === 3, `3 件を投稿 (${thread.length})`)
+  if (thread.length === 3) {
+    const [p1, p2, p3] = thread.map((p) => p.record)
+    check(!p1.reply && p2.reply && p3.reply, '2 件目以降は返信')
+    check(p2.reply.root.uri === p2.reply.parent.uri && p3.reply.root.uri === p2.reply.root.uri, 'root はスレッドの起点のまま')
+    check(p3.reply.parent.uri !== p2.reply.parent.uri, '3 件目は 2 件目への返信')
+    try {
+      for (const r of [p2, p3]) lexicons.assertValidRecord('app.bsky.feed.post', jsonToLex(r))
+      check(true, 'スレッドの続きのレコードは lexicon に合う')
+    } catch (e) {
+      check(false, `スレッドの続きの lexicon の検証: ${e.message}`)
+    }
+  }
+
+  // 途中で失敗したら、残りを画面に残して続きから投稿する
+  await page.goto(BASE + '/post')
+  await page.waitForTimeout(1000)
+  await page.getByLabel('本文').fill('失敗 1')
+  await page.getByRole('button', { name: 'スレッドに追加' }).click()
+  await page.getByLabel('2 件目', { exact: true }).fill('失敗 2')
+  await page.getByRole('button', { name: 'スレッドに追加' }).click()
+  await page.getByLabel('3 件目', { exact: true }).fill('失敗 3')
+  const failStart = postsOf().length
+  // 1 件目は成功させ、2 件目を失敗させる
+  let createCount = 0
+  await page.route('https://mock.pds.test/xrpc/com.atproto.repo.createRecord', async (route) => {
+    const body = JSON.parse(route.request().postData() || '{}')
+    if (body.collection === 'app.bsky.feed.post' && ++createCount === 2) failNextPost.count = 1
+    await route.fallback()
+  })
+  await page.getByRole('button', { name: '投稿する' }).click()
+  await page.waitForTimeout(3000)
+  await page.unroute('https://mock.pds.test/xrpc/com.atproto.repo.createRecord')
+  const afterFail = postsOf().slice(failStart)
+  // 失敗した 2 件目も mock の posted には記録される (受け付けたが失敗を返した) ので、成功は 1 件目だけ
+  check(afterFail.length === 2, `1 件目を投稿し 2 件目で失敗 (${afterFail.length})`)
+  check((await page.getByLabel('本文').inputValue()) === '失敗 2', '失敗した 2 件目を本文に残す')
+  check((await page.getByLabel('2 件目', { exact: true }).inputValue()) === '失敗 3', '残りを続きとして残す')
+  check(
+    await page.getByRole('alert').filter({ hasText: '1 件を投稿しました' }).isVisible(),
+    '途中で失敗したことと投稿済みの件数を、画面の中で知らせる',
+  )
+  check(await page.getByRole('alert').filter({ hasText: 'mock failure' }).isVisible(), '失敗の理由も示す')
+  check(await page.getByRole('button', { name: '下書きに保存' }).isDisabled(), '途中から続けるときは下書きに保存できない')
+  const retryStart = postsOf().length
+  await page.getByRole('button', { name: '投稿する' }).click()
+  await page.waitForURL('**/home', { timeout: 30000 }).catch(() => undefined)
+  const retried = postsOf()
+    .slice(retryStart)
+    .map((p) => p.record)
+  check(retried.length === 2, `続きの 2 件を投稿 (${retried.length})`)
+  check(
+    retried.length === 2 &&
+      retried[0].reply &&
+      retried[0].reply.root.uri === retried[0].reply.parent.uri &&
+      retried[1].reply.root.uri === retried[0].reply.root.uri,
+    '続きは 1 件目への返信から再開し、root を保つ',
+  )
+  check(!retried.some((r) => r.text === '失敗 1'), '投稿済みの 1 件目を二重に投稿しない')
 
   // ---- #30 動画 ----
   const mp4 = makeVideo('mp4', ['-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=10', '-t', '2', '-pix_fmt', 'yuv420p'])

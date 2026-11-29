@@ -173,6 +173,8 @@ export const useSettingsStore = defineStore('settings', {
       altFromMetadata: true,
       /** 5〜10 枚の画像投稿 (app.bsky.embed.gallery。オフでは従来どおり 4 枚まで) */
       galleryPost: true,
+      /** スレッドを続けて書いて一度に投稿する (投稿画面の「スレッドに追加」) */
+      threadCompose: true,
       /** プロフィールに登録日 (getProfile の createdAt。年と月) を表示する */
       profileJoinedDate: true,
       /** プロフィール編集画面の自己ラベル (自分のアカウントを成人向けと申告する。app.bsky.actor.profile の labels) */
@@ -276,6 +278,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'postTags',
       'altFromMetadata',
       'galleryPost',
+      'threadCompose',
     ],
   },
   {
