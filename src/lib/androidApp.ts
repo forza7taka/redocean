@@ -1,8 +1,10 @@
 import type { Router } from 'vue-router'
 import { handleAppOAuthCallback } from '@/lib/agent'
 import { bootstrap } from '@/lib/bootstrap'
-import { parseAppCallbackUrl } from '@/lib/oauth-env'
+import { isUnknownOAuthState, parseAppCallbackUrl } from '@/lib/oauth-env'
 import { activateAccount } from '@/lib/session'
+import { useAccountsStore } from '@/stores/accounts'
+import { useBskyStore } from '@/stores/bsky'
 
 /**
  * Android アプリ版だけの処理 (#137・#138)。main.ts から IS_ANDROID_APP のときだけ動的に読み込む。
@@ -26,15 +28,26 @@ export async function setupAndroidApp(router: Router, onError: (e: unknown) => v
     if (handled.has(state)) return
     handled.add(state)
     await Browser.close().catch(() => undefined)
+    let result: { did: string; redirect: string }
     try {
       // 起動処理 (保存済みのセッションの再開) が終わってから、新しいアカウントに切り替える
       await bootstrap()
-      const { did, redirect } = await handleAppOAuthCallback(params)
-      await activateAccount(did)
-      await router.replace(redirect)
+      result = await handleAppOAuthCallback(params)
     } catch (e) {
+      // 処理済み (アプリの再起動で同じ戻りの URL がもう一度届いた) か、この端末で始めていない応答は何もしない
+      if (isUnknownOAuthState(e)) return
       onError(e)
+      return
     }
+    try {
+      await activateAccount(result.did)
+    } catch (e) {
+      // ログイン自体は成功している。設定の読み込みは画面遷移時に再試行する (ブラウザ版の bootstrap と同じ)
+      console.warn('Failed to load preferences after OAuth', e)
+      useBskyStore().reset()
+      useAccountsStore().setActive(result.did)
+    }
+    await router.replace(result.redirect)
   }
 
   await App.addListener('appUrlOpen', ({ url }) => void onAppUrl(url))

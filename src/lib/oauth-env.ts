@@ -63,6 +63,14 @@ export function parseAppCallbackUrl(url: string): URLSearchParams | null {
   return params
 }
 
+/**
+ * この端末に記録のない state の応答か (OAuth クライアントが "Unknown authorization session" で拒否したもの)。
+ * 処理済みの戻り (state はクライアントが処理時に消す) や、ほかから送られた偽の応答がこれに当たる。
+ */
+export function isUnknownOAuthState(e: unknown): boolean {
+  return e instanceof Error && /^Unknown authorization session\b/.test(e.message)
+}
+
 /** ハンドルの解決に使うサービス (公開 AppView) */
 export const HANDLE_RESOLVER = 'https://public.api.bsky.app'
 

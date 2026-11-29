@@ -7,6 +7,7 @@ import {
   CLIENT_METADATA,
   OAUTH_SCOPE,
   PRODUCTION_ORIGIN,
+  isUnknownOAuthState,
   oauthAvailable,
   parseAppCallbackUrl,
   safeRedirectPath,
@@ -117,5 +118,14 @@ describe('アカウントのログイン状態', () => {
     expect(accounts.active?.oauth).toBe(false)
     accounts.clearSession('did:plc:a')
     expect(accounts.isLoggedIn).toBe(false)
+  })
+})
+
+describe('isUnknownOAuthState (#137)', () => {
+  it('処理済み・この端末で始めていない応答のエラーだけを当てる (アプリの再起動で同じ戻りが届いても失敗と表示しない)', () => {
+    expect(isUnknownOAuthState(new Error('Unknown authorization session "abc"'))).toBe(true)
+    expect(isUnknownOAuthState(new Error('Issuer mismatch'))).toBe(false)
+    expect(isUnknownOAuthState(new Error('access_denied'))).toBe(false)
+    expect(isUnknownOAuthState('Unknown authorization session')).toBe(false)
   })
 })

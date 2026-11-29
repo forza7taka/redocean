@@ -23,7 +23,9 @@ function cspPlugin(mode: string): Plugin {
  * アプリ版だけの処理 (if (__ANDROID_APP__) の中の動的 import) は、ブラウザ版では呼ばれないが、チャンクとしては
  * 出力されてしまう。そのままだと Service Worker の事前キャッシュに入り、ブラウザ版の利用者もダウンロードするため除く。
  * 判定は、エントリ (index.html) から、各チャンクのコードに書かれたファイル名をたどって届くかどうかで行う。
+ * 誤って必要なチャンクを消さないよう、消すのはアプリ版だけのモジュール (Capacitor と androidApp) だけでできたチャンクに限る。
  */
+const ANDROID_ONLY_MODULE = /[\\/](node_modules[\\/]@capacitor[\\/]|src[\\/]lib[\\/]androidApp\.ts)/
 function dropUnreachableChunks(): Plugin {
   return {
     name: 'redocean-drop-unreachable-chunks',
@@ -45,7 +47,8 @@ function dropUnreachableChunks(): Plugin {
         }
       }
       for (const c of chunks) {
-        if (!reachable.has(c.fileName)) delete bundle[c.fileName]
+        if (reachable.has(c.fileName) || c.moduleIds.length === 0) continue
+        if (c.moduleIds.every((id) => ANDROID_ONLY_MODULE.test(id))) delete bundle[c.fileName]
       }
     },
   }
