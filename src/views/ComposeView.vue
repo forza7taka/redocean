@@ -275,7 +275,7 @@
     <v-dialog v-model="scheduleOpen" max-width="520" scrollable>
       <v-card :title="$t('composePlus.scheduleTitle')">
         <v-card-text>
-          <p class="text-body-small mb-3">{{ $t('composePlus.scheduleNotice') }}</p>
+          <p class="text-body-small mb-3">{{ IS_ANDROID_APP ? $t('composePlus.scheduleNoticeApp') : $t('composePlus.scheduleNotice') }}</p>
           <v-text-field
             v-model="scheduleAt"
             type="datetime-local"
@@ -403,6 +403,7 @@ import type { PostRecord } from '@/lib/post'
 import { AtpAgent } from '@atproto/api'
 import type { $Typed, AppBskyEmbedImages, AppBskyEmbedVideo, BlobRef } from '@atproto/api'
 import type { PostView } from '@/types'
+import { IS_ANDROID_APP } from '@/lib/platform'
 
 // app.bsky.feed.post の text は 300 書記素 (grapheme) まで
 const MAX_GRAPHEMES = 300

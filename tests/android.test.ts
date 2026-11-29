@@ -44,6 +44,8 @@ describe('Android アプリ版 (Capacitor)', () => {
   it('通知を出す権限を持ち、使わない正確なアラームの権限は外す (#138)', () => {
     expect(manifest).toContain('android.permission.POST_NOTIFICATIONS')
     expect(manifest).toMatch(/SCHEDULE_EXACT_ALARM" tools:node="remove"/)
+    // 再起動しても予約投稿の通知が残るよう、起動時の再登録は外さない (#146)
+    expect(manifest).not.toMatch(/RECEIVE_BOOT_COMPLETED" tools:node="remove"/)
     expect(config.plugins?.LocalNotifications?.smallIcon).toBe('ic_stat_redocean')
   })
 })

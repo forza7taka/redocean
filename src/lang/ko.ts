@@ -292,7 +292,11 @@ const ko: Messages = {
     scheduleAt: '게시할 날짜와 시간',
     scheduleSubmit: '예약',
     scheduleNotice:
-      '예약 게시물은 이 브라우저에 저장되며 redocean이 열려 있는 동안 게시돼요. 예약 시간에 열려 있지 않으면 다음에 열 때 게시돼요. 다른 기기나 앱에서는 보이지 않아요.',
+      '예약한 게시물은 이 브라우저에 저장되며, redocean이 열려 있는 동안 게시돼요. 예약한 시각에 열려 있지 않았다면 다음에 열 때 게시해요. 다른 기기, 공식 앱, redocean 앱에는 표시되지 않아요.',
+    scheduleNoticeApp:
+      '예약한 게시물은 이 앱에 저장되며, 앱이 열려 있는 동안 게시돼요. 알림을 허용했다면 예약한 시각에 알려 드려요 (절전 상태에 따라 늦어질 수 있어요). 알림을 눌러 앱을 열면 게시해요. 다른 기기, 공식 앱, 브라우저 버전에는 표시되지 않아요.',
+    scheduledReminderTitle: '예약 게시 시각이에요',
+    scheduledReminderBody: '앱을 열면 게시해요',
     scheduleNoMedia: '이미지와 동영상은 예약할 수 없어요 (본문과 설정만 저장돼요)',
     scheduleProblem: {
       past: '지금부터 1분 이후의 시간을 선택하세요',

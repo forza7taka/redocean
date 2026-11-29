@@ -292,7 +292,11 @@ const de: Messages = {
     scheduleAt: 'Datum und Uhrzeit des Beitrags',
     scheduleSubmit: 'Planen',
     scheduleNotice:
-      'Geplante Beiträge werden in diesem Browser gespeichert und gepostet, während redocean geöffnet ist. Ist es zum geplanten Zeitpunkt nicht geöffnet, wird der Beitrag beim nächsten Öffnen gesendet. Auf anderen Geräten oder in anderen Apps sind sie nicht sichtbar.',
+      'Geplante Beiträge werden in diesem Browser gespeichert und veröffentlicht, während redocean geöffnet ist. Ist redocean zur geplanten Zeit nicht geöffnet, wird der Beitrag beim nächsten Öffnen gesendet. Sie werden auf anderen Geräten, in der offiziellen App und in der redocean-App nicht angezeigt.',
+    scheduleNoticeApp:
+      'Geplante Beiträge werden in dieser App gespeichert und veröffentlicht, während die App geöffnet ist. Wenn Mitteilungen erlaubt sind, wirst du zur geplanten Zeit benachrichtigt (je nach Energiesparmodus kann es sich verzögern). Tippe auf die Mitteilung, um die App zu öffnen und den Beitrag zu veröffentlichen. Sie werden auf anderen Geräten, in der offiziellen App und in der Browser-Version nicht angezeigt.',
+    scheduledReminderTitle: 'Zeit für deinen geplanten Beitrag',
+    scheduledReminderBody: 'Öffne die App, um ihn zu veröffentlichen',
     scheduleNoMedia: 'Bilder und Videos können nicht geplant werden (nur Text und Einstellungen werden gespeichert)',
     scheduleProblem: {
       past: 'Wähle einen Zeitpunkt mindestens 1 Minute in der Zukunft',

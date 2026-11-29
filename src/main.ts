@@ -38,11 +38,18 @@ if (framed) {
   // Android アプリ版だけの処理 (OAuth の戻り・通知を押したとき)。ブラウザ版のビルドには含まれない
   if (__ANDROID_APP__) {
     void import('@/lib/androidApp').then(({ setupAndroidApp }) =>
-      setupAndroidApp(router, (e) => {
-        console.warn('OAuth callback failed', e)
-        useToast().error(i18n.global.t('login.oauthFailed'))
-        void router.replace({ name: 'login' })
-      }),
+      setupAndroidApp(
+        router,
+        (e) => {
+          console.warn('OAuth callback failed', e)
+          useToast().error(i18n.global.t('login.oauthFailed'))
+          void router.replace({ name: 'login' })
+        },
+        {
+          title: i18n.global.t('composePlus.scheduledReminderTitle'),
+          body: i18n.global.t('composePlus.scheduledReminderBody'),
+        },
+      ),
     )
   }
 }

@@ -292,7 +292,11 @@ const ptBr: Messages = {
     scheduleAt: 'Data e hora da postagem',
     scheduleSubmit: 'Agendar',
     scheduleNotice:
-      'Os posts agendados ficam salvos neste navegador e são publicados enquanto o redocean estiver aberto. Se ele não estiver aberto no horário agendado, o post será enviado na próxima vez que você abri-lo. Eles não aparecem em outros dispositivos ou apps.',
+      'As postagens agendadas ficam salvas neste navegador e são publicadas enquanto o redocean está aberto. Se ele não estiver aberto no horário agendado, a postagem é enviada na próxima vez que você abri-lo. Elas não aparecem em outros dispositivos, no app oficial nem no app do redocean.',
+    scheduleNoticeApp:
+      'As postagens agendadas ficam salvas neste app e são publicadas enquanto o app está aberto. Se as notificações estiverem permitidas, você será avisado no horário agendado (pode atrasar dependendo da economia de bateria). Toque na notificação para abrir o app e publicar. Elas não aparecem em outros dispositivos, no app oficial nem na versão do navegador.',
+    scheduledReminderTitle: 'Chegou a hora da sua postagem agendada',
+    scheduledReminderBody: 'Abra o app para publicá-la',
     scheduleNoMedia: 'Imagens e vídeos não podem ser agendados (só o texto e as configurações são salvos)',
     scheduleProblem: {
       past: 'Escolha um horário a pelo menos 1 minuto de agora',
