@@ -39,3 +39,4 @@
 | 34 | 2026-11-29 | [Android アプリ版の OAuth ログインと通知](./34-android-oauth-notifications.md) | #137、#138 |
 | 35 | 2026-11-29 | [Android アプリ版の予約投稿](./35-android-scheduled-posts.md) | #146 |
 | 36 | 2026-11-29 | [スレッドの先頭へ戻るボタン](./36-thread-top-button.md) | #129 |
+| 37 | 2026-11-29 | [依存の更新](./37-dependency-update.md) | #153 |
