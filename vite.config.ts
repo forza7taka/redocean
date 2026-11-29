@@ -5,35 +5,19 @@ import vue from '@vitejs/plugin-vue'
 import vuetify from 'vite-plugin-vuetify'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
+import { buildCsp } from './csp.config'
 
 // 本番ビルドの index.html に Content-Security-Policy を埋め込む
 // (GitHub Pages ではレスポンスヘッダーを設定できないため meta 要素で指定する)
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com",
-  // Vuetify がテーマ用の <style> と style 属性を使うため unsafe-inline が必要 (スクリプトは不可)
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' https: data: blob:",
-  "media-src 'self' https: blob:",
-  "font-src 'self' data:",
-  // PDS はユーザーごとに任意のホストになりうるため https: を許可する
-  "connect-src 'self' https:",
-  "worker-src 'self' blob:",
-  "manifest-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  'upgrade-insecure-requests',
-].join('; ')
-
-function cspPlugin(): Plugin {
+function cspPlugin(mode: string): Plugin {
+  const csp = buildCsp(mode)
   return {
     name: 'redocean-csp',
     apply: 'build',
     transformIndexHtml(html: string) {
       return html.replace(
         '<meta charset="utf-8">',
-        `<meta charset="utf-8">\n    <meta http-equiv="Content-Security-Policy" content="${CSP}">`,
+        `<meta charset="utf-8">\n    <meta http-equiv="Content-Security-Policy" content="${csp}">`,
       )
     },
   }
@@ -46,7 +30,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     vue(),
-    cspPlugin(),
+    cspPlugin(mode),
     vuetify({ autoImport: true }),
     VitePWA({
       // Android アプリ版 (--mode android) は Service Worker を使わない (古いファイルが残り、更新が反映されなくなるため)

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider で共有してよい範囲。外部ストレージ全体は対象にせず、キャッシュの share/ だけにする -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <cache-path name="my_cache_images" path="." />
+    <cache-path name="share" path="share/" />
 </paths>

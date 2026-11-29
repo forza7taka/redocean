@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import config from '../capacitor.config'
+import { buildCsp } from '../csp.config'
+import { analyticsIdFor } from '@/plugins/analytics'
 import manifest from '../android/app/src/main/AndroidManifest.xml?raw'
 
 describe('Android アプリ版 (Capacitor)', () => {
@@ -14,5 +16,23 @@ describe('Android アプリ版 (Capacitor)', () => {
     expect(manifest).toContain('android:fullBackupContent="false"')
     expect(manifest).toContain('android:dataExtractionRules="@xml/data_extraction_rules"')
     expect(manifest).not.toContain('usesCleartextTraffic="true"')
+  })
+
+  it('ネイティブの機能を外部のページに公開する設定を使わない', () => {
+    expect(config.server?.url).toBeUndefined()
+    expect(config.server?.cleartext).toBeUndefined()
+    expect(config.server?.allowNavigation).toBeUndefined()
+    // 外から起動できるのはランチャーの MainActivity だけ
+    const exported = [...manifest.matchAll(/<(activity|service|receiver|provider)\b[^>]*android:exported="true"[^>]*>/g)]
+    expect(exported).toHaveLength(1)
+    expect(exported[0]![0]).toContain('android:name=".MainActivity"')
+  })
+
+  it('Google Analytics を使わない (測定 ID があっても読み込まず、CSP でも許可しない)', () => {
+    expect(analyticsIdFor('android', 'G-TEST')).toBeUndefined()
+    expect(analyticsIdFor('production', 'G-TEST')).toBe('G-TEST')
+    expect(analyticsIdFor('production', '')).toBeUndefined()
+    expect(buildCsp('android')).not.toContain('google')
+    expect(buildCsp('production')).toContain('https://www.googletagmanager.com')
   })
 })

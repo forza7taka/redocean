@@ -1,6 +1,7 @@
 # Android アプリ版 (Capacitor) のデバッグ用 APK をビルドする。
 # ブラウザ版のデプロイ (static.yml) とは独立している。APK はこのワークフローの成果物からダウンロードできる。
 # 署名鍵 (リリース用) はここでは使わない。
+# デバッグ用 APK はデバッグ可能なビルドなので、動作確認用に限る (USB デバッグでログイン情報を取り出せるため、普段使いには入れない)。
 name: Android
 
 on:
@@ -32,6 +33,8 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+      # コミットされた gradle-wrapper.jar が Gradle 公式のものか確かめる
+      - uses: gradle/actions/wrapper-validation@v6
       - run: npm ci
       # 型チェック → アプリ用のビルド (dist-android/) → Android プロジェクトへの取り込み
       - run: npm run build:android

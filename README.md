@@ -98,7 +98,7 @@ redocean は運営者のサーバを持たず、データは **Bluesky のサー
 Bluesky 以外に送るもの:
 
 - **翻訳** (API キーを設定して使った場合): 投稿の本文を Google Cloud Translation に送ります (あなたの API キーを使います)。
-- **アクセス解析**: Google Analytics にページの閲覧状況を送ります。ハンドル・投稿の URI・検索語は含めません。Android アプリ版は送りません。
+- **アクセス解析**: Google Analytics にページの閲覧状況を送ります。ハンドル・投稿の URI・検索語は含めません。Android アプリ版は送りません (コードと CSP で止めています)。
 - **動画の投稿**: 動画は Bluesky の動画サービス (video.bsky.app) に送ります。
 - **年齢確認**: 状態の確認・開始のときに、選んだ国・地域とメールアドレスを Bluesky に送ります (保存はしません)。
 
@@ -139,6 +139,7 @@ cd android && ./gradlew assembleDebug   # デバッグ用 APK (Android SDK と J
 ```
 
 - PR と `main` へのプッシュで `.github/workflows/android.yml` がデバッグ用 APK を作り、ワークフローの成果物 (`redocean-debug-apk`) に置きます。
+  - **デバッグ用 APK は動作確認用です。** デバッグ可能なビルドのため、USB デバッグで接続するとログイン情報を取り出せます。普段使いには入れないでください (配る段階ではリリース用のビルドにします)。
 - ログインはアプリパスワードのみです (OAuth は TODO #137、通知は #138)。
 - Google Play に出すための署名鍵はリポジトリに入れません。
 

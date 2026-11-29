@@ -8,7 +8,7 @@ import { registerSW } from 'virtual:pwa-register'
 import App from './App.vue'
 import router from './router'
 import vuetify from './plugins/vuetify'
-import { installAnalytics } from './plugins/analytics'
+import { analyticsIdFor, installAnalytics } from './plugins/analytics'
 import messages from '@/lang/message'
 import { detectLocale } from '@/lang/locales'
 import '@digital-go-jp/design-tokens/dist/tokens.css'
@@ -36,7 +36,7 @@ if (framed) {
   createApp(App).use(pinia).use(router).use(vuetify).use(i18n).mount('#app')
 }
 
-if (!framed) installAnalytics(router, import.meta.env.VITE_GA_TRACKING_ID)
+if (!framed) installAnalytics(router, analyticsIdFor(import.meta.env.MODE, import.meta.env.VITE_GA_TRACKING_ID))
 
 // Android アプリ版 (--mode android) では Service Worker を使わない
 if (import.meta.env.PROD && import.meta.env.MODE !== 'android') {

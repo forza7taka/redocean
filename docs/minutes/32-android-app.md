@@ -22,10 +22,19 @@
   - http:// の読み込みを許さない (`allowMixedContent: false`)。
   - アイコン (通常・丸形・アダプティブ) と起動画面を redocean のロゴにした。
 - ログインはアプリパスワードのみ。WebView のオリジンは `https://localhost` なので、OAuth のボタンは出ない (既存の判定のまま。テストを追加)。
-- アクセス解析: CI でのアプリのビルドには測定 ID を渡さないため、アプリ版は Google Analytics に送らない。
+- アクセス解析: アプリ版は Google Analytics に送らない。測定 ID が手元の .env にあっても使わず (`analyticsIdFor`)、CSP でも読み込み先を許可しない。プライバシーポリシー (ja / en) にもアプリ版の扱いを足した。
 - CI: `.github/workflows/android.yml` で PR と main へのプッシュのたびにデバッグ用 APK を作り、成果物 `redocean-debug-apk` に 14 日間置く。
 - README (Android アプリ版・データの保存先)、CLAUDE.md (コマンド)、02 章 (決まりごと) を更新。
 - 設定での切り替え: 機能ではなく配布の形なので、`settings.features` には入れない。
+
+**セキュリティレビュー (reviewer エージェント) の指摘と対応**
+- 中: 手元でビルドすると .env の測定 ID で GA が入る → コードと CSP で止めた (上記)。
+- 中: 署名鍵のファイルが android/.gitignore で除外されていない → `*.jks`・`*.keystore`・`keystore.properties`・`google-services.json` を除外。
+- 低: デバッグ用 APK はデバッグ可能 (USB デバッグでログイン情報を取り出せる) → README とワークフローに「動作確認用で、普段使いには入れない」と明記。配る段階でリリース用のビルドにする。
+- 低: Gradle wrapper の検証がない → CI に `gradle/actions/wrapper-validation` を追加し、`distributionSha256Sum` を指定。
+- 低: FileProvider の範囲が外部ストレージ全体 → キャッシュの `share/` だけにした。
+- 低: アプリ内のプライバシーポリシーがアプリ版に触れていない → ja / en に追記。
+- 低: 安全な設定の前提をテストで固定していない → `server.url`・`cleartext`・`allowNavigation` がないこと、exported が MainActivity だけであることをテストに追加。
 
 **確認できたこと**
 - このコンテナで Android SDK (platform 36・build-tools 36) を入れ、`./gradlew assembleDebug` でデバッグ用 APK (約 13 MB) を作れた。
