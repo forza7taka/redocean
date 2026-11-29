@@ -125,7 +125,8 @@ public class MainActivityTest {
     }
 
     @Test
-    public void OAuthに使うプラグインが組み込まれている_137() {
+    public void 通知のプラグインが組み込まれている_138() {
+        assertNotNull(bridge.getPlugin("LocalNotifications"));
         assertNotNull(bridge.getPlugin("App"));
         assertNotNull(bridge.getPlugin("Browser"));
     }

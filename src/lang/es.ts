@@ -547,6 +547,8 @@ const es: Messages = {
     postLangsHint: 'Hasta 3. Puedes cambiarlos al publicar',
     push: 'Notificaciones del navegador',
     pushEnable: 'Avisarme de nuevas notificaciones en el navegador',
+    pushApp: 'Notificaciones del dispositivo',
+    pushEnableApp: 'Avisarme de nuevas notificaciones en este dispositivo (con la app abierta)',
     pushReasons: {
       follow: 'Seguimientos',
       like: 'Me gusta',

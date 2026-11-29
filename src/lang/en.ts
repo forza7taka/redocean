@@ -534,6 +534,8 @@ const en: Messages = {
     postLangsHint: 'Up to 3. You can change them when posting',
     push: 'Browser notifications',
     pushEnable: 'Notify me of new notifications in the browser',
+    pushApp: 'Device notifications',
+    pushEnableApp: 'Notify me of new notifications on this device (while the app is open)',
     pushReasons: {
       follow: 'Follows',
       like: 'Likes',

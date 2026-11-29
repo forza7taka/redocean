@@ -62,9 +62,12 @@ docs/               todo.md、minutes/、claude/ (このガイド)
 
 - ブラウザ版と同じソースを `vite build --mode android` でビルドし (`dist-android/`)、Capacitor で Android の WebView に入れる。
   ブラウザ版のビルド (`dist/`) と GitHub Pages へのデプロイには影響させない。
-- アプリだけの違いは `import.meta.env.MODE === 'android'` で分ける (ビルド時に決まるので、ブラウザ版の処理は変わらない)。
+- アプリだけの違いは `IS_ANDROID_APP` (`src/lib/platform.ts`) で分ける。動的 import をするところは、ビルド時に true / false に置き換わる `__ANDROID_APP__` を直接書く。
+  - アプリ版だけのチャンクはブラウザ版でも出力されてしまうため、どこからも読み込まれないチャンクは `vite.config.ts` の `dropUnreachableChunks` で除く (Service Worker の事前キャッシュに入らないように)。
+  - アプリ版だけの初期化 (OAuth の戻り・通知を押したとき) は `src/lib/androidApp.ts`。
   - Service Worker は使わない (vite.config.ts の VitePWA を無効にし、main.ts で登録しない)。
-  - WebView のオリジンは `https://localhost` なので、OAuth ログインは出ない (oauthAvailable が false)。アプリパスワードでログインする。
+  - OAuth (#137): ネイティブアプリ用の client metadata (`public/client-metadata-android.json`、`ANDROID_CLIENT_METADATA`) を使う。外部のブラウザ (@capacitor/browser) で認可画面を開き、`org.forza7.redocean:/callback` (client_id のホスト名を逆順にした独自スキーム。AT Protocol の仕様) でアプリに戻る。戻りの URL は `parseAppCallbackUrl` で確かめてから処理する。
+  - 通知 (#138): `src/lib/notifier.ts` でブラウザ版 (Notification API) とアプリ版 (@capacitor/local-notifications) を切り替える。サーバからのプッシュではなく、アプリが動いている間の確認 (useNotificationPoller) で出す。
 - `AndroidManifest.xml` はバックアップを無効にしている (ログインのトークンを含むため)。変えない。
 - アプリ版は Google Analytics を使わない (`analyticsIdFor`、`csp.config.ts`)。
 - `capacitor.config.ts` に `server.url`・`server.cleartext`・`allowNavigation` を足さない (ネイティブの機能を外部のページに公開しないため。テストで検出)。

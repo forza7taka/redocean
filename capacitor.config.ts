@@ -12,6 +12,13 @@ const config: CapacitorConfig = {
     // http:// の読み込みを許さない
     allowMixedContent: false,
   },
+  plugins: {
+    // 通知 (#138) のアイコンと色
+    LocalNotifications: {
+      smallIcon: 'ic_stat_redocean',
+      iconColor: '#CE0000',
+    },
+  },
 }
 
 export default config

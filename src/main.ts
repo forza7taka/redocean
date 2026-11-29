@@ -35,7 +35,7 @@ if (framed) {
   document.getElementById('app')!.textContent = 'redocean cannot be displayed in a frame.'
 } else {
   createApp(App).use(pinia).use(router).use(vuetify).use(i18n).mount('#app')
-  // Android アプリ版だけの処理 (OAuth の戻り)。ブラウザ版のビルドには含まれない
+  // Android アプリ版だけの処理 (OAuth の戻り・通知を押したとき)。ブラウザ版のビルドには含まれない
   if (__ANDROID_APP__) {
     void import('@/lib/androidApp').then(({ setupAndroidApp }) =>
       setupAndroidApp(router, (e) => {

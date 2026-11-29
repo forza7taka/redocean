@@ -535,6 +535,8 @@ const ptBr: Messages = {
     postLangsHint: 'Até 3. Você pode alterá-los ao postar',
     push: 'Notificações do navegador',
     pushEnable: 'Avisar sobre novas notificações no navegador',
+    pushApp: 'Notificações do dispositivo',
+    pushEnableApp: 'Avisar sobre novas notificações neste dispositivo (com o app aberto)',
     pushReasons: {
       follow: 'Novos seguidores',
       like: 'Curtidas',

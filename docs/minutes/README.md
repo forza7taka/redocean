@@ -36,3 +36,4 @@
 | 31 | 2026-11-28 | [データの保存先の明記](./31-data-storage.md) | #135 |
 | 32 | 2026-11-29 | [Android アプリ版 (Capacitor)](./32-android-app.md) | #136〜#138 |
 | 33 | 2026-11-29 | [本番に CSP が入っていなかった不具合](./33-csp-missing.md) | #139 |
+| 34 | 2026-11-29 | [Android アプリ版の OAuth ログインと通知](./34-android-oauth-notifications.md) | #137、#138 |

@@ -543,6 +543,8 @@ const fr: Messages = {
     postLangsHint: 'Jusqu’à 3. Vous pouvez les changer au moment de publier',
     push: 'Notifications du navigateur',
     pushEnable: 'M’avertir des nouvelles notifications dans le navigateur',
+    pushApp: 'Notifications de l’appareil',
+    pushEnableApp: 'M’avertir des nouvelles notifications sur cet appareil (quand l’app est ouverte)',
     pushReasons: {
       follow: 'Abonnements',
       like: 'J’aime',

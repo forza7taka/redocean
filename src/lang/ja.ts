@@ -532,6 +532,8 @@ const ja = {
     postLangsHint: '最大 3 つ。投稿時に変更できます',
     push: 'ブラウザ通知',
     pushEnable: '新しい通知をブラウザで知らせる',
+    pushApp: '端末の通知',
+    pushEnableApp: '新しい通知を端末で知らせる（アプリを開いている間）',
     pushReasons: {
       follow: 'フォロー',
       like: 'いいね',

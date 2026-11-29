@@ -543,6 +543,8 @@ const de: Messages = {
     postLangsHint: 'Bis zu 3. Du kannst sie beim Posten ändern',
     push: 'Browser-Mitteilungen',
     pushEnable: 'Neue Mitteilungen im Browser anzeigen',
+    pushApp: 'Geräte-Mitteilungen',
+    pushEnableApp: 'Neue Mitteilungen auf diesem Gerät anzeigen (während die App geöffnet ist)',
     pushReasons: {
       follow: 'Neue Follower',
       like: 'Likes',

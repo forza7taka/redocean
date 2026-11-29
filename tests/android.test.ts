@@ -40,4 +40,10 @@ describe('Android アプリ版 (Capacitor)', () => {
     expect(manifest).toContain('<data android:scheme="org.forza7.redocean" />')
     expect(manifest).toContain('android.intent.category.BROWSABLE')
   })
+
+  it('通知を出す権限を持ち、使わない正確なアラームの権限は外す (#138)', () => {
+    expect(manifest).toContain('android.permission.POST_NOTIFICATIONS')
+    expect(manifest).toMatch(/SCHEDULE_EXACT_ALARM" tools:node="remove"/)
+    expect(config.plugins?.LocalNotifications?.smallIcon).toBe('ic_stat_redocean')
+  })
 })

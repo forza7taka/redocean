@@ -107,10 +107,10 @@
 
       <ChatSettings />
 
-      <h3 class="subsection-title">{{ $t('settings.push') }}</h3>
+      <h3 class="subsection-title">{{ IS_ANDROID_APP ? $t('settings.pushApp') : $t('settings.push') }}</h3>
       <v-switch
         :model-value="prefs.push.enable"
-        :label="$t('settings.pushEnable')"
+        :label="IS_ANDROID_APP ? $t('settings.pushEnableApp') : $t('settings.pushEnable')"
         color="primary"
         hide-details
         @update:model-value="togglePush"
@@ -193,6 +193,8 @@ import { computed } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ChatSettings from '@/components/chat/ChatSettings.vue'
 import { useSettingsStore } from '@/stores/settings'
+import { requestNotifyPermission } from '@/lib/notifier'
+import { IS_ANDROID_APP } from '@/lib/platform'
 import { useAccountsStore } from '@/stores/accounts'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
 import { ACCOUNT_COLORS } from '@/lib/colors'
@@ -209,9 +211,7 @@ function update(patch: Partial<AccountPrefs>) {
 }
 
 async function togglePush(enable: boolean | null) {
-  if (enable && 'Notification' in window && Notification.permission === 'default') {
-    await Notification.requestPermission()
-  }
+  if (enable) await requestNotifyPermission()
   update({ push: { ...prefs.value.push, enable: Boolean(enable) } })
 }
 </script>

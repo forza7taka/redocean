@@ -533,6 +533,8 @@ const ko: Messages = {
     postLangsHint: '최대 3개. 게시할 때 바꿀 수 있어요',
     push: '브라우저 알림',
     pushEnable: '새 알림을 브라우저로 알려 주기',
+    pushApp: '기기 알림',
+    pushEnableApp: '새 알림을 이 기기로 알려 주기 (앱이 열려 있는 동안)',
     pushReasons: {
       follow: '팔로우',
       like: '좋아요',
