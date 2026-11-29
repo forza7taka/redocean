@@ -113,6 +113,7 @@
 - [x] #136 Android アプリ版 (Capacitor)。ブラウザ版と同じソースから `npm run build:android` でビルドし、CI でデバッグ用 APK を作る。ログインはアプリパスワード ([議事録 32](./minutes/32-android-app.md))
 - [x] #129 スレッドの先頭へ戻るボタン (#12343: 0)。親投稿のあるスレッドで下へスクロールすると「先頭の投稿へ」ボタンを浮かせて出す。設定でオフにできる ([議事録 36](./minutes/36-thread-top-button.md))
 - [x] #153 依存の更新 (2026-11-29)。Capacitor 8.6.3、AndroidX (activity 1.13.0・appcompat 1.8.0・core 1.18.0・fragment 1.9.1・webkit 1.18.0)、AGP 8.13.2、google-services 4.6.0、Gradle 8.14.8。TypeScript 7・AGP 9 / Gradle 9 / compileSdk 37・Cordova 15 は対応待ちで見送り。間接依存は #154 ([議事録 37](./minutes/37-dependency-update.md))
+- [x] #89 使っていないブランチの削除 (2026-11-29)。dev・staging と、閉じた Dependabot の PR のブランチ 2 本 (同じ変更は main に入っている) を削除した。どれも main にない変更はなかった。戻すときの最後のコミット: dev `a3879d9`、staging `9a7e3dc`、dependabot/github_actions/actions/checkout-7 `353b85a`、dependabot/github_actions/actions/upload-pages-artifact-5 `77d39b5`
 
 ## 作業中
 
@@ -130,7 +131,6 @@
   - フランス語: 「話題」「急上昇」(Populaires / En vogue)、性別の一致 (男性形にそろえた)、ミュートの解除日時の言い回し
   - スペイン語: 「ライブ配信中」(En directo / En vivo)、「話題」「急上昇」(Destacados / Popular)、ミュートの解除日時の言い回し
   - ポルトガル語: 投稿欄の案内 (E aí?)、「トレンド」と「急上昇」が同じ訳 (Em alta)、ラベル名 (Mídia explícita)
-- [ ] #89 古い dev / staging ブランチの削除 (main に含まれていない変更なし。Claude の環境からは削除できないため、GitHub の Branches 画面で削除する)
 
 ユーザー要望から (議事録 17。括弧内は social-app の issue 番号と 👍 数):
 
