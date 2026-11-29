@@ -146,6 +146,7 @@ const ja = {
     oauthSubmit: 'Bluesky でログイン',
     oauthFailed: 'Bluesky でのログインを完了できませんでした。もう一度お試しください。',
     oauthStartFailed: 'Bluesky でのログインを始められませんでした（{message}）',
+    oauthAppHint: 'ブラウザで Bluesky にログインして許可すると、アプリに戻ります。',
     appPasswordTitle: 'アプリパスワードでログイン',
     title: 'アカウント',
     accounts: 'ログイン済みのアカウント',

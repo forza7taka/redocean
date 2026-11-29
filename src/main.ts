@@ -10,6 +10,7 @@ import router from './router'
 import vuetify from './plugins/vuetify'
 import { analyticsIdFor, installAnalytics } from './plugins/analytics'
 import messages from '@/lang/message'
+import { useToast } from '@/common/toast'
 import { detectLocale } from '@/lang/locales'
 import '@digital-go-jp/design-tokens/dist/tokens.css'
 import '@fontsource-variable/noto-sans-jp/wght.css'
@@ -34,6 +35,16 @@ if (framed) {
   document.getElementById('app')!.textContent = 'redocean cannot be displayed in a frame.'
 } else {
   createApp(App).use(pinia).use(router).use(vuetify).use(i18n).mount('#app')
+  // Android アプリ版だけの処理 (OAuth の戻り)。ブラウザ版のビルドには含まれない
+  if (__ANDROID_APP__) {
+    void import('@/lib/androidApp').then(({ setupAndroidApp }) =>
+      setupAndroidApp(router, (e) => {
+        console.warn('OAuth callback failed', e)
+        useToast().error(i18n.global.t('login.oauthFailed'))
+        void router.replace({ name: 'login' })
+      }),
+    )
+  }
 }
 
 if (!framed) installAnalytics(router, analyticsIdFor(import.meta.env.MODE, import.meta.env.VITE_GA_TRACKING_ID))

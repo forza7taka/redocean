@@ -148,6 +148,7 @@ const ptBr: Messages = {
     oauthSubmit: 'Entrar com o Bluesky',
     oauthFailed: 'Não foi possível concluir o login com o Bluesky. Tente novamente.',
     oauthStartFailed: 'Não foi possível iniciar o login com o Bluesky ({message})',
+    oauthAppHint: 'Entre no Bluesky e autorize no navegador; depois você voltará ao app.',
     appPasswordTitle: 'Entrar com uma senha de app',
     title: 'Contas',
     accounts: 'Contas conectadas',

@@ -18,14 +18,50 @@ function cspPlugin(mode: string): Plugin {
   }
 }
 
+/**
+ * どこからも読み込まれないチャンクを出力しない。
+ * アプリ版だけの処理 (if (__ANDROID_APP__) の中の動的 import) は、ブラウザ版では呼ばれないが、チャンクとしては
+ * 出力されてしまう。そのままだと Service Worker の事前キャッシュに入り、ブラウザ版の利用者もダウンロードするため除く。
+ * 判定は、エントリ (index.html) から、各チャンクのコードに書かれたファイル名をたどって届くかどうかで行う。
+ */
+function dropUnreachableChunks(): Plugin {
+  return {
+    name: 'redocean-drop-unreachable-chunks',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const chunks = Object.values(bundle).filter((c) => c.type === 'chunk')
+      const nameOf = (fileName: string) => fileName.split('/').pop()!
+      const reachable = new Set<string>()
+      const queue = chunks.filter((c) => c.isEntry).map((c) => c.fileName)
+      while (queue.length) {
+        const file = queue.pop()!
+        if (reachable.has(file)) continue
+        reachable.add(file)
+        const chunk = bundle[file]
+        if (chunk?.type !== 'chunk') continue
+        for (const other of chunks) {
+          if (!reachable.has(other.fileName) && chunk.code.includes(nameOf(other.fileName))) queue.push(other.fileName)
+        }
+      }
+      for (const c of chunks) {
+        if (!reachable.has(c.fileName)) delete bundle[c.fileName]
+      }
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => ({
   base: '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    // ブラウザ版では false に置き換わり、アプリ版だけの処理と動的 import がビルドから除かれる
+    __ANDROID_APP__: JSON.stringify(mode === 'android'),
   },
   plugins: [
     vue(),
     cspPlugin(mode),
+    dropUnreachableChunks(),
     vuetify({ autoImport: true }),
     VitePWA({
       // Android アプリ版 (--mode android) は Service Worker を使わない (古いファイルが残り、更新が反映されなくなるため)

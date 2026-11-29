@@ -1,5 +1,6 @@
 import { Agent, AtpAgent, BSKY_LABELER_DID } from '@atproto/api'
 import type { AtpSessionData, AtpSessionEvent } from '@atproto/api'
+import type { OAuthSession } from '@atproto/oauth-client-browser'
 import { useAccountsStore } from '@/stores/accounts'
 import { asError, isSignedIn } from '@/types'
 import { didDocumentUrl, pdsEndpointFromDidDoc } from '@/lib/identity'
@@ -259,7 +260,7 @@ async function revokeOAuthQuietly(did: string) {
 }
 
 /** Bluesky の画面で許可してもらう OAuth ログインを始める (このページから移動する) */
-export async function loginWithOAuth(handle: string, redirectAfter: string, locale: string): Promise<never> {
+export async function loginWithOAuth(handle: string, redirectAfter: string, locale: string): Promise<void> {
   const mod = await oauthModule()
   return mod.startOAuthLogin(normalizeIdentifier(handle), redirectAfter, locale)
 }
@@ -273,7 +274,19 @@ export async function handleOAuthCallback(): Promise<{ did: string; redirect: st
   const mod = await oauthModule()
   const result = await mod.completeOAuthCallback()
   if (!result) return null
-  const { session, redirect } = result
+  return finishOAuthLogin(mod, result)
+}
+
+/** Android アプリ版: アプリに戻ってきた OAuth の応答でログインする (#137) */
+export async function handleAppOAuthCallback(params: URLSearchParams): Promise<{ did: string; redirect: string }> {
+  const mod = await oauthModule()
+  return finishOAuthLogin(mod, await mod.completeAppOAuthCallback(params))
+}
+
+async function finishOAuthLogin(
+  mod: Awaited<ReturnType<typeof oauthModule>>,
+  { session, redirect }: { session: OAuthSession; redirect: string },
+): Promise<{ did: string; redirect: string }> {
   const agent = new Agent(session)
   const did = session.did
   const accounts = useAccountsStore()

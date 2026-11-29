@@ -148,6 +148,7 @@ const ko: Messages = {
     oauthSubmit: 'Bluesky로 로그인',
     oauthFailed: 'Bluesky 로그인을 완료하지 못했어요. 다시 시도해 주세요.',
     oauthStartFailed: 'Bluesky 로그인을 시작하지 못했어요 ({message})',
+    oauthAppHint: '브라우저에서 Bluesky에 로그인하고 허용하면 앱으로 돌아와요.',
     appPasswordTitle: '앱 비밀번호로 로그인',
     title: '계정',
     accounts: '로그인한 계정',

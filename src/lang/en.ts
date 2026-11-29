@@ -148,6 +148,7 @@ const en: Messages = {
     oauthSubmit: 'Sign in with Bluesky',
     oauthFailed: 'Could not finish signing in with Bluesky. Please try again.',
     oauthStartFailed: 'Could not start signing in with Bluesky ({message})',
+    oauthAppHint: 'Sign in to Bluesky and approve in your browser, then you will return to the app.',
     appPasswordTitle: 'Sign in with an app password',
     title: 'Accounts',
     accounts: 'Signed-in accounts',

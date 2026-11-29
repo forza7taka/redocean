@@ -11,6 +11,8 @@ import android.app.Application;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.ResolveInfo;
+import java.util.List;
 import android.net.Uri;
 import android.webkit.WebView;
 import androidx.test.core.app.ApplicationProvider;
@@ -43,6 +45,9 @@ public class MainActivityTest {
         webViewPackage.packageName = "com.google.android.webview";
         webViewPackage.versionName = "140.0.0.0";
         ShadowWebView.setCurrentWebViewPackage(webViewPackage);
+        // Browser プラグインは起動時に Chrome の Custom Tabs に接続する。テストでは接続先がないため、接続できない扱いにする
+        Application app0 = ApplicationProvider.getApplicationContext();
+        shadowOf(app0).declareActionUnbindable("android.support.customtabs.action.CustomTabsService");
 
         controller = Robolectric.buildActivity(MainActivity.class).setup();
         bridge = controller.get().getBridge();
@@ -108,5 +113,20 @@ public class MainActivityTest {
     private Intent nextStartedActivity() {
         Application app = ApplicationProvider.getApplicationContext();
         return shadowOf(app).getNextStartedActivity();
+    }
+
+    @Test
+    public void OAuthの戻り先の独自スキームはこのアプリが受け取る_137() {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("org.forza7.redocean:/callback#state=s&code=c"));
+        intent.addCategory(Intent.CATEGORY_BROWSABLE);
+        List<ResolveInfo> found = controller.get().getPackageManager().queryIntentActivities(intent, 0);
+        assertEquals(1, found.size());
+        assertEquals(MainActivity.class.getName(), found.get(0).activityInfo.name);
+    }
+
+    @Test
+    public void OAuthに使うプラグインが組み込まれている_137() {
+        assertNotNull(bridge.getPlugin("App"));
+        assertNotNull(bridge.getPlugin("Browser"));
     }
 }

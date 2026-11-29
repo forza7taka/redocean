@@ -148,6 +148,7 @@ const fr: Messages = {
     oauthSubmit: 'Se connecter avec Bluesky',
     oauthFailed: 'Impossible de terminer la connexion avec Bluesky. Veuillez réessayer.',
     oauthStartFailed: 'Impossible de lancer la connexion avec Bluesky ({message})',
+    oauthAppHint: 'Connectez-vous à Bluesky et autorisez dans le navigateur, puis vous reviendrez dans l’app.',
     appPasswordTitle: 'Se connecter avec un mot de passe d’application',
     title: 'Comptes',
     accounts: 'Comptes connectés',

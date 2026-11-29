@@ -6,7 +6,16 @@ import {
   atprotoLoopbackClientMetadata,
 } from '@atproto/oauth-client-browser'
 import type { OAuthSession } from '@atproto/oauth-client-browser'
-import { CLIENT_METADATA, HANDLE_RESOLVER, OAUTH_SCOPE, isLoopback, safeRedirectPath } from '@/lib/oauth-env'
+import {
+  ANDROID_CLIENT_METADATA,
+  ANDROID_REDIRECT_URI,
+  CLIENT_METADATA,
+  HANDLE_RESOLVER,
+  OAUTH_SCOPE,
+  isLoopback,
+  safeRedirectPath,
+} from '@/lib/oauth-env'
+import { IS_ANDROID_APP } from '@/lib/platform'
 
 /**
  * Bluesky (AT Protocol) の OAuth ログイン。
@@ -14,6 +23,8 @@ import { CLIENT_METADATA, HANDLE_RESOLVER, OAUTH_SCOPE, isLoopback, safeRedirect
  *
  * - 本番 (https://redocean.forza7.org) は公開した client metadata (public/client-metadata.json) を client_id に使う。
  * - 開発 (127.0.0.1 / localhost) は AT Protocol の「ループバック クライアント」を使う (metadata の公開が不要)。
+ * - Android アプリ版はネイティブアプリ用の metadata (public/client-metadata-android.json) を使い、外部のブラウザで
+ *   ログインして独自スキーム (org.forza7.redocean:/callback) でアプリに戻る (#137)。
  * - それ以外のオリジン (プレビュー環境など) では OAuth は使えない (アプリパスワードでログインする)。
  *
  * このモジュールは大きいため、ログイン時・OAuth のアカウントの再開時だけ動的に読み込む。
@@ -42,7 +53,7 @@ export function getOAuthClient(): Promise<BrowserOAuthClient> {
     client = Promise.resolve(
       new BrowserOAuthClient({
         handleResolver: HANDLE_RESOLVER,
-        clientMetadata: isLoopback(window.location) ? loopbackMetadata() : CLIENT_METADATA,
+        clientMetadata: IS_ANDROID_APP ? ANDROID_CLIENT_METADATA : isLoopback(window.location) ? loopbackMetadata() : CLIENT_METADATA,
         responseMode: 'fragment',
         onSessionDeleted: (sub) => deletedHandler?.(sub),
       }),
@@ -51,15 +62,32 @@ export function getOAuthClient(): Promise<BrowserOAuthClient> {
   return client
 }
 
-/** Bluesky の認可画面へ移動する (戻ってきたら completeOAuthCallback で処理する) */
-export async function startOAuthLogin(handle: string, redirectAfter: string, locale: string): Promise<never> {
+/**
+ * Bluesky の認可画面へ移動する (戻ってきたら completeOAuthCallback で処理する)。
+ * Android アプリ版は外部のブラウザで認可画面を開いて戻る (戻りは completeAppOAuthCallback で処理する)。
+ */
+export async function startOAuthLogin(handle: string, redirectAfter: string, locale: string): Promise<void> {
   const c = await getOAuthClient()
-  return c.signInRedirect(handle, {
+  const options = {
     scope: OAUTH_SCOPE,
     // 戻ってきた後に開く画面 (アプリ内のパスのみ)
     state: safeRedirectPath(redirectAfter),
     ui_locales: locale,
-  })
+  }
+  if (__ANDROID_APP__) {
+    const url = await c.authorize(handle, { ...options, redirect_uri: ANDROID_REDIRECT_URI })
+    const { Browser } = await import('@capacitor/browser')
+    await Browser.open({ url: url.href })
+    return
+  }
+  return c.signInRedirect(handle, options)
+}
+
+/** Android アプリ版: アプリに戻ってきた OAuth の応答を処理する */
+export async function completeAppOAuthCallback(params: URLSearchParams): Promise<{ session: OAuthSession; redirect: string }> {
+  const c = await getOAuthClient()
+  const result = await c.callback(params, { redirect_uri: ANDROID_REDIRECT_URI })
+  return { session: result.session, redirect: safeRedirectPath(result.state ?? '') }
 }
 
 /**

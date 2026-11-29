@@ -35,4 +35,9 @@ describe('Android アプリ版 (Capacitor)', () => {
     expect(buildCsp('android')).not.toContain('google')
     expect(buildCsp('production')).toContain('https://www.googletagmanager.com')
   })
+
+  it('OAuth の戻り先 (独自スキーム) を受け取る (#137)', () => {
+    expect(manifest).toContain('<data android:scheme="org.forza7.redocean" />')
+    expect(manifest).toContain('android.intent.category.BROWSABLE')
+  })
 })

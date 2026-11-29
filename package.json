@@ -25,6 +25,8 @@
     "@atproto/api": "^0.32.9",
     "@atproto/oauth-client-browser": "^0.5.19",
     "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/browser": "8.0.5",
     "@capacitor/core": "8.6.2",
     "@digital-go-jp/design-tokens": "^2.1.0",
     "@fontsource-variable/noto-sans-jp": "^5.3.1",

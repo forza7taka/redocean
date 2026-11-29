@@ -148,6 +148,7 @@ const de: Messages = {
     oauthSubmit: 'Mit Bluesky anmelden',
     oauthFailed: 'Die Anmeldung mit Bluesky konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
     oauthStartFailed: 'Die Anmeldung mit Bluesky konnte nicht gestartet werden ({message})',
+    oauthAppHint: 'Melde dich im Browser bei Bluesky an und erteile die Erlaubnis, dann kehrst du zur App zurück.',
     appPasswordTitle: 'Mit App-Passwort anmelden',
     title: 'Accounts',
     accounts: 'Angemeldete Accounts',
