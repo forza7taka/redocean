@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">redocean</string>
+    <string name="title_activity_main">redocean</string>
+    <string name="package_name">org.forza7.redocean</string>
+    <string name="custom_url_scheme">org.forza7.redocean</string>
+</resources>

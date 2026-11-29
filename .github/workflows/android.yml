@@ -1,0 +1,45 @@
+# Android アプリ版 (Capacitor) のデバッグ用 APK をビルドする。
+# ブラウザ版のデプロイ (static.yml) とは独立している。APK はこのワークフローの成果物からダウンロードできる。
+# 署名鍵 (リリース用) はここでは使わない。
+name: Android
+
+on:
+  pull_request:
+    branches: ['main']
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      # 型チェック → アプリ用のビルド (dist-android/) → Android プロジェクトへの取り込み
+      - run: npm run build:android
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v7
+        with:
+          name: redocean-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

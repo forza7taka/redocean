@@ -98,6 +98,7 @@
 - [x] #108 画像の埋め込み情報 (EXIF・XMP・PNG のテキスト) から ALT の初期値
 - [x] #134 セキュリティチェックを必ず行う仕組み: CI に npm audit・gitleaks・CodeQL (毎週も実行)、PR 前のセキュリティレビューを必須化
 - [x] #135 データの保存先を README の表にまとめ、新しいデータを保存するときのルールを CLAUDE.md・04 章に追加、プライバシーポリシーを具体化
+- [x] #136 Android アプリ版 (Capacitor)。ブラウザ版と同じソースから `npm run build:android` でビルドし、CI でデバッグ用 APK を作る。ログインはアプリパスワード ([議事録 32](./minutes/32-android-app.md))
 
 ## 作業中
 
@@ -105,6 +106,8 @@
 
 ## 未着手
 
+- [ ] #137 Android アプリ版の OAuth ログイン (外部ブラウザでログインしてアプリに戻す。ネイティブ用の client-metadata と戻り先 `org.forza7.redocean:/callback`) ([議事録 32](./minutes/32-android-app.md))
+- [ ] #138 Android アプリ版の通知 (Android の通知の仕組みを使う) ([議事録 32](./minutes/32-android-app.md))
 - [ ] #123 翻訳の自信がない訳語をネイティブスピーカーに確認してもらう (詳細は [議事録 27](./minutes/27-i18n.md) の「確認できていないこと・制限」)
   - 韓国語: 「話題」(인기) を公式の Discover に合わせるか、モデレーションのラベル名 (선정적・자극적인 미디어・비성적 노출)、「弱いミュート」(소프트 뮤트)、通知の「님이 …」の組み立て
   - ドイツ語: 「いいねを取り消す」(Gefällt mir nicht mehr) の長さ、「弱いミュート」(Sanftes Stummschalten)、通知 (Mitteilungen)・ホーム (Startseite) が公式と同じか

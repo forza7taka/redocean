@@ -28,6 +28,10 @@ describe('OAuth の設定', () => {
     expect(oauthAvailable({ origin: 'http://localhost:5173', hostname: 'localhost' })).toBe(false)
     expect(oauthAvailable({ origin: 'https://example.com', hostname: 'example.com' })).toBe(false)
   })
+
+  it('Android アプリ版 (WebView のオリジンは https://localhost) では使わない (アプリパスワードでログインする。#137)', () => {
+    expect(oauthAvailable({ origin: 'https://localhost', hostname: 'localhost' })).toBe(false)
+  })
 })
 
 describe('safeRedirectPath', () => {

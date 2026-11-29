@@ -38,6 +38,7 @@ if (framed) {
 
 if (!framed) installAnalytics(router, import.meta.env.VITE_GA_TRACKING_ID)
 
-if (import.meta.env.PROD) {
+// Android アプリ版 (--mode android) では Service Worker を使わない
+if (import.meta.env.PROD && import.meta.env.MODE !== 'android') {
   registerSW({ immediate: true })
 }

@@ -1,0 +1,44 @@
+# Android アプリ版 (Capacitor) (TODO #136〜#138)
+
+- 日付: 2026-11-29
+- 議題番号: 32
+
+**要望**
+- Vue のソースから Android アプリを作りたい。PWA (と、PWA をもとにする TWA) は使わない。
+- ブラウザ版も残したまま、同じソースから作る。
+
+**検討した方法**
+- **Capacitor (採用)**: ビルドした web の資産を Android の WebView に入れる。いまの Vue・Vuetify・Pinia をそのまま使え、ブラウザ版との差が最も小さい。
+- Tauri 2: 考え方は同じだが、Rust の環境が要り、Android 向けの情報が少ない。
+- React Native・Flutter: 画面を作り直すことになるため見送り。
+
+**対応 (#136)**
+- Capacitor 8.6.2 (`@capacitor/core`・`@capacitor/android`・`@capacitor/cli`) を追加。公開から 2 週間以上たった版に固定した。`npm run audit` は既知の除外 (zod) のみ。
+- `npm run build:android`: 型チェック → `vite build --mode android` (`dist-android/` に出力) → `cap sync android`。
+  - ブラウザ版のビルド (`dist/`) と GitHub Pages へのデプロイは変えていない。
+  - アプリ版では Service Worker を使わない (古いファイルが残って更新が反映されなくなるため)。
+- Android プロジェクト (`android/`) を追加。アプリ ID は `org.forza7.redocean`。
+  - バックアップを無効にした (`allowBackup="false"`、クラウドへのバックアップと端末間の移行も対象外)。ログインのトークンを含むため。
+  - http:// の読み込みを許さない (`allowMixedContent: false`)。
+  - アイコン (通常・丸形・アダプティブ) と起動画面を redocean のロゴにした。
+- ログインはアプリパスワードのみ。WebView のオリジンは `https://localhost` なので、OAuth のボタンは出ない (既存の判定のまま。テストを追加)。
+- アクセス解析: CI でのアプリのビルドには測定 ID を渡さないため、アプリ版は Google Analytics に送らない。
+- CI: `.github/workflows/android.yml` で PR と main へのプッシュのたびにデバッグ用 APK を作り、成果物 `redocean-debug-apk` に 14 日間置く。
+- README (Android アプリ版・データの保存先)、CLAUDE.md (コマンド)、02 章 (決まりごと) を更新。
+- 設定での切り替え: 機能ではなく配布の形なので、`settings.features` には入れない。
+
+**確認できたこと**
+- このコンテナで Android SDK (platform 36・build-tools 36) を入れ、`./gradlew assembleDebug` でデバッグ用 APK (約 13 MB) を作れた。
+- アプリ用のビルド (`dist-android/`) をモック PDS の E2E (PC・スマートフォン幅の全画面) で動かし、すべて OK。Service Worker が登録されないことも確認した。
+- `npm run check` が通る。
+
+**確認できていないこと・制限**
+- 実機・エミュレータでの動作 (このコンテナにはエミュレータを動かす仕組みがない)。特に次の点:
+  - ステータスバー・ナビゲーションバーと画面が重ならないか (Capacitor 8 の既定の処理に任せている)
+  - 外部リンク (`target="_blank"`) が外部ブラウザで開くか
+  - 戻るボタン、画像の保存・共有、動画の再生
+- Google Play への公開 (デベロッパー登録と署名鍵が必要。署名鍵は秘密情報なのでリポジトリに入れない)。
+
+**残り**
+- #137 アプリ版の OAuth ログイン: 外部ブラウザでログインし、ディープリンクでアプリに戻す。ネイティブ用の client-metadata (`application_type: "native"`、戻り先 `org.forza7.redocean:/callback`) を別に用意する。
+- #138 アプリ版の通知: Android の通知の仕組みを使う。

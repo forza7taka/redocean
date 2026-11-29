@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
+    "build:android": "npm run typecheck && vite build --mode android && cap sync android",
     "lint": "eslint . && stylelint \"src/**/*.{css,vue}\"",
     "test": "vitest run",
     "typecheck": "vue-tsc --noEmit && vue-tsc --noEmit -p tsconfig.node.json",
@@ -23,6 +24,8 @@
   "dependencies": {
     "@atproto/api": "^0.32.9",
     "@atproto/oauth-client-browser": "^0.5.19",
+    "@capacitor/android": "8.6.2",
+    "@capacitor/core": "8.6.2",
     "@digital-go-jp/design-tokens": "^2.1.0",
     "@fontsource-variable/noto-sans-jp": "^5.3.1",
     "@mdi/font": "^7.4.47",
@@ -38,6 +41,7 @@
     "vuetify": "^4.3.5"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.2",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
     "@vitejs/plugin-vue": "^6.0.11",

@@ -24,6 +24,8 @@ src/
   styles/           dads.css (配色・トークン)、layers.css、main.css
   types.ts          共通の型、asError
 tests/              Vitest
+android/            Android アプリ版 (Capacitor が生成。web の資産は cap sync で dist-android/ からコピーし、コミットしない)
+capacitor.config.ts Android アプリ版の設定
 e2e/                モック PDS の E2E (Playwright)
 docs/               todo.md、minutes/、claude/ (このガイド)
 ```
@@ -55,3 +57,14 @@ docs/               todo.md、minutes/、claude/ (このガイド)
   - Prettier (`.prettierrc.json`、1 行 140 文字)、ESLint、Stylelint を使う。
   - `*.md` は Prettier の対象外。
 - `e2e/` は ESLint の対象外 (CommonJS の検証用スクリプト)。
+
+## Android アプリ版 (Capacitor)
+
+- ブラウザ版と同じソースを `vite build --mode android` でビルドし (`dist-android/`)、Capacitor で Android の WebView に入れる。
+  ブラウザ版のビルド (`dist/`) と GitHub Pages へのデプロイには影響させない。
+- アプリだけの違いは `import.meta.env.MODE === 'android'` で分ける (ビルド時に決まるので、ブラウザ版の処理は変わらない)。
+  - Service Worker は使わない (vite.config.ts の VitePWA を無効にし、main.ts で登録しない)。
+  - WebView のオリジンは `https://localhost` なので、OAuth ログインは出ない (oauthAvailable が false)。アプリパスワードでログインする。
+- `AndroidManifest.xml` はバックアップを無効にしている (ログインのトークンを含むため)。変えない。
+- Capacitor のプラグインを足すときは、ブラウザ版で読み込まれても動くようにする (または MODE で分ける)。
+- 画面の確認は、ブラウザ版と同じくモック PDS の E2E で行う (`vite preview --outDir dist-android` でアプリ用のビルドも確認できる)。実機の確認はユーザーに依頼する。

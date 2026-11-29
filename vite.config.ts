@@ -39,7 +39,7 @@ function cspPlugin(): Plugin {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: '/',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
@@ -49,6 +49,8 @@ export default defineConfig({
     cspPlugin(),
     vuetify({ autoImport: true }),
     VitePWA({
+      // Android アプリ版 (--mode android) は Service Worker を使わない (古いファイルが残り、更新が反映されなくなるため)
+      disable: mode === 'android',
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'img/icons/*.png'],
       manifest: false,
@@ -76,7 +78,8 @@ export default defineConfig({
     extensions: ['.mjs', '.js', '.ts', '.json', '.vue'],
   },
   build: {
-    outDir: 'dist',
+    // Android アプリ版はブラウザ版 (dist/、GitHub Pages に出す) と分ける
+    outDir: mode === 'android' ? 'dist-android' : 'dist',
     sourcemap: false,
   },
   test: {
@@ -84,4 +87,4 @@ export default defineConfig({
     // エージェント用の作業コピー (.claude/worktrees/) と E2E は対象外
     exclude: ['**/node_modules/**', '**/dist/**', '.claude/**', 'e2e/**'],
   },
-})
+}))

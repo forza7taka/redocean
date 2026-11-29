@@ -50,6 +50,7 @@ npm run check      # コミット前に必ず
 npm test           # Vitest
 npm run e2e        # モック PDS の E2E (先に npm run build && npx vite preview --host 127.0.0.1 --port 4173)
 npm run e2e:shots -- /settings --narrow   # 指定した画面を PC・390px・320px で撮影し、axe と横スクロールを確認
+npm run build:android   # Android アプリ版 (Capacitor) を dist-android/ にビルドして android/ に取り込む
 npm run audit      # 依存の脆弱性チェック (high 以上で失敗。既知の除外は scripts/audit-check.mjs)
 ```
 
