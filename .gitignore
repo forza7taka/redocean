@@ -15,3 +15,7 @@ e2e/out/
 # 署名鍵 (リポジトリに入れない)
 *.jks
 *.keystore
+*.p12
+*.pfx
+# 暫定の署名鍵 (公開。正式リリースまで。android/signing/README.md)
+!android/signing/provisional.jks

@@ -28,8 +28,24 @@ android {
             includeAndroidResources = true
         }
     }
+    // 暫定の署名鍵 (公開。正式リリースまで。android/signing/README.md、TODO #151・#152)
+    // デバッグ用もリリース用も同じ鍵で署名し、versionCode が新しいものなら上書きで更新できるようにする
+    signingConfigs {
+        provisional {
+            storeFile file('../signing/provisional.jks')
+            storePassword 'redocean-provisional'
+            keyAlias 'redocean-provisional'
+            keyPassword 'redocean-provisional'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.provisional
+        }
         release {
+            // デバッグ不可。ただし暫定の鍵は公開で、同じ鍵のデバッグ用ビルドで上書きできるため、
+            // 端末に触れられる人ならデータを読める。デバッグ不可で守れるのは本番用の鍵に替えてから (#152)
+            signingConfig signingConfigs.provisional
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
