@@ -3,7 +3,8 @@
  * Android アプリ版 (mode === 'android') は Google Analytics を使わないため、その読み込み先を許可しない。
  */
 export function buildCsp(mode: string): string {
-  const analytics = mode === 'android' ? '' : ' https://www.googletagmanager.com https://www.google-analytics.com'
+  // GA4 (gtag.js) のスクリプトは www.googletagmanager.com だけから読む (送信は connect-src・img-src の https: で通る)
+  const analytics = mode === 'android' ? '' : ' https://www.googletagmanager.com'
   return [
     "default-src 'self'",
     `script-src 'self'${analytics}`,
@@ -34,5 +35,9 @@ export function injectCsp(html: string, csp: string): string {
   const match = CHARSET_META.exec(html)
   if (!match) throw new Error('redocean-csp: index.html に <meta charset="utf-8"> がないため CSP を埋め込めません')
   const at = match.index + match[0].length
+  // meta の CSP はそれより前の要素には効かないため、前に script・link があれば失敗させる
+  if (/<(script|link)\b/i.test(html.slice(0, at))) throw new Error('redocean-csp: <meta charset> より前に script・link があります')
+  // 属性値が途中で切れないよう、引用符や山かっこを含む CSP は受け付けない
+  if (/["<>]/.test(csp)) throw new Error('redocean-csp: CSP に " < > は使えません')
   return `${html.slice(0, at)}\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />${html.slice(at)}`
 }
