@@ -71,6 +71,7 @@ docs/               todo.md、minutes/、claude/ (このガイド)
 - `AndroidManifest.xml` はバックアップを無効にしている (ログインのトークンを含むため)。変えない。
 - アプリ版は Google Analytics を使わない (`analyticsIdFor`、`csp.config.ts`)。
 - `capacitor.config.ts` に `server.url`・`server.cleartext`・`allowNavigation` を足さない (ネイティブの機能を外部のページに公開しないため。テストで検出)。
+- 文言はブラウザ版とアプリ版の両方で表示される。版に合わない言葉 (アプリ版の「ブラウザ」「タブ」など) が出るときは、別のキー (`…App`) を作り `IS_ANDROID_APP` で切り替える。`reviewer` エージェントが確認する。
 - index.html の `<head>` に属性を付けない。Capacitor はアプリ版のスクリプトを `<head>` の直後 (CSP の meta より前) に入れるため、付けると CSP で止まる (テストで検出)。
 - 署名鍵は `android/` に置いてもコミットされない (.gitignore)。CI のデバッグ用 APK は動作確認用。
 - Capacitor のプラグインを足すときは、ブラウザ版で読み込まれても動くようにする (または MODE で分ける)。

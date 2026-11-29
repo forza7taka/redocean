@@ -5,13 +5,16 @@
       <template v-if="locale === 'ja'">
         <p>
           redocean は分散型ソーシャルネットワーク <a href="https://bsky.social/" target="_blank" rel="noopener noreferrer">Bluesky</a>（AT
-          Protocol）の Web クライアントです。
+          Protocol）のクライアントです。{{
+            IS_ANDROID_APP ? 'これは Android アプリ版です（ブラウザ版もあります）。' : 'ブラウザで使えます（Android アプリ版もあります）。'
+          }}
         </p>
         <h2>ログインについて</h2>
         <p>
           「Bluesky でログイン」（OAuth）がおすすめです。Bluesky の画面で許可するだけで、redocean にパスワードを入力しません。
-          アプリパスワードでもログインできます。どちらの場合もパスワードは保存せず、Bluesky
-          が発行するトークンのみをこの端末のブラウザに保存します。
+          アプリパスワードでもログインできます。どちらの場合もパスワードは保存せず、Bluesky が発行するトークンのみを{{
+            IS_ANDROID_APP ? 'このアプリ' : 'この端末のブラウザ'
+          }}に保存します。
         </p>
         <h2>設定の同期（任意）</h2>
         <p>
@@ -22,14 +25,19 @@
       </template>
       <template v-else>
         <p>
-          redocean is a web client for <a href="https://bsky.social/" target="_blank" rel="noopener noreferrer">Bluesky</a>, a decentralized
+          redocean is a client for <a href="https://bsky.social/" target="_blank" rel="noopener noreferrer">Bluesky</a>, a decentralized
           social network built on the AT Protocol.
+          {{
+            IS_ANDROID_APP
+              ? 'This is the Android app (a browser version is also available).'
+              : 'It runs in your browser (an Android app is also available).'
+          }}
         </p>
         <h2>Signing in</h2>
         <p>
           We recommend "Sign in with Bluesky" (OAuth): you approve redocean on the Bluesky page and never enter your password here. You can
           also sign in with an <em>app password</em>. Either way, your password is never stored; only the tokens issued by Bluesky are kept
-          in this browser.
+          {{ IS_ANDROID_APP ? 'in this app' : 'in this browser' }}.
         </p>
         <h2>Settings sync (optional)</h2>
         <p>
@@ -46,6 +54,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
+import { IS_ANDROID_APP } from '@/lib/platform'
 
 const { locale } = useI18n()
 const version = __APP_VERSION__

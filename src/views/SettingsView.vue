@@ -33,7 +33,7 @@
     <section class="settings-section">
       <h2 class="section-title">{{ $t('settings.features') }}</h2>
       <p class="text-body-small text-medium-emphasis">{{ $t('settings.featuresHelp') }}</p>
-      <fieldset v-for="group in FEATURE_GROUPS" :key="group.label" class="feature-group">
+      <fieldset v-for="group in featureGroups" :key="group.label" class="feature-group">
         <legend class="feature-group__title">{{ $t(`settings.featureGroup.${group.label}`) }}</legend>
         <v-switch
           v-for="key in group.keys"
@@ -187,7 +187,7 @@
 import SettingsSyncPanel from '@/components/settings/SettingsSyncPanel.vue'
 import FeedReadingSettings from '@/components/settings/FeedReadingSettings.vue'
 import AgeAssuranceSettings from '@/components/settings/AgeAssuranceSettings.vue'
-import { FEATURE_GROUPS } from '@/stores/settings'
+import { FEATURE_GROUPS, visibleFeatureGroups } from '@/stores/settings'
 import { LOCALES } from '@/lang/locales'
 import { computed } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -199,6 +199,9 @@ import { useAccountsStore } from '@/stores/accounts'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
 import { ACCOUNT_COLORS } from '@/lib/colors'
 import type { AccountPrefs } from '@/types'
+
+/** アプリ版では、効かない機能の切り替えを出さない (#147) */
+const featureGroups = visibleFeatureGroups(FEATURE_GROUPS, IS_ANDROID_APP)
 
 const PUSH_KEYS = ['follow', 'like', 'repost', 'reply', 'mention', 'quote'] as const
 

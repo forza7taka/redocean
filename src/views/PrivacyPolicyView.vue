@@ -18,7 +18,8 @@
         <p>Android アプリ版では Google Analytics を使いません。</p>
         <h2>3. 端末に保存する情報</h2>
         <p>
-          次の情報はこの端末のブラウザ（localStorage・IndexedDB）にだけ保存され、運営者のサーバには送信しません。ブラウザのサイトデータを削除すると消えます。
+          次の情報はこの端末（ブラウザ版はブラウザの localStorage・IndexedDB、Android
+          アプリ版はアプリのデータ）にだけ保存され、運営者のサーバには送信しません。ブラウザ版はサイトデータを削除すると、アプリ版はアンインストールすると消えます。
         </p>
         <ul>
           <li>
@@ -62,8 +63,9 @@
         <p>The Android app does not use Google Analytics.</p>
         <h2>3. Data stored on your device</h2>
         <p>
-          The following is stored only in this browser (localStorage / IndexedDB) and is never sent to our servers. It is erased if you
-          clear the site data.
+          The following is stored only on this device (in the browser's localStorage / IndexedDB for the browser version, or as app data for
+          the Android app) and is never sent to our servers. It is erased when you clear the site data (browser) or uninstall the app
+          (Android).
         </p>
         <ul>
           <li>
