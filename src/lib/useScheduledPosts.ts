@@ -9,6 +9,8 @@ import { dueScheduled, SCHEDULE_STORAGE_KEY, ScheduleQueue } from '@/lib/schedul
 import type { ScheduledPost } from '@/lib/schedule'
 import { useSettingsStore } from '@/stores/settings'
 import { useToast } from '@/common/toast'
+import { requestNotifyPermission } from '@/lib/notifier'
+import { syncReminders } from '@/lib/reminders'
 
 /** 予約の一覧が変わったことを画面に知らせる (他のタブでの変更も storage イベントで受け取る) */
 const version = ref(0)
@@ -22,8 +24,15 @@ function queue(): ScheduleQueue | null {
   }
 }
 
+/** 予約投稿の通知の文言 (投稿の内容は入れない) */
+export const reminderTexts = (t: (key: string) => string) => ({
+  title: t('composePlus.scheduledReminderTitle'),
+  body: t('composePlus.scheduledReminderBody'),
+})
+
 /** 予約の一覧と操作 (投稿画面で使う) */
 export function useScheduledPosts(did: Ref<string | null>) {
+  const { t } = useI18n()
   const list = computed<ScheduledPost[]>(() => {
     void version.value
     try {
@@ -32,16 +41,25 @@ export function useScheduledPosts(did: Ref<string | null>) {
       return []
     }
   })
-  const change = (fn: (q: ScheduleQueue) => void) => {
+  const change = <T>(fn: (q: ScheduleQueue) => T): T => {
     const q = queue()
     if (!q) throw new Error('localStorage is not available')
-    fn(q)
+    const result = fn(q)
     version.value++
+    return result
   }
   return {
     list,
-    add: (post: Omit<ScheduledPost, 'id' | 'createdAt'>) => change((q) => q.add(post)),
-    remove: (id: string) => change((q) => q.remove(id)),
+    add: (post: Omit<ScheduledPost, 'id' | 'createdAt'>) => {
+      const item = change((q) => q.add(post))
+      // Android アプリ版: 予約した時刻に通知を出す。通知の許可は、予約したこの操作のときに尋ねる (失敗しても予約は残す)
+      if (__ANDROID_APP__) void requestNotifyPermission().finally(() => syncReminders(reminderTexts(t)))
+      return item
+    },
+    remove: (id: string) => {
+      change((q) => q.remove(id))
+      void syncReminders(reminderTexts(t))
+    },
     retry: (id: string) => change((q) => q.retry(id)),
   }
 }
@@ -75,6 +93,8 @@ export function useScheduledPoster(interval = 15_000) {
     for (const due of dueScheduled(q.list())) {
       const item = q.claim(due.id)
       if (!item) continue
+      // 通知より先に投稿できたときは通知を取り消し、表示済みの通知も消す (投稿していないと誤解させない)
+      void syncReminders(reminderTexts(t))
       version.value++
       try {
         await publish(item)

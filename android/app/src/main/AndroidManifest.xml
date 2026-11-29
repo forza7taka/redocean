@@ -50,9 +50,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- 通知 (#138)。予約した時刻に出す通知は使わないため、そのための権限 (正確なアラーム・起動時の再登録・スリープ解除) は外す -->
+    <!-- 通知 (#138)。予約投稿の時刻の通知 (#146) は正確なアラームを使わないため、その権限とスリープ解除は外す。
+         端末を再起動しても予約した通知が残るよう、起動時の再登録 (RECEIVE_BOOT_COMPLETED) は使う -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
 </manifest>

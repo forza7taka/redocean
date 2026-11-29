@@ -292,7 +292,11 @@ const fr: Messages = {
     scheduleAt: 'Date et heure de publication',
     scheduleSubmit: 'Programmer',
     scheduleNotice:
-      'Les posts programmés sont stockés dans ce navigateur et publiés pendant que redocean est ouvert. S’il n’est pas ouvert à l’heure prévue, le post est envoyé à la prochaine ouverture. Ils ne sont pas visibles sur d’autres appareils ou applications.',
+      'Les publications programmées sont enregistrées dans ce navigateur et publiées tant que redocean est ouvert. S’il n’est pas ouvert à l’heure prévue, la publication est envoyée à la prochaine ouverture. Elles ne s’affichent pas sur les autres appareils, dans l’app officielle ni dans l’app redocean.',
+    scheduleNoticeApp:
+      'Les publications programmées sont enregistrées dans cette app et publiées tant que l’app est ouverte. Si les notifications sont autorisées, vous serez averti à l’heure prévue (avec un éventuel retard selon l’économie d’énergie). Touchez la notification pour ouvrir l’app et publier. Elles ne s’affichent pas sur les autres appareils, dans l’app officielle ni dans la version navigateur.',
+    scheduledReminderTitle: 'C’est l’heure de votre publication programmée',
+    scheduledReminderBody: 'Ouvrez l’app pour la publier',
     scheduleNoMedia: 'Les images et vidéos ne peuvent pas être programmées (seuls le texte et les paramètres sont enregistrés)',
     scheduleProblem: {
       past: 'Choisissez une heure au moins 1 minute plus tard',

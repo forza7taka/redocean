@@ -292,7 +292,11 @@ const en: Messages = {
     scheduleAt: 'Date and time to post',
     scheduleSubmit: 'Schedule',
     scheduleNotice:
-      'Scheduled posts are stored in this browser and posted while redocean is open. If it is not open at the scheduled time, the post is sent the next time you open it. They are not visible on other devices or apps.',
+      'Scheduled posts are stored in this browser and posted while redocean is open. If it is not open at the scheduled time, the post is sent the next time you open it. They are not visible on other devices, in the official app, or in the redocean app.',
+    scheduleNoticeApp:
+      'Scheduled posts are saved in this app and are posted while the app is open. If notifications are allowed, you will be notified at the scheduled time (it may be delayed depending on battery saving). Tap the notification to open the app and post. They are not shown on other devices, in the official app, or in the browser version.',
+    scheduledReminderTitle: "It's time for your scheduled post",
+    scheduledReminderBody: 'Open the app to post it',
     scheduleNoMedia: 'Images and videos cannot be scheduled (only the text and settings are saved)',
     scheduleProblem: {
       past: 'Choose a time at least 1 minute from now',

@@ -5,13 +5,15 @@ import { isUnknownOAuthState, parseAppCallbackUrl } from '@/lib/oauth-env'
 import { activateAccount } from '@/lib/session'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
+import { syncReminders } from '@/lib/reminders'
+import type { ReminderTexts } from '@/lib/reminders'
 
 /**
  * Android アプリ版だけの処理 (#137・#138)。main.ts から IS_ANDROID_APP のときだけ動的に読み込む。
  * - OAuth: 外部のブラウザでのログイン後、独自スキーム (org.forza7.redocean:/callback) でアプリに戻ってきた応答を処理する。
  * - 通知: 通知を押したら通知の画面を開く。
  */
-export async function setupAndroidApp(router: Router, onError: (e: unknown) => void): Promise<void> {
+export async function setupAndroidApp(router: Router, onError: (e: unknown) => void, texts: ReminderTexts): Promise<void> {
   const [{ App }, { Browser }, { LocalNotifications }] = await Promise.all([
     import('@capacitor/app'),
     import('@capacitor/browser'),
@@ -55,7 +57,14 @@ export async function setupAndroidApp(router: Router, onError: (e: unknown) => v
   const launch = await App.getLaunchUrl()
   if (launch?.url) void onAppUrl(launch.url)
 
-  await LocalNotifications.addListener('localNotificationActionPerformed', () => {
+  // 予約投稿の通知を、予約の一覧とそろえる (強制停止で Android が消した予約を戻す、など。#146)
+  void bootstrap().then(() => syncReminders(texts))
+  // 前面に戻ったときもそろえる (予約投稿の設定を変えたとき・ログアウトしたとき)
+  await App.addListener('resume', () => void syncReminders(texts))
+
+  await LocalNotifications.addListener('localNotificationActionPerformed', ({ notification }) => {
+    // 予約投稿の通知は、アプリが開けば投稿されるので画面は変えない。それ以外は通知の画面を開く
+    if (notification.extra?.kind === 'scheduled') return
     void router.push({ name: 'notification' })
   })
 }

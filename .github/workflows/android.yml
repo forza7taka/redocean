@@ -1,5 +1,6 @@
 # Android アプリ版 (Capacitor) のデバッグ用 APK をビルドする。
-# ブラウザ版のデプロイ (static.yml) とは独立している。APK はこのワークフローの成果物からダウンロードできる。
+# ブラウザ版のデプロイ (static.yml) とは独立している。APK はこのワークフローの成果物から、zip ではなく
+# redocean-<版>.apk のままダウンロードできる (版は package.json の version と実行番号。例: 0.2.0.57)。
 # 署名鍵 (リリース用) はここでは使わない。
 # デバッグ用 APK はデバッグ可能なビルドなので、動作確認用に限る (USB デバッグでログイン情報を取り出せるため、普段使いには入れない)。
 name: Android
@@ -16,12 +17,15 @@ permissions:
 
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: true
+  # 取り消すのは PR のときだけ (main では、入ったコミットごとにリリースを作るため取り消さない)
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -36,6 +40,15 @@ jobs:
       # コミットされた gradle-wrapper.jar が Gradle 公式のものか確かめる
       - uses: gradle/actions/wrapper-validation@v6
       - run: npm ci
+      # 版: package.json の version に GitHub Actions の実行番号を付ける (例: 0.2.0.57)。versionCode は実行番号
+      - name: Set version
+        id: version
+        run: |
+          # package.json の version は x.y.z の形だけ受け付ける (改行などで GITHUB_ENV に別の値を書き込ませない)
+          version=$(node -p "const v = require('./package.json').version; if (!/^\\d+\\.\\d+\\.\\d+$/.test(v)) throw new Error('bad version: ' + v); v")
+          echo "REDOCEAN_VERSION=${version}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "REDOCEAN_VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "version=${version}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
       # 型チェック → アプリ用のビルド (dist-android/) → Android プロジェクトへの取り込み
       - run: npm run build:android
       # Robolectric で、起動・読み込み先・外部リンク・バックアップの設定を確かめる (エミュレータは不要)
@@ -45,8 +58,76 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
+      # ファイル名に版を入れる (例: redocean-0.2.0.57.apk)
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "redocean-${REDOCEAN_VERSION}.apk"
+      # zip にせず APK のまま置く (archive: false のときは、ファイル名がそのまま成果物の名前になる)
       - uses: actions/upload-artifact@v7
         with:
-          name: redocean-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
+          path: redocean-${{ env.REDOCEAN_VERSION }}.apk
+          archive: false
+          if-no-files-found: error
+          # main の APK はリリースに残るため、成果物は短めに置く
+          retention-days: 7
+
+  # main に入るたびに、APK を GitHub のリリース (プレリリース) に出す。
+  # 書き込み権限 (contents: write) はこのジョブだけに与え、このジョブではリポジトリのコードを動かさない
+  # (チェックアウトせず、apk ジョブの成果物を受け取ってリリースに付けるだけ)。PR では動かない。
+  release:
+    needs: apk
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.apk.outputs.version }}
+    steps:
+      # 書き込み権限を持つジョブなので、アクションはコミットで固定する (v8.0.2)
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: redocean-${{ needs.apk.outputs.version }}.apk
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file="redocean-${VERSION}.apk"
+          test -f "$file"
+          sha256=$(sha256sum "$file" | cut -d' ' -f1)
+          cat > notes.md <<NOTES
+          redocean の Android 版 ${VERSION} (コミット ${GITHUB_SHA})。
+
+          **動作確認用のデバッグ版です。普段使いには入れないでください。**
+          - デバッグ可能なビルドのため、USB デバッグでつなぐとログイン情報を取り出せます。
+          - CI でビルドするたびに署名の鍵が変わるため、上書きで更新できません。新しい版を入れるときは、いったん古いアプリを削除してください。削除すると、ログイン状態と端末に保存したデータ (アプリの設定・メモなど) が消えます。
+          - 自動更新や更新の通知はありません。
+          - インストールには「提供元不明のアプリ」の許可が必要です。
+
+          SHA-256: \`${sha256}\`
+          NOTES
+          if gh release view "v${VERSION}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # 差し替えてよいのは、同じコミットの再実行のときだけ (ワークフローを作り直して版が重なったときは止める)
+            tagged=$(gh api "repos/${GITHUB_REPOSITORY}/commits/v${VERSION}" --jq .sha)
+            if [ "$tagged" != "$GITHUB_SHA" ]; then
+              echo "v${VERSION} は別のコミット (${tagged}) を指しています。package.json の version を上げてください。" >&2
+              exit 1
+            fi
+            gh release upload "v${VERSION}" "$file" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "v${VERSION}" "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --prerelease --title "redocean ${VERSION} (Android・動作確認用)" --notes-file notes.md
+          fi
+      # 容量を使いすぎないよう、自動で作ったプレリリース (v<x.y.z.実行番号>) は新しいものから 5 件だけ残し、
+      # 古いものはタグごと消す。手で作った正式なリリースや、ほかの形のタグには触れない
+      - name: Delete old pre-releases
+        shell: bash # -eo pipefail: 一覧の取得に失敗したら止める
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # このワークフロー (github-actions[bot]) が作った、下書きでないプレリリースだけを、公開した日時の新しい順に並べる
+          tags=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq '[.[] | select(.prerelease and (.draft | not) and .author.login == "github-actions[bot]" and (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$")))] | sort_by(.published_at) | reverse | .[5:] | .[].tag_name')
+          for tag in $tags; do
+            echo "delete ${tag}"
+            gh release delete "$tag" --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || echo "::warning::${tag} を削除できませんでした"
+          done

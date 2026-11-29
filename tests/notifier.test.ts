@@ -17,3 +17,20 @@ describe('notificationIdOf (#138)', () => {
     expect(seen.size).toBe(1000)
   })
 })
+
+describe('予約投稿の通知 (#146)', () => {
+  it('予約の識別子から、毎回同じ ID を作る (アプリを開き直しても取り消せるように)', async () => {
+    const { stableNotificationIdOf } = await import('@/lib/notifier')
+    expect(stableNotificationIdOf('abc-123')).toBe(stableNotificationIdOf('abc-123'))
+    expect(stableNotificationIdOf('abc-123')).not.toBe(stableNotificationIdOf('abc-124'))
+  })
+
+  it('連番の通知の ID (0 以上) と重ならない', async () => {
+    const { stableNotificationIdOf } = await import('@/lib/notifier')
+    for (const key of ['a', 'b', 'mn1k2-xyz', '']) {
+      const id = stableNotificationIdOf(key)
+      expect(id).toBeLessThan(0)
+      expect(id).toBeGreaterThanOrEqual(-(2 ** 31))
+    }
+  })
+})

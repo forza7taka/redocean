@@ -100,6 +100,11 @@
 - [x] #135 データの保存先を README の表にまとめ、新しいデータを保存するときのルールを CLAUDE.md・04 章に追加、プライバシーポリシーを具体化
 - [x] #137 Android アプリ版の OAuth ログイン (外部のブラウザでログインし、`org.forza7.redocean:/callback` でアプリに戻る。ネイティブ用の client-metadata) ([議事録 34](./minutes/34-android-oauth-notifications.md))
 - [x] #138 Android アプリ版の通知 (Android の通知。アプリを開いている間) ([議事録 34](./minutes/34-android-oauth-notifications.md))
+- [x] #147 ブラウザ版とアプリ版で合わない文言を直す (About 画面・プライバシーポリシーの書き出し)。アプリ版では効かない「外部サイトから開くリンク」の設定を隠す。reviewer エージェントの確認項目に版ごとの文言を追加 ([議事録 35](./minutes/35-android-scheduled-posts.md))
+- [x] #146 Android アプリ版の予約投稿: 予約した時刻に通知でお知らせし、押して開くと投稿する。アプリ版では「ブラウザ」の文言を出さない。README に注意を追記 ([議事録 35](./minutes/35-android-scheduled-posts.md))
+- [x] #145 容量を使いすぎないよう、自動で作ったプレリリースは新しいものから 5 件だけ残して古いものをタグごと消す。Actions の成果物の APK は 7 日で消す ([議事録 32](./minutes/32-android-app.md))
+- [x] #144 main に入るたびに、APK を GitHub のリリース (プレリリース `v<版>`、動作確認用のデバッグ版と明記) に出す。書き込み権限はリポジトリのコードを動かさないリリース用のジョブだけに与える ([議事録 32](./minutes/32-android-app.md))
+- [x] #143 Android の APK を zip ではなく `redocean-<版>.apk` で成果物に置く。版は package.json の version と GitHub Actions の実行番号 (versionName・versionCode・about 画面に反映) ([議事録 32](./minutes/32-android-app.md))
 - [x] #140 PR の決まりを強化: レビューの指摘 (高・中) を直す前にコミット・プッシュしない (CLAUDE.md・ship スキル)
 - [x] #139 本番に CSP が入っていなかった不具合を修正 (index.html の書き方が変わり置換が空振りしていた)。見つからなければビルドを失敗させ、CSP を効かせた E2E を CI に追加 ([議事録 33](./minutes/33-csp-missing.md))
 - [x] #136 Android アプリ版 (Capacitor)。ブラウザ版と同じソースから `npm run build:android` でビルドし、CI でデバッグ用 APK を作る。ログインはアプリパスワード ([議事録 32](./minutes/32-android-app.md))

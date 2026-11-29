@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import config from '../capacitor.config'
 import { buildCsp } from '../csp.config'
 import { analyticsIdFor } from '@/plugins/analytics'
+import { BROWSER_ONLY_FEATURES, FEATURE_GROUPS, visibleFeatureGroups } from '@/stores/settings'
 import manifest from '../android/app/src/main/AndroidManifest.xml?raw'
 
 describe('Android アプリ版 (Capacitor)', () => {
@@ -44,6 +45,22 @@ describe('Android アプリ版 (Capacitor)', () => {
   it('通知を出す権限を持ち、使わない正確なアラームの権限は外す (#138)', () => {
     expect(manifest).toContain('android.permission.POST_NOTIFICATIONS')
     expect(manifest).toMatch(/SCHEDULE_EXACT_ALARM" tools:node="remove"/)
+    // 再起動しても予約投稿の通知が残るよう、起動時の再登録は外さない (#146)
+    expect(manifest).not.toMatch(/RECEIVE_BOOT_COMPLETED" tools:node="remove"/)
     expect(config.plugins?.LocalNotifications?.smallIcon).toBe('ic_stat_redocean')
+  })
+
+  it('アプリ版で隠す機能は、設定の一覧にある機能だけ (#147)', () => {
+    const all = FEATURE_GROUPS.flatMap((g) => g.keys)
+    for (const k of BROWSER_ONLY_FEATURES) expect(all).toContain(k)
+  })
+
+  it('アプリ版の設定の一覧では intentLinks を出さず、ブラウザ版では出す。空のまとまりは出さない (#147)', () => {
+    const keysOf = (app: boolean) => visibleFeatureGroups(FEATURE_GROUPS, app).flatMap((g) => g.keys)
+    expect(keysOf(true)).not.toContain('intentLinks')
+    expect(keysOf(false)).toContain('intentLinks')
+    expect(keysOf(false)).toHaveLength(FEATURE_GROUPS.flatMap((g) => g.keys).length)
+    const onlyBrowser = [{ label: 'x', keys: ['intentLinks' as const] }]
+    expect(visibleFeatureGroups(onlyBrowser, true)).toEqual([])
   })
 })

@@ -292,7 +292,11 @@ const es: Messages = {
     scheduleAt: 'Fecha y hora de publicación',
     scheduleSubmit: 'Programar',
     scheduleNotice:
-      'Las publicaciones programadas se guardan en este navegador y se publican mientras redocean está abierto. Si no está abierto a la hora programada, se publicarán la próxima vez que lo abras. No se ven en otros dispositivos ni apps.',
+      'Las publicaciones programadas se guardan en este navegador y se publican mientras redocean está abierto. Si no está abierto a la hora programada, se publican la próxima vez que lo abras. No se muestran en otros dispositivos, en la app oficial ni en la app de redocean.',
+    scheduleNoticeApp:
+      'Las publicaciones programadas se guardan en esta app y se publican mientras la app está abierta. Si permites las notificaciones, te avisaremos a la hora programada (puede retrasarse según el ahorro de batería). Toca la notificación para abrir la app y publicar. No se muestran en otros dispositivos, en la app oficial ni en la versión del navegador.',
+    scheduledReminderTitle: 'Es la hora de tu publicación programada',
+    scheduledReminderBody: 'Abre la app para publicarla',
     scheduleNoMedia: 'No se pueden programar imágenes ni videos (solo se guardan el texto y los ajustes)',
     scheduleProblem: {
       past: 'Elige una hora al menos 1 minuto en el futuro',

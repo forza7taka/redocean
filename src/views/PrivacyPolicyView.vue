@@ -18,7 +18,8 @@
         <p>Android アプリ版では Google Analytics を使いません。</p>
         <h2>3. 端末に保存する情報</h2>
         <p>
-          次の情報はこの端末のブラウザ（localStorage・IndexedDB）にだけ保存され、運営者のサーバには送信しません。ブラウザのサイトデータを削除すると消えます。
+          次の情報はこの端末（ブラウザ版はブラウザの localStorage・IndexedDB、Android
+          アプリ版はアプリのデータ）にだけ保存され、運営者のサーバには送信しません。ブラウザ版はサイトデータを削除すると、アプリ版はアンインストールすると消えます。
         </p>
         <ul>
           <li>
@@ -31,8 +32,8 @@
         </ul>
         <p>ログアウトまたはアカウントの削除でセッションは消去できます。</p>
         <p>
-          Android アプリ版では、これらはアプリのデータとして保存され、アンインストールで消えます。Android
-          のバックアップや端末間の移行には含めません。
+          Android アプリ版のデータは、Android のバックアップや端末間の移行には含めません。予約投稿の時刻の通知は、時刻と決まった文言だけを
+          Android に登録します（投稿の内容は含めません）。
         </p>
         <h2>4. 外部サービスへの送信</h2>
         <ul>
@@ -62,8 +63,9 @@
         <p>The Android app does not use Google Analytics.</p>
         <h2>3. Data stored on your device</h2>
         <p>
-          The following is stored only in this browser (localStorage / IndexedDB) and is never sent to our servers. It is erased if you
-          clear the site data.
+          The following is stored only on this device (in the browser's localStorage / IndexedDB for the browser version, or as app data for
+          the Android app) and is never sent to our servers. It is erased when you clear the site data (browser) or uninstall the app
+          (Android).
         </p>
         <ul>
           <li>
@@ -78,8 +80,8 @@
         </ul>
         <p>You can erase sessions by signing out or removing the account.</p>
         <p>
-          In the Android app, this data is stored as app data and is erased when you uninstall the app. It is excluded from Android backups
-          and device-to-device transfers.
+          In the Android app, this data is excluded from Android backups and device-to-device transfers. For scheduled post reminders, only
+          the time and a fixed message are registered with Android (not the post content).
         </p>
         <h2>4. Data sent to external services</h2>
         <ul>

@@ -56,17 +56,19 @@ export function notificationIdOf(tag: string): number {
 export const ANDROID_CHANNEL_ID = 'bluesky-notifications'
 let channelReady: Promise<void> | null = null
 
+/** 通知チャンネルを用意する (Android アプリ版) */
+export async function ensureAndroidChannel(channelName = 'Bluesky'): Promise<void> {
+  if (!__ANDROID_APP__) return
+  const { LocalNotifications } = await import('@capacitor/local-notifications')
+  channelReady ??= LocalNotifications.createChannel({ id: ANDROID_CHANNEL_ID, name: channelName, importance: 3, visibility: 0 })
+  await channelReady
+}
+
 export async function showNotification(n: DeviceNotification, channelName = 'Bluesky'): Promise<void> {
   if (__ANDROID_APP__) {
     const { LocalNotifications } = await import('@capacitor/local-notifications')
-    channelReady ??= LocalNotifications.createChannel({
-      id: ANDROID_CHANNEL_ID,
-      name: channelName,
-      importance: 3,
-      // 0 = VISIBILITY_PRIVATE: ロック画面では「通知があります」だけを出す
-      visibility: 0,
-    })
-    await channelReady
+    // VISIBILITY_PRIVATE のチャンネル: ロック画面では「通知があります」だけを出す
+    await ensureAndroidChannel(channelName)
     await LocalNotifications.schedule({
       notifications: [{ id: notificationIdOf(n.tag), title: n.title, body: n.body, channelId: ANDROID_CHANNEL_ID }],
     })
@@ -77,4 +79,12 @@ export async function showNotification(n: DeviceNotification, channelName = 'Blu
     window.focus()
     notification.close()
   }
+}
+
+/** 予約の識別子から、Android の通知の ID を作る (アプリを開き直しても同じ値になるよう、ハッシュにする) */
+export function stableNotificationIdOf(key: string): number {
+  let h = 0
+  for (let i = 0; i < key.length; i++) h = (Math.imul(h, 31) + key.charCodeAt(i)) | 0
+  // 連番の通知 (notificationIdOf、0 以上) と重ならないよう、負の値にする
+  return -1 - (Math.abs(h) % 1_000_000_000)
 }
