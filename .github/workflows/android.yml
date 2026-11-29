@@ -2,10 +2,12 @@
 # APK はこのワークフローの成果物から、zip ではなく redocean-<版>.apk のままダウンロードできる
 # (版は package.json の version と実行番号。例: 0.2.0.57)。
 #
-# - PR など: デバッグ用ビルド (動作確認用)。
-# - main へのプッシュ: リリース用ビルドを作り (apk)、別のジョブ (sign) でリリース用の鍵で署名し、リリースに出す (release)。#149
-#   署名鍵は GitHub の Environment「android-release」(main だけが使えるように制限する) のシークレットに置く。
-#   sign ジョブはチェックアウトせず、npm・Gradle などリポジトリのコードや依存を動かさない (鍵を渡さない)。
+# 正式リリースまでは、PR も main もリリース用ビルド (デバッグ不可) を、リポジトリに置いた暫定の鍵
+# (android/signing/provisional.jks。公開) で署名する (#151)。versionCode (実行番号) が新しいものなら上書きで更新できる。
+# PR の APK は redocean-pr<番号>-<版>.apk (利用者向けではない)。fork からの PR の APK は置かない。
+# main へのプッシュでは、その APK をリリース (プレリリース) に出す。
+# 正式リリースのときは、本番用の鍵を Environment のシークレットに置き、依存を動かさない専用のジョブで署名する形に戻す
+# (TODO #152。その形はコミット c2d7c9a の android.yml にある)。
 name: Android
 
 on:
@@ -29,8 +31,6 @@ jobs:
     timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
-      # main へのプッシュでは、署名する前のリリース用ビルドを作る
-      unsigned: ${{ steps.build.outputs.unsigned }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -60,24 +60,40 @@ jobs:
       - name: Unit tests (Robolectric)
         working-directory: android
         run: ./gradlew testDebugUnitTest --no-daemon
-      # main へのプッシュ: リリース用ビルド (デバッグ不可。署名は sign ジョブで行う)。それ以外: デバッグ用ビルド
+      # リリース用ビルド (デバッグ不可。暫定の鍵で署名)。署名とデバッグ不可を確かめる
       - name: Build APK
-        id: build
         working-directory: android
+        shell: bash
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          # 暫定の鍵の証明書の SHA-256 (android/signing/README.md)
+          PROVISIONAL_CERT_SHA256: 33a24d37f113c613faee5fb4a2267f19ab95560f7fe6c04cd2b650d140e1c756
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
-            ./gradlew assembleRelease --no-daemon
-            file="redocean-${REDOCEAN_VERSION}-unsigned.apk"
-            cp app/build/outputs/apk/release/app-release-unsigned.apk "../${file}"
-            echo "unsigned=true" >> "$GITHUB_OUTPUT"
+          ./gradlew assembleRelease --no-daemon
+          # PR の APK は利用者向けではないので、名前で区別する (redocean-pr<番号>-<版>.apk)
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            file="redocean-pr${PR_NUMBER}-${REDOCEAN_VERSION}.apk"
           else
-            ./gradlew assembleDebug --no-daemon
             file="redocean-${REDOCEAN_VERSION}.apk"
-            cp app/build/outputs/apk/debug/app-debug.apk "../${file}"
+          fi
+          cp app/build/outputs/apk/release/app-release.apk "../${file}"
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          # 暫定の鍵 (android/signing/provisional.jks) で署名されていることを確かめる (別の鍵に置き換わっていたら止める)
+          cert=$("$bt/apksigner" verify --print-certs "../${file}" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          if [ "$cert" != "$PROVISIONAL_CERT_SHA256" ]; then
+            echo "::error::署名の証明書が暫定の鍵のものと違います: ${cert}"
+            exit 1
+          fi
+          badging=$("$bt/aapt2" dump badging "../${file}")
+          if grep -q application-debuggable <<<"$badging"; then
+            echo "::error::デバッグ可能なビルドになっています"
+            exit 1
           fi
           echo "APK_FILE=${file}" >> "$GITHUB_ENV"
-      # zip にせず APK のまま置く (archive: false のときは、ファイル名がそのまま成果物の名前になる)
-      - uses: actions/upload-artifact@v7
+      # zip にせず APK のまま置く (archive: false のときは、ファイル名がそのまま成果物の名前になる)。
+      # fork からの PR の APK は置かない (公開の暫定の鍵で署名されるため、公式の場所から本物と紛らわしい APK を配らせない)
+      - if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v7
         with:
           path: ${{ env.APK_FILE }}
           archive: false
@@ -85,110 +101,12 @@ jobs:
           # main の APK はリリースに残るため、成果物は短めに置く
           retention-days: 7
 
-  # リリース用の鍵で署名する (#149)。main へのプッシュのときだけ。
-  # 鍵は Environment「android-release」のシークレット (main だけが使えるように制限する) にあり、このジョブにだけ渡る。
-  # チェックアウトせず、npm・Gradle・キャッシュを使わない。使うのはランナーにある Android SDK の zipalign・apksigner・aapt2 だけ。
-  sign:
-    needs: apk
-    if: needs.apk.outputs.unsigned == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: android-release
-    # GITHUB_TOKEN は使わない (成果物の受け渡しは別の仕組みで行われる)
-    permissions: {}
-    outputs:
-      signed: ${{ steps.verify.outputs.signed }}
-    env:
-      VERSION: ${{ needs.apk.outputs.version }}
-    steps:
-      # 鍵を扱うジョブなので、アクションはコミットで固定する (download-artifact v8.0.2)
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: redocean-${{ needs.apk.outputs.version }}-unsigned.apk
-      # 鍵のない段階: 版の形の確認、ツールの選択、zipalign (外から来た APK を解析するツールに鍵を渡さない)
-      - name: Prepare
-        shell: bash
-        run: |
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::版の形が不正です: ${VERSION}"; exit 1; }
-          # 正式版 (rc などのプレビューでない) の build-tools のうち、いちばん新しいもの
-          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
-          [ -x "$bt/apksigner" ] && [ -x "$bt/zipalign" ] && [ -x "$bt/aapt2" ] || { echo "::error::build-tools が見つかりません"; exit 1; }
-          echo "BT=$bt" >> "$GITHUB_ENV"
-          "$bt/zipalign" -p -f 4 "redocean-${VERSION}-unsigned.apk" "$RUNNER_TEMP/aligned.apk"
-      # 鍵のある段階: 鍵の書き出しと apksigner sign だけ
-      - name: Sign APK
-        id: sign
-        shell: bash
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          missing=""
-          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            [ -n "${!name}" ] || missing="${missing} ANDROID_${name}"
-          done
-          if [ "$missing" = " ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD" ]; then
-            echo "::warning::署名鍵のシークレットが登録されていないため、署名とリリースをしません"
-            echo "done=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [ -n "$missing" ]; then
-            echo "::error::署名鍵のシークレットが足りません:${missing}"
-            exit 1
-          fi
-          umask 077
-          keystore="$RUNNER_TEMP/release.jks"
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
-          # パスワードはコマンドラインに出さず、環境変数から渡す
-          "$BT/apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" \
-            --key-pass env:KEY_PASSWORD --out "redocean-${VERSION}.apk" "$RUNNER_TEMP/aligned.apk"
-          echo "done=true" >> "$GITHUB_OUTPUT"
-      - name: Remove signing key
-        if: always()
-        run: rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/aligned.apk"
-      # 鍵のない段階: 署名の検証、証明書の比較、デバッグ不可の確認
-      - name: Verify APK
-        id: verify
-        if: steps.sign.outputs.done == 'true'
-        shell: bash # -eo pipefail: ツールが失敗したら止める
-        env:
-          # 期待する署名の証明書の SHA-256 (公開してよい値。Variables に置く。未設定なら比べない)
-          EXPECTED_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
-        run: |
-          out="redocean-${VERSION}.apk"
-          "$BT/apksigner" verify "$out"
-          certs=$("$BT/apksigner" verify --print-certs "$out")
-          cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' <<<"$certs")
-          [ -n "$cert" ] || { echo "::error::署名の証明書を読めません"; exit 1; }
-          echo "署名の証明書の SHA-256: ${cert}"
-          if [ -n "$EXPECTED_CERT_SHA256" ] && [ "$cert" != "$(echo "$EXPECTED_CERT_SHA256" | tr -d ': ' | tr 'A-F' 'a-f')" ]; then
-            echo "::error::署名の証明書が ANDROID_CERT_SHA256 と一致しません"
-            exit 1
-          fi
-          # リリース用ビルドがデバッグ不可であることを確かめる (aapt2 が失敗したら止まる)
-          badging=$("$BT/aapt2" dump badging "$out")
-          if grep -q application-debuggable <<<"$badging"; then
-            echo "::error::デバッグ可能なビルドはリリースしません"
-            exit 1
-          fi
-          echo "signed=true" >> "$GITHUB_OUTPUT"
-      - if: steps.verify.outputs.signed == 'true'
-        # upload-artifact v7.0.2
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          path: redocean-${{ needs.apk.outputs.version }}.apk
-          archive: false
-          if-no-files-found: error
-          retention-days: 7
-
-  # main に入るたびに、署名した APK を GitHub のリリース (プレリリース) に出す。
+  # main に入るたびに、APK を GitHub のリリース (プレリリース) に出す。
   # 書き込み権限 (contents: write) はこのジョブだけに与え、このジョブではリポジトリのコードを動かさない
-  # (チェックアウトせず、sign ジョブの成果物を受け取ってリリースに付けるだけ)。PR では動かない。
+  # (チェックアウトせず、apk ジョブの成果物を受け取ってリリースに付けるだけ)。PR では動かない。
   release:
-    needs: [apk, sign]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.sign.outputs.signed == 'true'
+    needs: apk
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -213,7 +131,8 @@ jobs:
           redocean の Android 版 ${VERSION} (コミット ${GITHUB_SHA})。
 
           **プレリリース (動作確認用) です。**
-          - 同じ鍵で署名しているので、上書きで更新できます (以前のデバッグ版から移るときだけ、一度削除してから入れてください)。
+          - 正式リリースまでの暫定の鍵で署名しています。上書きで更新できます (以前の版から移るときだけ、一度削除してから入れてください)。正式リリースのときに鍵を替えるので、そのときは入れ直しが必要です。
+          - APK はこのページ (このリポジトリのリリース) からだけ入れてください。
           - 自動更新や更新の通知はありません。
           - インストールには「提供元不明のアプリ」の許可が必要です。
 

@@ -100,6 +100,7 @@
 - [x] #135 データの保存先を README の表にまとめ、新しいデータを保存するときのルールを CLAUDE.md・04 章に追加、プライバシーポリシーを具体化
 - [x] #137 Android アプリ版の OAuth ログイン (外部のブラウザでログインし、`org.forza7.redocean:/callback` でアプリに戻る。ネイティブ用の client-metadata) ([議事録 34](./minutes/34-android-oauth-notifications.md))
 - [x] #138 Android アプリ版の通知 (Android の通知。アプリを開いている間) ([議事録 34](./minutes/34-android-oauth-notifications.md))
+- [x] #151 正式リリースまでの暫定の鍵 (android/signing/provisional.jks、公開) をリポジトリに置き、PR も main もリリース用ビルド (デバッグ不可) をこの鍵で署名する。どの APK でも上書きで更新できる。ユーザーの判断で CLAUDE.md の例外 ([議事録 32](./minutes/32-android-app.md))
 - [x] #149 main の APK を、リリース用の鍵で署名したリリース用ビルドにする (デバッグ不可・上書き更新できる)。署名は依存を動かさない専用のジョブで、鍵は main だけに制限した Environment のシークレットに置く。鍵の作成と登録はユーザー側 ([議事録 32](./minutes/32-android-app.md))
 - [x] #148 リリースの説明文から、USB デバッグと上書き更新の 2 つの注意を外す (ユーザーの判断) ([議事録 32](./minutes/32-android-app.md))
 - [x] #147 ブラウザ版とアプリ版で合わない文言を直す (About 画面・プライバシーポリシーの書き出し)。アプリ版では効かない「外部サイトから開くリンク」の設定を隠す。reviewer エージェントの確認項目に版ごとの文言を追加 ([議事録 35](./minutes/35-android-scheduled-posts.md))
@@ -117,11 +118,10 @@
 
 ## 未着手
 
-- [ ] #150 (ユーザー側) Android の署名鍵を作り、GitHub の Environment「android-release」(Deployment branches は main だけ) を作って、シークレット 4 つ (`ANDROID_KEYSTORE_BASE64`・`ANDROID_KEYSTORE_PASSWORD`・`ANDROID_KEY_ALIAS`・`ANDROID_KEY_PASSWORD`) を登録する。任意で Variables に `ANDROID_CERT_SHA256`。手順は README の「Android アプリ版」。鍵とパスワードはなくさないよう保管する。登録するまで main のリリースは作られない ([議事録 32](./minutes/32-android-app.md))
-- [ ] #151 PR (デバッグ用) の APK も、リリースと同じ鍵で署名する (どの APK でも上書きで入れ替えられるように)。当面の方針 (ユーザーの判断)。注意: 同じリポジトリの PR のコードに鍵を渡すことになり、鍵が漏れる危険が大きい。Environment のブランチ制限 (main だけ) とも合わないため、実装するときに鍵の置き場所を決め直す。fork からの PR には渡らない ([議事録 32](./minutes/32-android-app.md))
-- [ ] #152 正式にリリースしたら、#151 をやめる: PR の APK はリリースの鍵で署名しない (デバッグ用ビルドは別の鍵にする)。#151 の間に鍵が漏れた恐れがあれば、正式なリリースの前に鍵を作り直す ([議事録 32](./minutes/32-android-app.md))
+- [ ] #150 (ユーザー側。正式リリースのとき) Android の本番用の署名鍵を作り、GitHub の Environment「android-release」(Deployment branches は main だけ) を作って、シークレット 4 つ (`ANDROID_KEYSTORE_BASE64`・`ANDROID_KEYSTORE_PASSWORD`・`ANDROID_KEY_ALIAS`・`ANDROID_KEY_PASSWORD`) を登録する。任意で Variables に `ANDROID_CERT_SHA256`。手順は android/signing/README.md。鍵とパスワードはなくさないよう保管する。いまは暫定の鍵で署名している (#151) ([議事録 32](./minutes/32-android-app.md))
+- [ ] #152 正式リリースのとき、暫定の鍵 (#151) をやめる: 本番用の鍵 (#150) で、依存を動かさない専用のジョブで署名する形に戻す (コミット c2d7c9a の android.yml)。PR の APK は本番用の鍵で署名しない。暫定の鍵は公開なので本番に使わない。利用者は一度入れ直しになる。戻すものの一覧は android/signing/README.md ([議事録 32](./minutes/32-android-app.md))
 - [ ] #142 要検討: iPhone 版 (Capacitor の iOS。Android 版と同じソース)。ビルドには Mac と Xcode が必要 (このコンテナでは不可。GitHub Actions の macOS 環境ならビルドとシミュレータのテストはできる)。配布には Apple Developer Program (年 99 ドル) と App Store の審査、署名の証明書 (ユーザー側で作成・保管) が必要。通知はアプリを開いている間に限られる。Apple Developer に登録するか決まってから進める ([議事録 32](./minutes/32-android-app.md))
-- [ ] #141 Android アプリ版の OAuth の戻り先を App Links (https://redocean.forza7.org/ 配下) にする。独自スキームと違い、ほかのアプリが横取り・なりすましできない。AT Protocol の仕様でネイティブアプリの https の戻り先は使える (client_id と同じオリジン)。リリース用の署名鍵 (ユーザー側で作成・保管) ができてから、`.well-known/assetlinks.json` に指紋を置く ([議事録 34](./minutes/34-android-oauth-notifications.md))
+- [ ] #141 (暫定の鍵の指紋は assetlinks.json に入れない。本番用の鍵 #150・#152 のあと) Android アプリ版の OAuth の戻り先を App Links (https://redocean.forza7.org/ 配下) にする。独自スキームと違い、ほかのアプリが横取り・なりすましできない。AT Protocol の仕様でネイティブアプリの https の戻り先は使える (client_id と同じオリジン)。リリース用の署名鍵 (ユーザー側で作成・保管) ができてから、`.well-known/assetlinks.json` に指紋を置く ([議事録 34](./minutes/34-android-oauth-notifications.md))
 - [ ] #123 翻訳の自信がない訳語をネイティブスピーカーに確認してもらう (詳細は [議事録 27](./minutes/27-i18n.md) の「確認できていないこと・制限」)
   - 韓国語: 「話題」(인기) を公式の Discover に合わせるか、モデレーションのラベル名 (선정적・자극적인 미디어・비성적 노출)、「弱いミュート」(소프트 뮤트)、通知の「님이 …」の組み立て
   - ドイツ語: 「いいねを取り消す」(Gefällt mir nicht mehr) の長さ、「弱いミュート」(Sanftes Stummschalten)、通知 (Mitteilungen)・ホーム (Startseite) が公式と同じか
