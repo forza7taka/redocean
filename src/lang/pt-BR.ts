@@ -268,6 +268,13 @@ const ptBr: Messages = {
     langsMax: 'Até 3 idiomas',
     gateFailed: 'Postado, mas não foi possível aplicar as configurações de resposta/citação.',
   },
+  composeThread: {
+    add: 'Adicionar à thread',
+    nth: 'Publicação {n}',
+    remove: 'Remover a publicação {n}',
+    partial: '{n} publicações enviadas. O restante falhou; publique de novo para continuar',
+    scheduleNoThread: 'Threads não podem ser agendadas',
+  },
   composePlus: {
     addVideo: 'Adicionar vídeo ou GIF',
     removeVideo: 'Remover vídeo',
@@ -509,6 +516,7 @@ const ptBr: Messages = {
       altFromMetadata: 'Sugerir texto ALT a partir dos metadados da imagem (como a descrição Exif)',
       galleryPost:
         'Anexar até 10 imagens a uma publicação (desativado: até 4. Publicações com 5 ou mais imagens podem não aparecer em apps sem suporte)',
+      threadCompose: 'Escrever uma thread e publicar de uma vez (“Adicionar à thread” na tela de escrita; a partir da segunda só texto)',
       profileJoinedDate: 'Mostrar a data de entrada (mês em que a conta foi criada) nos perfis',
       profileSelfLabels: 'Autorrótulos na edição do perfil (marcar sua conta como conteúdo adulto)',
       timedBlock: 'Bloqueio temporário (desativar isto também interrompe o desbloqueio automático)',

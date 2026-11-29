@@ -3,7 +3,13 @@
     <PageHeader :title="title">
       <template #actions>
         <template v-if="mode === 'post' && settings.features.drafts">
-          <v-btn variant="text" :aria-label="$t('drafts.open')" prepend-icon="mdi-file-document-edit-outline" @click="openDrafts">
+          <v-btn
+            variant="text"
+            :aria-label="$t('drafts.open')"
+            prepend-icon="mdi-file-document-edit-outline"
+            :disabled="Boolean(continueFrom)"
+            @click="openDrafts"
+          >
             <span class="d-none d-sm-inline">{{ $t('drafts.open') }}</span>
           </v-btn>
         </template>
@@ -13,13 +19,18 @@
       </template>
     </PageHeader>
 
-    <div v-if="target" class="compose__target" inert>
+    <div v-if="target && !continueFrom" class="compose__target" inert>
       <PostItem :post="target" />
     </div>
 
     <div class="compose">
       <UserAvatar :profile="accounts.active" :size="42" :link="false" />
       <div class="compose__main">
+        <!-- 途中で失敗したとき。トーストは投稿ボタンに重なるため、画面の中で知らせる (#127) -->
+        <v-alert v-if="continueFrom" type="warning" variant="tonal" density="compact" class="mb-3" role="alert">
+          {{ $t('composeThread.partial', { n: postedCount }) }}
+          <span v-if="partialReason" class="d-block text-body-small mt-1">{{ partialReason }}</span>
+        </v-alert>
         <label :for="textareaId" class="sr-only">{{ $t('compose.label') }}</label>
         <v-textarea
           :id="textareaId"
@@ -147,6 +158,42 @@
             {{ remaining }}
           </span>
         </div>
+        <template v-if="settings.features.threadCompose || continueFrom">
+          <div v-for="(f, i) in followUps" :key="f.id" class="compose__followup">
+            <v-textarea
+              v-model="f.text"
+              :label="$t('composeThread.nth', { n: i + 2 })"
+              variant="outlined"
+              auto-grow
+              rows="3"
+              hide-details
+              @keydown.ctrl.enter="send"
+              @keydown.meta.enter="send"
+            />
+            <div class="compose__followup-bar">
+              <v-btn
+                icon="mdi-close"
+                size="small"
+                variant="text"
+                :aria-label="$t('composeThread.remove', { n: i + 2 })"
+                @click="removeFollowUp(i)"
+              />
+              <span class="compose__counter" :class="{ 'text-error': remainingOf(f.text) < 0 }" aria-live="polite">
+                {{ remainingOf(f.text) }}
+              </span>
+            </div>
+          </div>
+          <v-btn
+            v-if="followUps.length < MAX_FOLLOW_UPS"
+            variant="text"
+            size="small"
+            prepend-icon="mdi-plus"
+            class="mt-2"
+            @click="addFollowUp"
+          >
+            {{ $t('composeThread.add') }}
+          </v-btn>
+        </template>
         <template v-if="settings.features.postTags && (tagsOpen || tags.length)">
           <div class="compose__tags">
             <v-text-field
@@ -215,7 +262,7 @@
             size="small"
             prepend-icon="mdi-content-save-outline"
             :loading="savingDraft"
-            :disabled="!text.trim()"
+            :disabled="!text.trim() || sendingFollowUps.length > 0 || Boolean(continueFrom)"
             @click="saveAsDraft"
           >
             {{ $t('drafts.save') }}
@@ -286,6 +333,9 @@
             :error-messages="scheduleAt && scheduleProblem ? $t(`composePlus.scheduleProblem.${scheduleProblem}`) : undefined"
           />
           <p v-if="images.length || video" class="text-error text-body-small" role="alert">{{ $t('composePlus.scheduleNoMedia') }}</p>
+          <p v-if="sendingFollowUps.length || continueFrom" class="text-error text-body-small" role="alert">
+            {{ $t('composeThread.scheduleNoThread') }}
+          </p>
           <div class="d-flex justify-end">
             <v-btn color="primary" variant="flat" :disabled="!canSchedule" @click="submitSchedule">
               {{ $t('composePlus.scheduleSubmit') }}
@@ -363,7 +413,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useFileDialog } from '@vueuse/core'
@@ -374,6 +424,8 @@ import PostItem from '@/components/post/PostItem.vue'
 import InteractionSettingsDialog from '@/components/post/InteractionSettingsDialog.vue'
 import EmojiAutocomplete from '@/components/post/EmojiAutocomplete.vue'
 import { applyInteractionSettings, DEFAULT_INTERACTION, interactionFromPrefs } from '@/lib/postGates'
+import { followUpTexts, MAX_FOLLOW_UPS, postFollowUps } from '@/lib/threadCompose'
+import type { ThreadPosition } from '@/lib/threadCompose'
 import type { InteractionSettings } from '@/lib/postGates'
 import { checkScheduleTime, formatScheduleDate, MAX_SCHEDULED, parseLocalDateTime, toLocalDateTime } from '@/lib/schedule'
 import { useScheduledPosts } from '@/lib/useScheduledPosts'
@@ -395,6 +447,7 @@ import type { TagProblem } from '@/lib/postTags'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
+import { asError } from '@/types'
 import { useToast } from '@/common/toast'
 import { paramString } from '@/lib/uri'
 import { composeIntentText } from '@/lib/intent'
@@ -458,6 +511,26 @@ const labelReminder = computed(
 )
 // 投稿タグ (本文の外に付けるタグ、最大 8 個) (#96)
 const tags = ref<string[]>([])
+// #127 スレッドの続き (2 件目以降。文字だけ)
+const followUps = ref<{ id: number; text: string }[]>([])
+let followUpSeq = 0
+function addFollowUp() {
+  if (followUps.value.length < MAX_FOLLOW_UPS) followUps.value.push({ id: ++followUpSeq, text: '' })
+}
+/** 続きを削除し、フォーカスを前の入力欄 (なければ本文) に移す */
+async function removeFollowUp(i: number) {
+  followUps.value.splice(i, 1)
+  await nextTick()
+  const fields = document.querySelectorAll<HTMLTextAreaElement>('.compose__followup textarea')
+  ;(fields[i - 1] ?? document.getElementById(textareaId))?.focus()
+}
+/** 実際に送る続き (機能がオフのときは送らない) */
+// 途中から続けているときは、機能をオフにしても残りを送る (黙って捨てない)
+const sendingFollowUps = computed(() => (settings.features.threadCompose || continueFrom.value ? followUpTexts(followUps.value) : []))
+// 途中で失敗したときの続きの位置と、投稿できた件数 (もう一度押すと続きから投稿する)
+const continueFrom = ref<ThreadPosition | null>(null)
+const postedCount = ref(0)
+const partialReason = ref('')
 const tagsOpen = ref(false)
 const tagInput = ref('')
 const tagError = ref<TagProblem | null>(null)
@@ -565,6 +638,8 @@ const canSchedule = computed(
     text.value.trim().length > 0 &&
     !images.value.length &&
     !video.value &&
+    !sendingFollowUps.value.length &&
+    !continueFrom.value &&
     !scheduleProblem.value &&
     Boolean(accounts.activeDid),
 )
@@ -602,6 +677,7 @@ function cancelScheduled(id: string) {
 const title = computed(() => t(`compose.title.${mode}`))
 const graphemes = computed(() => new RichText({ text: text.value }).graphemeLength)
 const remaining = computed(() => MAX_GRAPHEMES - graphemes.value)
+const remainingOf = (body: string) => MAX_GRAPHEMES - new RichText({ text: body }).graphemeLength
 // lexicon 上 langs は最大 3 件。超えていると PDS に拒否されるため送信させない
 const canSend = computed(
   () =>
@@ -611,6 +687,7 @@ const canSend = computed(
     (text.value.trim().length > 0 || images.value.length > 0 || Boolean(video.value)) &&
     // 付けたあとに設定で上限が下がったときは送らない (#95)
     images.value.length <= maxImages.value &&
+    followUps.value.every((f) => remainingOf(f.text) >= 0) &&
     (!video.value || Boolean(video.value.blob)) &&
     (mode === 'post' || Boolean(target.value)),
 )
@@ -799,14 +876,17 @@ async function send() {
         ? imageEmbedOf(await uploadImages())
         : null
 
-    if (mode === 'reply' && parentPost) {
+    if (continueFrom.value) {
+      // 前回の途中から続ける (#127)。引用は 1 件目で済んでいるので付けない
+      record.reply = { root: { ...continueFrom.value.root }, parent: { ...continueFrom.value.parent } }
+    } else if (mode === 'reply' && parentPost) {
       const parent = { uri: parentPost.uri, cid: parentPost.cid }
       // root は親投稿の reply.root (親がスレッドの起点ならば親自身)
       const root = recordOf(parentPost)?.reply?.root ?? parent
       record.reply = { root: { uri: root.uri, cid: root.cid }, parent }
     }
 
-    if (mode === 'quote' && parentPost) {
+    if (mode === 'quote' && parentPost && !continueFrom.value) {
       const quoted = { uri: parentPost.uri, cid: parentPost.cid }
       record.embed = media
         ? { $type: 'app.bsky.embed.recordWithMedia' as const, record: { $type: 'app.bsky.embed.record' as const, record: quoted }, media }
@@ -822,10 +902,43 @@ async function send() {
     // 返信・引用の制限 (threadgate / postgate) を設定する。
     // 投稿自体は完了しているため、失敗しても画面を閉じる (再送信による二重投稿を防ぐ)
     try {
-      await applyInteractionSettings(agent, created.uri, interaction.value, { isRoot: mode !== 'reply' })
+      await applyInteractionSettings(agent, created.uri, interaction.value, { isRoot: mode !== 'reply' && !continueFrom.value })
     } catch {
       toast.error(t('compose.gateFailed'))
     }
+    // #127 続きを前の投稿への返信として順に投稿する
+    const texts = sendingFollowUps.value
+    let followUpGateFailed = false
+    if (texts.length) {
+      const first = { uri: created.uri, cid: created.cid }
+      const result = await postFollowUps(texts, { root: record.reply?.root ?? first, parent: first }, async (body, reply) => {
+        const r = new RichText({ text: body })
+        await r.detectFacets(agent)
+        const c = await agent.post({ text: r.text, facets: r.facets, langs: record.langs, reply })
+        // 引用の制限は続きにも付ける (返信の制限はスレッドの起点だけ)
+        await applyInteractionSettings(agent, c.uri, interaction.value, { isRoot: false }).catch(() => (followUpGateFailed = true))
+        return { uri: c.uri, cid: c.cid }
+      })
+      if (result.failedAt !== null) {
+        // 投稿できた分は戻さず、残りを画面に残して続きから投稿できるようにする (二重投稿を防ぐ)
+        if (followUpGateFailed) toast.error(t('compose.gateFailed'))
+        const err = asError(result.error)
+        partialReason.value = err.response?.data?.message ?? err.message ?? ''
+        const rest = texts.slice(result.failedAt)
+        postedCount.value += 1 + result.posted.length
+        continueFrom.value = result.position
+        text.value = rest[0] ?? ''
+        followUps.value = rest.slice(1).map((body) => ({ id: ++followUpSeq, text: body }))
+        images.value.forEach((img) => URL.revokeObjectURL(img.url))
+        images.value = []
+        removeVideo()
+        tags.value = []
+        if (draftId.value) await deleteDraft(draftId.value).catch(() => undefined)
+        draftId.value = undefined
+        return
+      }
+    }
+    if (followUpGateFailed) toast.error(t('compose.gateFailed'))
     // 下書きから投稿した場合は下書きを削除する (失敗しても投稿は完了しているので無視)
     if (draftId.value) await deleteDraft(draftId.value).catch(() => undefined)
     images.value.forEach((img) => URL.revokeObjectURL(img.url))
@@ -842,6 +955,16 @@ async function send() {
 </script>
 
 <style scoped>
+.compose__followup {
+  margin-top: 12px;
+}
+
+.compose__followup-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .compose__target {
   opacity: 0.9;
   pointer-events: none;

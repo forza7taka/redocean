@@ -266,6 +266,13 @@ const ja = {
     langsMax: '言語は 3 つまで選べます',
     gateFailed: '投稿しましたが、返信・引用の制限を設定できませんでした。',
   },
+  composeThread: {
+    add: 'スレッドに追加',
+    nth: '{n} 件目',
+    remove: '{n} 件目を削除',
+    partial: '{n} 件を投稿しました。残りは投稿できなかったので、もう一度投稿してください（続きから投稿します）',
+    scheduleNoThread: 'スレッドの続きは予約投稿できません',
+  },
   composePlus: {
     addVideo: '動画・GIF を追加',
     removeVideo: '動画を削除',
@@ -506,6 +513,7 @@ const ja = {
       altFromMetadata: '画像の埋め込み情報（Exif の説明など）を ALT の候補として示す',
       galleryPost:
         '画像を最大 10 枚まで付けて投稿する（オフでは 4 枚まで。5 枚以上の投稿は対応していないクライアント（アプリ）では表示されないことがあります）',
+      threadCompose: 'スレッドを続けて書いて一度に投稿する（投稿画面の「スレッドに追加」。2 件目以降は文字だけ）',
       profileJoinedDate: 'プロフィールに登録日（アカウントを作った月）を表示',
       profileSelfLabels: 'プロフィール編集画面の自己ラベル（自分のアカウントを成人向けと申告）',
       timedBlock: '期限付きブロック（オフにすると期限での解除も止まります）',
