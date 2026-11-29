@@ -31,10 +31,7 @@
           <li>期限付きミュート・ブロックの解除予定、弱いミュート、自分用メモ、検索のタブ、デッキの列、既読位置、予約投稿</li>
         </ul>
         <p>ログアウトまたはアカウントの削除でセッションは消去できます。</p>
-        <p>
-          Android アプリ版では、これらはアプリのデータとして保存され、アンインストールで消えます。Android
-          のバックアップや端末間の移行には含めません。
-        </p>
+        <p>Android アプリ版のデータは、Android のバックアップや端末間の移行には含めません。</p>
         <h2>4. 外部サービスへの送信</h2>
         <ul>
           <li>翻訳を使うと、投稿の本文を Google Cloud Translation に送ります（あなたが設定した API キーを使います）。</li>
@@ -79,10 +76,7 @@
           </li>
         </ul>
         <p>You can erase sessions by signing out or removing the account.</p>
-        <p>
-          In the Android app, this data is stored as app data and is erased when you uninstall the app. It is excluded from Android backups
-          and device-to-device transfers.
-        </p>
+        <p>In the Android app, this data is excluded from Android backups and device-to-device transfers.</p>
         <h2>4. Data sent to external services</h2>
         <ul>
           <li>When you use translation, the post text is sent to Google Cloud Translation (using the API key you set).</li>
