@@ -41,10 +41,22 @@
 - アプリ用のビルド (`dist-android/`) をモック PDS の E2E (PC・スマートフォン幅の全画面) で動かし、すべて OK。Service Worker が登録されないことも確認した。
 - `npm run check` が通る。
 
+**Robolectric による確認 (ユーザーの提案)**
+- エミュレータなしで Android 側を確かめるため、Robolectric 4.18.1 のテスト (`android/app/src/test/`) を追加し、CI でも実行する。
+- 確かめること (6 件、すべて通過):
+  - MainActivity が起動し、同梱の画面を `https://localhost` から読み込む
+  - `server.url`・`allowNavigation` がなく、http の読み込み (mixed content) を許さない
+  - アプリ内の画面 (`https://localhost/...`) への移動はアプリの中で開く
+  - 外部のリンク (bsky.app・ほかのサイト・http) は外部のアプリ (ブラウザ) で開き、アプリ内には読み込まない。`target="_blank"` も同じ処理を通る (Capacitor は複数ウィンドウを使わないため)
+  - `http://localhost` もアプリ内には読み込まない
+  - バックアップを許さない
+- Robolectric にない `ServiceWorkerController` はテスト用の代役を作った。WebView の描画と JavaScript の実行は確かめられない。
+- 作業中に Maven Central から 429 (リクエストが多すぎる) が返り、間をあけて再試行した。
+
 **確認できていないこと・制限**
 - 実機・エミュレータでの動作 (このコンテナにはエミュレータを動かす仕組みがない)。特に次の点:
   - ステータスバー・ナビゲーションバーと画面が重ならないか (Capacitor 8 の既定の処理に任せている)
-  - 外部リンク (`target="_blank"`) が外部ブラウザで開くか
+  - 外部リンクが実際に外部ブラウザで開くか (振り分けの処理は Robolectric で確認済み)
   - 戻るボタン、画像の保存・共有、動画の再生
 - Google Play への公開 (デベロッパー登録と署名鍵が必要。署名鍵は秘密情報なのでリポジトリに入れない)。
 

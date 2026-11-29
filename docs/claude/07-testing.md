@@ -32,11 +32,19 @@ npm run e2e        # 主要画面 × PC / スマートフォン: JS エラー、
 - 読み取りは公開 AppView への中継なので、実在のデータが表示される (ネットワークが必要)。
 - Playwright は環境のものを使う (devDependencies には入れていない)。CI では版を固定して入れる (`.github/workflows/e2e.yml`)。
 
+## Android アプリ版 (Robolectric、`android/app/src/test/`)
+
+- `cd android && ./gradlew testDebugUnitTest` (先に `npm run build:android`。Android SDK と JDK 21 が必要)。
+- JVM 上で MainActivity を起動し、Capacitor の設定を確かめる: 同梱の画面を `https://localhost` から読み込む、外部のページを読み込む設定がない、外部のリンクは外部のアプリで開く (http を含む)、バックアップを許さない。
+- Robolectric に代役のない `ServiceWorkerController` は `ShadowServiceWorkerController` で用意し、WebView の版は `ShadowWebView.setCurrentWebViewPackage` で与える。
+- WebView の描画と JavaScript の実行は確かめられない (画面はモック PDS の E2E、実機はユーザーに依頼)。
+
 ## CI
 
 - `.github/workflows/e2e.yml`: PR (main 向け) と main へのプッシュで、`npm run check` と `npm run e2e`、CSP を効かせた `node e2e/csp.cjs` を実行する。
   - ほかの E2E は axe-core を差し込むため CSP を無視している (`login()` の `bypassCSP`)。CSP の確認は `e2e/csp.cjs` だけで行う。
   - スクリーンショットは artifact。
+- `.github/workflows/android.yml`: PR と main へのプッシュで、Robolectric のテストとデバッグ用 APK のビルド。
 - `.github/workflows/static.yml`: main へのプッシュでビルドとデプロイ。E2E は条件にしない。
 
 ## 確認の限界 (報告時に明記する)
