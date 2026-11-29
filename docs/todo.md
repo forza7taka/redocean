@@ -100,6 +100,8 @@
 - [x] #135 データの保存先を README の表にまとめ、新しいデータを保存するときのルールを CLAUDE.md・04 章に追加、プライバシーポリシーを具体化
 - [x] #137 Android アプリ版の OAuth ログイン (外部のブラウザでログインし、`org.forza7.redocean:/callback` でアプリに戻る。ネイティブ用の client-metadata) ([議事録 34](./minutes/34-android-oauth-notifications.md))
 - [x] #138 Android アプリ版の通知 (Android の通知。アプリを開いている間) ([議事録 34](./minutes/34-android-oauth-notifications.md))
+- [x] #149 main の APK を、リリース用の鍵で署名したリリース用ビルドにする (デバッグ不可・上書き更新できる)。署名は依存を動かさない専用のジョブで、鍵は main だけに制限した Environment のシークレットに置く。鍵の作成と登録はユーザー側 ([議事録 32](./minutes/32-android-app.md))
+- [x] #148 リリースの説明文から、USB デバッグと上書き更新の 2 つの注意を外す (ユーザーの判断) ([議事録 32](./minutes/32-android-app.md))
 - [x] #147 ブラウザ版とアプリ版で合わない文言を直す (About 画面・プライバシーポリシーの書き出し)。アプリ版では効かない「外部サイトから開くリンク」の設定を隠す。reviewer エージェントの確認項目に版ごとの文言を追加 ([議事録 35](./minutes/35-android-scheduled-posts.md))
 - [x] #146 Android アプリ版の予約投稿: 予約した時刻に通知でお知らせし、押して開くと投稿する。アプリ版では「ブラウザ」の文言を出さない。README に注意を追記 ([議事録 35](./minutes/35-android-scheduled-posts.md))
 - [x] #145 容量を使いすぎないよう、自動で作ったプレリリースは新しいものから 5 件だけ残して古いものをタグごと消す。Actions の成果物の APK は 7 日で消す ([議事録 32](./minutes/32-android-app.md))
@@ -115,6 +117,9 @@
 
 ## 未着手
 
+- [ ] #150 (ユーザー側) Android の署名鍵を作り、GitHub の Environment「android-release」(Deployment branches は main だけ) を作って、シークレット 4 つ (`ANDROID_KEYSTORE_BASE64`・`ANDROID_KEYSTORE_PASSWORD`・`ANDROID_KEY_ALIAS`・`ANDROID_KEY_PASSWORD`) を登録する。任意で Variables に `ANDROID_CERT_SHA256`。手順は README の「Android アプリ版」。鍵とパスワードはなくさないよう保管する。登録するまで main のリリースは作られない ([議事録 32](./minutes/32-android-app.md))
+- [ ] #151 PR (デバッグ用) の APK も、リリースと同じ鍵で署名する (どの APK でも上書きで入れ替えられるように)。当面の方針 (ユーザーの判断)。注意: 同じリポジトリの PR のコードに鍵を渡すことになり、鍵が漏れる危険が大きい。Environment のブランチ制限 (main だけ) とも合わないため、実装するときに鍵の置き場所を決め直す。fork からの PR には渡らない ([議事録 32](./minutes/32-android-app.md))
+- [ ] #152 正式にリリースしたら、#151 をやめる: PR の APK はリリースの鍵で署名しない (デバッグ用ビルドは別の鍵にする)。#151 の間に鍵が漏れた恐れがあれば、正式なリリースの前に鍵を作り直す ([議事録 32](./minutes/32-android-app.md))
 - [ ] #142 要検討: iPhone 版 (Capacitor の iOS。Android 版と同じソース)。ビルドには Mac と Xcode が必要 (このコンテナでは不可。GitHub Actions の macOS 環境ならビルドとシミュレータのテストはできる)。配布には Apple Developer Program (年 99 ドル) と App Store の審査、署名の証明書 (ユーザー側で作成・保管) が必要。通知はアプリを開いている間に限られる。Apple Developer に登録するか決まってから進める ([議事録 32](./minutes/32-android-app.md))
 - [ ] #141 Android アプリ版の OAuth の戻り先を App Links (https://redocean.forza7.org/ 配下) にする。独自スキームと違い、ほかのアプリが横取り・なりすましできない。AT Protocol の仕様でネイティブアプリの https の戻り先は使える (client_id と同じオリジン)。リリース用の署名鍵 (ユーザー側で作成・保管) ができてから、`.well-known/assetlinks.json` に指紋を置く ([議事録 34](./minutes/34-android-oauth-notifications.md))
 - [ ] #123 翻訳の自信がない訳語をネイティブスピーカーに確認してもらう (詳細は [議事録 27](./minutes/27-i18n.md) の「確認できていないこと・制限」)
