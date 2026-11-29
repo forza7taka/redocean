@@ -50,7 +50,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- 通知 (#138)。予約した時刻に出す通知は使わないため、正確なアラームの権限は外す -->
+    <!-- 通知 (#138)。予約した時刻に出す通知は使わないため、そのための権限 (正確なアラーム・起動時の再登録・スリープ解除) は外す -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
 </manifest>

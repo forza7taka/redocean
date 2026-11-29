@@ -41,10 +41,24 @@ export function notificationIdOf(tag: string): number {
   return h
 }
 
-export async function showNotification(n: DeviceNotification): Promise<void> {
+/** Android の通知チャンネル。ロック画面では内容 (相手の名前など) を隠す */
+export const ANDROID_CHANNEL_ID = 'bluesky-notifications'
+let channelReady: Promise<void> | null = null
+
+export async function showNotification(n: DeviceNotification, channelName = 'Bluesky'): Promise<void> {
   if (__ANDROID_APP__) {
     const { LocalNotifications } = await import('@capacitor/local-notifications')
-    await LocalNotifications.schedule({ notifications: [{ id: notificationIdOf(n.tag), title: n.title, body: n.body }] })
+    channelReady ??= LocalNotifications.createChannel({
+      id: ANDROID_CHANNEL_ID,
+      name: channelName,
+      importance: 3,
+      // 0 = VISIBILITY_PRIVATE: ロック画面では「通知があります」だけを出す
+      visibility: 0,
+    })
+    await channelReady
+    await LocalNotifications.schedule({
+      notifications: [{ id: notificationIdOf(n.tag), title: n.title, body: n.body, channelId: ANDROID_CHANNEL_ID }],
+    })
     return
   }
   const notification = new Notification(n.title, { body: n.body, icon: n.icon || '/favicon.ico', tag: n.tag })
