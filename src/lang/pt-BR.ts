@@ -507,6 +507,8 @@ const ptBr: Messages = {
       composeLabelReminder: 'Lembrar quando imagens ou vídeos estiverem sem rótulo',
       postTags: 'Adicionar e mostrar tags de post (até 8, fora do texto)',
       altFromMetadata: 'Sugerir texto ALT a partir dos metadados da imagem (como a descrição Exif)',
+      galleryPost:
+        'Anexar até 10 imagens a uma publicação (desativado: até 4. Publicações com 5 ou mais imagens podem não aparecer em apps sem suporte)',
       profileJoinedDate: 'Mostrar a data de entrada (mês em que a conta foi criada) nos perfis',
       profileSelfLabels: 'Autorrótulos na edição do perfil (marcar sua conta como conteúdo adulto)',
       timedBlock: 'Bloqueio temporário (desativar isto também interrompe o desbloqueio automático)',

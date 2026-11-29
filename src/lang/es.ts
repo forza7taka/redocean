@@ -518,6 +518,8 @@ const es: Messages = {
       composeLabelReminder: 'Avisarme si las imágenes o vídeos no tienen etiqueta',
       postTags: 'Añadir y mostrar etiquetas de publicación (hasta 8, fuera del texto)',
       altFromMetadata: 'Sugerir texto ALT a partir de los metadatos de la imagen (como la descripción Exif)',
+      galleryPost:
+        'Adjuntar hasta 10 imágenes a una publicación (desactivado: hasta 4. Las publicaciones con 5 o más imágenes pueden no verse en apps que no las admiten)',
       profileJoinedDate: 'Mostrar la fecha de registro (mes en que se creó la cuenta) en los perfiles',
       profileSelfLabels: 'Autoetiquetas en la edición del perfil (marcar tu cuenta como contenido para adultos)',
       timedBlock: 'Bloqueos temporales (al desactivarlo también se detiene el desbloqueo automático)',

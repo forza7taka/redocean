@@ -1,3 +1,5 @@
+import type { $Typed, AppBskyEmbedGallery, AppBskyEmbedImages, BlobRef } from '@atproto/api'
+
 /**
  * 画像の blob 上限。
  * lexicon (app.bsky.embed.images#image) の maxSize は 2,000,000 bytes に引き上げられたが、
@@ -6,6 +8,8 @@
  */
 export const MAX_IMAGE_BYTES = 1_000_000
 export const MAX_IMAGES = 4
+/** ギャラリー (app.bsky.embed.gallery) の作成画面の上限。lexicon の上限は 20 だが、作成画面では 10 にするよう定められている (#95) */
+export const MAX_GALLERY_IMAGES = 10
 /** 縮小するときの長辺の上限 (px) */
 const MAX_DIMENSION = 2000
 
@@ -236,4 +240,25 @@ export async function prepareImage(file: Blob, options: PrepareImageOptions = {}
     }
   }
   throw new Error('Image is too large')
+}
+
+// ---- 投稿の画像の埋め込み (#95) ----
+
+export interface UploadedImage {
+  image: BlobRef
+  alt: string
+  aspectRatio: { width: number; height: number }
+}
+
+/**
+ * 画像の埋め込みを作る。4 枚までは従来の app.bsky.embed.images (対応していないクライアントでも表示できる)、
+ * 5 枚以上は app.bsky.embed.gallery (各画像に aspectRatio が必須) にする。
+ */
+export function imageEmbedOf(images: UploadedImage[]): $Typed<AppBskyEmbedImages.Main> | $Typed<AppBskyEmbedGallery.Main> {
+  if (images.length > MAX_GALLERY_IMAGES) throw new Error(`too many images: ${images.length}`)
+  if (images.length <= MAX_IMAGES) return { $type: 'app.bsky.embed.images', images }
+  return {
+    $type: 'app.bsky.embed.gallery',
+    items: images.map((i) => ({ $type: 'app.bsky.embed.gallery#image' as const, image: i.image, alt: i.alt, aspectRatio: i.aspectRatio })),
+  }
 }

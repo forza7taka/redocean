@@ -506,6 +506,8 @@ const en: Messages = {
       composeLabelReminder: 'Remind me when images or videos have no content label',
       postTags: 'Add and show post tags (up to 8, outside the text)',
       altFromMetadata: 'Suggest ALT text from image metadata (such as the Exif description)',
+      galleryPost:
+        'Attach up to 10 images to a post (off: up to 4. Posts with 5 or more images may not appear in apps that do not support them)',
       profileJoinedDate: 'Show the join date (month the account was created) on profiles',
       profileSelfLabels: 'Self-labels on the profile edit screen (mark your account as adult content)',
       timedBlock: 'Timed blocks (turning this off also stops automatic unblocking)',

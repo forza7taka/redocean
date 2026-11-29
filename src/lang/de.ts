@@ -514,6 +514,8 @@ const de: Messages = {
       composeLabelReminder: 'Erinnern, wenn Bilder oder Videos kein Label haben',
       postTags: 'Post-Tags hinzufügen und anzeigen (bis zu 8, außerhalb des Textes)',
       altFromMetadata: 'ALT-Text aus Bild-Metadaten vorschlagen (z. B. Exif-Beschreibung)',
+      galleryPost:
+        'Bis zu 10 Bilder an einen Beitrag anhängen (aus: bis zu 4. Beiträge mit 5 oder mehr Bildern werden in Apps ohne Unterstützung eventuell nicht angezeigt)',
       profileJoinedDate: 'Beitrittsdatum (Monat der Kontoerstellung) im Profil anzeigen',
       profileSelfLabels: 'Selbst-Labels beim Bearbeiten des Profils (Konto als Inhalte für Erwachsene kennzeichnen)',
       timedBlock: 'Zeitlich begrenztes Blockieren (wenn aus, endet auch das automatische Entblocken)',
