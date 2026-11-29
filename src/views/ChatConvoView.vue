@@ -165,7 +165,7 @@
     </template>
 
     <v-dialog v-model="leaveOpen" max-width="420">
-      <v-card :title="$t('chat.leaveTitle')" :text="$t('chat.leaveConfirm')">
+      <v-card :title="$t('chat.leaveTitle')" :text="ownerLeaveNotice ? $t('chat.leaveConfirmOwner') : $t('chat.leaveConfirm')">
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="leaveOpen = false">{{ $t('common.cancel') }}</v-btn>
@@ -216,6 +216,7 @@ import {
   groupInfo,
   isGroup,
   MAX_MESSAGE_GRAPHEMES,
+  mustLockBeforeLeave,
   otherMembers,
   QUICK_REACTIONS,
   shouldGuardChatEmbed,
@@ -434,10 +435,43 @@ async function accept() {
   }
 }
 
+// 作成者向けの退出の確認を出すか (#156): 作成者と分かっているとき、または退出が OwnerCannotLeave で拒否されたとき
+const ownerLeaveRejected = ref(false)
+const ownerLeaveNotice = computed(
+  () => ownerLeaveRejected.value || Boolean(convo.value && mustLockBeforeLeave(convo.value, accounts.activeDid)),
+)
+
+/** ロックしたことを画面に反映する (入力欄を閉じ、もう一度ロックしようとしないように) */
+function markLocked() {
+  const c = convo.value
+  const group = c ? groupInfo(c) : null
+  if (c && group) convo.value = { ...c, kind: { ...group, lockStatus: 'locked' } } as typeof c
+}
+
 async function leave() {
   busy.value = true
   try {
-    await useChatAgent().chat.bsky.convo.leaveConvo({ convoId })
+    const chat = useChatAgent()
+    // 作成者はロックしてからでないと抜けられない (#156。leaveConvo の OwnerCannotLeave)。
+    // ロックは残ったメンバーにも及び元に戻せないため、まず普通に抜けてみて、拒否されたときだけ、
+    // 作成者向けの確認を見てもらったうえでロックする
+    const confirmedOwner = ownerLeaveNotice.value
+    try {
+      await chat.chat.bsky.convo.leaveConvo({ convoId })
+    } catch (e) {
+      if (asError(e).error !== 'OwnerCannotLeave') throw e
+      if (!confirmedOwner) {
+        // 作成者だと分からなかった場合: 確認の文言を作成者向けに替えて、もう一度押してもらう
+        ownerLeaveRejected.value = true
+        return
+      }
+      await chat.chat.bsky.convo.lockConvo({ convoId }).catch((le) => {
+        // 別の端末などで先にロックされていた場合はそのまま抜ける
+        if (asError(le).error !== 'ConvoLocked') throw le
+      })
+      markLocked()
+      await chat.chat.bsky.convo.leaveConvo({ convoId })
+    }
     leaveOpen.value = false
     toast.success(t('chat.left'))
     router.replace({ name: 'chat' })

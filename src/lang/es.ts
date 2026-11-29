@@ -78,6 +78,8 @@ const es: Messages = {
     leave: 'Salir de la conversación',
     leaveTitle: '¿Salir de esta conversación?',
     leaveConfirm: 'Se eliminará de tu lista. Los demás la seguirán viendo.',
+    leaveConfirmOwner:
+      'Creaste este grupo. Quien lo crea solo puede salir después de bloquearlo, así que al salir se bloqueará y los demás miembros ya no podrán enviar mensajes. Solo quien lo creó puede desbloquearlo, así que no se puede deshacer.',
     left: 'Saliste de la conversación',
     requestTitle: 'Solicitud de mensaje',
     requestHelp: 'Este mensaje es de alguien a quien no sigues. Acéptalo para continuar la conversación.',

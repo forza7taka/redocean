@@ -78,6 +78,8 @@ const ptBr: Messages = {
     leave: 'Sair da conversa',
     leaveTitle: 'Sair desta conversa?',
     leaveConfirm: 'Ela será removida da sua lista. As outras pessoas ainda poderão vê-la.',
+    leaveConfirmOwner:
+      'Você criou este grupo. Quem cria só pode sair depois de bloqueá-lo; ao sair, o grupo será bloqueado e os demais membros não poderão mais enviar mensagens. Só quem criou pode desbloqueá-lo, então isso não pode ser desfeito.',
     left: 'Você saiu da conversa',
     requestTitle: 'Solicitação de mensagem',
     requestHelp: 'Esta mensagem é de alguém que você não segue. Aceite para continuar a conversa.',
