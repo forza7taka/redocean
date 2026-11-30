@@ -504,6 +504,8 @@ const fr: Messages = {
       labelers: 'Abonnements aux étiqueteurs (services de modération) et réglages par étiquette',
       timedMute: 'Masquages temporaires (désactiver ceci arrête aussi la levée automatique)',
       softMute: 'Masquage léger (masquer uniquement des fils)',
+      domainMute:
+        'Masquer des domaines (cacher dans les fils les publications avec des liens vers certains sites ; enregistré sur cet appareil)',
       deck: 'Afficher la vue multicolonne (deck) dans le menu',
       keepOriginalImage:
         'Envoyer les images de moins de 1 Mo sans recompression (qualité et transparence PNG conservées ; données de localisation supprimées)',
@@ -724,6 +726,21 @@ const fr: Messages = {
     addMembers: 'Rechercher des comptes à ajouter',
     searchResults: 'Résultats de recherche',
     removeMember: 'Retirer {name} de la liste',
+  },
+  domainMute: {
+    title: 'Domaines masqués',
+    help: 'Les publications contenant des liens ou des cartes de lien vers ces sites (sous-domaines compris) sont masquées dans les fils. Vos propres publications ne le sont pas. Enregistré uniquement sur cet appareil.',
+    label: 'Domaine ou URL',
+    placeholder: 'example.com',
+    add: 'Ajouter',
+    none: 'Aucun domaine masqué',
+    remove: 'Ne plus masquer {domain}',
+    added: 'Domaine masqué',
+    problem: {
+      invalid: 'Domaine non valide (ex. example.com)',
+      duplicate: 'Déjà masqué',
+      full: 'Jusqu’à {n} domaines',
+    },
   },
   moderationPlus: {
     labelers: 'Étiqueteurs suivis',

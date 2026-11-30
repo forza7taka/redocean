@@ -146,7 +146,7 @@
           append-icon="mdi-chevron-right"
         />
         <v-list-item
-          v-if="settings.features.softMute || settings.features.timedMute || settings.features.timedBlock"
+          v-if="settings.features.softMute || settings.features.timedMute || settings.features.timedBlock || settings.features.domainMute"
           :to="{ name: 'softMutes' }"
           prepend-icon="mdi-eye-off-outline"
           :title="$t('moderationPlus.manageTitle')"

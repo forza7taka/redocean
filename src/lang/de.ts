@@ -503,6 +503,7 @@ const de: Messages = {
       labelers: 'Labeler-Abos (Moderationsdienste) und Einstellungen pro Label',
       timedMute: 'Zeitlich begrenztes Stummschalten (wenn aus, endet auch das automatische Aufheben)',
       softMute: 'Sanftes Stummschalten (nur aus Feeds ausblenden)',
+      domainMute: 'Domains stummschalten (Beiträge mit Links zu bestimmten Websites in Feeds ausblenden; auf diesem Gerät gespeichert)',
       deck: 'Mehrspaltige Ansicht (Deck) im Menü anzeigen',
       keepOriginalImage:
         'Bilder unter 1 MB ohne erneute Komprimierung senden (erhält Qualität und PNG-Transparenz; Standortdaten werden entfernt)',
@@ -725,6 +726,21 @@ const de: Messages = {
     addMembers: 'Nutzer zum Hinzufügen suchen',
     searchResults: 'Suchergebnisse',
     removeMember: '{name} aus der Liste entfernen',
+  },
+  domainMute: {
+    title: 'Stummgeschaltete Domains',
+    help: 'Beiträge mit Links oder Link-Karten zu diesen Websites (einschließlich Subdomains) werden in Feeds ausgeblendet. Eigene Beiträge nicht. Nur auf diesem Gerät gespeichert.',
+    label: 'Domain oder URL',
+    placeholder: 'example.com',
+    add: 'Hinzufügen',
+    none: 'Keine stummgeschalteten Domains',
+    remove: '{domain} nicht mehr stummschalten',
+    added: 'Domain stummgeschaltet',
+    problem: {
+      invalid: 'Keine gültige Domain (z. B. example.com)',
+      duplicate: 'Bereits stummgeschaltet',
+      full: 'Bis zu {n} Domains',
+    },
   },
   moderationPlus: {
     labelers: 'Abonnierte Labeler',

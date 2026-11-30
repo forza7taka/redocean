@@ -496,6 +496,7 @@ const ptBr: Messages = {
       labelers: 'Assinaturas de rotuladores (serviços de moderação) e configurações por rótulo',
       timedMute: 'Silenciamento temporário (desativar isto também interrompe a reativação automática)',
       softMute: 'Silenciamento leve (ocultar só dos feeds)',
+      domainMute: 'Silenciar domínios (ocultar nos feeds publicações com links para certos sites; salvo neste dispositivo)',
       deck: 'Mostrar a visualização em várias colunas (deck) no menu',
       keepOriginalImage:
         'Enviar imagens com menos de 1 MB sem recomprimir (mantém a qualidade e a transparência do PNG; os dados de localização são removidos)',
@@ -714,6 +715,21 @@ const ptBr: Messages = {
     addMembers: 'Buscar usuários para adicionar',
     searchResults: 'Resultados da busca',
     removeMember: 'Remover {name} da lista',
+  },
+  domainMute: {
+    title: 'Domínios silenciados',
+    help: 'Publicações com links ou cartões de link para esses sites (incluindo subdomínios) são ocultadas nos feeds. Suas publicações não são ocultadas. Salvo apenas neste dispositivo.',
+    label: 'Domínio ou URL',
+    placeholder: 'example.com',
+    add: 'Adicionar',
+    none: 'Nenhum domínio silenciado',
+    remove: 'Deixar de silenciar {domain}',
+    added: 'Domínio silenciado',
+    problem: {
+      invalid: 'Domínio inválido (ex.: example.com)',
+      duplicate: 'Já silenciado',
+      full: 'Até {n} domínios',
+    },
   },
   moderationPlus: {
     labelers: 'Rotuladores assinados',

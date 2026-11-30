@@ -507,6 +507,7 @@ const es: Messages = {
       labelers: 'Suscripciones a etiquetadores (servicios de moderación) y ajustes por etiqueta',
       timedMute: 'Silencios temporales (al desactivarlo también se detiene la reactivación automática)',
       softMute: 'Silencio suave (ocultar solo de los feeds)',
+      domainMute: 'Silenciar dominios (ocultar en los feeds publicaciones con enlaces a ciertos sitios; se guarda en este dispositivo)',
       deck: 'Mostrar la vista de varias columnas (deck) en el menú',
       keepOriginalImage:
         'Enviar imágenes de menos de 1 MB sin volver a comprimirlas (mantiene la calidad y la transparencia PNG; se eliminan los datos de ubicación)',
@@ -727,6 +728,21 @@ const es: Messages = {
     addMembers: 'Buscar usuarios para añadir',
     searchResults: 'Resultados de búsqueda',
     removeMember: 'Quitar a {name} de la lista',
+  },
+  domainMute: {
+    title: 'Dominios silenciados',
+    help: 'Se ocultan en los feeds las publicaciones con enlaces o tarjetas de enlace a estos sitios (incluidos subdominios). Tus publicaciones no se ocultan. Solo se guarda en este dispositivo.',
+    label: 'Dominio o URL',
+    placeholder: 'example.com',
+    add: 'Añadir',
+    none: 'No hay dominios silenciados',
+    remove: 'Dejar de silenciar {domain}',
+    added: 'Dominio silenciado',
+    problem: {
+      invalid: 'No es un dominio válido (p. ej. example.com)',
+      duplicate: 'Ya está silenciado',
+      full: 'Hasta {n} dominios',
+    },
   },
   moderationPlus: {
     labelers: 'Etiquetadores suscritos',
