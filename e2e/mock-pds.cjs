@@ -352,7 +352,11 @@ async function install(page, { log = [] } = {}) {
         return json({ error: 'Proxy', message: String(e) }, 502)
       }
     }
-    if (nsid === 'app.bsky.notification.listNotifications') return json({ notifications })
+    if (nsid === 'app.bsky.notification.listNotifications') {
+      // reasons で種類を絞る (#126)
+      const reasons = url.searchParams.getAll('reasons')
+      return json({ notifications: reasons.length ? notifications.filter((n) => reasons.includes(n.reason)) : notifications })
+    }
     if (nsid === 'app.bsky.graph.getMutes') return json({ mutes: [] })
     if (nsid === 'app.bsky.graph.getBlocks') return json({ blocks: [] })
     if (nsid === 'app.bsky.feed.getActorLikes') return json({ feed: [] })

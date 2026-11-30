@@ -418,6 +418,14 @@ const de: Messages = {
     title: 'Mitteilungen',
     unread: '{n} ungelesene Mitteilungen',
     yourPost: 'Dein Beitrag',
+    filtersLabel: 'Arten von Mitteilungen',
+    filters: {
+      all: 'Alle',
+      replies: 'Antworten & Zitate',
+      mentions: 'Erwähnungen',
+      follows: 'Neue Follower',
+      subscribed: 'Neue Beiträge',
+    },
     reasons: {
       like: 'gefällt dein Beitrag',
       'like-via-repost': 'gefällt dein Repost',
@@ -542,6 +550,7 @@ const de: Messages = {
       profileSelfLabels: 'Selbst-Labels beim Bearbeiten des Profils (Konto als Inhalte für Erwachsene kennzeichnen)',
       timedBlock: 'Zeitlich begrenztes Blockieren (wenn aus, endet auch das automatische Entblocken)',
       notificationBlock: 'Direkt aus Mitteilungen stummschalten oder blockieren (Menü der Mitteilung)',
+      notificationFilter: 'Tabs, um Mitteilungen nach Art zu filtern (Antworten und Zitate, Erwähnungen, neue Follower, …)',
       starterPackOptOut: 'Aus der öffentlichen Ansicht von Startpaketen entfernen lassen (wenn du als Mitglied hinzugefügt wurdest)',
     },
     locale: 'Anzeigesprache',

@@ -411,6 +411,14 @@ const ptBr: Messages = {
     title: 'Notificações',
     unread: '{n} notificações não lidas',
     yourPost: 'seu post',
+    filtersLabel: 'Tipos de notificação',
+    filters: {
+      all: 'Todas',
+      replies: 'Respostas e citações',
+      mentions: 'Menções',
+      follows: 'Seguidores',
+      subscribed: 'Novos posts',
+    },
     reasons: {
       like: 'curtiu seu post',
       'like-via-repost': 'curtiu sua repostagem',
@@ -534,6 +542,7 @@ const ptBr: Messages = {
       profileSelfLabels: 'Autorrótulos na edição do perfil (marcar sua conta como conteúdo adulto)',
       timedBlock: 'Bloqueio temporário (desativar isto também interrompe o desbloqueio automático)',
       notificationBlock: 'Silenciar ou bloquear direto das notificações (menu da notificação)',
+      notificationFilter: 'Abas para filtrar as notificações por tipo (respostas e citações, menções, seguidores, …)',
       starterPackOptOut: 'Pedir para sair da exibição pública de pacotes iniciais (quando você for adicionado como membro)',
     },
     locale: 'Idioma de exibição',

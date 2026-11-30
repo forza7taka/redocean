@@ -1,16 +1,26 @@
 <template>
   <div class="page">
     <PageHeader :title="$t('notification.title')" :back="false" />
+    <!-- 種類で絞り込むタブ (#126) -->
+    <v-tabs
+      v-if="settings.features.notificationFilter"
+      v-model="filterTab"
+      :show-arrows="mdAndUp"
+      class="notification__tabs"
+      :aria-label="$t('notification.filtersLabel')"
+    >
+      <v-tab v-for="key in NOTIFICATION_FILTER_KEYS" :key="key" :value="key">{{ $t(`notification.filters.${key}`) }}</v-tab>
+    </v-tabs>
     <template v-for="n in visible" :key="n.uri">
       <PostItem
         v-if="isPostReason(n.reason) && posts[n.uri]"
         :post="posts[n.uri]"
-        :class="{ 'notification--unread': !n.isRead }"
+        :class="{ 'notification--unread': isUnread(n) }"
         hide-filtered
         :author-actions="settings.features.notificationBlock"
         @author-hidden="hide"
       />
-      <div v-else class="notification" :class="{ 'notification--unread': !n.isRead }">
+      <div v-else class="notification" :class="{ 'notification--unread': isUnread(n) }">
         <v-icon :icon="iconOf(n.reason)" :color="colorOf(n.reason)" class="notification__icon" />
         <div class="notification__body">
           <UserAvatar :profile="n.author" :size="32" />
@@ -55,8 +65,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, onMounted, reactive } from 'vue'
+import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useDisplay } from 'vuetify'
 import PageHeader from '@/components/common/PageHeader.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
@@ -68,12 +79,15 @@ import { profileRoute, threadRoute } from '@/lib/uri'
 import { useBskyStore } from '@/stores/bsky'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
-import { visibleNotifications } from '@/lib/notificationItems'
+import { filterByReason, NOTIFICATION_FILTERS, NOTIFICATION_FILTER_KEYS, visibleNotifications } from '@/lib/notificationItems'
+import type { NotificationFilter } from '@/lib/notificationItems'
 import AuthorModeration from '@/components/common/AuthorModeration.vue'
 import type { Notification, PostView } from '@/types'
 import { recordOf } from '@/lib/post'
 
 const { t, locale } = useI18n()
+// スマートフォンでは矢印を出さず、タブを横にスワイプする (プロフィールのタブと同じ)
+const { mdAndUp } = useDisplay()
 const bsky = useBskyStore()
 const accounts = useAccountsStore()
 const settings = useSettingsStore()
@@ -115,11 +129,33 @@ async function hydrate(list: Notification[]) {
   }
 }
 
+/** 種類のタブ (#126)。機能がオフのときは常にすべて */
+const filterTab = ref<NotificationFilter>('all')
+const filter = computed<NotificationFilter>(() => (settings.features.notificationFilter ? filterTab.value : 'all'))
+/** この画面で未読として読んだ通知 (既読にしたあとも色を残す) */
+const unreadUris = reactive(new Set<string>())
+const isUnread = (n: Notification) => !n.isRead || unreadUris.has(n.uri)
+
 const { items, loading, done, error, loadMore, reset } = useFeed<Notification>(
   async (cursor) => {
-    const { data } = await useAgent().listNotifications({ cursor, limit: 40 })
-    await hydrate(data.notifications)
-    return { items: data.notifications, cursor: data.cursor }
+    const current = filter.value
+    const reasons = NOTIFICATION_FILTERS[current]
+    // サーバが絞らずに返し、1 ページが空になったときは続きを読む (空のページで終わりと判定されないよう、数ページまで。
+    // 公式の AppView は reasons で絞るので、ふつうは 1 回で済む。5 ページ続けて空なら、その先は読まない)
+    const agent = useAgent()
+    let next = cursor
+    let list: Notification[] = []
+    for (let i = 0; i < 5; i++) {
+      const { data } = await agent.listNotifications({ cursor: next, limit: 40, ...(reasons ? { reasons: [...reasons] } : {}) })
+      list = filterByReason(data.notifications, current)
+      next = data.cursor
+      // タブを切り替えたら、古いタブの続きは読まない (結果は useFeed が捨てる)
+      if (list.length > 0 || !next || filter.value !== current) break
+    }
+    // 開いたあとに既読にしても、タブを切り替えて読み直したときに未読の色を残す
+    for (const n of list) if (!n.isRead) unreadUris.add(n.uri)
+    await hydrate(list)
+    return { items: list, cursor: next }
   },
   { keyOf: (n) => n.uri },
 )
@@ -148,6 +184,13 @@ async function markSeen() {
   }
 }
 
+// タブを切り替えたら最初から読み直す (読み込み中の前のタブの結果は useFeed が捨てる)
+// 既読にするのは「すべて」を見ているときだけ (絞り込み中に、見ていない種類の通知まで既読にしない)
+watch(filter, async (f) => {
+  await reset()
+  if (f === 'all' && bsky.unreadCount > 0) markSeen()
+})
+
 let mounted = false
 onMounted(async () => {
   await loadMore()
@@ -158,7 +201,7 @@ onMounted(async () => {
 onActivated(async () => {
   if (mounted && bsky.unreadCount > 0) {
     await reset()
-    markSeen()
+    if (filter.value === 'all') markSeen()
   }
 })
 </script>
@@ -168,6 +211,10 @@ onActivated(async () => {
   display: flex;
   gap: 12px;
   padding: 12px 16px;
+  border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
+}
+
+.notification__tabs {
   border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 }
 

@@ -42,3 +42,20 @@ export function urisToHydrate(list: readonly NotificationLike[], known: (uri: st
 export function visibleNotifications<T extends NotificationLike>(list: readonly T[], hidden?: ReadonlySet<string>): T[] {
   return list.filter((n) => !n.author.viewer?.muted && !n.author.viewer?.blocking && !(n.author.did && hidden?.has(n.author.did)))
 }
+
+/** 通知の画面の種類のタブ (#126)。listNotifications の reasons に渡す。all は絞り込まない */
+export const NOTIFICATION_FILTERS = {
+  all: null,
+  replies: ['reply', 'quote'],
+  mentions: ['mention'],
+  follows: ['follow'],
+  subscribed: ['subscribed-post'],
+} as const satisfies Record<string, readonly string[] | null>
+export type NotificationFilter = keyof typeof NOTIFICATION_FILTERS
+export const NOTIFICATION_FILTER_KEYS = Object.keys(NOTIFICATION_FILTERS) as NotificationFilter[]
+
+/** 種類のタブで絞る。サーバが reasons を無視して返しても、ほかの種類を出さない */
+export function filterByReason<T extends { reason: string }>(list: readonly T[], filter: NotificationFilter): T[] {
+  const reasons: readonly string[] | null = NOTIFICATION_FILTERS[filter]
+  return reasons ? list.filter((n) => reasons.includes(n.reason)) : [...list]
+}
