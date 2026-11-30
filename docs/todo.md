@@ -261,8 +261,8 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: app.bsky.feed.postgate の detachedEmbeddingUris
 - [ ] #177 別のアカウントでいいね・リポストする。出典: TOKIMEKI・Skywalker (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: #106 と仕組みを合わせる
-- [ ] #178 DM の返信 (メッセージを指定して返信)。出典: TOKIMEKI (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: chat.bsky.convo.sendMessage の replyTo
+- [ ] #178 DM の返信 (メッセージを指定して返信し、返信先を吹き出しに表示する)。出典: TOKIMEKI・公式の lexicon (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: chat.bsky.convo.sendMessage の replyTo。今は受け取った返信の返信先 (messageView.replyTo) も表示していない
 - [ ] #179 グループチャットの招待リンク・参加リクエスト。出典: TOKIMEKI (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: chat.bsky.group.createJoinLink・requestJoin・approveJoinRequest など
 - [ ] #180 通知の受け取り条件 (誰から・種類) を Bluesky 側に保存する。出典: Klearsky (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
@@ -313,6 +313,18 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: facet#link で可能だが、なりすましのリンクに使われるおそれ
 - [ ] #203 要検討: YouTube などの埋め込み再生。出典: Bluesky Overhaul (公式アプリ: あり (外部メディアの設定)) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: CSP の frame-src と Google への送信。既定はオフ
+- [ ] #205 グループチャットのメンバーと設定の管理 (メンバーの一覧・追加・削除、グループ名などの編集、ロックの解除)。出典: 公式の lexicon (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: chat.bsky.convo.getConvoMembers・chat.bsky.group.addMembers・removeMembers・editGroup・chat.bsky.convo.unlockConvo。今は作成とロック・退出だけ
+- [ ] #206 DM のリクエストの一覧を、グループへの参加リクエストも含めて出す。出典: 公式の lexicon (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: chat.bsky.convo.listConvoRequests (直接のリクエストと、自分が出したグループの参加リクエスト)。今は listConvos の status で分けているだけ
+- [ ] #207 DM をすべて既読にする。出典: 公式の lexicon (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: chat.bsky.convo.updateAllRead
+- [ ] #208 DM の新着を差分で受け取る (読み込み直しを減らす)。出典: 公式の lexicon (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: chat.bsky.convo.getLog のカーソルで、新着・削除・リアクションの変化だけを取る。今は getMessages を読み直している
+- [ ] #209 プロフィールに、相手と共通のグループチャットを出す。出典: 公式の lexicon (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: chat.bsky.group.listMutualGroups
+- [ ] #210 要検討: チャットの利用状況の表示と、チャットのデータの書き出し・削除。出典: 公式の lexicon (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: chat.bsky.actor.getStatus・exportAccountData・deleteAccount。削除は戻せないので確認の画面が要る
 - [-] #204 見送り: ほかのクライアントにあるが、サーバーが要る・公開 API ではできない・Bluesky の範囲外のもの。投票、非公開リスト・クラウドブックマーク、サーバーでの AI の ALT、テーマストア・フィードビルダー (SkyFeed・TOKIMEKI)、株価の表示、Lightning の Zap、複数 SNS の統合 (Openvibe)、RSS の購読、Blacksky の限定公開投稿、Flashes の独自機能 (ストーリーズ・場所・ポートフォリオ)、他人のいいね一覧 (API が本人だけ)、自分をブロックした人 (逆引きできない)、音楽リンクの変換、投稿日時の任意指定 (並び順を乱す)、投稿の編集 (#59・#120) ([議事録 44](./minutes/44-other-clients.md))
 
 ## 見送り (サーバ・プロトコル側の対応待ち)

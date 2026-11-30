@@ -64,3 +64,17 @@
 - **C あると便利**: 残りの #166〜#194 (定型文・ハンドルの変更履歴・同じ URL の投稿・低データモードなど)。既存の #128・#125・#76 もここ。
 - **D 要検討**: #198〜#203 (確認が先)。
 - 進め方の案: S をまとめて 1 本の PR にし、次に A を 1 件ずつ (各機能でいじわるテストを行う)。
+
+## DM の機能の比べ合わせ (2026-11-30 追記、ユーザーの指摘)
+
+- ユーザーから: 公式アプリと DM の機能が少し違うのでは。
+- redocean が呼んでいる chat.bsky.* と、@atproto/api 0.32.9 の lexicon にある操作を突き合わせた (公式アプリはこの lexicon どおりに作られている)。
+- redocean が使っていないもの (モデレーター向けの chat.bsky.moderation.* を除く)
+  - 返信: sendMessage の replyTo と、受け取った返信の返信先の表示 → #178 を広げた
+  - グループの管理: getConvoMembers・addMembers・removeMembers・editGroup・unlockConvo → #205
+  - リクエストの一覧: listConvoRequests (グループの参加リクエストを含む) → #206
+  - 招待リンク・参加リクエスト: createJoinLink ほか → #179 (既存)
+  - すべて既読: updateAllRead → #207、差分の受け取り: getLog → #208、共通のグループ: listMutualGroups → #209
+  - チャットの利用状況・データの書き出し・削除: getStatus・exportAccountData・deleteAccount → #210 (要検討)
+  - sendMessageBatch はまとめて送るためのもので、画面の機能としては要らないので足さない。
+- 優先度: #178・#205 は A (公式との違いが目に見える)、#206 は B (グループの参加リクエストが出ない)、#207〜#209 は C、#210 は D。
