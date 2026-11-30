@@ -118,6 +118,7 @@
 - [x] #127 スレッドを続けて書いて一度に投稿。2 件目以降は文字だけで、1 件ずつ前の投稿への返信として投稿する。途中で失敗したら残りを画面に残し、続きから投稿できる。連番は付けない ([議事録 39](./minutes/39-thread-compose.md))
 - [x] #156 グループチャットで作成者が抜けられない不具合を修正。作成者はロックしてからでないと抜けられない仕様 (leaveConvo の OwnerCannotLeave) のため、抜けるときに先にロックし、確認の文言でロックされることを知らせる ([議事録 40](./minutes/40-chat-owner-leave.md))
 - [x] #160 手元のテスト用 PDS (`tools/dev-pds/`、@atproto/dev-env)。PDS と PLC を手元で動かし、テスト用アカウント 2 つで、ログインと書き込みを本物の PDS で確かめられるようにした ([議事録 42](./minutes/42-dev-pds.md))
+- [x] #161 いじわるテストのエージェント (`adversarial-tester`) を追加し、実装の手順 (implement-todo) の確認に組み込んだ。開発の流れを図と表にまとめた ([議事録 43](./minutes/43-adversarial-tester.md))
 
 ## 作業中
 
