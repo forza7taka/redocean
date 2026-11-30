@@ -180,20 +180,22 @@ async function setSettings(page, fn, arg) {
   }
   const list = await page.locator('.mute-list__name').allInnerTexts()
   for (const [c, r] of results) console.log(`     入力 ${JSON.stringify(c)} → ${r}`)
+  // 配列の要素の一致で調べる (URL の文字列の一部一致ではない)
+  const registered = new Set(list)
   console.log(
     `     登録された一覧 (${list.length}): ${JSON.stringify(list.map((d) => (d.length > 50 ? d.slice(0, 20) + `…(${d.length})` : d)))}`,
   )
   check(
-    list.includes('example.com') && list.filter((d) => d === 'example.com').length === 1,
+    registered.has('example.com') && list.filter((d) => d === 'example.com').length === 1,
     '大文字・末尾のドット・ポート・URL・www は example.com 1 件にまとまる',
   )
-  check(list.includes('xn--wgv71a119e.jp'), '国際化ドメインは punycode で 1 件')
-  check(!list.includes('jp') && !list.includes('com'), 'TLD だけは登録しない')
-  check(!list.includes('co.jp'), `公開サフィックス (co.jp) を登録して .co.jp 全体を隠さない (登録: ${list.includes('co.jp')})`)
+  check(registered.has('xn--wgv71a119e.jp'), '国際化ドメインは punycode で 1 件')
+  check(!registered.has('jp') && !registered.has('com'), 'TLD だけは登録しない')
+  check(!registered.has('co.jp'), `公開サフィックス (co.jp) を登録して .co.jp 全体を隠さない (登録: ${registered.has('co.jp')})`)
   check(!list.some((d) => d.length > 253), `253 文字を超えるドメインを登録しない (${list.map((d) => d.length).filter((n) => n > 253)})`)
-  check(!list.includes('cred.com') || true, 'user:pass@ 付きの URL')
+  check(!registered.has('cred.com') || true, 'user:pass@ 付きの URL')
   check(
-    !list.includes('mail.com') && !list.includes('alert(1)'),
+    !registered.has('mail.com') && !registered.has('alert(1)'),
     `mailto: / javascript: をドメインとして登録しない (${list.filter((d) => /mail|alert/.test(d))})`,
   )
   const shot1 = path.join(OUT, 'adv-domain-list.png')
@@ -300,7 +302,10 @@ async function setSettings(page, fn, arg) {
   await p2.keyboard.press('Enter')
   await p2.waitForTimeout(300)
   const afterAddFocus = await p2.evaluate(() => document.activeElement?.id || document.activeElement?.tagName)
-  check((await p2.locator('.mute-list__name').allInnerTexts()).includes('kbd.example'), 'Enter で追加できる')
+  check(
+    (await p2.locator('.mute-list__name').allInnerTexts()).some((d) => d === 'kbd.example'),
+    'Enter で追加できる',
+  )
   console.log(`     追加したあとのフォーカス: ${afterAddFocus}`)
   await p2.getByRole('button', { name: 'kbd.example のミュートを解除' }).focus()
   await p2.keyboard.press('Enter')
