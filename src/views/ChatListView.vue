@@ -75,9 +75,13 @@
                   <v-icon v-if="isGroup(c)" icon="mdi-account-group" size="16" class="mr-1" />
                   {{ convoTitle(c, accounts.activeDid) }}
                 </span>
-                <time v-if="lastMessageAt(c)" :datetime="lastMessageAt(c)" class="convo__time">{{
-                  formatDate(lastMessageAt(c), locale)
-                }}</time>
+                <time
+                  v-if="lastMessageAt(c)"
+                  :datetime="lastMessageAt(c)"
+                  :title="formatFullDate(lastMessageAt(c), locale)"
+                  class="convo__time"
+                  >{{ formatDate(lastMessageAt(c), locale) }}</time
+                >
               </span>
               <span class="convo__preview" :class="{ 'convo__preview--unread': c.unreadCount > 0 }">
                 {{ previewText(c) }}
@@ -118,7 +122,7 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
 import NewChatDialog from '@/components/chat/NewChatDialog.vue'
 import { useFeed } from '@/lib/useFeed'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatFullDate } from '@/lib/format'
 import { convoTitle, isChatPermissionError, isGroup, lastMessageAt, lastMessagePreview, otherMembers, useChatAgent } from '@/lib/chat'
 import type { ConvoView } from '@/lib/chat'
 import { useAccountsStore } from '@/stores/accounts'
