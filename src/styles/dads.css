@@ -88,6 +88,15 @@ h3 {
     box-shadow: 0 0 0 2px var(--dads-focus) !important;
   }
 
+  /*
+   * 枠線の入力欄 (outlined) は、ラベルが上の枠線に半分はみ出して乗る。外側にリングを付けるとラベルに重なるため (#211)、
+   * リングは付けず、ラベルの所で切れている欄自身の枠線を黒く太くして、フォーカスを示す (下の .v-field--focused)。
+   */
+  .v-field--variant-outlined:has(input:focus-visible, textarea:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
   :where(a, button, select, summary, [tabindex]):focus-visible,
   .v-btn:focus-visible,
   .v-list-item:focus-visible,
@@ -105,6 +114,13 @@ h3 {
 
 .v-field--focused .v-field__outline {
   --v-field-border-width: 2px;
+}
+
+/* 枠線の入力欄のフォーカス (#211): 黒 3px。ラベルの所は欄の枠線と同じく切れる */
+.v-field--variant-outlined.v-field--focused .v-field__outline {
+  --v-field-border-width: 3px;
+
+  color: var(--color-neutral-black);
 }
 
 /* ボタン: 角丸 8px / 太字 16px / 大文字変換なし。ホバーで濃色 + 下線 */
