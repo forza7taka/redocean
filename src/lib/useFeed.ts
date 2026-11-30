@@ -1,6 +1,7 @@
-import { ref, onActivated, onDeactivated, onBeforeUnmount } from 'vue'
+import { ref, watch, onActivated, onDeactivated, onBeforeUnmount } from 'vue'
 import type { Ref } from 'vue'
-import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
+import { useDocumentVisibility, useIntervalFn, useTimeoutFn } from '@vueuse/core'
+import { lastPosted, POSTED_RETRY_DELAY, shouldRefreshOnResume } from './feedSignals'
 
 export interface FeedPage<T> {
   items: T[]
@@ -50,6 +51,8 @@ export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0
   const error = ref<string | null>(null)
   const seen = new Set<string>()
   let generation = 0
+  /** 最後に新着を読み直した時刻 (#212) */
+  let lastRefreshAt = Date.now()
 
   async function loadMore() {
     if (loading.value || done.value) return
@@ -82,6 +85,7 @@ export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0
    */
   async function refresh() {
     if (loading.value) return
+    lastRefreshAt = Date.now()
     const gen = generation
     try {
       const res = await fetchPage(undefined)
@@ -133,9 +137,36 @@ export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0
     const { pause, resume } = useIntervalFn(() => {
       if (visibility.value === 'visible' && items.value.length) refresh()
     }, refreshInterval)
-    onActivated(resume)
-    onDeactivated(pause)
-    onBeforeUnmount(pause)
+    // #212 戻ったとき (この画面に戻る・タブやアプリが前に出る) は、次の定期更新を待たずに読み直す。
+    // 自分が投稿したあとは、AppView に反映されるまで少し待ってもう一度読み直す
+    let active = true
+    const retry = useTimeoutFn(() => refresh(), POSTED_RETRY_DELAY, { immediate: false })
+    function refreshOnResume() {
+      if (!active || visibility.value !== 'visible' || !items.value.length) return
+      const now = Date.now()
+      const postedSince = lastPosted() > lastRefreshAt
+      if (!shouldRefreshOnResume(lastRefreshAt, now)) return
+      refresh()
+      if (postedSince) retry.start()
+    }
+    watch(visibility, (v) => {
+      if (v === 'visible') refreshOnResume()
+    })
+    onActivated(() => {
+      active = true
+      resume()
+      refreshOnResume()
+    })
+    onDeactivated(() => {
+      active = false
+      pause()
+      retry.stop()
+    })
+    onBeforeUnmount(() => {
+      active = false
+      pause()
+      retry.stop()
+    })
   }
 
   return { items, pending, cursor, loading, done, error, loadMore, refresh, showPending, reset, remove }

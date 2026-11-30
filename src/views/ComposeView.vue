@@ -484,6 +484,7 @@ import type { TagProblem } from '@/lib/postTags'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
+import { notifyPosted } from '@/lib/feedSignals'
 import { asError } from '@/types'
 import { useToast } from '@/common/toast'
 import { paramString } from '@/lib/uri'
@@ -1093,6 +1094,7 @@ async function send() {
     if (draftId.value) await deleteDraft(draftId.value).catch(() => undefined)
     images.value.forEach((img) => URL.revokeObjectURL(img.url))
     removeVideo()
+    notifyPosted()
     toast.success(t('compose.sent'))
     if (router.currentRoute.value.fullPath !== startedAt) return
     if (window.history.state?.back) router.back()
