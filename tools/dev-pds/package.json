@@ -1,0 +1,13 @@
+{
+  "name": "redocean-dev-pds",
+  "private": true,
+  "description": "手元で動かすテスト用の PDS と PLC (@atproto/dev-env)。redocean 本体の依存とは別",
+  "type": "module",
+  "scripts": {
+    "start": "node start.mjs"
+  },
+  "dependencies": {
+    "@atproto/api": "0.32.9",
+    "@atproto/dev-env": "0.7.25"
+  }
+}

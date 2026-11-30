@@ -71,6 +71,7 @@ npm run audit      # 依存の脆弱性チェック (high 以上で失敗。既�
 |---|---|
 | `implementer` | 機能の実装 (決まりごとに沿って、設定の切り替えまで含める) |
 | `ui-verifier` | モック PDS の E2E とアクセシビリティ確認 |
+| `adversarial-tester` | いじわるテスト (遅い後処理・途中の失敗・二重押し・境界値) で壊れ方を探す |
 | `reviewer` | 変更のレビュー (バグ・仕様違反・決まりごと違反) |
 | `recorder` | TODO・議事録・README の記録 |
 | `researcher` | Bluesky の仕様や機能要望の調査 |
