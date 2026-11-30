@@ -56,7 +56,7 @@
         <EmojiAutocomplete v-if="settings.features.emojiAutocomplete" v-model="text" :input-id="textareaId" />
 
         <div v-if="images.length" class="compose__images">
-          <figure v-for="(img, i) in images" :key="img.url" class="compose__image">
+          <figure v-for="(img, i) in images" :key="img.url" class="compose__image" :data-image-index="i">
             <img :src="img.url" :alt="img.alt" />
             <div v-if="images.length > 1" class="compose__image-move">
               <v-btn
@@ -85,6 +85,7 @@
             <v-text-field
               v-model="img.alt"
               :label="$t('compose.altText')"
+              :readonly="sending"
               density="compact"
               variant="outlined"
               hide-details
@@ -202,7 +203,7 @@
                 icon="mdi-close"
                 size="small"
                 variant="text"
-                :disabled="sending"
+                :disabled="sending || Boolean(continueFrom && numberThread)"
                 :aria-label="$t('composeThread.remove', { n: i + 2 })"
                 @click="removeFollowUp(i)"
               />
@@ -749,6 +750,8 @@ const canSend = computed(
     // 付けたあとに設定で上限が下がったときは送らない (#95)
     images.value.length <= maxImages.value &&
     followUps.value.every((f, i) => remainingOf(f.text, i) >= 0) &&
+    // 連番つきで途中から続けるときは、空の続きがあると番号が合わなくなるので送らない
+    !(continueFrom.value && numberThread.value && followUps.value.some((f) => !f.text.trim())) &&
     (!video.value || Boolean(video.value.blob)) &&
     (mode === 'post' || Boolean(target.value)),
 )
@@ -788,9 +791,12 @@ const imageFilesOf = (list: DataTransfer | null) => Array.from(list?.files ?? []
 function onPaste(e: ClipboardEvent) {
   // 送信中は受け取らない (入力欄は読み取り専用にしている)
   if (sending.value) return
-  // 文字が入っていれば文字の貼り付けを優先する (Office などは文字と一緒に画像も入れるため)
-  if (e.clipboardData?.getData('text/plain').trim()) return
   const files = imageFilesOf(e.clipboardData)
+  // 文字と画像の両方があるときは文字を優先する (Office などは文字と一緒に画像も入れるため)。
+  // ただし文字がファイル名だけ (Finder などでファイルをコピーした場合) なら画像として付ける
+  const plain = e.clipboardData?.getData('text/plain').trim() ?? ''
+  const onlyNames = files.length > 0 && plain.split(/\r?\n/).every((l) => files.some((f) => f.name === l.trim()))
+  if (plain && !onlyNames) return
   if (!files.length) return
   e.preventDefault()
   addImageFiles(files)
@@ -836,7 +842,7 @@ async function moveImage(index: number, delta: -1 | 1) {
   list.splice(to, 0, img!)
   images.value = list
   await nextTick()
-  const buttons = document.querySelectorAll<HTMLButtonElement>(`.compose__image:nth-child(${to + 1}) .compose__image-move button`)
+  const buttons = document.querySelectorAll<HTMLButtonElement>(`.compose__image[data-image-index="${to}"] .compose__image-move button`)
   const same = buttons[delta < 0 ? 0 : 1]
   ;(same && !same.disabled ? same : buttons[delta < 0 ? 1 : 0])?.focus()
 }
@@ -964,7 +970,10 @@ function removeVideo() {
 }
 
 // 画面を離れたらプレビュー用の Object URL を解放する
+// 送信中に画面を離れたかどうか (離れたあと送り終えても、開き直した投稿画面を動かさない)
+let alive = true
 onBeforeUnmount(() => {
+  alive = false
   images.value.forEach((img) => URL.revokeObjectURL(img.url))
   removeVideo()
 })
@@ -997,8 +1006,6 @@ async function send() {
   // 入力途中のタグも付ける (付けられないときは送らずに理由を表示する)
   if (settings.features.postTags && !addTagFromInput()) return
   sending.value = true
-  // 送信中にほかの画面へ移ったときは、送り終えても画面を動かさない
-  const startedAt = router.currentRoute.value.fullPath
   try {
     const agent = useAgent()
     // 送り始めた時点の内容で送る (送信中は入力を止めているが、念のため写しを使う)
@@ -1075,6 +1082,7 @@ async function send() {
         const err = asError(result.error)
         partialReason.value = err.response?.data?.message ?? err.message ?? ''
         if (useNumbers) fixedTotal.value = total
+        notifyPosted()
         const rest = texts.slice(result.failedAt)
         postedCount.value += 1 + result.posted.length
         continueFrom.value = result.position
@@ -1096,7 +1104,8 @@ async function send() {
     removeVideo()
     notifyPosted()
     toast.success(t('compose.sent'))
-    if (router.currentRoute.value.fullPath !== startedAt) return
+    // 送信中にほかの画面へ移ったときは、送り終えても画面を動かさない
+    if (!alive) return
     if (window.history.state?.back) router.back()
     else router.push({ name: 'home' })
   } catch (e) {

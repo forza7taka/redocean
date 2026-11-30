@@ -83,13 +83,17 @@ export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0
    * 先頭ページを取得し、未表示の新着を先頭に追加する。
    * 読み進めている途中 (画面上部にいない) なら表示がずれないよう pending に保留する。
    */
+  let refreshing = false
   async function refresh() {
-    if (loading.value) return
-    lastRefreshAt = Date.now()
+    // 読み込み中・読み直し中は重ねない (定期更新・戻ったとき・投稿後の再読み込みが重なることがある)
+    if (loading.value || refreshing) return
+    refreshing = true
     const gen = generation
     try {
       const res = await fetchPage(undefined)
       if (gen !== generation) return
+      // 成功したときだけ「読み直した」とする (失敗したら戻ったときにまた試す)
+      lastRefreshAt = Date.now()
       const fresh = res.items.filter((item) => !seen.has(keyFn(item)))
       fresh.forEach((item) => seen.add(keyFn(item)))
       if (!fresh.length) return
@@ -102,6 +106,8 @@ export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0
       }
     } catch {
       // 定期更新の失敗は通知しない (次回再試行)
+    } finally {
+      refreshing = false
     }
   }
 
@@ -142,9 +148,11 @@ export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0
     let active = true
     const retry = useTimeoutFn(() => refresh(), POSTED_RETRY_DELAY, { immediate: false })
     function refreshOnResume() {
-      if (!active || visibility.value !== 'visible' || !items.value.length) return
+      if (!active || visibility.value !== 'visible') return
       const now = Date.now()
       const postedSince = lastPosted() > lastRefreshAt
+      // 空のフィードは、自分が投稿したあとだけ読み直す (はじめての投稿が出るように)
+      if (!items.value.length && !postedSince) return
       if (!shouldRefreshOnResume(lastRefreshAt, now)) return
       refresh()
       if (postedSince) retry.start()
