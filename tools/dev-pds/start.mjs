@@ -7,7 +7,7 @@
 //   PDS:  http://localhost:2583  (redocean のログイン画面の「サーバー」に入れる)
 //   PLC:  http://localhost:2582
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import fsp from 'node:fs/promises'
 import path from 'node:path'
@@ -42,13 +42,18 @@ const ACCOUNTS_FILE = fileURLToPath(new URL('./.accounts.json', import.meta.url)
 
 /** テスト用アカウント (ハンドルは dev-env の既定のドメイン .test) */
 function loadAccounts() {
-  if (existsSync(ACCOUNTS_FILE)) return JSON.parse(readFileSync(ACCOUNTS_FILE, 'utf8'))
+  // あるか確かめてから読むと、その間に変わるおそれがある (CodeQL js/file-system-race)。まず読み、なければ作る
+  try {
+    return JSON.parse(readFileSync(ACCOUNTS_FILE, 'utf8'))
+  } catch (e) {
+    if (e?.code !== 'ENOENT') throw e
+  }
   const password = () => randomBytes(18).toString('base64url')
   const accounts = [
     { handle: 'redocean-a.test', email: 'redocean-a@example.test', password: password() },
     { handle: 'redocean-b.test', email: 'redocean-b@example.test', password: password() },
   ]
-  writeFileSync(ACCOUNTS_FILE, JSON.stringify(accounts, null, 2) + '\n', { mode: 0o600 })
+  writeFileSync(ACCOUNTS_FILE, JSON.stringify(accounts, null, 2) + '\n', { mode: 0o600, flag: 'wx' })
   return accounts
 }
 
