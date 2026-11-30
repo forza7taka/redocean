@@ -226,7 +226,94 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #158 フォロー・フォロワーの一覧の書き出し (CSV)。公式アプリにない。出典: 同上 ([議事録 41](./minutes/41-scrapbox-requests.md))
   - 実装メモ: DID・ハンドル・表示名を CSV にして端末に保存する (外部に送らない)。#110 リストの書き出しと仕組みを合わせる
 - [ ] #159 要検討: 翻訳で DeepL も選べるようにする。出典: 同上 (翻訳を Google 以外で開きたいという声) ([議事録 41](./minutes/41-scrapbox-requests.md))
+  - 追加の案: ブラウザ内蔵の Translator API (Chrome・Edge のデスクトップ版) なら中継も API キーも要らない (TOKIMEKI が対応。議事録 44)
   - 制約: DeepL の API はブラウザからの直接の呼び出し (CORS) を許していないため、中継が要る可能性が高い。API キーを第三者の中継に渡さない方法が見つかるまで進めない
+
+- [ ] #162 投稿の URL を貼り付けたら引用にする。出典: Bluesky Overhaul (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: getPosts で取得し app.bsky.embed.record
+- [ ] #163 フォロー数・フォロワー数・投稿数を隠す (#51 の数を隠すを広げる)。出典: Bluesky Overhaul (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 表示だけ
+- [ ] #164 投稿時刻にマウスを重ねると正確な日時を出す (title)。出典: Bluesky Overhaul (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 表示だけ
+- [ ] #165 デッキの列の種類を増やす: いいね・ブックマーク・チャット・画像だけ (ギャラリー表示)。出典: deck.blue (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: getActorLikes (自分だけ)・getBookmarks・listConvos。ギャラリーは #50 の抽出を流用
+- [ ] #166 予約リポスト。出典: deck.blue (予定) (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: #53 の予約の仕組みで app.bsky.feed.repost
+- [ ] #167 スレッドの通し読み (作者の連投だけを 1 つの文章として読む)。出典: Skeets・Skywalker (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: getPostThread で作者の連続した返信をたどる
+- [ ] #168 プロフィール画面から、その人の投稿を検索する入口。出典: Skeets (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: searchPosts の author。#47 の詳細検索を流用
+- [ ] #169 低データモード (一覧で画像・動画を読み込まず、押したら読む)。出典: Skeets・Openvibe (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 表示だけ
+- [ ] #170 いいね数が一定以上の返信だけを表示する。出典: Skeets (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 表示側で絞る
+- [ ] #171 通報の送り先 (購読中のラベラー) を選ぶ。出典: Skeets (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: createReport を atproto-proxy で。src/lib/labelers.ts の proxy を流用
+- [ ] #172 合成タイムライン・Home+ 型の絞り込み (画像だけ・たまに投稿する人など)。出典: TOKIMEKI (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: #66「すべて」タブを広げる。端末側で絞る
+- [ ] #173 定型文 (よく使う文を登録して投稿画面で入れる)。出典: Klearsky (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 端末に保存。README のデータの保存先に足す
+- [ ] #174 タイムフィード (ある投稿の前後の時刻の投稿を読む)。出典: Klearsky (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 要確認: 公開 API での取り方
+- [ ] #175 ハンドルの変更履歴を見る。出典: Klearsky (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: plc.directory の /{did}/log/audit (公開データ)。CSP の connect-src に注意
+- [ ] #176 引用を剥がす (自分の投稿を引用した投稿から外す)。出典: TOKIMEKI (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: app.bsky.feed.postgate の detachedEmbeddingUris
+- [ ] #177 別のアカウントでいいね・リポストする。出典: TOKIMEKI・Skywalker (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: #106 と仕組みを合わせる
+- [ ] #178 DM の返信 (メッセージを指定して返信)。出典: TOKIMEKI (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: chat.bsky.convo.sendMessage の replyTo
+- [ ] #179 グループチャットの招待リンク・参加リクエスト。出典: TOKIMEKI (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: chat.bsky.group.createJoinLink・requestJoin・approveJoinRequest など
+- [ ] #180 通知の受け取り条件 (誰から・種類) を Bluesky 側に保存する。出典: Klearsky (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: app.bsky.notification.putPreferencesV2
+- [ ] #181 自分のライブ配信の状態を設定する。出典: Klearsky (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: app.bsky.actor.status を putRecord (表示は対応済み)
+- [ ] #182 Atmosphere (相手が使っている AT Protocol のほかのアプリのレコードを表示)。出典: TOKIMEKI・Klearsky・Ouranos (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: describeRepo の collections と listRecords。各 lexicon の形の確認が先
+- [ ] #183 Bluesky の障害状況の表示。出典: TOKIMEKI・Klearsky (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 要確認: 公式の状況ページの取り方と CSP
+- [ ] #184 画像の貼り付け・ドラッグ&ドロップ・並べ替え (投稿画面)。出典: TOKIMEKI (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: clipboardData・DataTransfer
+- [ ] #185 PC でアイコンにマウスを重ねるとプロフィールを出す。出典: TOKIMEKI (公式アプリ: あり (Web)) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: getProfile。キーボードでも開けるようにする
+- [ ] #186 設定の検索。出典: TOKIMEKI (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 端末側だけ
+- [ ] #187 同じ URL を含む投稿の一覧。出典: Ouranos (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: app.bsky.feed.searchPosts の url
+- [ ] #188 画像の保存。出典: Ouranos (公式アプリ: あり (モバイル)) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: #77 動画の保存と合わせる
+- [ ] #189 動画の字幕 (VTT) の添付。出典: Flashes (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: app.bsky.embed.video の captions (20 件まで)
+- [ ] #190 画像の編集 (切り抜き・回転・反転)。出典: Skywalker・Flashes (公式アプリ: あり (切り抜き)) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: canvas で送る前に加工
+- [ ] #191 フィードを古い順に読む。出典: Skywalker (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: #64 の既読位置と合わせる
+- [ ] #192 文字の大きさの設定。出典: Skywalker (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 表示だけ。DADS の文字サイズのトークンに合わせる
+- [ ] #193 ドメインのミュート (特定のサイトへのリンクを含む投稿を隠す)。出典: Skywalker (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 表示側で絞る
+- [ ] #194 認証者の一覧・信頼する認証者を足す。出典: Skywalker (公式アプリ: あり (一覧)) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: profileView の verification.verifications[].issuer
+- [ ] #195 スレッド投稿に連番 (1/n) を付ける (#127 から分離)。出典: Skywalker・Flashes (公式アプリ: あり (v1.132)) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 投稿画面で任意。文字数に含める
+- [ ] #196 古い投稿を薄く表示する。出典: Skywalker (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 表示だけ
+- [ ] #197 動画の再生速度。出典: Skywalker (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 表示だけ
+- [ ] #198 要検討: AppView・チャット・動画サービスの切り替え (Blacksky・Eurosky など)。出典: Skywalker (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: atproto-proxy。OAuth の scope との兼ね合いを確認
+- [ ] #199 要検討: 2 要素認証・メールアドレス・パスワードの変更。出典: Skywalker (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: com.atproto.server.requestEmailUpdate など。OAuth で呼べるか確認
+- [ ] #200 要検討: リアルタイム更新・全体のフィード (Jetstream)。出典: SkyFeed・TOKIMEKI・Klearsky (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: 公開の Jetstream に WebSocket。CSP・通信量・負荷を確認
+- [ ] #201 要検討: 画像の文字から ALT の候補を作る (端末内の OCR)。出典: Skeets・Flashes (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: tesseract.js など。ライブラリが大きい
+- [ ] #202 要検討: 表示する文字と URL が違うリンク (Markdown 形式)。出典: deck.blue (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: facet#link で可能だが、なりすましのリンクに使われるおそれ
+- [ ] #203 要検討: YouTube などの埋め込み再生。出典: Bluesky Overhaul (公式アプリ: あり (外部メディアの設定)) ([議事録 44](./minutes/44-other-clients.md))
+  - 実装メモ: CSP の frame-src と Google への送信。既定はオフ
+- [-] #204 見送り: ほかのクライアントにあるが、サーバーが要る・公開 API ではできない・Bluesky の範囲外のもの。投票、非公開リスト・クラウドブックマーク、サーバーでの AI の ALT、テーマストア・フィードビルダー (SkyFeed・TOKIMEKI)、株価の表示、Lightning の Zap、複数 SNS の統合 (Openvibe)、RSS の購読、Blacksky の限定公開投稿、Flashes の独自機能 (ストーリーズ・場所・ポートフォリオ)、他人のいいね一覧 (API が本人だけ)、自分をブロックした人 (逆引きできない)、音楽リンクの変換、投稿日時の任意指定 (並び順を乱す)、投稿の編集 (#59・#120) ([議事録 44](./minutes/44-other-clients.md))
 
 ## 見送り (サーバ・プロトコル側の対応待ち)
 
