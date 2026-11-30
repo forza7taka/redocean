@@ -279,6 +279,7 @@
             :loading="loading"
             :done="done"
             :error="feedError"
+            :domain-mute="false"
             @load="loadMore"
             @deleted="(uri) => remove((i) => i.post.uri === uri)"
           />
@@ -291,6 +292,7 @@
           :done="done"
           :error="feedError"
           :soft-mute="false"
+          :domain-mute="false"
           @load="loadMore"
           @deleted="(uri) => remove((i) => i.post.uri === uri)"
         />

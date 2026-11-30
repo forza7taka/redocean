@@ -271,6 +271,8 @@ const es: Messages = {
     gateFailed: 'Se publicó, pero no se pudieron aplicar los ajustes de respuestas y citas.',
   },
   composeImages: {
+    busy: 'No se pueden añadir imágenes mientras se envía',
+    dropImagesOnly: 'Solo se pueden soltar imágenes',
     moveBefore: 'Mover la imagen {n} antes',
     moveAfter: 'Mover la imagen {n} después',
     tooMany: 'Hasta {n} imágenes. No se añadieron las demás',

@@ -92,6 +92,7 @@
       </template>
       <FeedList
         v-else
+        :domain-mute="false"
         :items="posts"
         :loading="postsLoading"
         :done="postsDone"

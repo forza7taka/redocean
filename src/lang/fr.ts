@@ -271,6 +271,8 @@ const fr: Messages = {
     gateFailed: 'Publié, mais les paramètres de réponse et de citation n’ont pas pu être appliqués.',
   },
   composeImages: {
+    busy: 'Impossible d’ajouter des images pendant l’envoi',
+    dropImagesOnly: 'Seules les images peuvent être déposées ici',
     moveBefore: 'Déplacer l’image {n} avant',
     moveAfter: 'Déplacer l’image {n} après',
     tooMany: 'Jusqu’à {n} images. Les autres n’ont pas été ajoutées',

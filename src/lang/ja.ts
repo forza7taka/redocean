@@ -269,6 +269,8 @@ const ja = {
     gateFailed: '投稿しましたが、返信・引用の制限を設定できませんでした。',
   },
   composeImages: {
+    busy: '送信中は画像を足せません',
+    dropImagesOnly: 'ドロップできるのは画像だけです',
     moveBefore: '{n} 枚目の画像を前へ',
     moveAfter: '{n} 枚目の画像を後ろへ',
     tooMany: '画像は {n} 枚までです。超えた分は付けていません',

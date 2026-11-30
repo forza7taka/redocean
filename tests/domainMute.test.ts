@@ -24,10 +24,28 @@ describe('ドメインのミュート (#193)', () => {
     expect(normalizeDomain(' https://WWW.Example.com/path?q=1 ')).toBe('example.com')
     expect(normalizeDomain('news.example.co.jp')).toBe('news.example.co.jp')
     expect(normalizeDomain('日本語.jp')).toBe('xn--wgv71a119e.jp')
+    expect(normalizeDomain('example.com:8080')).toBe('example.com')
+    expect(normalizeDomain('example.co.jp')).toBe('example.co.jp')
+    expect(normalizeDomain('co.uk.example')).toBe('co.uk.example')
   })
 
   it('ドメインとして使えない入力は受け付けない', () => {
-    for (const bad of ['', '   ', 'localhost', '192.168.0.1', 'javascript:alert(1)', 'a..b', 'not a domain', '[::1]']) {
+    for (const bad of [
+      '',
+      '   ',
+      'localhost',
+      '192.168.0.1',
+      'javascript:alert(1)',
+      'a..b',
+      'not a domain',
+      '[::1]',
+      'mailto:a@mail.com',
+      'co.jp',
+      'com.au',
+      '-dash.com',
+      'dash-.com',
+      `${'a'.repeat(63)}.${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(63)}.com`,
+    ]) {
       expect(normalizeDomain(bad), bad).toBeNull()
     }
   })
@@ -51,6 +69,9 @@ describe('ドメインのミュート (#193)', () => {
     expect(isDomainMuted({ embed: external('https://news.example.com/a') }, ['example.com'])).toBe(true)
     expect(isDomainMuted({ embed: external('https://other.test/') }, ['example.com'])).toBe(false)
     expect(isDomainMuted({ embed: external('https://example.com/') }, [])).toBe(false)
+    // 形の崩れたレコードでも例外にしない
+    expect(linkHostsOf({ record: { facets: { not: 'array' } } })).toEqual([])
+    expect(linkHostsOf({ record: { facets: [{ features: 'x' }] } })).toEqual([])
   })
 
   it('アカウントごとに端末へ保存し、重複・上限・不正な入力を断る', () => {

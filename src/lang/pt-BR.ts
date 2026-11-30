@@ -271,6 +271,8 @@ const ptBr: Messages = {
     gateFailed: 'Postado, mas não foi possível aplicar as configurações de resposta/citação.',
   },
   composeImages: {
+    busy: 'Não é possível adicionar imagens durante o envio',
+    dropImagesOnly: 'Só é possível soltar imagens aqui',
     moveBefore: 'Mover a imagem {n} para antes',
     moveAfter: 'Mover a imagem {n} para depois',
     tooMany: 'Até {n} imagens. As demais não foram adicionadas',

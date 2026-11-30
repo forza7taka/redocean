@@ -80,8 +80,10 @@ const props = withDefaults(
     readMarkerId?: string | null
     /** 弱いミュートの相手を隠す (プロフィールの投稿一覧では隠さない) */
     softMute?: boolean
+    /** ミュートしたドメインのリンクを含む投稿を隠す (#193。プロフィール・ブックマークなどでは隠さない) */
+    domainMute?: boolean
   }>(),
-  { error: null, emptyText: '', viewPrefs: null, pendingCount: 0, readMarkerId: null, softMute: true },
+  { error: null, emptyText: '', viewPrefs: null, pendingCount: 0, readMarkerId: null, softMute: true, domainMute: true },
 )
 const emit = defineEmits(['load', 'deleted', 'showPending'])
 
@@ -91,7 +93,7 @@ const visibleItems = computed(() => {
   const seen = new Set<string>()
   const softMuted = props.softMute && settings.features.softMute ? softMutedDids(accounts.activeDid) : new Set<string>()
   // ドメインのミュート (#193): 自分の投稿は隠さない
-  const mutedDomains = settings.features.domainMute ? mutedDomainsOf(accounts.activeDid) : []
+  const mutedDomains = props.domainMute && settings.features.domainMute ? mutedDomainsOf(accounts.activeDid) : []
   return props.items.filter((item) => {
     if (isSoftMutedItem(item, softMuted)) return false
     if (item.post.author.did !== accounts.activeDid && isDomainMuted(item.post, mutedDomains)) return false

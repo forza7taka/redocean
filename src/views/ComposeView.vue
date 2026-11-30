@@ -29,8 +29,9 @@
         class="compose__main"
         :class="{ 'compose__main--drop': dragging }"
         @paste="onPaste"
+        @dragenter="onDragEnter"
         @dragover="onDragOver"
-        @dragleave="dragging = false"
+        @dragleave="onDragLeave"
         @drop="onDrop"
       >
         <!-- 途中で失敗したとき。トーストは投稿ボタンに重なるため、画面の中で知らせる (#127) -->
@@ -47,6 +48,7 @@
           auto-grow
           rows="5"
           autofocus
+          :readonly="sending"
           hide-details
           @keydown.ctrl.enter="send"
           @keydown.meta.enter="send"
@@ -60,14 +62,14 @@
               <v-btn
                 icon="mdi-chevron-left"
                 size="x-small"
-                :disabled="i === 0"
+                :disabled="i === 0 || sending"
                 :aria-label="$t('composeImages.moveBefore', { n: i + 1 })"
                 @click="moveImage(i, -1)"
               />
               <v-btn
                 icon="mdi-chevron-right"
                 size="x-small"
-                :disabled="i === images.length - 1"
+                :disabled="i === images.length - 1 || sending"
                 :aria-label="$t('composeImages.moveAfter', { n: i + 1 })"
                 @click="moveImage(i, 1)"
               />
@@ -76,6 +78,7 @@
               icon="mdi-close"
               size="x-small"
               class="compose__image-remove"
+              :disabled="sending"
               :aria-label="$t('compose.removeImage')"
               @click="removeImage(i)"
             />
@@ -150,7 +153,7 @@
           <v-btn
             icon="mdi-image-plus-outline"
             variant="text"
-            :disabled="images.length >= maxImages || Boolean(video)"
+            :disabled="images.length >= maxImages || Boolean(video) || sending"
             :aria-label="$t('compose.addImage')"
             @click="openFiles()"
           />
@@ -186,6 +189,7 @@
             <v-textarea
               v-model="f.text"
               :label="$t('composeThread.nth', { n: i + 2 })"
+              :readonly="sending"
               variant="outlined"
               auto-grow
               rows="3"
@@ -198,6 +202,7 @@
                 icon="mdi-close"
                 size="small"
                 variant="text"
+                :disabled="sending"
                 :aria-label="$t('composeThread.remove', { n: i + 2 })"
                 @click="removeFollowUp(i)"
               />
@@ -207,7 +212,8 @@
             </div>
           </div>
           <v-btn
-            v-if="followUps.length < MAX_FOLLOW_UPS"
+            v-if="followUps.length < MAX_FOLLOW_UPS && !(continueFrom && numberThread)"
+            :disabled="sending"
             variant="text"
             size="small"
             prepend-icon="mdi-plus"
@@ -219,6 +225,7 @@
           <v-checkbox
             v-if="followUps.length > 0 || continueFrom"
             v-model="numberThread"
+            :disabled="sending || Boolean(continueFrom)"
             :label="$t('composeThread.numbering')"
             density="compact"
             hide-details
@@ -454,7 +461,7 @@ import PostItem from '@/components/post/PostItem.vue'
 import InteractionSettingsDialog from '@/components/post/InteractionSettingsDialog.vue'
 import EmojiAutocomplete from '@/components/post/EmojiAutocomplete.vue'
 import { applyInteractionSettings, DEFAULT_INTERACTION, interactionFromPrefs } from '@/lib/postGates'
-import { followUpTexts, MAX_FOLLOW_UPS, postFollowUps, withThreadNumber } from '@/lib/threadCompose'
+import { followUpTexts, MAX_FOLLOW_UPS, postFollowUps, threadNumbers, withThreadNumber } from '@/lib/threadCompose'
 import type { ThreadPosition } from '@/lib/threadCompose'
 import type { InteractionSettings } from '@/lib/postGates'
 import { checkScheduleTime, formatScheduleDate, MAX_SCHEDULED, parseLocalDateTime, toLocalDateTime } from '@/lib/schedule'
@@ -545,10 +552,12 @@ const tags = ref<string[]>([])
 const followUps = ref<{ id: number; text: string }[]>([])
 let followUpSeq = 0
 function addFollowUp() {
+  if (sending.value) return
   if (followUps.value.length < MAX_FOLLOW_UPS) followUps.value.push({ id: ++followUpSeq, text: '' })
 }
 /** 続きを削除し、フォーカスを前の入力欄 (なければ本文) に移す */
 async function removeFollowUp(i: number) {
+  if (sending.value) return
   followUps.value.splice(i, 1)
   await nextTick()
   const fields = document.querySelectorAll<HTMLTextAreaElement>('.compose__followup textarea')
@@ -563,10 +572,15 @@ const postedCount = ref(0)
 // #195 スレッドの連番。途中から続けるときも通しの番号にする (投稿済みの件数 + 位置 / 投稿済み + 残り)
 const numberThread = ref(false)
 const numbering = computed(() => numberThread.value && (sendingFollowUps.value.length > 0 || Boolean(continueFrom.value)))
-const threadTotal = computed(() => postedCount.value + 1 + sendingFollowUps.value.length)
+// 途中で失敗したときは、最初に送った時点の全体の件数を保つ (投稿済みの番号と合わせる)
+const fixedTotal = ref<number | null>(null)
+const numbers = computed(() =>
+  threadNumbers(postedCount.value, settings.features.threadCompose || continueFrom.value ? followUps.value : [], fixedTotal.value),
+)
+const threadTotal = computed(() => numbers.value.total)
 /** 続きの i 番目 (入力欄の順) の番号。空の続きは送らないので数えない */
 function followUpPosition(i: number): number {
-  return postedCount.value + 1 + followUps.value.slice(0, i + 1).filter((f) => f.text.trim()).length
+  return numbers.value.positions[i] ?? numbers.value.first
 }
 /** 1 件目に実際に送る本文 (連番を含む) */
 const mainBody = computed(() =>
@@ -741,15 +755,20 @@ const canSend = computed(
 const { open, onChange } = useFileDialog({ accept: 'image/*', multiple: true, reset: true })
 onChange((files) => addImageFiles(Array.from(files ?? [])))
 
+/** 付けられる画像か。SVG は画像として送れないので除く (#184) */
+const isAttachableImage = (f: File) => f.type.startsWith('image/') && f.type !== 'image/svg+xml'
+
 /** 画像を足す (ファイルの選択・貼り付け・ドロップで共通)。上限を超えた分と画像以外は足さず、そのことを知らせる */
 function addImageFiles(files: File[]) {
+  // 送信中は足さない (送る内容と画面が食い違わないように)
+  if (sending.value) return
   if (video.value) {
-    if (files.some((f) => f.type.startsWith('image/'))) toast.error(t('composeImages.notWithVideo'))
+    if (files.some(isAttachableImage)) toast.error(t('composeImages.notWithVideo'))
     return
   }
   let skipped = 0
   for (const file of files) {
-    if (!file.type.startsWith('image/')) continue
+    if (!isAttachableImage(file)) continue
     if (images.value.length >= maxImages.value) {
       skipped++
       continue
@@ -762,34 +781,63 @@ function addImageFiles(files: File[]) {
 
 // #184 画像の貼り付け・ドラッグ&ドロップ
 const dragging = ref(false)
-const imageFilesOf = (list: DataTransfer | null) => Array.from(list?.files ?? []).filter((f) => f.type.startsWith('image/'))
+let dragDepth = 0
+const hasFiles = (e: DragEvent) => Boolean(e.dataTransfer?.types.includes('Files'))
+const imageFilesOf = (list: DataTransfer | null) => Array.from(list?.files ?? []).filter(isAttachableImage)
 function onPaste(e: ClipboardEvent) {
+  // 送信中は受け取らない (入力欄は読み取り専用にしている)
+  if (sending.value) return
+  // 文字が入っていれば文字の貼り付けを優先する (Office などは文字と一緒に画像も入れるため)
+  if (e.clipboardData?.getData('text/plain').trim()) return
   const files = imageFilesOf(e.clipboardData)
-  if (!files.length) return // 文字の貼り付けはそのまま
-  e.preventDefault()
-  addImageFiles(files)
-}
-function onDragOver(e: DragEvent) {
-  if (!e.dataTransfer?.types.includes('Files')) return
-  e.preventDefault()
-  dragging.value = true
-}
-function onDrop(e: DragEvent) {
-  dragging.value = false
-  const files = imageFilesOf(e.dataTransfer)
   if (!files.length) return
   e.preventDefault()
   addImageFiles(files)
 }
+function onDragEnter(e: DragEvent) {
+  if (!hasFiles(e)) return
+  dragDepth++
+  dragging.value = true
+}
+function onDragOver(e: DragEvent) {
+  // ファイルなら種類に関係なく受け止める (ブラウザがファイルを開いて書きかけが消えないように)
+  if (hasFiles(e)) e.preventDefault()
+}
+function onDragLeave(e: DragEvent) {
+  if (!hasFiles(e)) return
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0) dragging.value = false
+}
+function onDrop(e: DragEvent) {
+  dragDepth = 0
+  dragging.value = false
+  if (!hasFiles(e)) return
+  e.preventDefault()
+  if (sending.value) {
+    toast.error(t('composeImages.busy'))
+    return
+  }
+  const files = imageFilesOf(e.dataTransfer)
+  if (!files.length) {
+    toast.error(t('composeImages.dropImagesOnly'))
+    return
+  }
+  addImageFiles(files)
+}
 
-/** 画像の順番を入れ替える (#184)。キーボードでも操作できるようボタンで行う */
-function moveImage(index: number, delta: -1 | 1) {
+/** 画像の順番を入れ替える (#184)。キーボードでも操作できるようボタンで行い、動かした画像のボタンにフォーカスを残す */
+async function moveImage(index: number, delta: -1 | 1) {
+  if (sending.value) return
   const to = index + delta
   if (to < 0 || to >= images.value.length) return
   const list = [...images.value]
   const [img] = list.splice(index, 1)
   list.splice(to, 0, img!)
   images.value = list
+  await nextTick()
+  const buttons = document.querySelectorAll<HTMLButtonElement>(`.compose__image:nth-child(${to + 1}) .compose__image-move button`)
+  const same = buttons[delta < 0 ? 0 : 1]
+  ;(same && !same.disabled ? same : buttons[delta < 0 ? 1 : 0])?.focus()
 }
 
 /**
@@ -805,6 +853,7 @@ async function suggestAlt(img: DraftImage) {
 const openFiles = () => open()
 
 function removeImage(index: number) {
+  if (sending.value) return
   URL.revokeObjectURL(images.value[index].url)
   images.value.splice(index, 1)
 }
@@ -930,10 +979,11 @@ onMounted(async () => {
   }
 })
 
-async function uploadImages() {
+/** 画像を送る。送り始めた時点の画像 (list) を順に送る (送信中に画面が変わっても食い違わないように) */
+async function uploadImages(list: DraftImage[]) {
   const agent = useAgent()
   const result = []
-  for (const img of images.value) {
+  for (const img of list) {
     const { blob, aspectRatio } = await prepareImage(img.file, { keepOriginal: settings.features.keepOriginalImage })
     const { data } = await agent.uploadBlob(blob, { encoding: blob.type })
     result.push({ image: data.blob, alt: img.alt ?? '', aspectRatio })
@@ -946,12 +996,18 @@ async function send() {
   // 入力途中のタグも付ける (付けられないときは送らずに理由を表示する)
   if (settings.features.postTags && !addTagFromInput()) return
   sending.value = true
+  // 送信中にほかの画面へ移ったときは、送り終えても画面を動かさない
+  const startedAt = router.currentRoute.value.fullPath
   try {
     const agent = useAgent()
+    // 送り始めた時点の内容で送る (送信中は入力を止めているが、念のため写しを使う)
+    const imageList = [...images.value]
+    const texts = sendingFollowUps.value
     // 連番は送る時点の件数で決める (#195)
     const total = threadTotal.value
     const start = postedCount.value + 1
     const useNumbers = numbering.value
+    const positions = numbers.value.positions.filter((p): p is number => p !== null)
     const rt = new RichText({ text: useNumbers ? withThreadNumber(text.value.trim(), start, total) : text.value.trim() })
     // メンションのハンドルを DID に解決し、URL・ハッシュタグと合わせて facets を生成する
     await rt.detectFacets(agent)
@@ -967,7 +1023,7 @@ async function send() {
     const media: $Typed<AppBskyEmbedImages.Main> | $Typed<AppBskyEmbedGallery.Main> | $Typed<AppBskyEmbedVideo.Main> | null = v?.blob
       ? buildVideoEmbed({ blob: v.blob, alt: v.alt, aspectRatio: v.aspectRatio, gif: v.gif })
       : images.value.length
-        ? imageEmbedOf(await uploadImages())
+        ? imageEmbedOf(await uploadImages(imageList))
         : null
 
     if (continueFrom.value) {
@@ -1001,12 +1057,11 @@ async function send() {
       toast.error(t('compose.gateFailed'))
     }
     // #127 続きを前の投稿への返信として順に投稿する
-    const texts = sendingFollowUps.value
     let followUpGateFailed = false
     if (texts.length) {
       const first = { uri: created.uri, cid: created.cid }
       const result = await postFollowUps(texts, { root: record.reply?.root ?? first, parent: first }, async (body, reply, index) => {
-        const r = new RichText({ text: useNumbers ? withThreadNumber(body, start + 1 + index, total) : body })
+        const r = new RichText({ text: useNumbers ? withThreadNumber(body, positions[index] ?? start + 1 + index, total) : body })
         await r.detectFacets(agent)
         const c = await agent.post({ text: r.text, facets: r.facets, langs: record.langs, reply })
         // 引用の制限は続きにも付ける (返信の制限はスレッドの起点だけ)
@@ -1018,6 +1073,7 @@ async function send() {
         if (followUpGateFailed) toast.error(t('compose.gateFailed'))
         const err = asError(result.error)
         partialReason.value = err.response?.data?.message ?? err.message ?? ''
+        if (useNumbers) fixedTotal.value = total
         const rest = texts.slice(result.failedAt)
         postedCount.value += 1 + result.posted.length
         continueFrom.value = result.position
@@ -1038,6 +1094,7 @@ async function send() {
     images.value.forEach((img) => URL.revokeObjectURL(img.url))
     removeVideo()
     toast.success(t('compose.sent'))
+    if (router.currentRoute.value.fullPath !== startedAt) return
     if (window.history.state?.back) router.back()
     else router.push({ name: 'home' })
   } catch (e) {
@@ -1111,7 +1168,7 @@ async function send() {
 }
 
 .compose__main--drop {
-  outline: 2px dashed var(--dads-border-focus, currentcolor);
+  outline: 2px dashed var(--dads-focus);
   outline-offset: 4px;
   border-radius: 8px;
 }

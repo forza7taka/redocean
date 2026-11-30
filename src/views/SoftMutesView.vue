@@ -164,6 +164,8 @@ function addDomain() {
 }
 function removeDomain(domain: string) {
   if (accounts.activeDid) removeMutedDomain(accounts.activeDid, domain)
+  // 押したボタンが消えるので、フォーカスを入力欄に移す
+  document.getElementById('domain-mute-input')?.focus()
 }
 
 const softMutes = computed(() => (accounts.activeDid ? (settings.softMutes[accounts.activeDid] ?? []) : []))

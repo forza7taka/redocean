@@ -271,6 +271,8 @@ const en: Messages = {
     gateFailed: 'Posted, but the reply/quote settings could not be applied.',
   },
   composeImages: {
+    busy: 'Images cannot be added while sending',
+    dropImagesOnly: 'Only images can be dropped here',
     moveBefore: 'Move image {n} earlier',
     moveAfter: 'Move image {n} later',
     tooMany: 'Up to {n} images. Extra images were not added',

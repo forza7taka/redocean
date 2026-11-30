@@ -17,7 +17,24 @@ export const MAX_FOLLOW_UPS = 9
 
 /** スレッドの連番 (#195): 本文の末尾に改行して「n/全体」を付ける。番号も 300 書記素に含まれる */
 export function withThreadNumber(text: string, position: number, total: number): string {
-  return `${text.trimEnd()}\n${position}/${total}`
+  const body = text.trimEnd()
+  // 本文が空 (画像だけ) なら改行を入れない
+  return body ? `${body}\n${position}/${total}` : `${position}/${total}`
+}
+
+/**
+ * スレッドの番号 (#195)。posted は投稿済みの件数、followUps は続きの入力欄 (空の欄は数えない)。
+ * fixedTotal は途中で失敗したときに、最初に送った時点の全体の件数 (投稿済みの番号と合わせるため)。
+ * 返す positions[i] は続きの入力欄 i の番号 (空の欄は null)。
+ */
+export function threadNumbers(
+  posted: number,
+  followUps: { text: string }[],
+  fixedTotal: number | null = null,
+): { first: number; total: number; positions: (number | null)[] } {
+  let n = posted + 1
+  const positions = followUps.map((f) => (f.text.trim() ? ++n : null))
+  return { first: posted + 1, total: fixedTotal ?? n, positions }
 }
 
 /** 続きの本文のうち、空でないものを順に取り出す */

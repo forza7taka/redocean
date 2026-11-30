@@ -271,6 +271,8 @@ const de: Messages = {
     gateFailed: 'Gepostet, aber die Antwort- und Zitiereinstellungen konnten nicht angewendet werden.',
   },
   composeImages: {
+    busy: 'Während des Sendens können keine Bilder hinzugefügt werden',
+    dropImagesOnly: 'Hier können nur Bilder abgelegt werden',
     moveBefore: 'Bild {n} nach vorne',
     moveAfter: 'Bild {n} nach hinten',
     tooMany: 'Bis zu {n} Bilder. Weitere wurden nicht hinzugefügt',

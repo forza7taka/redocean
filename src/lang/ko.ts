@@ -271,6 +271,8 @@ const ko: Messages = {
     gateFailed: '게시했지만 답글·인용 설정을 적용하지 못했어요.',
   },
   composeImages: {
+    busy: '보내는 중에는 이미지를 추가할 수 없습니다',
+    dropImagesOnly: '이미지만 놓을 수 있습니다',
     moveBefore: '{n}번째 이미지를 앞으로',
     moveAfter: '{n}번째 이미지를 뒤로',
     tooMany: '이미지는 {n}장까지입니다. 넘친 이미지는 추가하지 않았습니다',
