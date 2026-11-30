@@ -460,6 +460,7 @@ const fr: Messages = {
     collapseDuplicateReposts: 'N’afficher qu’une fois chaque post republié',
     hideNoAltImages: 'Masquer les posts dont les images n’ont pas de texte alternatif',
     hideCounts: 'Masquer le nombre de J’aime, de republications et de réponses',
+    hideProfileCounts: 'Masquer le nombre d’abonnés, d’abonnements et de publications sur les profils',
     features: 'Fonctionnalités',
     featuresHelp:
       'Tout ce qui ne fait pas partie des fonctionnalités de base (fil d’actu, publication, réponses, J’aime, republications, abonnements, notifications, recherche, modération) peut être désactivé.',

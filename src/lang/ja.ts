@@ -451,6 +451,7 @@ const ja = {
     collapseDuplicateReposts: '同じ投稿のリポストは最初の 1 回だけ表示する',
     hideNoAltImages: 'ALT（代替テキスト）のない画像を含む投稿を隠す',
     hideCounts: 'いいね・リポスト・返信の数を隠す',
+    hideProfileCounts: 'プロフィールのフォロワー数・フォロー数・投稿数を隠す',
     features: '機能',
     featuresHelp:
       '基本機能（タイムライン・投稿・返信・いいね・リポスト・フォロー・通知・検索・モデレーション）以外は、使わなければオフにできます。',

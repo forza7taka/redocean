@@ -149,15 +149,17 @@
           <ul class="profile__stats">
             <li>
               <router-link :to="{ name: 'followers', params: { handle: profile.handle } }"
-                ><strong>{{ formatCount(profile.followersCount, locale) }}</strong> {{ $t('profile.followers') }}</router-link
+                ><strong v-if="!settings.display.hideProfileCounts">{{ formatCount(profile.followersCount, locale) }}</strong>
+                {{ $t('profile.followers') }}</router-link
               >
             </li>
             <li>
               <router-link :to="{ name: 'follows', params: { handle: profile.handle } }"
-                ><strong>{{ formatCount(profile.followsCount, locale) }}</strong> {{ $t('profile.following') }}</router-link
+                ><strong v-if="!settings.display.hideProfileCounts">{{ formatCount(profile.followsCount, locale) }}</strong>
+                {{ $t('profile.following') }}</router-link
               >
             </li>
-            <li>
+            <li v-if="!settings.display.hideProfileCounts">
               <strong>{{ formatCount(profile.postsCount, locale) }}</strong> {{ $t('profile.posts') }}
             </li>
           </ul>

@@ -463,6 +463,7 @@ const es: Messages = {
     collapseDuplicateReposts: 'Mostrar cada publicación republicada solo una vez',
     hideNoAltImages: 'Ocultar publicaciones con imágenes sin texto alternativo',
     hideCounts: 'Ocultar el número de me gusta, republicaciones y respuestas',
+    hideProfileCounts: 'Ocultar el número de seguidores, seguidos y publicaciones en los perfiles',
     features: 'Funciones',
     featuresHelp:
       'Todo salvo las funciones básicas (cronología, publicar, respuestas, me gusta, republicaciones, seguir, notificaciones, búsqueda, moderación) se puede desactivar.',

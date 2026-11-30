@@ -453,6 +453,7 @@ const en: Messages = {
     collapseDuplicateReposts: 'Show each reposted post only once',
     hideNoAltImages: 'Hide posts with images that have no alt text',
     hideCounts: 'Hide like, repost and reply counts',
+    hideProfileCounts: 'Hide follower, following and post counts on profiles',
     features: 'Features',
     featuresHelp:
       'Everything except the core features (timeline, posting, replies, likes, reposts, follows, notifications, search, moderation) can be turned off.',

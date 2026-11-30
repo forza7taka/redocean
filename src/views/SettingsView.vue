@@ -27,6 +27,7 @@
       />
       <v-switch v-model="settings.display.hideNoAltImages" :label="$t('settings.hideNoAltImages')" color="primary" hide-details inset />
       <v-switch v-model="settings.display.hideCounts" :label="$t('settings.hideCounts')" color="primary" hide-details inset />
+      <v-switch v-model="settings.display.hideProfileCounts" :label="$t('settings.hideProfileCounts')" color="primary" hide-details inset />
       <FeedReadingSettings />
     </section>
 

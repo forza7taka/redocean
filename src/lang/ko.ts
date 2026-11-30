@@ -453,6 +453,7 @@ const ko: Messages = {
     collapseDuplicateReposts: '재게시된 게시물은 한 번만 표시',
     hideNoAltImages: '대체 텍스트가 없는 이미지가 있는 게시물 숨기기',
     hideCounts: '좋아요·재게시·답글 수 숨기기',
+    hideProfileCounts: '프로필의 팔로워·팔로잉·게시물 수 숨기기',
     features: '기능',
     featuresHelp: '기본 기능(타임라인, 게시, 답글, 좋아요, 재게시, 팔로우, 알림, 검색, 모더레이션)을 제외한 모든 기능을 끌 수 있어요.',
     featureGroup: {

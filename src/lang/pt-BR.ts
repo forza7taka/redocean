@@ -453,6 +453,7 @@ const ptBr: Messages = {
     collapseDuplicateReposts: 'Mostrar cada post repostado só uma vez',
     hideNoAltImages: 'Ocultar posts com imagens sem texto alternativo',
     hideCounts: 'Ocultar contagens de curtidas, repostagens e respostas',
+    hideProfileCounts: 'Ocultar contagens de seguidores, seguindo e publicações nos perfis',
     features: 'Recursos',
     featuresHelp:
       'Tudo, exceto os recursos básicos (linha do tempo, postagem, respostas, curtidas, repostagens, seguir, notificações, busca, moderação), pode ser desativado.',

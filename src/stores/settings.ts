@@ -60,6 +60,8 @@ export const useSettingsStore = defineStore('settings', {
       hideNoAltImages: false,
       /** いいね・リポスト・返信の数を隠す */
       hideCounts: false,
+      /** プロフィールのフォロワー数・フォロー数・投稿数を隠す (#163) */
+      hideProfileCounts: false,
       /** 新着を自動で先頭に差し込まず、読んでいた位置を保つ (「新しい投稿」ボタンで表示する) */
       keepScrollOnNew: false,
       /** Following・リストで前回読んだ位置に「ここまで読みました」を表示し、「前回の続きから」で戻れるようにする */

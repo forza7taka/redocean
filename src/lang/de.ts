@@ -460,6 +460,7 @@ const de: Messages = {
     collapseDuplicateReposts: 'Reposts desselben Beitrags nur einmal anzeigen',
     hideNoAltImages: 'Beiträge mit Bildern ohne Alt-Text ausblenden',
     hideCounts: 'Anzahl von Likes, Reposts und Antworten ausblenden',
+    hideProfileCounts: 'Anzahl von Followern, gefolgten Konten und Beiträgen in Profilen ausblenden',
     features: 'Funktionen',
     featuresHelp:
       'Alles außer den Grundfunktionen (Timeline, Posten, Antworten, Likes, Reposts, Folgen, Mitteilungen, Suche, Moderation) kann deaktiviert werden.',
