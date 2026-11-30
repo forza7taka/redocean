@@ -270,6 +270,12 @@ const en: Messages = {
     langsMax: 'Up to 3 languages',
     gateFailed: 'Posted, but the reply/quote settings could not be applied.',
   },
+  composeImages: {
+    moveBefore: 'Move image {n} earlier',
+    moveAfter: 'Move image {n} later',
+    tooMany: 'Up to {n} images. Extra images were not added',
+    notWithVideo: 'Images cannot be added together with a video',
+  },
   composeThread: {
     numbering: 'Number the posts (e.g. 1/3 at the end of each post)',
     add: 'Add to thread',

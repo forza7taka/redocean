@@ -268,6 +268,12 @@ const ja = {
     langsMax: '言語は 3 つまで選べます',
     gateFailed: '投稿しましたが、返信・引用の制限を設定できませんでした。',
   },
+  composeImages: {
+    moveBefore: '{n} 枚目の画像を前へ',
+    moveAfter: '{n} 枚目の画像を後ろへ',
+    tooMany: '画像は {n} 枚までです。超えた分は付けていません',
+    notWithVideo: '動画と画像は一緒に付けられません',
+  },
   composeThread: {
     numbering: '連番を付ける（各投稿の末尾に 1/3 のように）',
     add: 'スレッドに追加',

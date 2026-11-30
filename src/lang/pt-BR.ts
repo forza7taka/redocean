@@ -270,6 +270,12 @@ const ptBr: Messages = {
     langsMax: 'Até 3 idiomas',
     gateFailed: 'Postado, mas não foi possível aplicar as configurações de resposta/citação.',
   },
+  composeImages: {
+    moveBefore: 'Mover a imagem {n} para antes',
+    moveAfter: 'Mover a imagem {n} para depois',
+    tooMany: 'Até {n} imagens. As demais não foram adicionadas',
+    notWithVideo: 'Não é possível adicionar imagens junto com um vídeo',
+  },
   composeThread: {
     numbering: 'Numerar as publicações (ex.: 1/3 no fim de cada uma)',
     add: 'Adicionar à thread',

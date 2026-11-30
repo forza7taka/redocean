@@ -185,6 +185,38 @@ async function attach(page, files) {
     check(false, `lexicon の検証: ${e.message}`)
   }
 
+  // ---- #184 画像の貼り付け・ドロップ・並べ替え ----
+  await page.goto(BASE + '/post')
+  await page.waitForTimeout(1000)
+  const narrow = await makeImage(page, { width: 100, height: 50, type: 'image/jpeg' })
+  const wide = await makeImage(page, { width: 200, height: 50, type: 'image/jpeg' })
+  const fire = (type, name, bytes) =>
+    page.evaluate(
+      ({ type, name, bytes }) => {
+        const dt = new DataTransfer()
+        dt.items.add(new File([new Uint8Array(bytes)], name, { type: 'image/jpeg' }))
+        const target = document.querySelector('.compose__main textarea')
+        const ev =
+          type === 'paste'
+            ? new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })
+            : new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })
+        target.dispatchEvent(ev)
+        return ev.defaultPrevented
+      },
+      { type, name, bytes: [...bytes] },
+    )
+  check(await fire('paste', 'pasted.jpg', narrow), '画像の貼り付けを受け取る (文字の貼り付けは妨げない)')
+  check(await fire('drop', 'dropped.jpg', wide), '画像のドロップを受け取る')
+  check((await page.locator('.compose__image').count()) === 2, '貼り付けとドロップで 2 枚になる')
+  await page.getByRole('button', { name: '2 枚目の画像を前へ' }).click()
+  const reorderViolations = await audit(page)
+  check(reorderViolations.length === 0, `画像を並べ替える画面の axe 違反なし ${reorderViolations.map((v) => v.id).join(' ')}`)
+  await page.getByLabel('本文').fill('並べ替えのテスト')
+  await page.getByRole('button', { name: '投稿する' }).click()
+  await page.waitForURL('**/home', { timeout: 30000 }).catch(() => undefined)
+  const reordered = posted.at(-1)?.record?.embed?.images?.map((i) => i.aspectRatio.width)
+  check(JSON.stringify(reordered) === '[200,100]', `並べ替えた順で送る (${JSON.stringify(reordered)})`)
+
   // ---- #95 5 枚以上はギャラリー (app.bsky.embed.gallery)。上限 10 枚 ----
   await page.goto(BASE + '/post')
   await page.waitForTimeout(1000)

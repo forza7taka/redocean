@@ -25,7 +25,14 @@
 
     <div class="compose">
       <UserAvatar :profile="accounts.active" :size="42" :link="false" />
-      <div class="compose__main">
+      <div
+        class="compose__main"
+        :class="{ 'compose__main--drop': dragging }"
+        @paste="onPaste"
+        @dragover="onDragOver"
+        @dragleave="dragging = false"
+        @drop="onDrop"
+      >
         <!-- 途中で失敗したとき。トーストは投稿ボタンに重なるため、画面の中で知らせる (#127) -->
         <v-alert v-if="continueFrom" type="warning" variant="tonal" density="compact" class="mb-3" role="alert">
           {{ $t('composeThread.partial', { n: postedCount }) }}
@@ -49,6 +56,22 @@
         <div v-if="images.length" class="compose__images">
           <figure v-for="(img, i) in images" :key="img.url" class="compose__image">
             <img :src="img.url" :alt="img.alt" />
+            <div v-if="images.length > 1" class="compose__image-move">
+              <v-btn
+                icon="mdi-chevron-left"
+                size="x-small"
+                :disabled="i === 0"
+                :aria-label="$t('composeImages.moveBefore', { n: i + 1 })"
+                @click="moveImage(i, -1)"
+              />
+              <v-btn
+                icon="mdi-chevron-right"
+                size="x-small"
+                :disabled="i === images.length - 1"
+                :aria-label="$t('composeImages.moveAfter', { n: i + 1 })"
+                @click="moveImage(i, 1)"
+              />
+            </div>
             <v-btn
               icon="mdi-close"
               size="x-small"
@@ -716,14 +739,58 @@ const canSend = computed(
 )
 
 const { open, onChange } = useFileDialog({ accept: 'image/*', multiple: true, reset: true })
-onChange((files) => {
-  for (const file of Array.from(files ?? [])) {
-    if (images.value.length >= maxImages.value) break
+onChange((files) => addImageFiles(Array.from(files ?? [])))
+
+/** 画像を足す (ファイルの選択・貼り付け・ドロップで共通)。上限を超えた分と画像以外は足さず、そのことを知らせる */
+function addImageFiles(files: File[]) {
+  if (video.value) {
+    if (files.some((f) => f.type.startsWith('image/'))) toast.error(t('composeImages.notWithVideo'))
+    return
+  }
+  let skipped = 0
+  for (const file of files) {
     if (!file.type.startsWith('image/')) continue
+    if (images.value.length >= maxImages.value) {
+      skipped++
+      continue
+    }
     images.value.push({ file, url: URL.createObjectURL(file), alt: '' })
     if (settings.features.altFromMetadata) suggestAlt(images.value[images.value.length - 1])
   }
-})
+  if (skipped) toast.error(t('composeImages.tooMany', { n: maxImages.value }))
+}
+
+// #184 画像の貼り付け・ドラッグ&ドロップ
+const dragging = ref(false)
+const imageFilesOf = (list: DataTransfer | null) => Array.from(list?.files ?? []).filter((f) => f.type.startsWith('image/'))
+function onPaste(e: ClipboardEvent) {
+  const files = imageFilesOf(e.clipboardData)
+  if (!files.length) return // 文字の貼り付けはそのまま
+  e.preventDefault()
+  addImageFiles(files)
+}
+function onDragOver(e: DragEvent) {
+  if (!e.dataTransfer?.types.includes('Files')) return
+  e.preventDefault()
+  dragging.value = true
+}
+function onDrop(e: DragEvent) {
+  dragging.value = false
+  const files = imageFilesOf(e.dataTransfer)
+  if (!files.length) return
+  e.preventDefault()
+  addImageFiles(files)
+}
+
+/** 画像の順番を入れ替える (#184)。キーボードでも操作できるようボタンで行う */
+function moveImage(index: number, delta: -1 | 1) {
+  const to = index + delta
+  if (to < 0 || to >= images.value.length) return
+  const list = [...images.value]
+  const [img] = list.splice(index, 1)
+  list.splice(to, 0, img!)
+  images.value = list
+}
 
 /**
  * 画像の埋め込み情報 (Exif・XMP・PNG のテキスト) の説明文を、ALT の候補として示す (#108)。
@@ -1033,6 +1100,20 @@ async function send() {
   position: absolute;
   top: 4px;
   right: 4px;
+}
+
+.compose__image-move {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: flex;
+  gap: 4px;
+}
+
+.compose__main--drop {
+  outline: 2px dashed var(--dads-border-focus, currentcolor);
+  outline-offset: 4px;
+  border-radius: 8px;
 }
 
 .compose__alt-source {

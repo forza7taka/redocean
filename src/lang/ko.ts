@@ -270,6 +270,12 @@ const ko: Messages = {
     langsMax: '최대 3개 언어',
     gateFailed: '게시했지만 답글·인용 설정을 적용하지 못했어요.',
   },
+  composeImages: {
+    moveBefore: '{n}번째 이미지를 앞으로',
+    moveAfter: '{n}번째 이미지를 뒤로',
+    tooMany: '이미지는 {n}장까지입니다. 넘친 이미지는 추가하지 않았습니다',
+    notWithVideo: '동영상과 이미지는 함께 첨부할 수 없습니다',
+  },
   composeThread: {
     numbering: '번호 붙이기 (각 게시물 끝에 1/3처럼)',
     add: '스레드에 추가',

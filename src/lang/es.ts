@@ -270,6 +270,12 @@ const es: Messages = {
     langsMax: 'Hasta 3 idiomas',
     gateFailed: 'Se publicó, pero no se pudieron aplicar los ajustes de respuestas y citas.',
   },
+  composeImages: {
+    moveBefore: 'Mover la imagen {n} antes',
+    moveAfter: 'Mover la imagen {n} después',
+    tooMany: 'Hasta {n} imágenes. No se añadieron las demás',
+    notWithVideo: 'No se pueden añadir imágenes junto con un video',
+  },
   composeThread: {
     numbering: 'Numerar las publicaciones (p. ej. 1/3 al final de cada una)',
     add: 'Añadir al hilo',

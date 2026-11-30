@@ -270,6 +270,12 @@ const fr: Messages = {
     langsMax: 'Jusqu’à 3 langues',
     gateFailed: 'Publié, mais les paramètres de réponse et de citation n’ont pas pu être appliqués.',
   },
+  composeImages: {
+    moveBefore: 'Déplacer l’image {n} avant',
+    moveAfter: 'Déplacer l’image {n} après',
+    tooMany: 'Jusqu’à {n} images. Les autres n’ont pas été ajoutées',
+    notWithVideo: 'Impossible d’ajouter des images avec une vidéo',
+  },
   composeThread: {
     numbering: 'Numéroter les publications (ex. 1/3 à la fin de chacune)',
     add: 'Ajouter au fil',
