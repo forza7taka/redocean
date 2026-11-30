@@ -39,6 +39,23 @@ npm run e2e        # 主要画面 × PC / スマートフォン: JS エラー、
 - Robolectric に代役のない `ServiceWorkerController` は `ShadowServiceWorkerController` で用意し、WebView の版は `ShadowWebView.setCurrentWebViewPackage` で与える。
 - WebView の描画と JavaScript の実行は確かめられない (画面はモック PDS の E2E、実機はユーザーに依頼)。
 
+## 手元のテスト用 PDS (`tools/dev-pds/`)
+
+モックではなく本物の PDS に書き込んで確かめるときに使う。Bluesky 公式の `@atproto/dev-env` で、PDS と PLC (DID の登録先) を手元で動かす。
+DID も投稿も外の Bluesky のネットワークに出ない。データはメモリと一時フォルダにあり、止めると消える。
+
+```sh
+cd tools/dev-pds && npm install && npm start   # PDS http://localhost:2583・PLC http://localhost:2582
+npx vite --host 127.0.0.1 --port 5173          # 本番ビルドは CSP (connect-src https:) で http の PDS につながらないため、開発サーバを使う
+```
+
+- 起動するたびに、テスト用アカウント `redocean-a.test`・`redocean-b.test` を作る。
+  - パスワードは `tools/dev-pds/.accounts.json` (git の対象外)。チャットや報告には書かない。
+  - ログインはアプリパスワードの画面で、「詳細設定（独自サーバ）」に `http://localhost:2583` を入れる。
+- タイムライン・プロフィールなどの表示 (AppView) は動かしていないので、「読み込みに失敗しました」になる。書き込み (投稿・スレッド・削除など) の確認に使う。
+- Windows 向けの対処を起動スクリプトの中だけで行っている (DID のフォルダ名の「:」・フォルダの fsync)。
+- 実際の Bluesky (bsky.social や redocean.one など) のアカウントを、Claude が作ったりログインしたりはしない。
+
 ## CI
 
 - `.github/workflows/e2e.yml`: PR (main 向け) と main へのプッシュで、`npm run check` と `npm run e2e`、CSP を効かせた `node e2e/csp.cjs` を実行する。
@@ -49,6 +66,6 @@ npm run e2e        # 主要画面 × PC / スマートフォン: JS エラー、
 
 ## 確認の限界 (報告時に明記する)
 
-- モックなので、実アカウントでの書き込みは未確認 (TODO #12。確認項目は `docs/real-account-check.md`)。
+- モックなので、実アカウントでの書き込みは未確認 (TODO #12。確認項目は `docs/real-account-check.md`)。書き込みは手元のテスト用 PDS で確かめられる。
 - OAuth は認可画面への移動までしか自動では確認できない (許可には実際のパスワードが必要)。
 - 公開 AppView が認証なしで返さない API (投稿検索など) は、実データで確認できない。

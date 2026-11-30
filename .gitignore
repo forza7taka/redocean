@@ -19,3 +19,7 @@ e2e/out/
 *.pfx
 # 暫定の署名鍵 (公開。正式リリースまで。android/signing/README.md)
 !android/signing/provisional.jks
+
+# 手元のテスト用 PDS (tools/dev-pds)
+tools/dev-pds/node_modules/
+tools/dev-pds/.accounts.json
