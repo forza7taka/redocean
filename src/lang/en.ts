@@ -271,6 +271,7 @@ const en: Messages = {
     gateFailed: 'Posted, but the reply/quote settings could not be applied.',
   },
   composeThread: {
+    numbering: 'Number the posts (e.g. 1/3 at the end of each post)',
     add: 'Add to thread',
     nth: 'Post {n}',
     remove: 'Remove post {n}',

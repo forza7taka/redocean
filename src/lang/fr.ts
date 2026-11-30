@@ -271,6 +271,7 @@ const fr: Messages = {
     gateFailed: 'Publié, mais les paramètres de réponse et de citation n’ont pas pu être appliqués.',
   },
   composeThread: {
+    numbering: 'Numéroter les publications (ex. 1/3 à la fin de chacune)',
     add: 'Ajouter au fil',
     nth: 'Publication {n}',
     remove: 'Retirer la publication {n}',

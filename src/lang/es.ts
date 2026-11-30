@@ -271,6 +271,7 @@ const es: Messages = {
     gateFailed: 'Se publicó, pero no se pudieron aplicar los ajustes de respuestas y citas.',
   },
   composeThread: {
+    numbering: 'Numerar las publicaciones (p. ej. 1/3 al final de cada una)',
     add: 'Añadir al hilo',
     nth: 'Publicación {n}',
     remove: 'Quitar la publicación {n}',

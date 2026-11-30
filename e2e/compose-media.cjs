@@ -242,6 +242,24 @@ async function attach(page, files) {
     }
   }
 
+  // #195 連番を付ける
+  await page.goto(BASE + '/post')
+  await page.waitForTimeout(1000)
+  await page.getByLabel('本文').fill('連番 A')
+  await page.getByRole('button', { name: 'スレッドに追加' }).click()
+  await page.getByLabel('2 件目', { exact: true }).fill('連番 B')
+  await page.getByLabel(/連番を付ける/).check()
+  const numStart = postsOf().length
+  await page.getByRole('button', { name: '投稿する' }).click()
+  await page.waitForURL('**/home', { timeout: 30000 }).catch(() => undefined)
+  const numbered = postsOf()
+    .slice(numStart)
+    .map((p) => p.record.text)
+  check(
+    numbered.join('|') === ['連番 A', '1/2|連番 B', '2/2'].join(String.fromCharCode(10)),
+    `連番を末尾に付ける (${JSON.stringify(numbered)})`,
+  )
+
   // 途中で失敗したら、残りを画面に残して続きから投稿する
   await page.goto(BASE + '/post')
   await page.waitForTimeout(1000)

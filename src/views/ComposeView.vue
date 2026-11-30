@@ -178,8 +178,8 @@
                 :aria-label="$t('composeThread.remove', { n: i + 2 })"
                 @click="removeFollowUp(i)"
               />
-              <span class="compose__counter" :class="{ 'text-error': remainingOf(f.text) < 0 }" aria-live="polite">
-                {{ remainingOf(f.text) }}
+              <span class="compose__counter" :class="{ 'text-error': remainingOf(f.text, i) < 0 }" aria-live="polite">
+                {{ remainingOf(f.text, i) }}
               </span>
             </div>
           </div>
@@ -193,6 +193,13 @@
           >
             {{ $t('composeThread.add') }}
           </v-btn>
+          <v-checkbox
+            v-if="followUps.length > 0 || continueFrom"
+            v-model="numberThread"
+            :label="$t('composeThread.numbering')"
+            density="compact"
+            hide-details
+          />
         </template>
         <template v-if="settings.features.postTags && (tagsOpen || tags.length)">
           <div class="compose__tags">
@@ -424,7 +431,7 @@ import PostItem from '@/components/post/PostItem.vue'
 import InteractionSettingsDialog from '@/components/post/InteractionSettingsDialog.vue'
 import EmojiAutocomplete from '@/components/post/EmojiAutocomplete.vue'
 import { applyInteractionSettings, DEFAULT_INTERACTION, interactionFromPrefs } from '@/lib/postGates'
-import { followUpTexts, MAX_FOLLOW_UPS, postFollowUps } from '@/lib/threadCompose'
+import { followUpTexts, MAX_FOLLOW_UPS, postFollowUps, withThreadNumber } from '@/lib/threadCompose'
 import type { ThreadPosition } from '@/lib/threadCompose'
 import type { InteractionSettings } from '@/lib/postGates'
 import { checkScheduleTime, formatScheduleDate, MAX_SCHEDULED, parseLocalDateTime, toLocalDateTime } from '@/lib/schedule'
@@ -530,6 +537,18 @@ const sendingFollowUps = computed(() => (settings.features.threadCompose || cont
 // 途中で失敗したときの続きの位置と、投稿できた件数 (もう一度押すと続きから投稿する)
 const continueFrom = ref<ThreadPosition | null>(null)
 const postedCount = ref(0)
+// #195 スレッドの連番。途中から続けるときも通しの番号にする (投稿済みの件数 + 位置 / 投稿済み + 残り)
+const numberThread = ref(false)
+const numbering = computed(() => numberThread.value && (sendingFollowUps.value.length > 0 || Boolean(continueFrom.value)))
+const threadTotal = computed(() => postedCount.value + 1 + sendingFollowUps.value.length)
+/** 続きの i 番目 (入力欄の順) の番号。空の続きは送らないので数えない */
+function followUpPosition(i: number): number {
+  return postedCount.value + 1 + followUps.value.slice(0, i + 1).filter((f) => f.text.trim()).length
+}
+/** 1 件目に実際に送る本文 (連番を含む) */
+const mainBody = computed(() =>
+  numbering.value ? withThreadNumber(text.value.trim(), postedCount.value + 1, threadTotal.value) : text.value,
+)
 const partialReason = ref('')
 const tagsOpen = ref(false)
 const tagInput = ref('')
@@ -675,9 +694,13 @@ function cancelScheduled(id: string) {
 }
 
 const title = computed(() => t(`compose.title.${mode}`))
-const graphemes = computed(() => new RichText({ text: text.value }).graphemeLength)
+const graphemes = computed(() => new RichText({ text: mainBody.value }).graphemeLength)
 const remaining = computed(() => MAX_GRAPHEMES - graphemes.value)
-const remainingOf = (body: string) => MAX_GRAPHEMES - new RichText({ text: body }).graphemeLength
+const remainingOf = (body: string, i?: number) =>
+  MAX_GRAPHEMES -
+  new RichText({
+    text: numbering.value && i !== undefined && body.trim() ? withThreadNumber(body.trim(), followUpPosition(i), threadTotal.value) : body,
+  }).graphemeLength
 // lexicon 上 langs は最大 3 件。超えていると PDS に拒否されるため送信させない
 const canSend = computed(
   () =>
@@ -687,7 +710,7 @@ const canSend = computed(
     (text.value.trim().length > 0 || images.value.length > 0 || Boolean(video.value)) &&
     // 付けたあとに設定で上限が下がったときは送らない (#95)
     images.value.length <= maxImages.value &&
-    followUps.value.every((f) => remainingOf(f.text) >= 0) &&
+    followUps.value.every((f, i) => remainingOf(f.text, i) >= 0) &&
     (!video.value || Boolean(video.value.blob)) &&
     (mode === 'post' || Boolean(target.value)),
 )
@@ -858,7 +881,11 @@ async function send() {
   sending.value = true
   try {
     const agent = useAgent()
-    const rt = new RichText({ text: text.value.trim() })
+    // 連番は送る時点の件数で決める (#195)
+    const total = threadTotal.value
+    const start = postedCount.value + 1
+    const useNumbers = numbering.value
+    const rt = new RichText({ text: useNumbers ? withThreadNumber(text.value.trim(), start, total) : text.value.trim() })
     // メンションのハンドルを DID に解決し、URL・ハッシュタグと合わせて facets を生成する
     await rt.detectFacets(agent)
 
@@ -911,8 +938,8 @@ async function send() {
     let followUpGateFailed = false
     if (texts.length) {
       const first = { uri: created.uri, cid: created.cid }
-      const result = await postFollowUps(texts, { root: record.reply?.root ?? first, parent: first }, async (body, reply) => {
-        const r = new RichText({ text: body })
+      const result = await postFollowUps(texts, { root: record.reply?.root ?? first, parent: first }, async (body, reply, index) => {
+        const r = new RichText({ text: useNumbers ? withThreadNumber(body, start + 1 + index, total) : body })
         await r.detectFacets(agent)
         const c = await agent.post({ text: r.text, facets: r.facets, langs: record.langs, reply })
         // 引用の制限は続きにも付ける (返信の制限はスレッドの起点だけ)

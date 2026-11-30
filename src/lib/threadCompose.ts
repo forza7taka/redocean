@@ -15,6 +15,11 @@ export interface ThreadPosition {
 /** 1 件目に続けて書ける投稿の数 (1 件目と合わせて 10 件まで) */
 export const MAX_FOLLOW_UPS = 9
 
+/** スレッドの連番 (#195): 本文の末尾に改行して「n/全体」を付ける。番号も 300 書記素に含まれる */
+export function withThreadNumber(text: string, position: number, total: number): string {
+  return `${text.trimEnd()}\n${position}/${total}`
+}
+
 /** 続きの本文のうち、空でないものを順に取り出す */
 export function followUpTexts(items: { text: string }[]): string[] {
   return items.map((i) => i.text.trim()).filter((t) => t.length > 0)
@@ -37,13 +42,13 @@ export interface FollowUpResult {
 export async function postFollowUps(
   texts: string[],
   start: ThreadPosition,
-  post: (text: string, reply: ThreadPosition) => Promise<StrongRef>,
+  post: (text: string, reply: ThreadPosition, index: number) => Promise<StrongRef>,
 ): Promise<FollowUpResult> {
   const posted: StrongRef[] = []
   let position: ThreadPosition = { root: start.root, parent: start.parent }
   for (let i = 0; i < texts.length; i++) {
     try {
-      const ref = await post(texts[i]!, position)
+      const ref = await post(texts[i]!, position, i)
       posted.push(ref)
       position = { root: position.root, parent: ref }
     } catch (error) {

@@ -271,6 +271,7 @@ const ptBr: Messages = {
     gateFailed: 'Postado, mas não foi possível aplicar as configurações de resposta/citação.',
   },
   composeThread: {
+    numbering: 'Numerar as publicações (ex.: 1/3 no fim de cada uma)',
     add: 'Adicionar à thread',
     nth: 'Publicação {n}',
     remove: 'Remover a publicação {n}',

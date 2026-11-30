@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { lexicons } from '@atproto/api'
-import { followUpTexts, postFollowUps } from '@/lib/threadCompose'
+import { followUpTexts, postFollowUps, withThreadNumber } from '@/lib/threadCompose'
 import type { StrongRef, ThreadPosition } from '@/lib/threadCompose'
 
 const CID = 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm'
@@ -50,5 +50,21 @@ describe('スレッドの続き (#127)', () => {
     expect(result.failedAt).toBe(1)
     expect(result.posted).toEqual([ref(1)])
     expect(result.position).toEqual({ root: ref(0), parent: ref(1) })
+  })
+})
+
+describe('スレッドの連番 (#195)', () => {
+  it('末尾に改行して n/全体 を付け、末尾の空白はそろえる', () => {
+    expect(withThreadNumber('本文', 1, 3)).toBe('本文\n1/3')
+    expect(withThreadNumber('本文 \n', 2, 3)).toBe('本文\n2/3')
+  })
+
+  it('続きの投稿に、何件目かの添字を渡す', async () => {
+    const seen: number[] = []
+    await postFollowUps(['a', 'b'], { root: ref(0), parent: ref(0) }, async (_t, _r, index) => {
+      seen.push(index)
+      return ref(index + 1)
+    })
+    expect(seen).toEqual([0, 1])
   })
 })

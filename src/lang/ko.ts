@@ -271,6 +271,7 @@ const ko: Messages = {
     gateFailed: '게시했지만 답글·인용 설정을 적용하지 못했어요.',
   },
   composeThread: {
+    numbering: '번호 붙이기 (각 게시물 끝에 1/3처럼)',
     add: '스레드에 추가',
     nth: '{n}번째',
     remove: '{n}번째 삭제',

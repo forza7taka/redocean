@@ -271,6 +271,7 @@ const de: Messages = {
     gateFailed: 'Gepostet, aber die Antwort- und Zitiereinstellungen konnten nicht angewendet werden.',
   },
   composeThread: {
+    numbering: 'Beiträge nummerieren (z. B. 1/3 am Ende jedes Beitrags)',
     add: 'Zum Thread hinzufügen',
     nth: 'Beitrag {n}',
     remove: 'Beitrag {n} entfernen',

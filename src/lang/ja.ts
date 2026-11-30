@@ -269,6 +269,7 @@ const ja = {
     gateFailed: '投稿しましたが、返信・引用の制限を設定できませんでした。',
   },
   composeThread: {
+    numbering: '連番を付ける（各投稿の末尾に 1/3 のように）',
     add: 'スレッドに追加',
     nth: '{n} 件目',
     remove: '{n} 件目を削除',
