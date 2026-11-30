@@ -96,7 +96,7 @@
                 </button>
               </div>
               <span class="chat-meta">
-                <time :datetime="m.sentAt">{{ formatTime(m.sentAt) }}</time>
+                <time :datetime="m.sentAt" :title="formatFullDate(m.sentAt, locale)">{{ formatTime(m.sentAt) }}</time>
                 <v-menu v-if="m.$type === 'chat.bsky.convo.defs#messageView'">
                   <template #activator="{ props: menuProps }">
                     <v-btn
@@ -229,6 +229,7 @@ import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
+import { formatFullDate } from '@/lib/format'
 import { asError } from '@/types'
 
 const POLL_INTERVAL = 5000

@@ -1,6 +1,7 @@
-import { ref, onActivated, onDeactivated, onBeforeUnmount } from 'vue'
+import { ref, watch, onActivated, onDeactivated, onBeforeUnmount } from 'vue'
 import type { Ref } from 'vue'
-import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
+import { useDocumentVisibility, useIntervalFn, useTimeoutFn } from '@vueuse/core'
+import { lastPosted, POSTED_RETRY_DELAY, shouldRefreshOnResume } from './feedSignals'
 
 export interface FeedPage<T> {
   items: T[]
@@ -50,6 +51,8 @@ export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0
   const error = ref<string | null>(null)
   const seen = new Set<string>()
   let generation = 0
+  /** 最後に新着を読み直した時刻 (#212) */
+  let lastRefreshAt = Date.now()
 
   async function loadMore() {
     if (loading.value || done.value) return
@@ -80,12 +83,17 @@ export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0
    * 先頭ページを取得し、未表示の新着を先頭に追加する。
    * 読み進めている途中 (画面上部にいない) なら表示がずれないよう pending に保留する。
    */
+  let refreshing = false
   async function refresh() {
-    if (loading.value) return
+    // 読み込み中・読み直し中は重ねない (定期更新・戻ったとき・投稿後の再読み込みが重なることがある)
+    if (loading.value || refreshing) return
+    refreshing = true
     const gen = generation
     try {
       const res = await fetchPage(undefined)
       if (gen !== generation) return
+      // 成功したときだけ「読み直した」とする (失敗したら戻ったときにまた試す)
+      lastRefreshAt = Date.now()
       const fresh = res.items.filter((item) => !seen.has(keyFn(item)))
       fresh.forEach((item) => seen.add(keyFn(item)))
       if (!fresh.length) return
@@ -98,6 +106,8 @@ export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0
       }
     } catch {
       // 定期更新の失敗は通知しない (次回再試行)
+    } finally {
+      refreshing = false
     }
   }
 
@@ -133,9 +143,38 @@ export function useFeed<T>(fetchPage: FetchPage<T>, { keyOf, refreshInterval = 0
     const { pause, resume } = useIntervalFn(() => {
       if (visibility.value === 'visible' && items.value.length) refresh()
     }, refreshInterval)
-    onActivated(resume)
-    onDeactivated(pause)
-    onBeforeUnmount(pause)
+    // #212 戻ったとき (この画面に戻る・タブやアプリが前に出る) は、次の定期更新を待たずに読み直す。
+    // 自分が投稿したあとは、AppView に反映されるまで少し待ってもう一度読み直す
+    let active = true
+    const retry = useTimeoutFn(() => refresh(), POSTED_RETRY_DELAY, { immediate: false })
+    function refreshOnResume() {
+      if (!active || visibility.value !== 'visible') return
+      const now = Date.now()
+      const postedSince = lastPosted() > lastRefreshAt
+      // 空のフィードは、自分が投稿したあとだけ読み直す (はじめての投稿が出るように)
+      if (!items.value.length && !postedSince) return
+      if (!shouldRefreshOnResume(lastRefreshAt, now)) return
+      refresh()
+      if (postedSince) retry.start()
+    }
+    watch(visibility, (v) => {
+      if (v === 'visible') refreshOnResume()
+    })
+    onActivated(() => {
+      active = true
+      resume()
+      refreshOnResume()
+    })
+    onDeactivated(() => {
+      active = false
+      pause()
+      retry.stop()
+    })
+    onBeforeUnmount(() => {
+      active = false
+      pause()
+      retry.stop()
+    })
   }
 
   return { items, pending, cursor, loading, done, error, loadMore, refresh, showPending, reset, remove }

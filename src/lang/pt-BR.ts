@@ -270,7 +270,16 @@ const ptBr: Messages = {
     langsMax: 'Até 3 idiomas',
     gateFailed: 'Postado, mas não foi possível aplicar as configurações de resposta/citação.',
   },
+  composeImages: {
+    busy: 'Não é possível adicionar imagens durante o envio',
+    dropImagesOnly: 'Só é possível soltar imagens aqui',
+    moveBefore: 'Mover a imagem {n} para antes',
+    moveAfter: 'Mover a imagem {n} para depois',
+    tooMany: 'Até {n} imagens. As demais não foram adicionadas',
+    notWithVideo: 'Não é possível adicionar imagens junto com um vídeo',
+  },
   composeThread: {
+    numbering: 'Numerar as publicações (ex.: 1/3 no fim de cada uma)',
     add: 'Adicionar à thread',
     nth: 'Publicação {n}',
     remove: 'Remover a publicação {n}',
@@ -453,6 +462,7 @@ const ptBr: Messages = {
     collapseDuplicateReposts: 'Mostrar cada post repostado só uma vez',
     hideNoAltImages: 'Ocultar posts com imagens sem texto alternativo',
     hideCounts: 'Ocultar contagens de curtidas, repostagens e respostas',
+    hideProfileCounts: 'Ocultar contagens de seguidores, seguindo e publicações nos perfis',
     features: 'Recursos',
     featuresHelp:
       'Tudo, exceto os recursos básicos (linha do tempo, postagem, respostas, curtidas, repostagens, seguir, notificações, busca, moderação), pode ser desativado.',
@@ -495,6 +505,7 @@ const ptBr: Messages = {
       labelers: 'Assinaturas de rotuladores (serviços de moderação) e configurações por rótulo',
       timedMute: 'Silenciamento temporário (desativar isto também interrompe a reativação automática)',
       softMute: 'Silenciamento leve (ocultar só dos feeds)',
+      domainMute: 'Silenciar domínios (ocultar nos feeds publicações com links para certos sites; salvo neste dispositivo)',
       deck: 'Mostrar a visualização em várias colunas (deck) no menu',
       keepOriginalImage:
         'Enviar imagens com menos de 1 MB sem recomprimir (mantém a qualidade e a transparência do PNG; os dados de localização são removidos)',
@@ -713,6 +724,21 @@ const ptBr: Messages = {
     addMembers: 'Buscar usuários para adicionar',
     searchResults: 'Resultados da busca',
     removeMember: 'Remover {name} da lista',
+  },
+  domainMute: {
+    title: 'Domínios silenciados',
+    help: 'Publicações com links ou cartões de link para esses sites (incluindo subdomínios) são ocultadas nos feeds. Suas publicações não são ocultadas. Salvo apenas neste dispositivo.',
+    label: 'Domínio ou URL',
+    placeholder: 'example.com',
+    add: 'Adicionar',
+    none: 'Nenhum domínio silenciado',
+    remove: 'Deixar de silenciar {domain}',
+    added: 'Domínio silenciado',
+    problem: {
+      invalid: 'Domínio inválido (ex.: example.com)',
+      duplicate: 'Já silenciado',
+      full: 'Até {n} domínios',
+    },
   },
   moderationPlus: {
     labelers: 'Rotuladores assinados',

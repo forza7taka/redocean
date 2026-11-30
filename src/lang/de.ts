@@ -270,7 +270,16 @@ const de: Messages = {
     langsMax: 'Bis zu 3 Sprachen',
     gateFailed: 'Gepostet, aber die Antwort- und Zitiereinstellungen konnten nicht angewendet werden.',
   },
+  composeImages: {
+    busy: 'Während des Sendens können keine Bilder hinzugefügt werden',
+    dropImagesOnly: 'Hier können nur Bilder abgelegt werden',
+    moveBefore: 'Bild {n} nach vorne',
+    moveAfter: 'Bild {n} nach hinten',
+    tooMany: 'Bis zu {n} Bilder. Weitere wurden nicht hinzugefügt',
+    notWithVideo: 'Bilder können nicht zusammen mit einem Video hinzugefügt werden',
+  },
   composeThread: {
+    numbering: 'Beiträge nummerieren (z. B. 1/3 am Ende jedes Beitrags)',
     add: 'Zum Thread hinzufügen',
     nth: 'Beitrag {n}',
     remove: 'Beitrag {n} entfernen',
@@ -460,6 +469,7 @@ const de: Messages = {
     collapseDuplicateReposts: 'Reposts desselben Beitrags nur einmal anzeigen',
     hideNoAltImages: 'Beiträge mit Bildern ohne Alt-Text ausblenden',
     hideCounts: 'Anzahl von Likes, Reposts und Antworten ausblenden',
+    hideProfileCounts: 'Anzahl von Followern, gefolgten Konten und Beiträgen in Profilen ausblenden',
     features: 'Funktionen',
     featuresHelp:
       'Alles außer den Grundfunktionen (Timeline, Posten, Antworten, Likes, Reposts, Folgen, Mitteilungen, Suche, Moderation) kann deaktiviert werden.',
@@ -502,6 +512,7 @@ const de: Messages = {
       labelers: 'Labeler-Abos (Moderationsdienste) und Einstellungen pro Label',
       timedMute: 'Zeitlich begrenztes Stummschalten (wenn aus, endet auch das automatische Aufheben)',
       softMute: 'Sanftes Stummschalten (nur aus Feeds ausblenden)',
+      domainMute: 'Domains stummschalten (Beiträge mit Links zu bestimmten Websites in Feeds ausblenden; auf diesem Gerät gespeichert)',
       deck: 'Mehrspaltige Ansicht (Deck) im Menü anzeigen',
       keepOriginalImage:
         'Bilder unter 1 MB ohne erneute Komprimierung senden (erhält Qualität und PNG-Transparenz; Standortdaten werden entfernt)',
@@ -724,6 +735,21 @@ const de: Messages = {
     addMembers: 'Nutzer zum Hinzufügen suchen',
     searchResults: 'Suchergebnisse',
     removeMember: '{name} aus der Liste entfernen',
+  },
+  domainMute: {
+    title: 'Stummgeschaltete Domains',
+    help: 'Beiträge mit Links oder Link-Karten zu diesen Websites (einschließlich Subdomains) werden in Feeds ausgeblendet. Eigene Beiträge nicht. Nur auf diesem Gerät gespeichert.',
+    label: 'Domain oder URL',
+    placeholder: 'example.com',
+    add: 'Hinzufügen',
+    none: 'Keine stummgeschalteten Domains',
+    remove: '{domain} nicht mehr stummschalten',
+    added: 'Domain stummgeschaltet',
+    problem: {
+      invalid: 'Keine gültige Domain (z. B. example.com)',
+      duplicate: 'Bereits stummgeschaltet',
+      full: 'Bis zu {n} Domains',
+    },
   },
   moderationPlus: {
     labelers: 'Abonnierte Labeler',

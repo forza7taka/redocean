@@ -270,7 +270,16 @@ const es: Messages = {
     langsMax: 'Hasta 3 idiomas',
     gateFailed: 'Se publicó, pero no se pudieron aplicar los ajustes de respuestas y citas.',
   },
+  composeImages: {
+    busy: 'No se pueden añadir imágenes mientras se envía',
+    dropImagesOnly: 'Solo se pueden soltar imágenes',
+    moveBefore: 'Mover la imagen {n} antes',
+    moveAfter: 'Mover la imagen {n} después',
+    tooMany: 'Hasta {n} imágenes. No se añadieron las demás',
+    notWithVideo: 'No se pueden añadir imágenes junto con un video',
+  },
   composeThread: {
+    numbering: 'Numerar las publicaciones (p. ej. 1/3 al final de cada una)',
     add: 'Añadir al hilo',
     nth: 'Publicación {n}',
     remove: 'Quitar la publicación {n}',
@@ -463,6 +472,7 @@ const es: Messages = {
     collapseDuplicateReposts: 'Mostrar cada publicación republicada solo una vez',
     hideNoAltImages: 'Ocultar publicaciones con imágenes sin texto alternativo',
     hideCounts: 'Ocultar el número de me gusta, republicaciones y respuestas',
+    hideProfileCounts: 'Ocultar el número de seguidores, seguidos y publicaciones en los perfiles',
     features: 'Funciones',
     featuresHelp:
       'Todo salvo las funciones básicas (cronología, publicar, respuestas, me gusta, republicaciones, seguir, notificaciones, búsqueda, moderación) se puede desactivar.',
@@ -506,6 +516,7 @@ const es: Messages = {
       labelers: 'Suscripciones a etiquetadores (servicios de moderación) y ajustes por etiqueta',
       timedMute: 'Silencios temporales (al desactivarlo también se detiene la reactivación automática)',
       softMute: 'Silencio suave (ocultar solo de los feeds)',
+      domainMute: 'Silenciar dominios (ocultar en los feeds publicaciones con enlaces a ciertos sitios; se guarda en este dispositivo)',
       deck: 'Mostrar la vista de varias columnas (deck) en el menú',
       keepOriginalImage:
         'Enviar imágenes de menos de 1 MB sin volver a comprimirlas (mantiene la calidad y la transparencia PNG; se eliminan los datos de ubicación)',
@@ -726,6 +737,21 @@ const es: Messages = {
     addMembers: 'Buscar usuarios para añadir',
     searchResults: 'Resultados de búsqueda',
     removeMember: 'Quitar a {name} de la lista',
+  },
+  domainMute: {
+    title: 'Dominios silenciados',
+    help: 'Se ocultan en los feeds las publicaciones con enlaces o tarjetas de enlace a estos sitios (incluidos subdominios). Tus publicaciones no se ocultan. Solo se guarda en este dispositivo.',
+    label: 'Dominio o URL',
+    placeholder: 'example.com',
+    add: 'Añadir',
+    none: 'No hay dominios silenciados',
+    remove: 'Dejar de silenciar {domain}',
+    added: 'Dominio silenciado',
+    problem: {
+      invalid: 'No es un dominio válido (p. ej. example.com)',
+      duplicate: 'Ya está silenciado',
+      full: 'Hasta {n} dominios',
+    },
   },
   moderationPlus: {
     labelers: 'Etiquetadores suscritos',

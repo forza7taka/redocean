@@ -119,6 +119,13 @@
 - [x] #156 グループチャットで作成者が抜けられない不具合を修正。作成者はロックしてからでないと抜けられない仕様 (leaveConvo の OwnerCannotLeave) のため、抜けるときに先にロックし、確認の文言でロックされることを知らせる ([議事録 40](./minutes/40-chat-owner-leave.md))
 - [x] #160 手元のテスト用 PDS (`tools/dev-pds/`、@atproto/dev-env)。PDS と PLC を手元で動かし、テスト用アカウント 2 つで、ログインと書き込みを本物の PDS で確かめられるようにした ([議事録 42](./minutes/42-dev-pds.md))
 - [x] #161 いじわるテストのエージェント (`adversarial-tester`) を追加し、実装の手順 (implement-todo) の確認に組み込んだ。開発の流れを図と表にまとめた ([議事録 43](./minutes/43-adversarial-tester.md))
+- [x] #164 通知・DM の時刻にも、マウスを重ねると正確な日時を出す (投稿の一覧は対応済みだった) ([議事録 45](./minutes/45-s-tier.md))
+- [x] #163 プロフィールのフォロワー数・フォロー数・投稿数を隠す設定 ([議事録 45](./minutes/45-s-tier.md))
+- [x] #193 ドメインのミュート (サブドメインを含む。フィード・リスト・検索・デッキで隠し、プロフィール・ブックマーク・引用の一覧では隠さない。端末に保存) ([議事録 45](./minutes/45-s-tier.md))
+- [x] #195 スレッド投稿の連番 (1/n)。番号も 300 書記素に含め、途中から続けるときも通しの番号 ([議事録 45](./minutes/45-s-tier.md))
+- [x] #184 投稿画面の画像の貼り付け・ドラッグ&ドロップ・並べ替え (送信中は操作を止める) ([議事録 45](./minutes/45-s-tier.md))
+- [x] #211 入力欄のフォーカスの枠がラベルに重なっていたのを修正 ([議事録 45](./minutes/45-s-tier.md))
+- [x] #212 アプリやタブを裏から戻したとき・投稿して戻ったときに新着を読み直す (これまでは 60 秒ごとの定期更新だけだった) ([議事録 45](./minutes/45-s-tier.md))
 
 ## 作業中
 
@@ -220,6 +227,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 案 1: 見出しの下に出す (`.v-snackbar--top` を 64px 下げる)。1280・390・320px で投稿ボタンと重ならないことを確認済み。キーボードにも隠れない
   - 案 2: 下に出す (Material の標準)。スマートフォンでは下部のナビと投稿ボタン (✏️) を避けるため下から 150px ほど上になる。Android の Chrome ではキーボードの裏に隠れることがある
   - どちらにするかユーザーが決める
+  - 追記 (#193 の確認中): 320px の幅では、右上に出る通知の左端が画面から切れていた
 
 - [ ] #157 相互フォローでない相手の一覧 (片思い: 自分だけがフォロー / 片思われ: 相手だけがフォロー)。公式アプリにない。出典: Bluesky Scrapbox wiki「関連ツール」(BBalloon など外部ツールで需要) ([議事録 41](./minutes/41-scrapbox-requests.md))
   - 実装メモ: app.bsky.graph.getFollows と getFollowers をページ送りで全件取り、突き合わせて表示する。件数が多い人向けに上限と進み具合を出す。結果は保存しない
@@ -231,10 +239,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 
 - [ ] #162 投稿の URL を貼り付けたら引用にする。出典: Bluesky Overhaul (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: getPosts で取得し app.bsky.embed.record
-- [ ] #163 フォロー数・フォロワー数・投稿数を隠す (#51 の数を隠すを広げる)。出典: Bluesky Overhaul (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: 表示だけ
-- [ ] #164 投稿時刻にマウスを重ねると正確な日時を出す (title)。出典: Bluesky Overhaul (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: 表示だけ
 - [ ] #165 デッキの列の種類を増やす: いいね・ブックマーク・チャット・画像だけ (ギャラリー表示)。出典: deck.blue (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: getActorLikes (自分だけ)・getBookmarks・listConvos。ギャラリーは #50 の抽出を流用
 - [ ] #166 予約リポスト。出典: deck.blue (予定) (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
@@ -273,8 +277,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: describeRepo の collections と listRecords。各 lexicon の形の確認が先
 - [ ] #183 Bluesky の障害状況の表示。出典: TOKIMEKI・Klearsky (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: 要確認: 公式の状況ページの取り方と CSP
-- [ ] #184 画像の貼り付け・ドラッグ&ドロップ・並べ替え (投稿画面)。出典: TOKIMEKI (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: clipboardData・DataTransfer
 - [ ] #185 PC でアイコンにマウスを重ねるとプロフィールを出す。出典: TOKIMEKI (公式アプリ: あり (Web)) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: getProfile。キーボードでも開けるようにする
 - [ ] #186 設定の検索。出典: TOKIMEKI (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
@@ -291,12 +293,8 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: #64 の既読位置と合わせる
 - [ ] #192 文字の大きさの設定。出典: Skywalker (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: 表示だけ。DADS の文字サイズのトークンに合わせる
-- [ ] #193 ドメインのミュート (特定のサイトへのリンクを含む投稿を隠す)。出典: Skywalker (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: 表示側で絞る
 - [ ] #194 認証者の一覧・信頼する認証者を足す。出典: Skywalker (公式アプリ: あり (一覧)) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: profileView の verification.verifications[].issuer
-- [ ] #195 スレッド投稿に連番 (1/n) を付ける (#127 から分離)。出典: Skywalker・Flashes (公式アプリ: あり (v1.132)) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: 投稿画面で任意。文字数に含める
 - [ ] #196 古い投稿を薄く表示する。出典: Skywalker (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: 表示だけ
 - [ ] #197 動画の再生速度。出典: Skywalker (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
@@ -325,6 +323,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: chat.bsky.group.listMutualGroups
 - [ ] #210 要検討: チャットの利用状況の表示と、チャットのデータの書き出し・削除。出典: 公式の lexicon (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: chat.bsky.actor.getStatus・exportAccountData・deleteAccount。削除は戻せないので確認の画面が要る
+- [ ] #213 設定の保存がタブ間で同期しない: 2 つのタブで同時に変えると、あとから保存したタブの内容だけが残る (いじわるテストで、ドメインのミュートを 2 つのタブで足すと片方が消えた)。storage イベントで取り込むなどを検討 ([議事録 45](./minutes/45-s-tier.md))
 - [-] #204 見送り: ほかのクライアントにあるが、サーバーが要る・公開 API ではできない・Bluesky の範囲外のもの。投票、非公開リスト・クラウドブックマーク、サーバーでの AI の ALT、テーマストア・フィードビルダー (SkyFeed・TOKIMEKI)、株価の表示、Lightning の Zap、複数 SNS の統合 (Openvibe)、RSS の購読、Blacksky の限定公開投稿、Flashes の独自機能 (ストーリーズ・場所・ポートフォリオ)、他人のいいね一覧 (API が本人だけ)、自分をブロックした人 (逆引きできない)、音楽リンクの変換、投稿日時の任意指定 (並び順を乱す)、投稿の編集 (#59・#120) ([議事録 44](./minutes/44-other-clients.md))
 
 ## 見送り (サーバ・プロトコル側の対応待ち)

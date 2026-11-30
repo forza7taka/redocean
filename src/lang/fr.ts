@@ -270,7 +270,16 @@ const fr: Messages = {
     langsMax: 'Jusqu’à 3 langues',
     gateFailed: 'Publié, mais les paramètres de réponse et de citation n’ont pas pu être appliqués.',
   },
+  composeImages: {
+    busy: 'Impossible d’ajouter des images pendant l’envoi',
+    dropImagesOnly: 'Seules les images peuvent être déposées ici',
+    moveBefore: 'Déplacer l’image {n} avant',
+    moveAfter: 'Déplacer l’image {n} après',
+    tooMany: 'Jusqu’à {n} images. Les autres n’ont pas été ajoutées',
+    notWithVideo: 'Impossible d’ajouter des images avec une vidéo',
+  },
   composeThread: {
+    numbering: 'Numéroter les publications (ex. 1/3 à la fin de chacune)',
     add: 'Ajouter au fil',
     nth: 'Publication {n}',
     remove: 'Retirer la publication {n}',
@@ -460,6 +469,7 @@ const fr: Messages = {
     collapseDuplicateReposts: 'N’afficher qu’une fois chaque post republié',
     hideNoAltImages: 'Masquer les posts dont les images n’ont pas de texte alternatif',
     hideCounts: 'Masquer le nombre de J’aime, de republications et de réponses',
+    hideProfileCounts: 'Masquer le nombre d’abonnés, d’abonnements et de publications sur les profils',
     features: 'Fonctionnalités',
     featuresHelp:
       'Tout ce qui ne fait pas partie des fonctionnalités de base (fil d’actu, publication, réponses, J’aime, republications, abonnements, notifications, recherche, modération) peut être désactivé.',
@@ -503,6 +513,8 @@ const fr: Messages = {
       labelers: 'Abonnements aux étiqueteurs (services de modération) et réglages par étiquette',
       timedMute: 'Masquages temporaires (désactiver ceci arrête aussi la levée automatique)',
       softMute: 'Masquage léger (masquer uniquement des fils)',
+      domainMute:
+        'Masquer des domaines (cacher dans les fils les publications avec des liens vers certains sites ; enregistré sur cet appareil)',
       deck: 'Afficher la vue multicolonne (deck) dans le menu',
       keepOriginalImage:
         'Envoyer les images de moins de 1 Mo sans recompression (qualité et transparence PNG conservées ; données de localisation supprimées)',
@@ -723,6 +735,21 @@ const fr: Messages = {
     addMembers: 'Rechercher des comptes à ajouter',
     searchResults: 'Résultats de recherche',
     removeMember: 'Retirer {name} de la liste',
+  },
+  domainMute: {
+    title: 'Domaines masqués',
+    help: 'Les publications contenant des liens ou des cartes de lien vers ces sites (sous-domaines compris) sont masquées dans les fils. Vos propres publications ne le sont pas. Enregistré uniquement sur cet appareil.',
+    label: 'Domaine ou URL',
+    placeholder: 'example.com',
+    add: 'Ajouter',
+    none: 'Aucun domaine masqué',
+    remove: 'Ne plus masquer {domain}',
+    added: 'Domaine masqué',
+    problem: {
+      invalid: 'Domaine non valide (ex. example.com)',
+      duplicate: 'Déjà masqué',
+      full: 'Jusqu’à {n} domaines',
+    },
   },
   moderationPlus: {
     labelers: 'Étiqueteurs suivis',

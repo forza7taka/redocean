@@ -60,6 +60,8 @@ export const useSettingsStore = defineStore('settings', {
       hideNoAltImages: false,
       /** いいね・リポスト・返信の数を隠す */
       hideCounts: false,
+      /** プロフィールのフォロワー数・フォロー数・投稿数を隠す (#163) */
+      hideProfileCounts: false,
       /** 新着を自動で先頭に差し込まず、読んでいた位置を保つ (「新しい投稿」ボタンで表示する) */
       keepScrollOnNew: false,
       /** Following・リストで前回読んだ位置に「ここまで読みました」を表示し、「前回の続きから」で戻れるようにする */
@@ -131,6 +133,8 @@ export const useSettingsStore = defineStore('settings', {
       timedMute: true,
       /** 弱いミュート (フィードだけ隠し、返信・通知は残す。端末に保存) */
       softMute: true,
+      /** ドメインのミュート (特定のサイトへのリンクを含む投稿をフィードで隠す。端末に保存) */
+      domainMute: true,
       /** マルチカラム (デッキ) 表示 (メニューの「デッキ」) */
       deck: true,
       /** 上限以下の JPEG / PNG は再圧縮せずに送る (画質と PNG の透過を保つ。位置情報などは取り除く) */
@@ -204,6 +208,8 @@ export const useSettingsStore = defineStore('settings', {
     blockExpiry: {} as Record<string, Record<string, BlockExpiryEntry>>,
     /** 弱いミュートの相手 (アカウントの DID → 相手)。端末にだけ保存する */
     softMutes: {} as Record<string, SoftMuteEntry[]>,
+    /** ミュートしたドメイン (アカウントの DID → ドメイン名)。端末にだけ保存する (#193) */
+    mutedDomains: {} as Record<string, string[]>,
     /** アカウントごとの設定 (キーは DID) */
     accountPrefs: {} as Record<string, Partial<AccountPrefs>>,
     /** デッキ表示の列 (アカウントごと。キーは DID)。検索語などを含むため設定の同期には含めない */
@@ -319,6 +325,9 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
     ],
   },
   { label: 'chat', keys: ['chat', 'chatEmbedGuard'] },
-  { label: 'moderation', keys: ['lists', 'labelers', 'timedMute', 'softMute', 'ageAssurance', 'timedBlock', 'notificationBlock'] },
+  {
+    label: 'moderation',
+    keys: ['lists', 'labelers', 'timedMute', 'softMute', 'domainMute', 'ageAssurance', 'timedBlock', 'notificationBlock'],
+  },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload', 'videoDownload'] },
 ]

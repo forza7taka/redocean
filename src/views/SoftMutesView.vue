@@ -24,6 +24,39 @@
       </ul>
     </section>
 
+    <section v-if="settings.features.domainMute" class="settings-section">
+      <h2 class="section-title">{{ $t('domainMute.title') }}</h2>
+      <p class="text-body-medium">{{ $t('domainMute.help') }}</p>
+      <form class="domain-mute__form" @submit.prevent="addDomain">
+        <v-text-field
+          id="domain-mute-input"
+          v-model="domainInput"
+          :label="$t('domainMute.label')"
+          :placeholder="$t('domainMute.placeholder')"
+          :error-messages="domainError ? $t(`domainMute.problem.${domainError}`, { n: MAX_MUTED_DOMAINS }) : undefined"
+          density="compact"
+          variant="outlined"
+          maxlength="2048"
+          autocomplete="off"
+          @update:model-value="domainError = null"
+        />
+        <v-btn type="submit" variant="outlined" class="domain-mute__add" :disabled="!domainInput.trim()">{{ $t('domainMute.add') }}</v-btn>
+      </form>
+      <p v-if="mutedDomains.length === 0" class="text-medium-emphasis mb-0">{{ $t('domainMute.none') }}</p>
+      <ul v-else class="mute-list">
+        <li v-for="d in mutedDomains" :key="d" class="mute-list__item">
+          <span class="mute-list__name text-truncate">{{ d }}</span>
+          <v-btn
+            icon="mdi-close"
+            size="small"
+            variant="text"
+            :aria-label="$t('domainMute.remove', { domain: d })"
+            @click="removeDomain(d)"
+          />
+        </li>
+      </ul>
+    </section>
+
     <section v-if="settings.features.timedMute" class="settings-section">
       <h2 class="section-title">{{ $t('moderationPlus.timedTitle') }}</h2>
       <p class="text-body-medium">{{ $t('moderationPlus.timedMuteNote') }}</p>
@@ -98,6 +131,8 @@ import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import { useAgent } from '@/lib/agent'
+import { addMutedDomain, MAX_MUTED_DOMAINS, mutedDomainsOf, removeMutedDomain } from '@/lib/domainMute'
+import type { AddDomainResult } from '@/lib/domainMute'
 import { blockRkeyOf, setBlockExpiry, setMuteExpiry } from '@/lib/mutes'
 import { profileRoute } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
@@ -112,6 +147,26 @@ const accounts = useAccountsStore()
 const settings = useSettingsStore()
 const { catchError } = useCatchError()
 const unmuting = ref<string | null>(null)
+
+// ドメインのミュート (#193)
+const domainInput = ref('')
+const domainError = ref<Exclude<AddDomainResult, 'added'> | null>(null)
+const mutedDomains = computed(() => mutedDomainsOf(accounts.activeDid))
+function addDomain() {
+  if (!accounts.activeDid) return
+  const result = addMutedDomain(accounts.activeDid, domainInput.value)
+  if (result !== 'added') {
+    domainError.value = result
+    return
+  }
+  domainInput.value = ''
+  toast.success(t('domainMute.added'))
+}
+function removeDomain(domain: string) {
+  if (accounts.activeDid) removeMutedDomain(accounts.activeDid, domain)
+  // 押したボタンが消えるので、フォーカスを入力欄に移す
+  document.getElementById('domain-mute-input')?.focus()
+}
 
 const softMutes = computed(() => (accounts.activeDid ? (settings.softMutes[accounts.activeDid] ?? []) : []))
 const timed = computed(() =>
@@ -175,6 +230,18 @@ async function unmuteNow(e: { did: string; handle: string }) {
 </script>
 
 <style scoped>
+.domain-mute__form {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+
+.domain-mute__add {
+  flex: none;
+  height: 40px;
+}
+
 .settings-section {
   padding: 16px;
   border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));

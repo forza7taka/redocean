@@ -17,7 +17,8 @@
             }}</router-link>
             {{ textOf(n.reason) }}
             <span class="text-medium-emphasis">
-              · <time :datetime="n.indexedAt">{{ formatDate(n.indexedAt, locale) }}</time></span
+              ·
+              <time :datetime="n.indexedAt" :title="formatFullDate(n.indexedAt, locale)">{{ formatDate(n.indexedAt, locale) }}</time></span
             >
           </p>
           <router-link
@@ -42,7 +43,7 @@ import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
 import PostItem from '@/components/post/PostItem.vue'
 import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatFullDate } from '@/lib/format'
 import { profileRoute, threadRoute } from '@/lib/uri'
 import { recordOf } from '@/lib/post'
 import { isPostReason, notificationColor, notificationIcon, urisToHydrate, visibleNotifications } from '@/lib/notificationItems'
