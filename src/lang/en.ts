@@ -411,6 +411,14 @@ const en: Messages = {
     title: 'Notifications',
     unread: '{n} unread notifications',
     yourPost: 'your post',
+    filtersLabel: 'Notification types',
+    filters: {
+      all: 'All',
+      replies: 'Replies & quotes',
+      mentions: 'Mentions',
+      follows: 'Follows',
+      subscribed: 'New posts',
+    },
     reasons: {
       like: 'liked your post',
       'like-via-repost': 'liked your repost',
@@ -533,6 +541,7 @@ const en: Messages = {
       profileSelfLabels: 'Self-labels on the profile edit screen (mark your account as adult content)',
       timedBlock: 'Timed blocks (turning this off also stops automatic unblocking)',
       notificationBlock: 'Mute or block people straight from notifications (notification menu)',
+      notificationFilter: 'Tabs to filter notifications by type (replies and quotes, mentions, follows, …)',
       starterPackOptOut: 'Ask to be removed from the public view of starter packs (when you are added as a member)',
     },
     locale: 'Display language',

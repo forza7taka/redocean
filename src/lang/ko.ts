@@ -411,6 +411,14 @@ const ko: Messages = {
     title: '알림',
     unread: '읽지 않은 알림 {n}개',
     yourPost: '내 게시물',
+    filtersLabel: '알림 종류',
+    filters: {
+      all: '전체',
+      replies: '답글·인용',
+      mentions: '멘션',
+      follows: '팔로우',
+      subscribed: '새 게시물',
+    },
     reasons: {
       like: '님이 내 게시물에 좋아요를 눌렀어요',
       'like-via-repost': '님이 내 재게시에 좋아요를 눌렀어요',
@@ -531,6 +539,7 @@ const ko: Messages = {
       profileSelfLabels: '프로필 편집 화면의 자체 라벨 (내 계정을 성인 콘텐츠로 표시)',
       timedBlock: '기간 지정 차단 (끄면 자동 차단 해제도 멈춰요)',
       notificationBlock: '알림에서 바로 뮤트·차단 (알림 메뉴)',
+      notificationFilter: '알림 화면에서 종류별로 거르는 탭 (답글·인용, 멘션, 팔로우 등)',
       starterPackOptOut: '스타터 팩의 공개 표시에서 나를 빼 달라고 요청 (멤버로 추가되었을 때)',
     },
     locale: '표시 언어',

@@ -409,6 +409,14 @@ const ja = {
     title: '通知',
     unread: '未読の通知 {n} 件',
     yourPost: 'あなたの投稿',
+    filtersLabel: '通知の種類',
+    filters: {
+      all: 'すべて',
+      replies: '返信・引用',
+      mentions: 'メンション',
+      follows: 'フォロー',
+      subscribed: '新着投稿',
+    },
     reasons: {
       like: 'があなたの投稿にいいねしました',
       'like-via-repost': 'があなたのリポストにいいねしました',
@@ -531,6 +539,7 @@ const ja = {
       profileSelfLabels: 'プロフィール編集画面の自己ラベル（自分のアカウントを成人向けと申告）',
       timedBlock: '期限付きブロック（オフにすると期限での解除も止まります）',
       notificationBlock: '通知の相手をそのままミュート・ブロック（通知のメニュー）',
+      notificationFilter: '通知の画面で種類ごとに絞り込むタブ（返信・引用、メンション、フォローなど）',
       starterPackOptOut: 'スターターパックの公開の表示から自分を外してもらう（メンバーに入れられたとき）',
     },
     locale: '表示言語',

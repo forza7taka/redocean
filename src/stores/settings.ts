@@ -133,6 +133,8 @@ export const useSettingsStore = defineStore('settings', {
       timedMute: true,
       /** 弱いミュート (フィードだけ隠し、返信・通知は残す。端末に保存) */
       softMute: true,
+      /** 通知の画面の種類のタブ (すべて・返信と引用・メンション・フォロー・新着投稿) */
+      notificationFilter: true,
       /** ドメインのミュート (特定のサイトへのリンクを含む投稿をフィードで隠す。端末に保存) */
       domainMute: true,
       /** マルチカラム (デッキ) 表示 (メニューの「デッキ」) */
@@ -307,6 +309,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'keyboardShortcuts',
       'externalDetails',
       'threadTopButton',
+      'notificationFilter',
     ],
   },
   {

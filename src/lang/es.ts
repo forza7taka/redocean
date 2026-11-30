@@ -418,6 +418,14 @@ const es: Messages = {
     title: 'Notificaciones',
     unread: '{n} notificaciones sin leer',
     yourPost: 'tu publicación',
+    filtersLabel: 'Tipos de notificación',
+    filters: {
+      all: 'Todas',
+      replies: 'Respuestas y citas',
+      mentions: 'Menciones',
+      follows: 'Seguidores',
+      subscribed: 'Publicaciones nuevas',
+    },
     reasons: {
       like: 'indicó que le gusta tu publicación',
       'like-via-repost': 'indicó que le gusta tu republicación',
@@ -546,6 +554,7 @@ const es: Messages = {
       profileSelfLabels: 'Autoetiquetas en la edición del perfil (marcar tu cuenta como contenido para adultos)',
       timedBlock: 'Bloqueos temporales (al desactivarlo también se detiene el desbloqueo automático)',
       notificationBlock: 'Silenciar o bloquear directamente desde las notificaciones (menú de la notificación)',
+      notificationFilter: 'Pestañas para filtrar las notificaciones por tipo (respuestas y citas, menciones, seguidores, …)',
       starterPackOptOut: 'Pedir que te quiten de la vista pública de los packs de inicio (cuando te añaden como miembro)',
     },
     locale: 'Idioma de la interfaz',

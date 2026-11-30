@@ -418,6 +418,14 @@ const fr: Messages = {
     title: 'Notifications',
     unread: '{n} notifications non lues',
     yourPost: 'votre post',
+    filtersLabel: 'Types de notifications',
+    filters: {
+      all: 'Toutes',
+      replies: 'Réponses et citations',
+      mentions: 'Mentions',
+      follows: 'Abonnements',
+      subscribed: 'Nouveaux posts',
+    },
     reasons: {
       like: 'a aimé votre post',
       'like-via-repost': 'a aimé votre republication',
@@ -544,6 +552,7 @@ const fr: Messages = {
       profileSelfLabels: 'Auto-étiquettes dans la modification du profil (signaler votre compte comme contenu pour adultes)',
       timedBlock: 'Blocages temporaires (désactiver ceci arrête aussi le déblocage automatique)',
       notificationBlock: 'Masquer ou bloquer directement depuis les notifications (menu de la notification)',
+      notificationFilter: 'Onglets pour filtrer les notifications par type (réponses et citations, mentions, abonnements, …)',
       starterPackOptOut: 'Demander à être retiré de l’affichage public des kits de démarrage (si l’on vous y a ajouté)',
     },
     locale: 'Langue d’affichage',
