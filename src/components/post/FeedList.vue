@@ -27,14 +27,16 @@
       />
     </template>
     <p v-if="paused && !done" class="feed-list__paused text-body-small text-medium-emphasis">{{ $t('feedReading.paused') }}</p>
-    <p v-else-if="filterPaused && !done" class="feed-list__paused text-body-small text-medium-emphasis">{{ $t('feedFilter.paused') }}</p>
+    <p v-else-if="guard.paused.value && !done" class="feed-list__paused text-body-small text-medium-emphasis">
+      {{ $t('feedFilter.paused') }}
+    </p>
     <InfiniteLoader
       :loading="loading"
       :done="done"
       :error="error"
       :empty="visibleItems.length === 0"
       :empty-text="emptyText"
-      :auto="paused || filterPaused ? false : undefined"
+      :auto="paused || guard.paused.value ? false : undefined"
       @load="onLoad"
     />
   </div>
@@ -52,6 +54,7 @@ import type { BskyFeedViewPreference } from '@atproto/api'
 import type { FeedViewPost, PostView } from '@/types'
 import { isDomainMuted, mutedDomainsOf } from '@/lib/domainMute'
 import { feedFilterPredicate } from '@/lib/feedFilter'
+import { useAutoLoadGuard } from '@/lib/autoLoadGuard'
 import type { FeedContentFilter } from '@/lib/feedFilter'
 import { hasImageWithoutAlt } from '@/lib/post'
 import { isSoftMutedItem, softMutedDids } from '@/lib/mutes'
@@ -128,13 +131,16 @@ const visibleItems = computed(() => {
   })
 })
 
+// 絞り込み (#172) が効いているか。絞り込み中は隠れた投稿まで既読にしないよう、既読位置を使わない
+const filterActive = computed(() => settings.features.feedFilter && props.contentFilter !== 'all')
+
 // 既読位置 (TODO #64)
 const { t } = useI18n()
 const toast = useToast()
 const root = ref<HTMLElement | null>(null)
 const divider = ref<HTMLElement[]>([])
 const reading = useReadMarker({
-  id: () => (settings.display.markLastRead && props.readMarkerId ? props.readMarkerId : null),
+  id: () => (settings.display.markLastRead && props.readMarkerId && !filterActive.value ? props.readMarkerId : null),
   items: () => visibleItems.value,
   root,
 })
@@ -142,33 +148,23 @@ const reading = useReadMarker({
 const paused = computed(() => settings.display.stopAtLastRead && reading.enabled.value && reading.dividerAt.value >= 0)
 const resuming = ref(false)
 
-// 絞り込み (#172) に合う投稿が続けて見つからないときは、自動の読み込みを止める (延々と取得し続けないように)
-const FILTER_MAX_BARREN_LOADS = 3
-const filterActive = computed(() => settings.features.feedFilter && props.contentFilter !== 'all')
-/** 絞り込みに合う投稿が増えなかった読み込みの回数 */
-const barren = ref(0)
-const filterPaused = computed(() => filterActive.value && barren.value >= FILTER_MAX_BARREN_LOADS)
-let visibleBefore = 0
-watch(
-  () => props.loading,
-  (loading, was) => {
-    if (loading) {
-      visibleBefore = visibleItems.value.length
-      return
-    }
-    if (!was || !filterActive.value) return
-    barren.value = visibleItems.value.length > visibleBefore ? 0 : barren.value + 1
-  },
-)
-watch(filterActive, () => (barren.value = 0))
+// 絞り込みに合う投稿が続けて見つからないときは、自動の読み込みを止める (延々と取得し続けないように)。
+// 無限スクロールがオフのときは数えない。読み込み直し (件数が減る) のあとは数え直す
+const guard = useAutoLoadGuard({
+  active: () => filterActive.value,
+  auto: () => settings.features.infiniteScroll,
+  loading: () => props.loading,
+  shown: () => visibleItems.value.length,
+  loaded: () => props.items.length,
+})
 watch(
   () => props.contentFilter,
-  () => (barren.value = 0),
+  () => guard.reset(),
 )
 
 function onLoad() {
   // 止めているときの読み込みはボタンを押したもの。もう数回は自動で読み込む
-  if (filterPaused.value) barren.value = 0
+  guard.resume()
   emit('load')
 }
 

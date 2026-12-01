@@ -17,11 +17,13 @@
             :aria-label="$t('feedFilter.button', { name: $t(`feedFilter.options.${currentFilter}`) })"
           />
         </template>
-        <v-list density="compact" :aria-label="$t('feedFilter.title')">
-          <v-list-subheader>{{ $t('feedFilter.title') }}</v-list-subheader>
+        <!-- 選択状態は menuitemradio と aria-checked で伝える -->
+        <v-list density="compact" role="menu" :aria-label="$t('feedFilter.title')">
           <v-list-item
             v-for="f in FEED_CONTENT_FILTERS"
             :key="f"
+            role="menuitemradio"
+            :aria-checked="currentFilter === f ? 'true' : 'false'"
             :title="$t(`feedFilter.options.${f}`)"
             :prepend-icon="currentFilter === f ? 'mdi-check' : 'mdi-blank'"
             :active="currentFilter === f"
@@ -31,8 +33,8 @@
       </v-menu>
       <v-btn v-if="all" icon="mdi-cog-outline" variant="text" :to="{ name: 'customFeedSort' }" :aria-label="$t('feeds.manage')" />
     </div>
-    <div v-if="filterAvailable && currentFilter !== 'all'" class="home-filter" role="status">
-      <span class="home-filter__text">{{ $t(`feedFilter.active.${currentFilter}`) }}</span>
+    <div v-if="filterAvailable && currentFilter !== 'all'" class="home-filter">
+      <span class="home-filter__text" role="status">{{ $t(`feedFilter.active.${currentFilter}`) }}</span>
       <v-btn variant="text" size="small" color="primary" @click="setFilter('all')">{{ $t('feedFilter.clear') }}</v-btn>
     </div>
     <div v-if="!tabs.length && bsky.prefs" class="pa-6 text-center">

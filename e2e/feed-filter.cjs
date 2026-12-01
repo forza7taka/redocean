@@ -55,6 +55,12 @@ async function everyPost(page, kind) {
     await filterButton(page).click()
     await page.waitForTimeout(300)
     await auditHere(page, 'PC: 絞り込みのメニュー')
+    const radios = page.locator('.v-overlay--active [role="menuitemradio"]')
+    check((await radios.count()) === 4, 'PC: 絞り込みの項目は menuitemradio')
+    check(
+      (await page.locator('.v-overlay--active [role="menuitemradio"][aria-checked="true"]').innerText()).includes('すべての投稿'),
+      'PC: 選んでいる項目は aria-checked',
+    )
     await page.screenshot({ path: `${OUT}/feed-filter-pc-menu.png` })
     await page.keyboard.press('Escape')
     await page.waitForTimeout(300)
@@ -138,6 +144,71 @@ async function everyPost(page, kind) {
     check((await filterButton(page).count()) === 0, 'PC: オフにするとボタンが消える')
     check((await page.locator('.home-filter').count()) === 0, 'PC: オフにすると絞り込み中の表示も消える')
     check(errors.length === 0, 'PC: ページのエラーなし', errors)
+  }
+
+  // 既読位置 (markLastRead) と絞り込み: 絞り込み中にスクロールしても既読の位置を進めない (レビューの指摘 1)
+  {
+    const { page, errors } = await login(browser, { width: 1280 })
+    // 既読の位置がない状態から始め、絞り込みを選ぶまでタイムラインを返さない
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('redocean-settings') || '{}')
+      s.display = { ...(s.display || {}), markLastRead: true }
+      localStorage.setItem('redocean-settings', JSON.stringify(s))
+      localStorage.removeItem('redocean-read-markers')
+    })
+    let release
+    const gate = new Promise((r) => (release = r))
+    await page.route('https://mock.pds.test/xrpc/app.bsky.feed.getTimeline**', async (route) => {
+      await gate
+      return route.fallback()
+    })
+    await page.reload()
+    await page.waitForTimeout(1500)
+    const markers = () => page.evaluate(() => localStorage.getItem('redocean-read-markers'))
+    const before = await markers()
+    await choose(page, '画像・動画だけ')
+    release()
+    await page.waitForTimeout(3000)
+    for (let i = 0; i < 6; i++) {
+      await page.mouse.wheel(0, 1500)
+      await page.waitForTimeout(500)
+    }
+    await page.waitForTimeout(1500)
+    const after = await markers()
+    check(!(after ?? '').includes('timeline:following'), '既読: 絞り込み中のスクロールでは既読の位置を進めない', [before, after])
+    // 解除すると、また既読の位置を進める
+    await page.getByRole('button', { name: '解除' }).click()
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForTimeout(1000)
+    for (let i = 0; i < 3; i++) {
+      await page.mouse.wheel(0, 800)
+      await page.waitForTimeout(500)
+    }
+    await page.waitForTimeout(1500)
+    check(((await markers()) ?? '').includes('timeline:following'), '既読: 解除すると既読の位置を進める', await markers())
+    check(errors.length === 0, '既読: ページのエラーなし', errors)
+  }
+
+  // 無限スクロールがオフ: ボタンで読み込むだけなので、止める表示は出さない (レビューの指摘 8)
+  {
+    const { page, errors } = await login(browser, { width: 1280 })
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('redocean-settings') || '{}')
+      s.features = { ...(s.features || {}), infiniteScroll: false }
+      localStorage.setItem('redocean-settings', JSON.stringify(s))
+    })
+    await page.reload()
+    await page.waitForTimeout(3000)
+    await choose(page, 'たまに投稿する人だけ')
+    for (let i = 0; i < 4; i++) {
+      await page.locator('.infinite-loader').getByRole('button', { name: 'さらに読み込む' }).click()
+      await page.waitForTimeout(2500)
+    }
+    check(
+      (await page.getByText('絞り込みに合う投稿が続けて見つからないため、自動の読み込みを止めました').count()) === 0,
+      '無限スクロールがオフ: 止めた表示は出さない',
+    )
+    check(errors.length === 0, '無限スクロールがオフ: ページのエラーなし', errors)
   }
 
   // 読み込みの失敗: 絞り込み中でも再読み込みのボタンが出る
