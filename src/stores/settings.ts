@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import type { AccountPrefs, AppLocale, Handed, PushPrefs } from '@/types'
 import type { DeckColumn } from '@/lib/deck'
 import { withNote } from '@/lib/profileNotes'
+import { migrateLegacyHiddenReposters } from '@/stores/hiddenReposters'
 import type { ProfileNotes } from '@/lib/profileNotes'
 
 export interface SyncState {
@@ -216,8 +217,6 @@ export const useSettingsStore = defineStore('settings', {
     softMutes: {} as Record<string, SoftMuteEntry[]>,
     /** ミュートしたドメイン (アカウントの DID → ドメイン名)。端末にだけ保存する (#193) */
     mutedDomains: {} as Record<string, string[]>,
-    /** リポストを隠す相手 (アカウントの DID → 相手)。誰をどうしたかに当たるため端末にだけ保存する (#104) */
-    hiddenReposters: {} as Record<string, SoftMuteEntry[]>,
     /** アカウントごとの設定 (キーは DID) */
     accountPrefs: {} as Record<string, Partial<AccountPrefs>>,
     /** デッキ表示の列 (アカウントごと。キーは DID)。検索語などを含むため設定の同期には含めない */
@@ -255,6 +254,9 @@ export const useSettingsStore = defineStore('settings', {
   persist: {
     key: 'redocean-settings',
     storage: localStorage,
+    // 以前ここに保存していたリポストを隠す相手 (#104) は redocean-hidden-reposters に移す
+    beforeHydrate: () => migrateLegacyHiddenReposters(),
+    omit: ['hiddenReposters'],
   },
 })
 
