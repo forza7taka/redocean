@@ -576,6 +576,10 @@ const fr: Messages = {
       starterPackOptOut: 'Demander à être retiré de l’affichage public des kits de démarrage (si l’on vous y a ajouté)',
       notificationGroup: 'Regrouper les « j’aime » et republications d’un même post en une seule notification (notifications et deck)',
       notificationFollowingOnly: 'Interrupteur dans les notifications pour n’afficher que les personnes que vous suivez',
+      repostFilter:
+        'Masquer les reposts et les citations dans les listes et les fils personnalisés, et masquer les reposts de certaines personnes (enregistrées sur cet appareil)',
+      threadReader:
+        'Lire un fil d’une traite (seulement les publications successives de l’auteur, comme un seul texte ; accès depuis le fil)',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -766,6 +770,36 @@ const fr: Messages = {
     addMembers: 'Rechercher des comptes à ajouter',
     searchResults: 'Résultats de recherche',
     removeMember: 'Retirer {name} de la liste',
+  },
+  threadReader: {
+    title: 'Lire d’une traite',
+    open: 'Lire d’une traite (seulement le fil de l’auteur)',
+    openThread: 'Voir le fil',
+    disabled: 'La lecture d’une traite est désactivée dans les réglages.',
+    count: '{n} publications de l’auteur',
+    part: 'Partie {n}',
+    headCut:
+      'Il y a des publications antérieures, mais elles ont été supprimées ou ne peuvent pas être affichées ; la lecture commence donc ici.',
+    branched: 'Les réponses de l’auteur se ramifient. La suite écrite en premier est affichée.',
+    truncated: 'Le fil est long : seules les {n} premières publications sont affichées.',
+    continue: 'Continuer dans le fil',
+  },
+  repostFilter: {
+    feedMenu: 'Options d’affichage du fil',
+    feed: {
+      hideReposts: 'Masquer les reposts',
+      hideQuotePosts: 'Masquer les citations',
+    },
+    hideBy: 'Masquer les reposts de cette personne',
+    showBy: 'Afficher les reposts de cette personne',
+    hidden: 'Les reposts de cette personne ne seront plus affichés dans les fils',
+    shown: 'Les reposts de cette personne seront affichés',
+    full: 'Jusqu’à {n} personnes',
+    listTitle: 'Personnes dont les reposts sont masqués',
+    listHelp:
+      'Les reposts de ces personnes ne sont pas affichés dans les fils. Leurs propres publications et citations restent visibles, de même que les reposts de vos publications. Cette liste est enregistrée uniquement sur cet appareil et ne s’applique pas aux autres (elle n’est pas incluse dans la synchronisation publique des réglages).',
+    none: 'Vous ne masquez les reposts de personne',
+    remove: 'Afficher les reposts de {name}',
   },
   domainMute: {
     title: 'Domaines masqués',

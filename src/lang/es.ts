@@ -579,6 +579,9 @@ const es: Messages = {
       notificationGroup:
         'Agrupar en una sola notificación los «me gusta» y republicaciones de la misma publicación (notificaciones y columnas)',
       notificationFollowingOnly: 'Interruptor en las notificaciones para mostrar solo a las personas que sigues',
+      repostFilter:
+        'Ocultar reposts y citas en listas y feeds personalizados, y ocultar los reposts de personas concretas (se guardan en este dispositivo)',
+      threadReader: 'Leer un hilo de corrido (solo las publicaciones seguidas del autor, como un texto; acceso desde la pantalla del hilo)',
     },
     locale: 'Idioma de la interfaz',
     localeAuto: 'Usar el ajuste del dispositivo',
@@ -769,6 +772,35 @@ const es: Messages = {
     addMembers: 'Buscar usuarios para añadir',
     searchResults: 'Resultados de búsqueda',
     removeMember: 'Quitar a {name} de la lista',
+  },
+  threadReader: {
+    title: 'Leer de corrido',
+    open: 'Leer de corrido (solo el hilo del autor)',
+    openThread: 'Ver el hilo',
+    disabled: 'La lectura de hilos de corrido está desactivada en los ajustes.',
+    count: '{n} publicaciones del autor',
+    part: 'Parte {n}',
+    headCut: 'Hay publicaciones anteriores, pero se eliminaron o no se pueden mostrar, así que empieza aquí.',
+    branched: 'Las respuestas del autor se bifurcan. Se muestra la continuación escrita primero.',
+    truncated: 'El hilo es largo; solo se muestran las primeras {n} publicaciones.',
+    continue: 'Seguir en el hilo',
+  },
+  repostFilter: {
+    feedMenu: 'Opciones de visualización del feed',
+    feed: {
+      hideReposts: 'Ocultar reposts',
+      hideQuotePosts: 'Ocultar citas',
+    },
+    hideBy: 'Ocultar los reposts de esta persona',
+    showBy: 'Mostrar los reposts de esta persona',
+    hidden: 'Los reposts de esta persona no se mostrarán en los feeds',
+    shown: 'Se mostrarán los reposts de esta persona',
+    full: 'Hasta {n} personas',
+    listTitle: 'Personas con reposts ocultos',
+    listHelp:
+      'Los reposts de estas personas no se muestran en los feeds. Sus propias publicaciones y citas sí se muestran, al igual que los reposts de tus publicaciones. Esta lista solo se guarda en este dispositivo y no se aplica en otros (no se incluye en la sincronización pública de ajustes).',
+    none: 'No estás ocultando los reposts de nadie',
+    remove: 'Mostrar los reposts de {name}',
   },
   domainMute: {
     title: 'Dominios silenciados',

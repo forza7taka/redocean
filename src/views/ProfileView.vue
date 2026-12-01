@@ -95,6 +95,12 @@
                     @click="onSoftMute"
                   />
                   <v-list-item
+                    v-if="settings.features.repostFilter"
+                    :prepend-icon="repostsHidden ? 'mdi-repeat' : 'mdi-repeat-off'"
+                    :title="repostsHidden ? $t('repostFilter.showBy') : $t('repostFilter.hideBy')"
+                    @click="onHideReposts"
+                  />
+                  <v-list-item
                     :prepend-icon="profile.viewer?.blocking ? 'mdi-account-lock-open' : 'mdi-account-cancel'"
                     :title="profile.viewer?.blocking ? $t('profile.unblock') : $t('profile.block')"
                     :subtitle="blockExpiryText"
@@ -280,6 +286,7 @@
             :done="done"
             :error="feedError"
             :domain-mute="false"
+            :hide-reposters="false"
             @load="loadMore"
             @deleted="(uri) => remove((i) => i.post.uri === uri)"
           />
@@ -293,6 +300,7 @@
           :error="feedError"
           :soft-mute="false"
           :domain-mute="false"
+          :hide-reposters="false"
           @load="loadMore"
           @deleted="(uri) => remove((i) => i.post.uri === uri)"
         />
@@ -363,6 +371,7 @@ import { toggleFollow, toggleMute, toggleBlock, unfollowByDid } from '@/lib/acti
 import AddToListDialog from '@/components/lists/AddToListDialog.vue'
 import MuteDurationDialog from '@/components/common/MuteDurationDialog.vue'
 import BlockDialog from '@/components/common/BlockDialog.vue'
+import { isRepostHidden, MAX_HIDDEN_REPOSTERS, setRepostsHidden } from '@/lib/repostFilter'
 import { blockExpiryOf, blockFor, isSoftMuted, muteExpiryOf, muteFor, setBlockExpiry, setMuteExpiry, setSoftMute } from '@/lib/mutes'
 import type { MuteDuration } from '@/lib/mutes'
 import { profileModeration, uiOf, causeLabels } from '@/lib/moderation'
@@ -658,6 +667,17 @@ function onSoftMute() {
   const on = !softMuted.value
   setSoftMute(accounts.activeDid, target, on)
   toast.success(t(on ? 'moderationPlus.softMuted' : 'moderationPlus.softUnmuted'))
+}
+
+// この人のリポストを隠す (#104)。端末にだけ保存する
+const repostsHidden = computed(() => Boolean(profile.value && isRepostHidden(accounts.activeDid, profile.value.did)))
+function onHideReposts() {
+  const target = profile.value
+  if (!target) return
+  const on = !repostsHidden.value
+  const result = setRepostsHidden(accounts.activeDid, target, on)
+  if (result === 'full') toast.error(t('repostFilter.full', { n: MAX_HIDDEN_REPOSTERS }))
+  else if (result === 'ok') toast.success(t(on ? 'repostFilter.hidden' : 'repostFilter.shown'))
 }
 
 // ブロックは期間を選ぶダイアログ (#107)、解除は確認ダイアログを開く

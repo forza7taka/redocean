@@ -6,7 +6,8 @@
       :loading="loading"
       :done="done"
       :error="error"
-      :view-prefs="column.type === 'timeline' ? bsky.homeFeedViewPrefs : null"
+      :view-prefs="viewPrefs"
+      :hide-reposters="column.type !== 'author'"
       @show-pending="showPending"
       @load="loadMore"
       @deleted="(uri) => remove((i) => i.post.uri === uri)"
@@ -15,18 +16,24 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import FeedList from '@/components/post/FeedList.vue'
 import { useAgent } from '@/lib/agent'
 import { columnFetcher } from '@/lib/deck'
 import type { DeckColumn } from '@/lib/deck'
 import { useFeed } from '@/lib/useFeed'
-import { useBskyStore } from '@/stores/bsky'
+import { viewPrefsForFeed } from '@/lib/repostFilter'
 import type { FeedViewPost } from '@/types'
 
 // デッキの 1 列 (タイムライン・フィード・リスト・ユーザーの投稿・検索)。列の中だけでスクロールする
 const props = defineProps<{ column: DeckColumn }>()
-const bsky = useBskyStore()
+// Following はホームの設定、カスタムフィード・リストはフィードごとのリポスト・引用の設定 (#104)
+const viewPrefs = computed(() => {
+  const c = props.column
+  if (c.type === 'timeline') return viewPrefsForFeed({ type: 'timeline', value: 'following' })
+  if ((c.type === 'feed' || c.type === 'list') && c.uri) return viewPrefsForFeed({ type: c.type, value: c.uri })
+  return null
+})
 const body = ref<HTMLElement | null>(null)
 
 const { items, pending, loading, done, error, loadMore, showPending, remove, reset } = useFeed<FeedViewPost>(

@@ -195,6 +195,10 @@ export const useSettingsStore = defineStore('settings', {
       notificationGroup: true,
       /** 通知の画面の「フォロー中の人だけ」のスイッチ (#114) */
       notificationFollowingOnly: true,
+      /** リスト・カスタムフィードでリポスト・引用を隠す切り替え (Bluesky の feedViewPref) と、人ごとにリポストを隠す (端末に保存) (#104) */
+      repostFilter: true,
+      /** スレッドの通し読み (作者の連投だけを 1 つの文章として読む。スレッド画面の入口) (#167) */
+      threadReader: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -216,6 +220,8 @@ export const useSettingsStore = defineStore('settings', {
     softMutes: {} as Record<string, SoftMuteEntry[]>,
     /** ミュートしたドメイン (アカウントの DID → ドメイン名)。端末にだけ保存する (#193) */
     mutedDomains: {} as Record<string, string[]>,
+    /** リポストを隠す相手 (アカウントの DID → 相手)。誰をどうしたかに当たるため端末にだけ保存する (#104) */
+    hiddenReposters: {} as Record<string, SoftMuteEntry[]>,
     /** アカウントごとの設定 (キーは DID) */
     accountPrefs: {} as Record<string, Partial<AccountPrefs>>,
     /** デッキ表示の列 (アカウントごと。キーは DID)。検索語などを含むため設定の同期には含めない */
@@ -316,6 +322,8 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'notificationFilter',
       'notificationGroup',
       'notificationFollowingOnly',
+      'repostFilter',
+      'threadReader',
     ],
   },
   {
