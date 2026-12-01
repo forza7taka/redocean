@@ -79,3 +79,8 @@
 - 手元のテスト用 PDS (0.6.1) で、redocean の権限 (`OAUTH_SCOPE_WITH_SPACES`) でブラウザの OAuth ログインをした。
   - 同意画面に「Spaces」の欄が出た (英語のまま。「All org.forza7.redocean.circle spaces: Read」など)。
   - 付与された権限で `hasSpaceScopes` が真になった。自分だけのスペースの作成・設定のレコードの読み書き・ブックマークの一覧、メンバー制のスペース (circle・group) の作成ができた。
+
+## 別件: 通知が 320px で切れる (#224)
+
+- #217・#218 を手元の PDS で確かめたとき (ui-verifier)、320px の画面で通知 (「設定を読み込みました」など) の左端が画面の外に切れていた (.v-snackbar__wrapper が幅 344px で left=-32)。ページの横スクロールは出ないため、これまでの検査では見つからなかった。
+- Vuetify の最小幅 344px を、画面の幅 - 16px までに抑えた (src/styles/dads.css)。通知の位置そのもの (#155) は変えていない。

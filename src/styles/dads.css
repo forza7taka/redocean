@@ -380,6 +380,9 @@ h3 {
 .v-snackbar__wrapper {
   border-radius: var(--border-radius-8) !important;
   box-shadow: var(--elevation-3) !important;
+
+  /* Vuetify の最小幅 344px のままだと、320px の画面で左端が切れる (#224) */
+  min-width: min(344px, calc(100vw - 16px)) !important;
 }
 
 /* 区切り線・境界 */
