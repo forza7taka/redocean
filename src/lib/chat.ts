@@ -1,3 +1,4 @@
+import { RichText } from '@atproto/api'
 import type { Agent, ChatBskyActorDefs, ChatBskyConvoDefs } from '@atproto/api'
 import { useAgent } from '@/lib/agent'
 import { asError } from '@/types'
@@ -132,4 +133,163 @@ export function shouldGuardChatEmbed(senderDid: string, myDid: string | null, se
   if (senderDid === myDid) return false
   if (!embedHasMedia(embed)) return false
   return !sender?.viewer?.following
+}
+
+// ---- 返信 (#178) ----
+
+/** 吹き出しに出す返信先の要約。messageView.replyTo (union) を検証して読む */
+export type ReplyPreview =
+  | { kind: 'message'; id: string; senderDid: string; text: string; hasEmbed: boolean }
+  | { kind: 'deleted'; id: string | null; senderDid: string | null }
+  | { kind: 'beforeJoin' }
+
+/** 返信先の引用に出す本文の長さ (文字数。長いものは CSS でも 2 行に切る) */
+export const REPLY_EXCERPT_LENGTH = 120
+
+const nonEmpty = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null)
+
+/**
+ * messageView.replyTo を表示用に読む (#178)。他人が送ったデータなので型を確かめる。
+ * 未知の種類・形の崩れたものは null (返信先を出さない)。
+ */
+export function replyPreview(replyTo: unknown): ReplyPreview | null {
+  if (!replyTo || typeof replyTo !== 'object') return null
+  const r = replyTo as { $type?: unknown; id?: unknown; text?: unknown; sender?: { did?: unknown } | null; embed?: unknown }
+  switch (r.$type) {
+    case 'chat.bsky.convo.defs#messageView': {
+      const id = nonEmpty(r.id)
+      const senderDid = nonEmpty(r.sender?.did)
+      if (!id || !senderDid) return null
+      const text = typeof r.text === 'string' ? r.text : ''
+      return { kind: 'message', id, senderDid, text: excerpt(text), hasEmbed: Boolean(r.embed) }
+    }
+    case 'chat.bsky.convo.defs#deletedMessageView':
+      return { kind: 'deleted', id: nonEmpty(r.id), senderDid: nonEmpty(r.sender?.did) }
+    case 'chat.bsky.convo.defs#messageBeforeUserJoinedGroupView':
+      return { kind: 'beforeJoin' }
+    default:
+      return null
+  }
+}
+
+/** 引用に出す本文を短くする (改行は空白にまとめ、長いものは … で切る。サロゲートペアを分けない) */
+export function excerpt(text: string, max = REPLY_EXCERPT_LENGTH): string {
+  const flat = text.replace(/\s+/g, ' ').trim()
+  const chars = Array.from(flat)
+  return chars.length > max ? chars.slice(0, max).join('') + '…' : flat
+}
+
+/** chat.bsky.convo.sendMessage の message (chat.bsky.convo.defs#messageInput)。返信のときは replyTo を付ける */
+export function buildMessageInput(
+  text: string,
+  facets: ChatBskyConvoDefs.MessageInput['facets'],
+  replyToId?: string | null,
+): ChatBskyConvoDefs.MessageInput {
+  const input: ChatBskyConvoDefs.MessageInput = { text }
+  if (facets?.length) input.facets = facets
+  if (replyToId) input.replyTo = { messageId: replyToId }
+  return input
+}
+
+/** 返信先に選べるメッセージか (通常のメッセージだけ。削除済み・システムメッセージは不可) */
+export function canReplyTo(item: { $type?: string; id?: string } | null | undefined): boolean {
+  return Boolean(item && item.$type === 'chat.bsky.convo.defs#messageView' && item.id)
+}
+
+// ---- グループの管理 (#205) ----
+
+/** chat.bsky.convo.getConvoMembers の limit の上限 */
+export const MEMBERS_PAGE_LIMIT = 100
+/** グループ名の maxLength (chat.bsky.group.editGroup。lexicon の maxLength は UTF-8 のバイト数) */
+export const MAX_GROUP_NAME_LENGTH = 500
+
+export type MemberRole = 'owner' | 'standard' | null
+
+/** メンバーの役割 (chat.bsky.actor.defs#groupConvoMember の role)。分からなければ null */
+export function memberRole(member: ChatMember): MemberRole {
+  const kind = member.kind as { $type?: string; role?: string } | undefined
+  if (kind?.$type !== 'chat.bsky.actor.defs#groupConvoMember') return null
+  return kind.role === 'owner' || kind.role === 'standard' ? kind.role : null
+}
+
+/**
+ * グループを管理できるか (メンバーの追加・削除・名前の編集・ロックの解除)。
+ * lexicon の InsufficientRole の通り作成者 (owner) だけ。getConvoMembers で取った一覧に自分の役割があればそれも見る。
+ */
+export function canManageGroup(convo: ConvoView, myDid: string | null, fetched: ChatMember[] = []): boolean {
+  if (!groupInfo(convo) || !myDid) return false
+  if (isGroupOwner(convo, myDid)) return true
+  const me = fetched.find((m) => m.did === myDid)
+  return Boolean(me && memberRole(me) === 'owner')
+}
+
+/** メンバーを削除できるか: 作成者が、自分と作成者以外のメンバーに対して (自分は「会話から退出」で抜ける) */
+export function canRemoveMember(convo: ConvoView, myDid: string | null, member: ChatMember, fetched: ChatMember[] = []): boolean {
+  if (!canManageGroup(convo, myDid, fetched)) return false
+  return member.did !== myDid && memberRole(member) !== 'owner'
+}
+
+/** ロック中か (名前の編集・メンバーの追加は ConvoLocked で拒否される) */
+export function isGroupLocked(convo: ConvoView): boolean {
+  const group = groupInfo(convo)
+  return Boolean(group && group.lockStatus !== 'unlocked')
+}
+
+/**
+ * ロックを解除できるか: 作成者で、作成者によるロック (locked) のとき。
+ * locked-permanently と、モデレーションによるロック (lockStatusModerationOverride) は解除できない。
+ */
+export function canUnlockGroup(convo: ConvoView, myDid: string | null, fetched: ChatMember[] = []): boolean {
+  const group = groupInfo(convo)
+  if (!group || !canManageGroup(convo, myDid, fetched)) return false
+  return group.lockStatus === 'locked' && !group.lockStatusModerationOverride
+}
+
+/** あと何人追加できるか (groupConvo の memberLimit - memberCount)。分からなければ null (画面では制限しない) */
+export function remainingMemberSlots(convo: ConvoView): number | null {
+  const group = groupInfo(convo)
+  if (!group || !Number.isFinite(group.memberLimit) || !Number.isFinite(group.memberCount)) return null
+  return Math.max(0, group.memberLimit - group.memberCount)
+}
+
+/** グループ名の検証 (chat.bsky.group.editGroup: minLength 1・maxGraphemes 50・maxLength 500)。前後の空白は除いて送る */
+export function validateGroupName(name: string): 'required' | 'tooLong' | null {
+  const trimmed = name.trim()
+  if (!trimmed) return 'required'
+  if (new RichText({ text: trimmed }).graphemeLength > MAX_GROUP_NAME_GRAPHEMES) return 'tooLong'
+  if (new TextEncoder().encode(trimmed).length > MAX_GROUP_NAME_LENGTH) return 'tooLong'
+  return null
+}
+
+/** getConvoMembers のページを、重複を除いてつなぐ */
+export function mergeMembers(current: ChatMember[], incoming: ChatMember[]): ChatMember[] {
+  const seen = new Set(current.map((m) => m.did))
+  const added: ChatMember[] = []
+  for (const m of incoming) {
+    if (seen.has(m.did)) continue
+    seen.add(m.did)
+    added.push(m)
+  }
+  return [...current, ...added]
+}
+
+/** グループの管理の API のエラーを、画面の文言のキーにする (知らないエラーは null: サーバのメッセージを出す) */
+export function groupErrorKey(e: unknown): string | null {
+  switch (asError(e).error) {
+    case 'InsufficientRole':
+      return 'chat.group.notOwner'
+    case 'ConvoLocked':
+      return 'chat.group.lockedNotice'
+    case 'MemberLimitReached':
+      return 'chat.group.full'
+    case 'ConvoLockedByModeration':
+      return 'chat.group.moderationLocked'
+    default:
+      return null
+  }
+}
+
+/** 作成者を先頭にする (ほかは API の順のまま) */
+export function sortMembers(members: ChatMember[]): ChatMember[] {
+  return [...members.filter((m) => memberRole(m) === 'owner'), ...members.filter((m) => memberRole(m) !== 'owner')]
 }

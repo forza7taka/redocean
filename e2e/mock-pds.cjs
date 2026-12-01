@@ -71,13 +71,27 @@ const chat = {
   messages: {
     c1: [
       { $type: 'chat.bsky.convo.defs#messageView', id: 'm1', rev: '1', text: 'こんにちは！', sender: { did: ALICE.did }, sentAt: new Date(Date.now() - 3600e3).toISOString() },
+      // #178: 返信 (読み込んだメッセージへ・削除されたメッセージへ・読み込んでいない古いメッセージへ)
+      { $type: 'chat.bsky.convo.defs#messageView', id: 'm3', rev: '3', text: 'こんにちは、元気です', sender: { did: ME_P.did }, sentAt: new Date(Date.now() - 3000e3).toISOString(),
+        replyTo: { $type: 'chat.bsky.convo.defs#messageView', id: 'm1', rev: '1', text: 'こんにちは！', sender: { did: ALICE.did }, sentAt: new Date(Date.now() - 3600e3).toISOString() } },
+      { $type: 'chat.bsky.convo.defs#deletedMessageView', id: 'md1', rev: '4', sender: { did: ME_P.did }, sentAt: new Date(Date.now() - 2400e3).toISOString() },
+      { $type: 'chat.bsky.convo.defs#messageView', id: 'm4', rev: '5', text: '消えちゃった？', sender: { did: ALICE.did }, sentAt: new Date(Date.now() - 1800e3).toISOString(),
+        replyTo: { $type: 'chat.bsky.convo.defs#deletedMessageView', id: 'md1', rev: '4', sender: { did: ME_P.did }, sentAt: new Date(Date.now() - 2400e3).toISOString() } },
+      { $type: 'chat.bsky.convo.defs#messageView', id: 'm5', rev: '6', text: '前に話していた件です', sender: { did: ALICE.did }, sentAt: new Date(Date.now() - 1200e3).toISOString(),
+        replyTo: { $type: 'chat.bsky.convo.defs#messageView', id: 'm-old', rev: '0', text: 'ずっと前のメッセージ', sender: { did: ME_P.did }, sentAt: new Date(Date.now() - 90 * 86400e3).toISOString() } },
       { $type: 'chat.bsky.convo.defs#messageView', id: 'm2', rev: '2', text: 'redocean で DM できるようになった？', sender: { did: ALICE.did }, sentAt: new Date(Date.now() - 600e3).toISOString(), reactions: [{ value: '👍', sender: { did: ME_P.did }, createdAt: now() }] },
     ],
-    g1: [ { $type: 'chat.bsky.convo.defs#systemMessageView', id: 's1', rev: '1', sentAt: now(), data: { $type: 'chat.bsky.convo.defs#systemMessageDataMemberJoin', member: { did: ALICE.did }, role: 'standard' } } ],
+    g1: [
+      // #178: 参加する前のメッセージへの返信
+      { $type: 'chat.bsky.convo.defs#messageView', id: 'gm1', rev: '1', text: 'その件はこうしましょう', sender: { did: ALICE.did }, sentAt: now(), replyTo: { $type: 'chat.bsky.convo.defs#messageBeforeUserJoinedGroupView' } },
+      { $type: 'chat.bsky.convo.defs#systemMessageView', id: 's1', rev: '1', sentAt: now(), data: { $type: 'chat.bsky.convo.defs#systemMessageDataMemberJoin', member: { did: ALICE.did }, role: 'standard' } } ],
     // #97: フォローしていない相手 (Paul) から画像入りの投稿の埋め込み
     r1: [ { $type: 'chat.bsky.convo.defs#messageView', id: 'm9', rev: '1', text: 'はじめまして', sender: { did: 'did:plc:vpkhqolt662uhesyj6nxm7ys' }, sentAt: now() },
       { $type: 'chat.bsky.convo.defs#messageView', id: 'm10', rev: '2', text: 'これ見て', embed: { $type: 'app.bsky.embed.record#view', record: { $type: 'app.bsky.embed.record#viewRecord', uri: 'at://did:plc:vpkhqolt662uhesyj6nxm7ys/app.bsky.feed.post/3lembedimg0000', cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm', author: { did: 'did:plc:vpkhqolt662uhesyj6nxm7ys', handle: 'why.bsky.team', displayName: 'Paul' }, value: { $type: 'app.bsky.feed.post', text: '画像つきの投稿', createdAt: now() }, indexedAt: now(), embeds: [{ $type: 'app.bsky.embed.images#view', images: [{ thumb: 'https://cdn.bsky.app/img/feed_thumbnail/plain/did:plc:vpkhqolt662uhesyj6nxm7ys/bafkreia@jpeg', fullsize: 'https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:vpkhqolt662uhesyj6nxm7ys/bafkreia@jpeg', alt: '画像', aspectRatio: { width: 4, height: 3 } }] }] } }, sender: { did: 'did:plc:vpkhqolt662uhesyj6nxm7ys' }, sentAt: now() } ],
   },
+  // 次の呼び出しを失敗させる回数 (nsid の末尾 -> 回数)・応答を遅らせる時間 (nsid の末尾 -> ミリ秒)
+  failNext: {},
+  delay: {},
 }
 async function install(page, { log = [] } = {}) {
   await page.route('https://mock.pds.test/xrpc/**', async (route) => {
@@ -151,10 +165,26 @@ async function install(page, { log = [] } = {}) {
       }
       case 'chat.bsky.convo.sendMessage': {
         const body = JSON.parse(req.postData()); calls.push({ nsid, body })
-        const m = { $type: 'chat.bsky.convo.defs#messageView', id: 'n' + Date.now(), rev: String(Date.now()), text: body.message.text, facets: body.message.facets, sender: { did: ME_P.did }, sentAt: now() }
-        ;(chat.messages[body.convoId] ||= []).push(m)
+        if (chat.delay.sendMessage) await new Promise((r) => setTimeout(r, chat.delay.sendMessage))
+        if (chat.failNext.sendMessage > 0) { chat.failNext.sendMessage--; return json({ error: 'InternalServerError', message: 'mock failure' }, 500) }
+        const list = (chat.messages[body.convoId] ||= [])
+        let replyTo
+        if (body.message.replyTo) {
+          // 返信先は同じ会話の、削除されていないメッセージでなければならない (lexicon の ReplyTargetNotFound)
+          const parent = list.find((x) => x.id === body.message.replyTo.messageId && x.$type === 'chat.bsky.convo.defs#messageView')
+          if (!parent) return json({ error: 'ReplyTargetNotFound', message: 'reply target not found' }, 400)
+          const { replyTo: _r, reactions: _x, ...p } = parent
+          replyTo = p
+        }
+        const m = { $type: 'chat.bsky.convo.defs#messageView', id: 'n' + Date.now(), rev: String(Date.now()), text: body.message.text, facets: body.message.facets, sender: { did: ME_P.did }, sentAt: now(), ...(replyTo ? { replyTo } : {}) }
+        list.push(m)
         const { $type, ...view } = m
         return json(view)
+      }
+      case 'chat.bsky.convo.deleteMessageForSelf': {
+        // 自分の画面からだけ消す (サーバ上のメッセージは残す)
+        const body = JSON.parse(req.postData()); calls.push({ nsid, body })
+        return json({ id: body.messageId, rev: String(Date.now()), sender: { did: ME_P.did }, sentAt: now() })
       }
       case 'chat.bsky.convo.addReaction': {
         const body = JSON.parse(req.postData()); calls.push({ nsid, body })
@@ -184,6 +214,58 @@ async function install(page, { log = [] } = {}) {
       }
       case 'chat.bsky.convo.getConvoAvailability':
         return json({ canChat: true, convo: chat.convos[0] })
+      // グループの管理 (#205)。作成者 (ownerDid) だけが管理でき、ロック中は名前の変更・追加を拒否する (lexicon のエラー)
+      case 'chat.bsky.convo.getConvoMembers': {
+        const c = chat.convos.find((x) => x.id === url.searchParams.get('convoId'))
+        if (!c) return json({ error: 'InvalidConvo', message: 'not found' }, 400)
+        if (chat.failNext.getConvoMembers > 0) { chat.failNext.getConvoMembers--; return json({ error: 'InternalServerError', message: 'mock failure' }, 500) }
+        const limit = Number(url.searchParams.get('limit') || 50)
+        const from = Number(url.searchParams.get('cursor') || 0)
+        const all = c.members.map((m) => ({ ...m, kind: m.kind || { $type: 'chat.bsky.actor.defs#groupConvoMember', role: m.did === c.ownerDid ? 'owner' : 'standard' } }))
+        const page = all.slice(from, from + limit)
+        return json({ members: page, ...(from + limit < all.length ? { cursor: String(from + limit) } : {}) })
+      }
+      case 'chat.bsky.group.addMembers':
+      case 'chat.bsky.group.removeMembers':
+      case 'chat.bsky.group.editGroup':
+      case 'chat.bsky.convo.unlockConvo': {
+        const body = JSON.parse(req.postData()); calls.push({ nsid, body })
+        const short = nsid.split('.').pop()
+        if (chat.delay[short]) await new Promise((r) => setTimeout(r, chat.delay[short]))
+        if (chat.failNext[short] > 0) { chat.failNext[short]--; return json({ error: 'InternalServerError', message: 'mock failure' }, 500) }
+        const c = chat.convos.find((x) => x.id === body.convoId)
+        if (!c || c.kind.$type !== 'chat.bsky.convo.defs#groupConvo') return json({ error: 'InvalidConvo', message: 'not found' }, 400)
+        if (c.ownerDid !== ME) return json({ error: 'InsufficientRole', message: 'owner only' }, 400)
+        if (short === 'unlockConvo') {
+          if (c.kind.lockStatusModerationOverride) return json({ error: 'ConvoLockedByModeration', message: 'locked by moderation' }, 400)
+          c.kind = { ...c.kind, lockStatus: 'unlocked' }
+          return json({ convo: c })
+        }
+        if (short !== 'removeMembers' && c.kind.lockStatus !== 'unlocked') return json({ error: 'ConvoLocked', message: 'locked' }, 400)
+        if (short === 'editGroup') {
+          const graphemes = [...new Intl.Segmenter().segment(body.name || '')].length
+          if (!body.name || graphemes > 50 || Buffer.byteLength(body.name) > 500) return json({ error: 'InvalidRequest', message: 'Input/name must not be longer than 50 graphemes' }, 400)
+          c.kind = { ...c.kind, name: body.name }
+          return json({ convo: c })
+        }
+        if (short === 'removeMembers') {
+          c.members = c.members.filter((m) => !body.members.includes(m.did))
+          c.kind = { ...c.kind, memberCount: c.members.length }
+          return json({ convo: c })
+        }
+        // addMembers
+        const fresh = body.members.filter((did) => !c.members.some((m) => m.did === did))
+        if (c.members.length + fresh.length > c.kind.memberLimit) return json({ error: 'MemberLimitReached', message: 'member limit' }, 400)
+        const r = await fetch(`https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?${fresh.map((d) => 'actors=' + encodeURIComponent(d)).join('&')}`).catch(() => null)
+        const profiles = r && r.ok ? (await r.json()).profiles : []
+        const added = fresh.map((did) => {
+          const p = profiles.find((x) => x.did === did) || {}
+          return { did, handle: p.handle || 'handle.invalid', displayName: p.displayName, kind: { $type: 'chat.bsky.actor.defs#groupConvoMember', role: 'standard', addedBy: ME_P } }
+        })
+        c.members = [...c.members, ...added]
+        c.kind = { ...c.kind, memberCount: c.members.length }
+        return json({ convo: c, addedMembers: added })
+      }
       case 'chat.bsky.group.createGroup': {
         const body = JSON.parse(req.postData()); calls.push({ nsid, body }); return json({ convo: chat.convos[1] })
       }
