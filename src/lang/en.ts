@@ -1144,6 +1144,8 @@ const en: Messages = {
       needTwo: 'Available when two or more accounts are signed in.',
       off: 'This feature is turned off in settings.',
       note: 'Unlike the notifications screen, opening this does not mark them as read.',
+      openAsActive: "Links open as the account you are viewing ({'@'}{active}).",
+      switchAndOpen: "Switch to {'@'}{handle} and open",
     },
   },
 }

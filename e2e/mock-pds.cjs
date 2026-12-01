@@ -25,6 +25,10 @@ const multi = {
   writes: [],
   /** 応答を遅らせるアカウント (ミリ秒) */
   delay: {},
+  /** updateSeen で未読数を 0 にする */
+  resetUnreadOnSeen: false,
+  /** アカウントごとに getPosts の投稿の一部 (ラベル・本文など) を上書きする (DID -> 投稿 URI -> 上書き) */
+  postPatches: {},
 }
 /** リクエストの Authorization からアカウントの DID を読む (なければ自分) */
 function callerOf(req) {
@@ -175,6 +179,8 @@ async function install(page, { log = [] } = {}) {
         if (multi.notificationFail.has(caller)) return json({ error: 'InternalServerError', message: 'mock failure' }, 500)
         return json({ count: multi.unread[caller] ?? 0 })
       case 'app.bsky.notification.updateSeen':
+        // 複数アカウントの E2E では、既読にしたアカウントの未読数を 0 にする (ほかの E2E の未読数は変えない)
+        if (multi.resetUnreadOnSeen) multi.unread[caller] = 0
         return json({})
       case 'chat.bsky.convo.getUnreadCounts':
         proxies.add(req.headers()['atproto-proxy'])
@@ -411,9 +417,11 @@ async function install(page, { log = [] } = {}) {
       const r = await fetch(target, { headers: { 'atproto-accept-labelers': req.headers()['atproto-accept-labelers'] ?? '' } })
       let text = await r.text()
       // アカウントごとの viewer (返信・引用の制限、いいね・リポスト済み) を付ける (#106・#177)
-      if (nsid === 'app.bsky.feed.getPosts' && r.ok && multi.postViewers[caller]) {
+      if (nsid === 'app.bsky.feed.getPosts' && r.ok && (multi.postViewers[caller] || multi.postPatches[caller])) {
         const data = JSON.parse(text)
-        const viewers = multi.postViewers[caller]
+        const viewers = multi.postViewers[caller] || {}
+        const patches = multi.postPatches[caller] || {}
+        data.posts = (data.posts || []).map((p) => (patches[p.uri] ? { ...p, ...patches[p.uri] } : p))
         // '*' はすべての投稿に当てる (null は見えない投稿として返さない)
         const of = (uri) => (uri in viewers ? viewers[uri] : viewers['*'])
         data.posts = (data.posts || []).filter((p) => of(p.uri) !== null).map((p) => (of(p.uri) ? { ...p, viewer: { ...(p.viewer || {}), ...of(p.uri) } } : p))

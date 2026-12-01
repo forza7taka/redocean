@@ -1163,6 +1163,8 @@ const es: Messages = {
       needTwo: 'Disponible cuando hay dos o más cuentas con sesión iniciada.',
       off: 'Esta función está desactivada en los ajustes.',
       note: 'A diferencia de la pantalla de notificaciones, abrir esta no las marca como leídas.',
+      openAsActive: "Los enlaces se abren con la cuenta que estás viendo ({'@'}{active}).",
+      switchAndOpen: "Cambiar a {'@'}{handle} y abrir",
     },
   },
 }

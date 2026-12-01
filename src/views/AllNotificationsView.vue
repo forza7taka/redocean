@@ -82,9 +82,27 @@
                 }}</time></span
               >
             </p>
-            <router-link v-if="subjectOf(item.n)" :to="threadRoute(subjectOf(item.n)!.uri)" class="all-notif__subject">
-              {{ recordOf(subjectOf(item.n)!)?.text || $t('notification.yourPost') }}
-            </router-link>
+            <!-- 本文はモデレーション (ラベル・ミュートワード) を宛先のアカウントの設定で通す -->
+            <ContentWarning v-if="subjectOf(item)" :ui="subjectUi(item)" :allow-filter="!isPostReason(item.n.reason)">
+              <router-link :to="threadRoute(subjectOf(item)!.uri)" class="all-notif__subject">
+                {{ recordOf(subjectOf(item)!)?.text || $t('notification.yourPost') }}
+              </router-link>
+            </ContentWarning>
+            <!-- 宛先が表示中のアカウントでないときは、リンクを表示中のアカウントで開くことを示す -->
+            <div v-if="item.did !== accounts.activeDid" class="all-notif__open-as">
+              <span class="text-body-small">{{
+                $t('multiAccount.notifications.openAsActive', { active: accounts.active?.handle ?? '' })
+              }}</span>
+              <v-btn
+                size="small"
+                variant="text"
+                prepend-icon="mdi-account-switch-outline"
+                :loading="switching === item.key"
+                @click="switchAndOpen(item)"
+              >
+                {{ $t('multiAccount.notifications.switchAndOpen', { handle: accountOf(item.did)?.handle ?? item.did }) }}
+              </v-btn>
+            </div>
           </div>
         </div>
       </article>
@@ -94,22 +112,29 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, onMounted, reactive, ref, useId } from 'vue'
+import { computed, onActivated, onMounted, reactive, ref, useId, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { moderatePost } from '@atproto/api'
+import type { ModerationOpts } from '@atproto/api'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import PageHeader from '@/components/common/PageHeader.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
+import ContentWarning from '@/components/post/ContentWarning.vue'
 import { agentFor } from '@/lib/agent'
+import { activateAccount } from '@/lib/session'
+import { uiOf } from '@/lib/moderation'
+import { useCatchError } from '@/common/catchError'
 import { useFeed } from '@/lib/useFeed'
 import { formatDate, formatFullDate } from '@/lib/format'
 import { profileRoute, threadRoute } from '@/lib/uri'
 import { recordOf } from '@/lib/post'
 import { hasMultipleAccounts, signedInAccounts } from '@/lib/multiAccount'
-import { NotificationMerger, totalUnread } from '@/lib/multiNotifications'
+import { latestIndexedAt, NotificationMerger, totalUnread } from '@/lib/multiNotifications'
 import { isPostReason, notificationColor, notificationIcon, urisToHydrate, visibleNotifications } from '@/lib/notificationItems'
 import { useAccountsStore } from '@/stores/accounts'
-import { useBskyStore } from '@/stores/bsky'
+import { fetchPreferences, useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
 import { useToast } from '@/common/toast'
 import type { Notification, PostView } from '@/types'
@@ -121,6 +146,8 @@ const bsky = useBskyStore()
 const settings = useSettingsStore()
 const toast = useToast()
 const uid = useId()
+const router = useRouter()
+const { catchError } = useCatchError()
 
 const signedIn = computed(() => signedInAccounts(accounts.accounts))
 const enabled = computed(() => settings.features.allAccountNotifications && hasMultipleAccounts(accounts.accounts))
@@ -142,17 +169,47 @@ const textOf = (reason: string) => {
   return text === key ? t('notification.reasons.other') : text
 }
 
-/** 通知の対象の投稿 (投稿そのものの通知はその投稿、いいね・リポストは対象の自分の投稿) */
-const posts = reactive<Record<string, PostView>>({})
-function subjectOf(n: Notification): PostView | undefined {
-  return isPostReason(n.reason) ? posts[n.uri] : n.reasonSubject ? posts[n.reasonSubject] : undefined
-}
-
 interface Item {
   /** 宛先のアカウント */
   did: string
   key: string
   n: Notification
+}
+
+/**
+ * 通知の対象の投稿 (投稿そのものの通知はその投稿、いいね・リポストは対象の自分の投稿)。
+ * 宛先のアカウントから見た内容 (viewer・ラベル) なので、キーは `${did} ${uri}` でアカウントごとに分ける
+ */
+const posts = reactive<Record<string, PostView>>({})
+const postKey = (did: string, uri: string) => `${did} ${uri}`
+function subjectOf(item: Item): PostView | undefined {
+  const uri = isPostReason(item.n.reason) ? item.n.uri : item.n.reasonSubject
+  return uri ? posts[postKey(item.did, uri)] : undefined
+}
+
+/**
+ * アカウントごとのモデレーションの設定 (ラベラー・ラベルの扱い・ミュートワード)。
+ * 表示中のアカウントは読み込み済みの設定、それ以外は宛先のアカウントの preferences を読む。
+ * 読めなかったときは、表示中のアカウントの設定で判定する (何も隠さないよりは安全側)
+ */
+const modOpts = reactive<Record<string, ModerationOpts>>({})
+function optsFor(did: string): ModerationOpts | null {
+  if (did === accounts.activeDid) return bsky.moderationOpts
+  return modOpts[did] ?? bsky.moderationOpts
+}
+function subjectUi(item: Item) {
+  const post = subjectOf(item)
+  const opts = optsFor(item.did)
+  if (!post || !opts) return null
+  try {
+    return uiOf(moderatePost(post, opts), 'contentList')
+  } catch {
+    return null
+  }
+}
+/** 投稿そのものの通知 (返信・メンション・引用) で、隠す判定 (filter) のものは出さない (通知の画面と同じ) */
+function isFiltered(item: Item): boolean {
+  return isPostReason(item.n.reason) && Boolean(subjectUi(item)?.filter)
 }
 
 /** アカウントごとの未読の数 (null は取得できなかった) */
@@ -169,12 +226,21 @@ function createMerger() {
       id: a.did,
       fetch: async (cursor?: string) => {
         const agent = await agentFor(a.did)
+        // 宛先のアカウントのモデレーションの設定 (ラベラーのヘッダーも設定されるので、投稿の取得より先に読む)
+        if (a.did !== accounts.activeDid && !modOpts[a.did]) {
+          try {
+            const loaded = await fetchPreferences(agent)
+            modOpts[a.did] = { userDid: a.did, prefs: loaded.prefs.moderationPrefs, labelDefs: loaded.labelDefs }
+          } catch {
+            // 読めなければ表示中のアカウントの設定で判定する (optsFor)
+          }
+        }
         const { data } = await agent.listNotifications({ cursor, limit: 30 })
         // 投稿の内容は、宛先のアカウントで取得する (そのアカウントから見えるもの)
-        const uris = urisToHydrate(data.notifications, (u) => Boolean(posts[u]))
+        const uris = urisToHydrate(data.notifications, (u) => Boolean(posts[postKey(a.did, u)]))
         for (let i = 0; i < uris.length; i += 25) {
           const res = await agent.getPosts({ uris: uris.slice(i, i + 25) })
-          res.data.posts.forEach((p) => (posts[p.uri] = p))
+          res.data.posts.forEach((p) => (posts[postKey(a.did, p.uri)] = p))
         }
         return { items: data.notifications.map((n) => ({ did: a.did, key: `${a.did} ${n.uri}`, n })), cursor: data.cursor }
       },
@@ -189,17 +255,49 @@ const { items, loading, done, error, loadMore, reset } = useFeed<Item>(
     if (!cursor || !merger) merger = createMerger()
     const current = merger
     const list = await current.loadMore()
+    // 読み直したあとに、古いまとめの結果を反映しない
+    if (current !== merger) return { items: [], cursor: 'stale' }
     for (const f of current.failed) failedDids.add(f.id)
     return { items: list, cursor: current.done ? undefined : 'more' }
   },
   { keyOf: (i) => i.key },
 )
 
-// ミュート・ブロック中の相手 (宛先のアカウントから見た状態) は出さない
+// ミュート・ブロック中の相手 (宛先のアカウントから見た状態) は出さない。
+// ログアウト・削除したアカウント宛ての通知は、読み直すまでの間も出さない
 const visible = computed(() => {
+  const dids = new Set(signedIn.value.map((a) => a.did))
   const shown = new Set(visibleNotifications(items.value.map((i) => i.n)))
-  return items.value.filter((i) => shown.has(i.n))
+  return items.value.filter((i) => dids.has(i.did) && shown.has(i.n) && !isFiltered(i))
 })
+
+/** ログイン中のアカウントの組 (変わったら読み直す) */
+const signedInKey = computed(() => signedIn.value.map((a) => a.did).join(' '))
+watch([enabled, signedInKey], ([on]) => {
+  merger = null
+  for (const did of Object.keys(modOpts)) if (!signedIn.value.some((a) => a.did === did)) delete modOpts[did]
+  if (!on) return
+  // 機能がオフ・アカウントが 1 つの状態で開いたあと、条件がそろったら読み込む
+  void reset()
+  void refreshUnread()
+})
+
+// 宛先のアカウントに切り替えて開く (投稿があればスレッド、なければ通知の相手のプロフィール)
+const switching = ref<string | null>(null)
+async function switchAndOpen(item: Item) {
+  if (switching.value) return
+  switching.value = item.key
+  const subject = subjectOf(item)
+  const to = subject ? threadRoute(subject.uri) : profileRoute(item.n.author.handle)
+  try {
+    await activateAccount(item.did)
+    await router.push(to)
+  } catch (e) {
+    catchError(e)
+  } finally {
+    switching.value = null
+  }
+}
 
 async function refreshUnread() {
   await Promise.all(
@@ -226,21 +324,24 @@ const marking = ref(false)
 async function markAllSeen() {
   if (marking.value) return
   marking.value = true
-  const seenAt = new Date().toISOString()
   try {
     let ok = true
     for (const a of signedIn.value) {
+      // 読み込んだ (画面に出した) 中で一番新しい通知の時刻まで既読にする (まだ見ていない新着を既読にしない)
+      const mine = items.value.filter((i) => i.did === a.did)
+      const seenAt = latestIndexedAt(mine.map((i) => i.n.indexedAt))
+      if (!seenAt) continue
       try {
         await (await agentFor(a.did)).updateSeenNotifications(seenAt)
-        unread[a.did] = 0
-        if (a.did === accounts.activeDid) bsky.unreadCount = 0
-        for (const i of items.value) if (i.did === a.did) i.n.isRead = true
+        for (const i of mine) if (Date.parse(i.n.indexedAt) <= Date.parse(seenAt)) i.n.isRead = true
+        if (a.did === accounts.activeDid) await bsky.refreshUnreadCount().catch(() => undefined)
       } catch {
         ok = false
         toast.error(t('multiAccount.notifications.markFailed', { handle: a.handle }))
       }
     }
     if (ok) toast.success(t('multiAccount.notifications.markedAllSeen'))
+    await refreshUnread()
   } finally {
     marking.value = false
   }
@@ -331,6 +432,29 @@ onActivated(() => {
 
 .all-notif__text {
   margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.all-notif__open-as {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin-top: 4px;
+  color: var(--dads-text-sub);
+}
+
+.all-notif__open-as .v-btn {
+  max-width: 100%;
+  height: auto !important;
+  min-height: 32px;
+  white-space: normal;
+}
+
+.all-notif__open-as .v-btn :deep(.v-btn__content) {
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 

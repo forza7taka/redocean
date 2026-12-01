@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { NotificationMerger, totalUnread } from '@/lib/multiNotifications'
+import { latestIndexedAt, NotificationMerger, totalUnread } from '@/lib/multiNotifications'
 import type { MergeSource, SourcePage } from '@/lib/multiNotifications'
 
 interface N {
@@ -87,5 +87,13 @@ describe('未読の数の合計', () => {
   it('取得できなかったアカウントは数えない', () => {
     expect(totalUnread({ a: 3, b: null, c: 0, d: undefined, e: 2 })).toBe(5)
     expect(totalUnread({})).toBe(0)
+  })
+})
+
+describe('既読にする時刻', () => {
+  it('読み込んだ中で一番新しい時刻 (壊れた値は無視、なければ null)', () => {
+    expect(latestIndexedAt([at(10), at(30), 'bad', at(20)])).toBe(at(30))
+    expect(latestIndexedAt([])).toBeNull()
+    expect(latestIndexedAt(['bad'])).toBeNull()
   })
 })

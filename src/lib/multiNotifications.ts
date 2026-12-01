@@ -109,3 +109,16 @@ export class NotificationMerger<T> {
 export function totalUnread(counts: Readonly<Record<string, number | null | undefined>>): number {
   return Object.values(counts).reduce<number>((sum, n) => sum + (typeof n === 'number' && n > 0 ? n : 0), 0)
 }
+
+/** 時刻 (ISO 8601) の中で一番新しいもの (「すべて既読にする」で、読み込んだ通知までを既読にする)。なければ null */
+export function latestIndexedAt(times: readonly string[]): string | null {
+  let best: string | null = null
+  let bestValue = -Infinity
+  for (const t of times) {
+    const v = Date.parse(t)
+    if (Number.isNaN(v) || v <= bestValue) continue
+    best = new Date(v).toISOString()
+    bestValue = v
+  }
+  return best
+}

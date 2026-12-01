@@ -1136,6 +1136,8 @@ const ko: Messages = {
       needTwo: '로그인한 계정이 2개 이상일 때 쓸 수 있습니다.',
       off: '이 기능은 설정에서 꺼져 있습니다.',
       note: '알림 화면과 달리 열기만 해서는 읽음으로 표시되지 않습니다.',
+      openAsActive: "링크는 보고 있는 계정({'@'}{active})으로 열립니다.",
+      switchAndOpen: "{'@'}{handle}(으)로 전환해서 열기",
     },
   },
 }

@@ -1162,6 +1162,8 @@ const fr: Messages = {
       needTwo: 'Disponible lorsque au moins deux comptes sont connectés.',
       off: 'Cette fonction est désactivée dans les réglages.',
       note: 'Contrairement à l’écran des notifications, l’ouvrir ne les marque pas comme lues.',
+      openAsActive: "Les liens s’ouvrent avec le compte affiché ({'@'}{active}).",
+      switchAndOpen: "Passer à {'@'}{handle} et ouvrir",
     },
   },
 }

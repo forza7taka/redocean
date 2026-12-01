@@ -1148,6 +1148,8 @@ const ptBr: Messages = {
       needTwo: 'Disponível quando há duas ou mais contas conectadas.',
       off: 'Este recurso está desativado nas configurações.',
       note: 'Diferente da tela de notificações, abrir esta não as marca como lidas.',
+      openAsActive: "Os links abrem com a conta que você está vendo ({'@'}{active}).",
+      switchAndOpen: "Trocar para {'@'}{handle} e abrir",
     },
   },
 }

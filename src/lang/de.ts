@@ -1161,6 +1161,8 @@ const de: Messages = {
       needTwo: 'Verfügbar, wenn mindestens zwei Konten angemeldet sind.',
       off: 'Diese Funktion ist in den Einstellungen ausgeschaltet.',
       note: 'Anders als im Mitteilungsbildschirm werden sie durch das Öffnen nicht als gelesen markiert.',
+      openAsActive: "Links werden mit dem angezeigten Konto ({'@'}{active}) geöffnet.",
+      switchAndOpen: "Zu {'@'}{handle} wechseln und öffnen",
     },
   },
 }

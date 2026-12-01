@@ -20,6 +20,7 @@ const follow = (author, rkey, min, isRead = false) => ({
 // 自分 (bsky.app) 宛て: 10 分前・40 分前、atproto.com 宛て: 5 分前・20 分前
 notifications.push(follow(PAUL, '3lmnme1', 10), follow(JAY, '3lmnme2', 40, true))
 multi.notifications[SECOND] = [follow(JAY, '3lmnsec1', 5), follow(PAUL, '3lmnsec2', 20)]
+// 既読にしたアカウントの未読数を 0 にするかどうか (確認ごとに切り替える)
 
 let failed = 0
 const check = (ok, label) => {
@@ -48,6 +49,9 @@ const seenBy = (caller) => multi.writes.filter((w) => w.caller === caller && w.n
     [390, true, 'sp'],
     [320, true, 'sp320'],
   ]) {
+    multi.resetUnreadOnSeen = false
+    multi.unread[ME] = 3
+    multi.unread[SECOND] = 5
     const { page, errors } = await login(browser, { width, mobile })
     await addSecondAccount(page)
     await page.goto(BASE + '/notification')
@@ -79,6 +83,7 @@ const seenBy = (caller) => multi.writes.filter((w) => w.caller === caller && w.n
     if (tag === 'pc') {
       // すべて既読にする (二重押し)
       const meBefore = seenBy(ME)
+      multi.resetUnreadOnSeen = true
       const btn = page.getByRole('button', { name: 'すべて既読にする' })
       await btn.click()
       await btn.click({ force: true }).catch(() => undefined)
@@ -117,6 +122,121 @@ const seenBy = (caller) => multi.writes.filter((w) => w.caller === caller && w.n
       check(!(await page.getByRole('link', { name: 'すべてのアカウント' }).isVisible()), '設定でオフにすると入口を出さない')
     }
     check(errors.length === 0, `${tag}: JS エラーなし ${errors.join(' ')}`)
+    await page.context().close()
+  }
+
+  // レビューの指摘の確認: モデレーション・宛先が表示中でない通知・既読の時刻・ログアウト・あとから条件がそろう
+  {
+    const feed = await (
+      await fetch('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=bsky.app&limit=5&filter=posts_no_replies')
+    ).json()
+    const [warned, muted] = feed.feed.map((f) => f.post)
+    const mention = (post, min) => ({
+      ...base,
+      uri: post.uri,
+      cid: post.cid,
+      author: { did: post.author.did, handle: post.author.handle, displayName: post.author.displayName },
+      reason: 'mention',
+      isRead: false,
+      indexedAt: ago(min),
+      record: post.record,
+    })
+    multi.notifications[SECOND] = [follow(JAY, '3lmnsec1', 5), mention(warned, 60), mention(muted, 70)]
+    multi.unread[SECOND] = 5
+    multi.postPatches[SECOND] = {
+      // 警告のラベル (Bluesky のモデレーション) が付いた投稿と、ミュートワード (muteme) を含む投稿
+      [warned.uri]: { labels: [{ src: 'did:plc:ar7c4by46qjdydhdevvrndac', uri: warned.uri, val: '!warn', cts: ago(61) }] },
+      [muted.uri]: { record: { ...muted.record, text: 'muteme を含む投稿' } },
+    }
+    const { page, errors } = await login(browser)
+    await addSecondAccount(page)
+    await page.goto(BASE + '/notification/all')
+    await page.waitForTimeout(3000)
+    const warnedRow = page.locator('article.all-notif').filter({ has: page.locator('.content-warning') })
+    check((await warnedRow.count()) === 1, '警告のラベルが付いた投稿は、本文を隠して警告を出す')
+    check(!(await page.getByText(warned.record.text.slice(0, 20), { exact: false }).first().isVisible()), '警告の投稿の本文は表示しない')
+    check((await page.getByText('muteme を含む投稿').count()) === 0, 'ミュートワードを含む投稿の通知は出さない')
+    const secondRow = page.locator('article.all-notif').filter({ hasText: '@atproto.com 宛て' }).first()
+    check(
+      await secondRow.getByText('リンクは表示中のアカウント（@bsky.app）で開きます').isVisible(),
+      '宛先が表示中でない通知は、表示中のアカウントで開くと示す',
+    )
+    check(
+      (await page.locator('article.all-notif').filter({ hasText: '@bsky.app 宛て' }).locator('.all-notif__open-as').count()) === 0,
+      '表示中のアカウント宛ての通知には出さない',
+    )
+    await page.screenshot({ path: `${OUT}/multi-notifications-review-pc.png`, fullPage: true })
+    const violations = await audit(page)
+    check(violations.length === 0, `axe 違反 0 件 ${violations.join(' ')}`)
+
+    // 既読の時刻は、アカウントごとに読み込んだ中で一番新しい通知の時刻
+    const before = multi.writes.length
+    await page.getByRole('button', { name: 'すべて既読にする' }).click()
+    await page.waitForTimeout(2000)
+    const seen = multi.writes.slice(before).filter((w) => w.nsid === 'app.bsky.notification.updateSeen')
+    const secondSeen = seen.find((w) => w.caller === SECOND)?.body.seenAt
+    const meSeen = seen.find((w) => w.caller === ME)?.body.seenAt
+    check(secondSeen === multi.notifications[SECOND][0].indexedAt, `atproto.com は最新の通知の時刻まで既読にする (${secondSeen})`)
+    check(meSeen === notifications[0].indexedAt, `bsky.app は最新の通知の時刻まで既読にする (${meSeen})`)
+
+    // 宛先のアカウントに切り替えて開く
+    await secondRow.getByRole('button', { name: '@atproto.com に切り替えて開く' }).click()
+    await page.waitForTimeout(2500)
+    const active = await page.evaluate(() => JSON.parse(localStorage.getItem('redocean-accounts') || '{}').activeDid)
+    check(active === SECOND, '宛先のアカウントに切り替えた')
+    check(page.url().includes('/profile/'), `通知の相手のプロフィールを開いた (${page.url()})`)
+
+    // 表示中に戻し、表示中でないアカウントをログアウトすると、その通知を消す
+    await page.goto(BASE + '/?redirect=%2Fhome')
+    await page.locator('.account-list .v-list-item').filter({ hasText: '@bsky.app' }).click()
+    await page.waitForTimeout(1500)
+    await page.getByRole('navigation', { name: 'メインメニュー' }).getByRole('link', { name: '通知' }).click()
+    await page.waitForTimeout(1500)
+    await page.getByRole('link', { name: 'すべてのアカウント' }).click()
+    await page.waitForTimeout(2500)
+    check(
+      (await page.locator('.all-notif__to').filter({ hasText: '@atproto.com' }).count()) > 0,
+      'ログアウト前は atproto.com 宛ての通知がある',
+    )
+    await page.getByRole('navigation', { name: 'メインメニュー' }).getByRole('link', { name: 'アカウント' }).click()
+    await page.waitForTimeout(1000)
+    await page.getByRole('button', { name: 'atproto.com のメニュー' }).click()
+    await page.locator('.v-overlay--active .v-list-item').filter({ hasText: 'ログアウト' }).click()
+    await page.waitForTimeout(1500)
+    await page.goBack()
+    await page.waitForTimeout(2000)
+    check(page.url().endsWith('/notification/all'), '通知をまとめた画面に戻った')
+    check(
+      (await page.locator('.all-notif__to').filter({ hasText: '@atproto.com' }).count()) === 0,
+      'ログアウトしたアカウントの通知は消える',
+    )
+    check(await page.getByText('ログイン中のアカウントが 2 つ以上のときに使えます').isVisible(), 'アカウントが 1 つになったことを示す')
+    check(errors.length === 0, `JS エラーなし ${errors.join(' ')}`)
+    await page.context().close()
+  }
+
+  // 機能がオフの状態で開いたあと、オンにしたら読み込む
+  {
+    multi.postPatches = {}
+    const { page, errors } = await login(browser)
+    await addSecondAccount(page)
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('redocean-settings') || '{}')
+      s.features = { ...(s.features || {}), allAccountNotifications: false }
+      localStorage.setItem('redocean-settings', JSON.stringify(s))
+    })
+    await page.goto(BASE + '/notification/all')
+    await page.waitForTimeout(2000)
+    check(await page.getByText('この機能は設定でオフになっています').isVisible(), 'オフのときは理由を示す')
+    await page.getByRole('navigation', { name: 'メインメニュー' }).getByRole('link', { name: '設定' }).click()
+    await page.waitForTimeout(1500)
+    await page.getByLabel(/ログイン中の全アカウントの通知をまとめて見る/).check()
+    await page.waitForTimeout(500)
+    await page.goBack()
+    await page.waitForTimeout(3000)
+    check(page.url().endsWith('/notification/all'), '画面に戻った')
+    check((await page.locator('article.all-notif').count()) > 0, 'オンにしたら読み込む')
+    check(errors.length === 0, `JS エラーなし ${errors.join(' ')}`)
     await page.context().close()
   }
 
