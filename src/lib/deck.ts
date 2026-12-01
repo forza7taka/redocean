@@ -1,3 +1,4 @@
+import { AppBskyFeedDefs } from '@atproto/api'
 import type { Agent } from '@atproto/api'
 import type { FeedPage } from '@/lib/useFeed'
 import type { FeedViewPost } from '@/types'
@@ -8,7 +9,21 @@ import type { FeedViewPost } from '@/types'
  * この端末にアカウントごとに保存する (settings.deck[did])。
  * 検索語や見ているユーザーは公開したくないこともあるため、設定の同期 (公開レコード) には含めない。
  */
-export type DeckColumnType = 'timeline' | 'feed' | 'list' | 'notifications' | 'author' | 'search'
+export type DeckColumnType =
+  | 'timeline'
+  | 'feed'
+  | 'list'
+  | 'notifications'
+  | 'author'
+  | 'search'
+  /** 自分がいいねした投稿 (#165) */
+  | 'likes'
+  /** ブックマーク (#165。features.bookmarks) */
+  | 'bookmarks'
+  /** チャットの会話の一覧 (#165。features.chat) */
+  | 'chat'
+  /** 画像・動画だけのギャラリー (#165)。元は Following・フィード / リスト (uri)・ユーザー (actor) */
+  | 'media'
 export type DeckWidth = 'narrow' | 'medium' | 'wide'
 export type DeckSearchSort = 'latest' | 'top'
 
@@ -16,9 +31,9 @@ export interface DeckColumn {
   id: string
   type: DeckColumnType
   width: DeckWidth
-  /** feed: フィードジェネレータの at:// URI / list: リストの at:// URI */
+  /** feed: フィードジェネレータの at:// URI / list: リストの at:// URI / media: 元のフィードまたはリスト (なければ Following) */
   uri?: string
-  /** author: ハンドルまたは DID */
+  /** author: ハンドルまたは DID / media: 元のユーザー */
   actor?: string
   /** search: 検索語 */
   query?: string
@@ -26,7 +41,27 @@ export interface DeckColumn {
   sort?: DeckSearchSort
 }
 
-export const DECK_TYPES: readonly DeckColumnType[] = ['timeline', 'feed', 'list', 'notifications', 'author', 'search']
+export const DECK_TYPES: readonly DeckColumnType[] = [
+  'timeline',
+  'feed',
+  'list',
+  'notifications',
+  'author',
+  'search',
+  'likes',
+  'bookmarks',
+  'chat',
+  'media',
+]
+
+/** 列の種類ごとに必要な任意機能 (オフのときは追加の候補に出さず、残った列は中身を表示しない) */
+export const DECK_TYPE_FEATURE: Partial<Record<DeckColumnType, 'bookmarks' | 'chat'>> = { bookmarks: 'bookmarks', chat: 'chat' }
+
+/** 列の種類が使えるか (必要な任意機能がオンか) */
+export function deckTypeEnabled(type: DeckColumnType, features: Readonly<Record<string, boolean>>): boolean {
+  const key = DECK_TYPE_FEATURE[type]
+  return !key || features[key] !== false
+}
 export const DECK_WIDTHS: readonly DeckWidth[] = ['narrow', 'medium', 'wide']
 /** 列の幅 (px) */
 export const DECK_WIDTH_PX: Record<DeckWidth, number> = { narrow: 300, medium: 360, wide: 460 }
@@ -70,7 +105,17 @@ export function sanitizeColumn(raw: unknown): DeckColumn | null {
   switch (type as DeckColumnType) {
     case 'timeline':
     case 'notifications':
+    case 'likes':
+    case 'bookmarks':
+    case 'chat':
       return { id, type: type as DeckColumnType, width }
+    case 'media': {
+      // 元は Following (指定なし)・フィード / リスト・ユーザーのどれか 1 つ
+      const uri = typeof raw.uri === 'string' && (FEED_URI.test(raw.uri) || LIST_URI.test(raw.uri)) ? raw.uri : undefined
+      const actor = typeof raw.actor === 'string' ? normalizeActor(raw.actor) : null
+      if ((raw.uri !== undefined && !uri) || (raw.actor !== undefined && !actor) || (uri && actor)) return null
+      return { id, type: 'media', width, ...(uri ? { uri } : {}), ...(actor ? { actor } : {}) }
+    }
     case 'feed':
       return typeof raw.uri === 'string' && FEED_URI.test(raw.uri) ? { id, type: 'feed', width, uri: raw.uri } : null
     case 'list':
@@ -127,11 +172,38 @@ export function sameColumn(a: DeckColumn, b: DeckColumn): boolean {
   return a.type === b.type && a.uri === b.uri && a.actor === b.actor && a.query === b.query && (a.sort ?? '') === (b.sort ?? '')
 }
 
-/** 投稿の一覧の列 (通知以外) の取得関数を作る */
+/** 画像だけの列の元 (ユーザー・リスト・フィード。指定がなければ Following) */
+export function mediaSourceKind(col: DeckColumn): 'feed' | 'list' | 'author' | 'timeline' {
+  if (col.actor) return 'author'
+  if (col.uri && LIST_URI.test(col.uri)) return 'list'
+  if (col.uri) return 'feed'
+  return 'timeline'
+}
+
+/** 投稿の一覧の列 (通知・チャット以外) の取得関数を作る */
 export function columnFetcher(agent: Agent, col: DeckColumn): (cursor?: string) => Promise<FeedPage<FeedViewPost>> {
   return async (cursor) => {
     const params = { cursor, limit: 30 }
     switch (col.type) {
+      case 'likes': {
+        // 自分のいいねだけが取得できる (他人のいいねは AppView が返さない)
+        const { data } = await agent.app.bsky.feed.getActorLikes({ ...params, actor: agent.assertDid })
+        return { items: data.feed, cursor: data.cursor }
+      }
+      case 'bookmarks': {
+        const { data } = await agent.app.bsky.bookmark.getBookmarks(params)
+        // 削除済み・ブロックされた投稿は出さない
+        const items = data.bookmarks.flatMap((b) => (AppBskyFeedDefs.isPostView(b.item) ? [{ post: b.item }] : []))
+        return { items, cursor: data.cursor }
+      }
+      case 'media': {
+        const kind = mediaSourceKind(col)
+        if (kind === 'author') {
+          const { data } = await agent.getAuthorFeed({ ...params, actor: col.actor!, filter: 'posts_with_media' })
+          return { items: data.feed, cursor: data.cursor }
+        }
+        return columnFetcher(agent, { ...col, type: kind })(cursor)
+      }
       case 'timeline': {
         const { data } = await agent.getTimeline(params)
         return { items: data.feed, cursor: data.cursor }

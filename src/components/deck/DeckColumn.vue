@@ -25,7 +25,13 @@
         </v-list>
       </v-menu>
     </header>
-    <DeckNotificationsColumn v-if="column.type === 'notifications'" ref="content" />
+    <!-- 機能をオフにしたあとに残った列 (ブックマーク・チャット) は取得せず、案内だけを出す -->
+    <div v-if="!enabled" class="deck-column__body deck-column__off">
+      <p>{{ $t('deck.featureOff') }}</p>
+      <v-btn class="mt-4" :to="{ name: 'settings' }" variant="tonal" color="primary">{{ $t('deck.openSettings') }}</v-btn>
+    </div>
+    <DeckNotificationsColumn v-else-if="column.type === 'notifications'" ref="content" />
+    <DeckChatColumn v-else-if="column.type === 'chat'" ref="content" />
     <DeckFeedColumn v-else ref="content" :column="column" />
   </section>
 </template>
@@ -34,7 +40,9 @@
 import { computed, ref } from 'vue'
 import DeckFeedColumn from './DeckFeedColumn.vue'
 import DeckNotificationsColumn from './DeckNotificationsColumn.vue'
-import { DECK_WIDTHS } from '@/lib/deck'
+import DeckChatColumn from './DeckChatColumn.vue'
+import { DECK_WIDTHS, deckTypeEnabled } from '@/lib/deck'
+import { useSettingsStore } from '@/stores/settings'
 import type { DeckColumn, DeckWidth } from '@/lib/deck'
 
 const props = defineProps<{
@@ -47,6 +55,8 @@ const props = defineProps<{
 }>()
 defineEmits<{ move: [delta: -1 | 1]; width: [width: DeckWidth]; remove: [] }>()
 
+const settings = useSettingsStore()
+const enabled = computed(() => deckTypeEnabled(props.column.type, settings.features))
 const content = ref<{ reload: () => Promise<void> } | null>(null)
 const headingId = computed(() => `deck-column-${props.column.id}`)
 
@@ -57,6 +67,10 @@ const ICONS: Record<DeckColumn['type'], string> = {
   notifications: 'mdi-bell-outline',
   author: 'mdi-account-outline',
   search: 'mdi-magnify',
+  likes: 'mdi-heart-outline',
+  bookmarks: 'mdi-bookmark-outline',
+  chat: 'mdi-message-outline',
+  media: 'mdi-image-multiple-outline',
 }
 const icon = computed(() => ICONS[props.column.type])
 </script>
@@ -103,6 +117,17 @@ const icon = computed(() => ICONS[props.column.type])
 
   /* 中の絶対配置 (sr-only など) を列の中に閉じ込める (ページ全体が伸びないように) */
   position: relative;
+}
+
+/* 空の案内が列の端に付かないようにする */
+.deck-column :deep(.infinite-loader) {
+  padding-inline: 16px;
+  text-align: center;
+}
+
+.deck-column__off {
+  padding: 24px 16px;
+  text-align: center;
 }
 
 /* 新着ボタンは列の上端に重ねる */

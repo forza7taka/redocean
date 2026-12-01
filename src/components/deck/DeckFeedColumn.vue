@@ -1,12 +1,16 @@
 <template>
   <div ref="body" class="deck-column__body">
+    <MediaGrid v-if="column.type === 'media'" :items="items" :loading="loading" :done="done" :error="error" @load="loadMore" />
     <FeedList
+      v-else
       :items="items"
       :pending-count="pending.length"
       :loading="loading"
       :done="done"
       :error="error"
       :view-prefs="column.type === 'timeline' ? bsky.homeFeedViewPrefs : null"
+      :domain-mute="!personal"
+      :empty-text="column.type === 'bookmarks' ? $t('bookmarks.empty') : ''"
       @show-pending="showPending"
       @load="loadMore"
       @deleted="(uri) => remove((i) => i.post.uri === uri)"
@@ -17,6 +21,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import FeedList from '@/components/post/FeedList.vue'
+import MediaGrid from '@/components/post/MediaGrid.vue'
 import { useAgent } from '@/lib/agent'
 import { columnFetcher } from '@/lib/deck'
 import type { DeckColumn } from '@/lib/deck'
@@ -24,8 +29,10 @@ import { useFeed } from '@/lib/useFeed'
 import { useBskyStore } from '@/stores/bsky'
 import type { FeedViewPost } from '@/types'
 
-// デッキの 1 列 (タイムライン・フィード・リスト・ユーザーの投稿・検索)。列の中だけでスクロールする
+// デッキの 1 列 (タイムライン・フィード・リスト・ユーザーの投稿・検索・いいね・ブックマーク・画像だけ)。列の中だけでスクロールする
 const props = defineProps<{ column: DeckColumn }>()
+// 自分で選んで集めた投稿 (いいね・ブックマーク) は、ドメインのミュートで隠さない (ブックマークの画面と同じ)
+const personal = props.column.type === 'likes' || props.column.type === 'bookmarks'
 const bsky = useBskyStore()
 const body = ref<HTMLElement | null>(null)
 

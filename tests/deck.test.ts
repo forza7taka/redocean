@@ -4,6 +4,9 @@ import type { Agent } from '@atproto/api'
 import {
   columnFetcher,
   DECK_MAX_COLUMNS,
+  DECK_TYPES,
+  deckTypeEnabled,
+  mediaSourceKind,
   DECK_MAX_QUERY,
   defaultColumns,
   moveColumn,
@@ -45,7 +48,7 @@ describe('デッキの列の検証', () => {
   it('知らない種類・型の違う値・壊れた値は無視する', () => {
     expect(sanitizeColumn(null)).toBeNull()
     expect(sanitizeColumn('timeline')).toBeNull()
-    expect(sanitizeColumn({ type: 'chat' })).toBeNull()
+    expect(sanitizeColumn({ type: 'bogus' })).toBeNull()
     expect(sanitizeColumn({ type: 'timeline', width: 9999 })?.width).toBe('medium')
     // 不正な ID は作り直す
     const col = sanitizeColumn({ id: '<script>', type: 'timeline' })
@@ -129,6 +132,101 @@ describe('デッキの列の取得', () => {
     const res = await columnFetcher(a, { ...base, type: 'search', query: 'q', sort: 'top' })()
     expect(agent.app.bsky.feed.searchPosts).toHaveBeenCalledWith({ cursor: undefined, limit: 30, q: 'q', sort: 'top' })
     expect(res.items).toEqual([{ post: { uri: 'at://p' } }])
+  })
+})
+
+describe('デッキの列の種類を増やす (#165)', () => {
+  it('いいね・ブックマーク・チャットは値なしで受け付ける', () => {
+    for (const type of ['likes', 'bookmarks', 'chat'] as const) {
+      expect(sanitizeColumn({ id: 'a', type, uri: FEED, actor: 'x.bsky.social' })).toEqual({ id: 'a', type, width: 'medium' })
+    }
+  })
+
+  it('画像だけの列は、元が Following・フィード / リスト・ユーザーのどれか 1 つ', () => {
+    expect(sanitizeColumn({ id: 'm', type: 'media' })).toEqual({ id: 'm', type: 'media', width: 'medium' })
+    expect(sanitizeColumn({ id: 'm', type: 'media', uri: FEED })?.uri).toBe(FEED)
+    expect(sanitizeColumn({ id: 'm', type: 'media', uri: LIST })?.uri).toBe(LIST)
+    expect(sanitizeColumn({ id: 'm', type: 'media', actor: '@Alice.bsky.social' })?.actor).toBe('alice.bsky.social')
+    // 壊れた値・両方の指定は捨てる (Following の列に化けさせない)
+    expect(sanitizeColumn({ id: 'm', type: 'media', uri: 'https://example.com' })).toBeNull()
+    expect(sanitizeColumn({ id: 'm', type: 'media', actor: 'not a handle' })).toBeNull()
+    expect(sanitizeColumn({ id: 'm', type: 'media', uri: FEED, actor: 'alice.bsky.social' })).toBeNull()
+  })
+
+  it('画像だけの列の元を見分ける', () => {
+    const base = { id: 'm', type: 'media' as const, width: 'medium' as const }
+    expect(mediaSourceKind(base)).toBe('timeline')
+    expect(mediaSourceKind({ ...base, uri: FEED })).toBe('feed')
+    expect(mediaSourceKind({ ...base, uri: LIST })).toBe('list')
+    expect(mediaSourceKind({ ...base, actor: 'a.bsky.social' })).toBe('author')
+    // 元の違う画像だけの列は別の列
+    expect(sameColumn({ ...base, uri: FEED }, { ...base, id: 'n' })).toBe(false)
+    expect(sameColumn({ ...base, uri: FEED }, { ...base, id: 'n', uri: FEED, width: 'wide' })).toBe(true)
+  })
+
+  it('ブックマーク・チャットの列は、それぞれの機能がオフなら使えない', () => {
+    const on = { bookmarks: true, chat: true }
+    expect(deckTypeEnabled('bookmarks', on)).toBe(true)
+    expect(deckTypeEnabled('chat', on)).toBe(true)
+    expect(deckTypeEnabled('bookmarks', { ...on, bookmarks: false })).toBe(false)
+    expect(deckTypeEnabled('chat', { ...on, chat: false })).toBe(false)
+    expect(deckTypeEnabled('likes', { bookmarks: false, chat: false })).toBe(true)
+    expect(deckTypeEnabled('media', { bookmarks: false, chat: false })).toBe(true)
+    // 列の型にない種類が保存されていても、検証で落とす
+    expect(DECK_TYPES).toContain('media')
+  })
+
+  it('いいね・ブックマーク・画像だけの列は公式 SDK の API を呼ぶ', async () => {
+    const page = { data: { feed: [{ post: { uri: 'at://l' } }], cursor: 'n' } }
+    const agent = {
+      assertDid: 'did:plc:me',
+      getTimeline: vi.fn().mockResolvedValue(page),
+      getAuthorFeed: vi.fn().mockResolvedValue(page),
+      app: {
+        bsky: {
+          feed: {
+            getActorLikes: vi.fn().mockResolvedValue(page),
+            getFeed: vi.fn().mockResolvedValue(page),
+            getListFeed: vi.fn().mockResolvedValue(page),
+          },
+          bookmark: {
+            getBookmarks: vi.fn().mockResolvedValue({
+              data: {
+                bookmarks: [
+                  {
+                    subject: {},
+                    item: { $type: 'app.bsky.feed.defs#postView', uri: 'at://b1', cid: 'c', author: {}, record: {}, indexedAt: '' },
+                  },
+                  { subject: {}, item: { $type: 'app.bsky.feed.defs#notFoundPost', uri: 'at://gone', notFound: true } },
+                ],
+                cursor: undefined,
+              },
+            }),
+          },
+        },
+      },
+    }
+    const a = agent as unknown as Agent
+    const base = { id: 'x', width: 'medium' as const }
+    await columnFetcher(a, { ...base, type: 'likes' })('c1')
+    expect(agent.app.bsky.feed.getActorLikes).toHaveBeenCalledWith({ cursor: 'c1', limit: 30, actor: 'did:plc:me' })
+    const bm = await columnFetcher(a, { ...base, type: 'bookmarks' })()
+    expect(agent.app.bsky.bookmark.getBookmarks).toHaveBeenCalledWith({ cursor: undefined, limit: 30 })
+    // 削除済みの投稿は出さない
+    expect(bm.items.map((i) => i.post.uri)).toEqual(['at://b1'])
+    await columnFetcher(a, { ...base, type: 'media' })()
+    expect(agent.getTimeline).toHaveBeenCalledWith({ cursor: undefined, limit: 30 })
+    await columnFetcher(a, { ...base, type: 'media', uri: LIST })()
+    expect(agent.app.bsky.feed.getListFeed).toHaveBeenCalledWith({ cursor: undefined, limit: 30, list: LIST })
+    await columnFetcher(a, { ...base, type: 'media', uri: FEED })()
+    expect(agent.app.bsky.feed.getFeed).toHaveBeenCalledWith({ cursor: undefined, limit: 30, feed: FEED })
+    await columnFetcher(a, { ...base, type: 'media', actor: 'alice.bsky.social' })()
+    expect(agent.getAuthorFeed).toHaveBeenCalledWith({
+      cursor: undefined,
+      limit: 30,
+      actor: 'alice.bsky.social',
+      filter: 'posts_with_media',
+    })
   })
 })
 
