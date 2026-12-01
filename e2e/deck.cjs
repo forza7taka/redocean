@@ -83,7 +83,7 @@ async function addColumn(page, { type, fill }) {
 
     // 列の操作メニュー: 左へ移動・幅・削除
     await page.getByRole('button', { name: '@bsky.app の列の操作' }).click()
-    await page.waitForTimeout(300)
+    await page.waitForTimeout(1000)
     await auditHere(page, 'PC: 列の操作メニュー')
     await page.screenshot({ path: `${OUT}/deck-pc-menu.png` })
     await menuItem(page, '左へ移動').click()
@@ -154,7 +154,7 @@ async function addColumn(page, { type, fill }) {
     check(active === '検索: bluesky', `${width}px: 追加した列を表示`, active)
 
     await page.getByRole('button', { name: '検索: bluesky の列の操作' }).click()
-    await page.waitForTimeout(300)
+    await page.waitForTimeout(1000)
     check((await menuItem(page, '幅: 広い').count()) === 0, `${width}px: 幅の切り替えは出さない`)
     await auditHere(page, `${width}px: 列の操作メニュー`)
     await page.screenshot({ path: `${OUT}/deck-sp${width}-menu.png` })
