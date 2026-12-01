@@ -634,6 +634,7 @@ const fr: Messages = {
         'Masquer les reposts et les citations dans les listes et les fils personnalisés, et masquer les reposts de certaines personnes (enregistrées sur cet appareil)',
       threadReader:
         'Lire un fil d’une traite (seulement les publications successives de l’auteur, comme un seul texte ; accès depuis le fil)',
+      feedFilter: 'Filtrer l’accueil et l’onglet « Tout » (images seulement, liens seulement, personnes qui publient peu)',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -936,6 +937,10 @@ const fr: Messages = {
       notifications: 'Notifications',
       author: 'Posts d’un compte',
       search: 'Recherche de posts',
+      likes: 'Vos j’aime',
+      bookmarks: 'Signets',
+      chat: 'Messages (discussions)',
+      media: 'Images seulement (galerie)',
     },
     feed: 'Fil ou liste',
     noSavedFeeds: 'Vous n’avez aucun fil enregistré',
@@ -957,6 +962,9 @@ const fr: Messages = {
     widths: { narrow: 'Étroite', medium: 'Standard', wide: 'Large' },
     remove: 'Retirer la colonne',
     removed: 'Colonne retirée',
+    mediaSource: 'Prendre les images de',
+    mediaTitle: 'Images : {name}',
+    featureOff: 'La fonction de cette colonne est désactivée dans les paramètres.',
   },
   displayPlus: {
     codeBlock: 'Code',
@@ -979,6 +987,7 @@ const fr: Messages = {
       hidden: 'Média masqué par la modération',
       count: '{n} images',
       video: 'Vidéo',
+      paused: 'Chargement automatique arrêté, car aucun post avec images ou vidéos n’a été trouvé depuis un moment',
     },
     notes: {
       title: 'Note privée',
@@ -1014,6 +1023,19 @@ const fr: Messages = {
     title: 'Page introuvable',
     message: 'La page que vous cherchez n’existe pas ou a été déplacée.',
     home: 'Retour à l’accueil',
+  },
+  feedFilter: {
+    title: 'Filtrer',
+    button: 'Filtrer : {name}',
+    options: { all: 'Tous les posts', media: 'Images et vidéos seulement', links: 'Liens seulement', quiet: 'Personnes qui publient peu' },
+    active: {
+      media: 'Seuls les posts avec images ou vidéos sont affichés',
+      links: 'Seuls les posts avec liens sont affichés',
+      quiet: 'Seules les personnes avec peu de posts dans ce qui est chargé sont affichées',
+    },
+    clear: 'Effacer',
+    empty: 'Aucun post chargé ne correspond à ce filtre',
+    paused: 'Chargement automatique arrêté, car aucun post correspondant n’a été trouvé depuis un moment',
   },
   feedsPlus: {
     merged: 'Tout',

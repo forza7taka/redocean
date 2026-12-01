@@ -73,7 +73,7 @@ import { useDisplay } from 'vuetify'
 import { useI18n } from 'vue-i18n'
 import DeckColumnView from '@/components/deck/DeckColumn.vue'
 import DeckAddDialog from '@/components/deck/DeckAddDialog.vue'
-import { DECK_MAX_COLUMNS, DECK_WIDTH_PX, defaultColumns, moveColumn, sanitizeColumns } from '@/lib/deck'
+import { DECK_MAX_COLUMNS, DECK_WIDTH_PX, defaultColumns, mediaSourceKind, moveColumn, sanitizeColumns } from '@/lib/deck'
 import type { DeckColumn, DeckWidth } from '@/lib/deck'
 import { feedName, loadFeedNames } from '@/lib/feedNames'
 import { useToast } from '@/common/toast'
@@ -137,6 +137,22 @@ function titleOf(c: DeckColumn): string {
       return t('deck.authorTitle', { actor: c.actor })
     case 'search':
       return t('deck.searchTitle', { q: c.query })
+    case 'likes':
+      return t('deck.types.likes')
+    case 'bookmarks':
+      return t('nav.bookmarks')
+    case 'chat':
+      return t('nav.chat')
+    case 'media': {
+      const kind = mediaSourceKind(c)
+      const name =
+        kind === 'timeline'
+          ? t('feeds.following')
+          : kind === 'author'
+            ? t('deck.authorTitle', { actor: c.actor })
+            : (feedName(c.uri ?? '') ?? '…')
+      return t('deck.mediaTitle', { name })
+    }
   }
 }
 
@@ -145,8 +161,8 @@ watch(
   (list) => {
     if (!list.some((c) => c.id === activeId.value)) activeId.value = list[0]?.id ?? null
     const feeds = list
-      .filter((c) => (c.type === 'feed' || c.type === 'list') && c.uri)
-      .map((c) => ({ id: c.id, type: c.type, value: c.uri!, pinned: false }))
+      .filter((c) => (c.type === 'feed' || c.type === 'list' || c.type === 'media') && c.uri)
+      .map((c) => ({ id: c.id, type: c.type === 'media' ? mediaSourceKind(c) : c.type, value: c.uri!, pinned: false }))
     loadFeedNames(feeds).catch(() => undefined)
   },
   { immediate: true },

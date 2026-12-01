@@ -7,6 +7,8 @@
     :error="error"
     :view-prefs="viewPrefsForFeed(feed)"
     :read-marker-id="markerId"
+    :content-filter="filter"
+    :empty-text="filter && filter !== 'all' ? $t('feedFilter.empty') : ''"
     @show-pending="showPending"
     @load="loadMore"
     @deleted="(uri) => remove((i) => i.post.uri === uri)"
@@ -23,11 +25,14 @@ import { viewPrefsForFeed } from '@/lib/repostFilter'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { readMarkerId } from '@/stores/readMarkers'
+import type { FeedContentFilter } from '@/lib/feedFilter'
 import type { FeedViewPost, SavedFeed } from '@/types'
 
 const props = defineProps<{
   /** app.bsky.actor.defs#savedFeed ({type: 'timeline' | 'feed' | 'list', value}) */
   feed: SavedFeed
+  /** 端末側の絞り込み (#172) */
+  filter?: FeedContentFilter
 }>()
 const settings = useSettingsStore()
 const accounts = useAccountsStore()

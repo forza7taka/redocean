@@ -6,6 +6,8 @@
     :loading="loading"
     :done="done"
     :error="error"
+    :content-filter="filter"
+    :empty-text="filter && filter !== 'all' ? $t('feedFilter.empty') : ''"
     @show-pending="showPending"
     @load="loadMore"
     @deleted="(uri) => remove((i) => i.post.uri === uri)"
@@ -19,11 +21,14 @@ import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
 import { createMergedFeed, MERGED_FEED_MAX_SOURCES } from '@/lib/mergedFeed'
 import type { SourceFetch } from '@/lib/mergedFeed'
+import type { FeedContentFilter } from '@/lib/feedFilter'
 import type { SavedFeed } from '@/types'
 
 const props = defineProps<{
   /** まとめる保存済みフィード (タイムライン・カスタムフィード・リスト) */
   feeds: SavedFeed[]
+  /** 端末側の絞り込み (#172) */
+  filter?: FeedContentFilter
 }>()
 
 // 生成時のフィードの組み合わせで固定する (変わったときは呼び出し側で key を変えて作り直す)

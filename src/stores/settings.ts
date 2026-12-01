@@ -200,6 +200,8 @@ export const useSettingsStore = defineStore('settings', {
       repostFilter: true,
       /** スレッドの通し読み (作者の連投だけを 1 つの文章として読む。スレッド画面の入口) (#167) */
       threadReader: true,
+      /** ホーム・「すべて」タブを端末側で絞り込む (画像だけ・リンクだけ・たまに投稿する人だけ。#172) */
+      feedFilter: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -326,6 +328,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'notificationFollowingOnly',
       'repostFilter',
       'threadReader',
+      'feedFilter',
     ],
   },
   {

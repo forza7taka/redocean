@@ -623,6 +623,7 @@ const ptBr: Messages = {
       repostFilter:
         'Ocultar reposts e citações em listas e feeds personalizados, e ocultar os reposts de pessoas específicas (as pessoas ficam salvas neste dispositivo)',
       threadReader: 'Ler um fio de uma vez (só as publicações seguidas do autor, como um texto; acesso na tela do fio)',
+      feedFilter: 'Filtrar o Início e a aba “Todos” (só imagens, só links, quem posta pouco)',
     },
     locale: 'Idioma de exibição',
     localeAuto: 'Usar a configuração do dispositivo',
@@ -923,6 +924,10 @@ const ptBr: Messages = {
       notifications: 'Notificações',
       author: 'Posts de um usuário',
       search: 'Busca de posts',
+      likes: 'Suas curtidas',
+      bookmarks: 'Itens salvos',
+      chat: 'Mensagens (chat)',
+      media: 'Só imagens (galeria)',
     },
     feed: 'Feed ou lista',
     noSavedFeeds: 'Você não tem feeds salvos',
@@ -944,6 +949,9 @@ const ptBr: Messages = {
     widths: { narrow: 'Estreita', medium: 'Padrão', wide: 'Larga' },
     remove: 'Remover coluna',
     removed: 'Coluna removida',
+    mediaSource: 'Juntar imagens de',
+    mediaTitle: 'Imagens: {name}',
+    featureOff: 'O recurso desta coluna está desativado nas configurações.',
   },
   displayPlus: {
     codeBlock: 'Código',
@@ -966,6 +974,7 @@ const ptBr: Messages = {
       hidden: 'Mídia oculta pela moderação',
       count: '{n} imagens',
       video: 'Vídeo',
+      paused: 'O carregamento automático parou porque nenhum post com imagens ou vídeos foi encontrado',
     },
     notes: {
       title: 'Nota privada',
@@ -1001,6 +1010,19 @@ const ptBr: Messages = {
     title: 'Página não encontrada',
     message: 'A página que você procura não existe ou foi movida.',
     home: 'Voltar ao início',
+  },
+  feedFilter: {
+    title: 'Filtrar',
+    button: 'Filtrar: {name}',
+    options: { all: 'Todos os posts', media: 'Só imagens e vídeos', links: 'Só links', quiet: 'Quem posta pouco' },
+    active: {
+      media: 'Mostrando só posts com imagens ou vídeos',
+      links: 'Mostrando só posts com links',
+      quiet: 'Mostrando só quem tem poucos posts no que foi carregado',
+    },
+    clear: 'Limpar',
+    empty: 'Nenhum post carregado corresponde a este filtro',
+    paused: 'O carregamento automático parou porque nenhum post correspondente foi encontrado',
   },
   feedsPlus: {
     merged: 'Todos',

@@ -27,20 +27,23 @@
       />
     </template>
     <p v-if="paused && !done" class="feed-list__paused text-body-small text-medium-emphasis">{{ $t('feedReading.paused') }}</p>
+    <p v-else-if="guard.paused.value && !done" class="feed-list__paused text-body-small text-medium-emphasis">
+      {{ $t('feedFilter.paused') }}
+    </p>
     <InfiniteLoader
       :loading="loading"
       :done="done"
       :error="error"
       :empty="visibleItems.length === 0"
       :empty-text="emptyText"
-      :auto="paused ? false : undefined"
-      @load="$emit('load')"
+      :auto="paused || guard.paused.value ? false : undefined"
+      @load="onLoad"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { until } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import PostItem from './PostItem.vue'
@@ -50,6 +53,9 @@ import { AppBskyFeedDefs } from '@atproto/api'
 import type { BskyFeedViewPreference } from '@atproto/api'
 import type { FeedViewPost, PostView } from '@/types'
 import { isDomainMuted, mutedDomainsOf } from '@/lib/domainMute'
+import { feedFilterPredicate } from '@/lib/feedFilter'
+import { useAutoLoadGuard } from '@/lib/autoLoadGuard'
+import type { FeedContentFilter } from '@/lib/feedFilter'
 import { hasImageWithoutAlt } from '@/lib/post'
 import { isSoftMutedItem, softMutedDids } from '@/lib/mutes'
 import { hiddenReposterDids, isHiddenRepostItem, isQuotePost } from '@/lib/repostFilter'
@@ -85,6 +91,8 @@ const props = withDefaults(
     domainMute?: boolean
     /** 「この人のリポストを隠す」にした人のリポストを隠す (#104。プロフィールの投稿一覧では隠さない) */
     hideReposters?: boolean
+    /** 端末側の絞り込み (#172。画像だけ・リンクだけ・たまに投稿する人だけ) */
+    contentFilter?: FeedContentFilter
   }>(),
   {
     error: null,
@@ -95,6 +103,7 @@ const props = withDefaults(
     softMute: true,
     domainMute: true,
     hideReposters: true,
+    contentFilter: 'all',
   },
 )
 const emit = defineEmits(['load', 'deleted', 'showPending'])
@@ -108,7 +117,10 @@ const visibleItems = computed(() => {
   const mutedDomains = props.domainMute && settings.features.domainMute ? mutedDomainsOf(accounts.activeDid) : []
   // 人ごとにリポストを隠す (#104): 自分のリポスト・自分の投稿のリポストは隠さない
   const hiddenReposters = props.hideReposters && settings.features.repostFilter ? hiddenReposterDids(accounts.activeDid) : new Set<string>()
+  // 絞り込み (#172)。「たまに投稿する人」は読み込んだ全体から数える
+  const matches = feedFilterPredicate(settings.features.feedFilter ? props.contentFilter : 'all', props.items)
   return props.items.filter((item) => {
+    if (!matches(item)) return false
     if (isSoftMutedItem(item, softMuted)) return false
     if (isHiddenRepostItem(item, hiddenReposters, accounts.activeDid)) return false
     if (item.post.author.did !== accounts.activeDid && isDomainMuted(item.post, mutedDomains)) return false
@@ -126,19 +138,42 @@ const visibleItems = computed(() => {
   })
 })
 
+// 絞り込み (#172) が効いているか。絞り込み中は隠れた投稿まで既読にしないよう、既読位置を使わない
+const filterActive = computed(() => settings.features.feedFilter && props.contentFilter !== 'all')
+
 // 既読位置 (TODO #64)
 const { t } = useI18n()
 const toast = useToast()
 const root = ref<HTMLElement | null>(null)
 const divider = ref<HTMLElement[]>([])
 const reading = useReadMarker({
-  id: () => (settings.display.markLastRead && props.readMarkerId ? props.readMarkerId : null),
+  id: () => (settings.display.markLastRead && props.readMarkerId && !filterActive.value ? props.readMarkerId : null),
   items: () => visibleItems.value,
   root,
 })
 /** 既読の投稿まで読み込んだので、自動の読み込みを止めている */
 const paused = computed(() => settings.display.stopAtLastRead && reading.enabled.value && reading.dividerAt.value >= 0)
 const resuming = ref(false)
+
+// 絞り込みに合う投稿が続けて見つからないときは、自動の読み込みを止める (延々と取得し続けないように)。
+// 無限スクロールがオフのときは数えない。読み込み直し (件数が減る) のあとは数え直す
+const guard = useAutoLoadGuard({
+  active: () => filterActive.value,
+  auto: () => settings.features.infiniteScroll,
+  loading: () => props.loading,
+  shown: () => visibleItems.value.length,
+  loaded: () => props.items.length,
+})
+watch(
+  () => props.contentFilter,
+  () => guard.reset(),
+)
+
+function onLoad() {
+  // 止めているときの読み込みはボタンを押したもの。もう数回は自動で読み込む
+  guard.resume()
+  emit('load')
+}
 
 function onShowPending() {
   // 新着を表示したら、区切りをいまの既読位置に置き直す

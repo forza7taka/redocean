@@ -632,6 +632,7 @@ const de: Messages = {
       repostFilter:
         'Reposts und Zitate in Listen und eigenen Feeds ausblenden sowie Reposts bestimmter Personen ausblenden (die Personen werden auf diesem Gerät gespeichert)',
       threadReader: 'Thread am Stück lesen (nur die aufeinanderfolgenden Beiträge des Autors als ein Text; Zugang im Thread)',
+      feedFilter: 'Startseite und Tab „Alle“ filtern (nur Bilder, nur Links, Leute, die selten posten)',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -935,6 +936,10 @@ const de: Messages = {
       notifications: 'Mitteilungen',
       author: 'Beiträge eines Nutzers',
       search: 'Beitragssuche',
+      likes: 'Deine Likes',
+      bookmarks: 'Lesezeichen',
+      chat: 'Nachrichten (Chat)',
+      media: 'Nur Bilder (Galerie)',
     },
     feed: 'Feed oder Liste',
     noSavedFeeds: 'Du hast keine gespeicherten Feeds',
@@ -956,6 +961,9 @@ const de: Messages = {
     widths: { narrow: 'Schmal', medium: 'Standard', wide: 'Breit' },
     remove: 'Spalte entfernen',
     removed: 'Spalte entfernt',
+    mediaSource: 'Bilder sammeln aus',
+    mediaTitle: 'Bilder: {name}',
+    featureOff: 'Die Funktion dieser Spalte ist in den Einstellungen ausgeschaltet.',
   },
   displayPlus: {
     codeBlock: 'Code',
@@ -978,6 +986,7 @@ const de: Messages = {
       hidden: 'Medien durch Moderation ausgeblendet',
       count: '{n} Bilder',
       video: 'Video',
+      paused: 'Automatisches Laden gestoppt, weil eine Weile keine Beiträge mit Bildern oder Videos gefunden wurden',
     },
     notes: {
       title: 'Private Notiz',
@@ -1013,6 +1022,19 @@ const de: Messages = {
     title: 'Seite nicht gefunden',
     message: 'Die gesuchte Seite existiert nicht oder wurde verschoben.',
     home: 'Zurück zur Startseite',
+  },
+  feedFilter: {
+    title: 'Filter',
+    button: 'Filter: {name}',
+    options: { all: 'Alle Beiträge', media: 'Nur Bilder und Videos', links: 'Nur Links', quiet: 'Leute, die selten posten' },
+    active: {
+      media: 'Nur Beiträge mit Bildern oder Videos werden angezeigt',
+      links: 'Nur Beiträge mit Links werden angezeigt',
+      quiet: 'Nur Leute mit wenigen Beiträgen im Geladenen werden angezeigt',
+    },
+    clear: 'Aufheben',
+    empty: 'Keine geladenen Beiträge passen zu diesem Filter',
+    paused: 'Automatisches Laden gestoppt, weil eine Weile keine passenden Beiträge gefunden wurden',
   },
   feedsPlus: {
     merged: 'Alle',

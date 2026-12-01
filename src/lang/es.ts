@@ -636,6 +636,7 @@ const es: Messages = {
       repostFilter:
         'Ocultar reposts y citas en listas y feeds personalizados, y ocultar los reposts de personas concretas (se guardan en este dispositivo)',
       threadReader: 'Leer un hilo de corrido (solo las publicaciones seguidas del autor, como un texto; acceso desde la pantalla del hilo)',
+      feedFilter: 'Filtrar Inicio y la pestaña “Todo” (solo imágenes, solo enlaces, gente que publica poco)',
     },
     locale: 'Idioma de la interfaz',
     localeAuto: 'Usar el ajuste del dispositivo',
@@ -937,6 +938,10 @@ const es: Messages = {
       notifications: 'Notificaciones',
       author: 'Publicaciones de un usuario',
       search: 'Búsqueda de publicaciones',
+      likes: 'Tus me gusta',
+      bookmarks: 'Guardados',
+      chat: 'Mensajes (chat)',
+      media: 'Solo imágenes (galería)',
     },
     feed: 'Feed o lista',
     noSavedFeeds: 'No tienes feeds guardados',
@@ -958,6 +963,9 @@ const es: Messages = {
     widths: { narrow: 'Estrecho', medium: 'Estándar', wide: 'Ancho' },
     remove: 'Quitar columna',
     removed: 'Columna quitada',
+    mediaSource: 'Tomar imágenes de',
+    mediaTitle: 'Imágenes: {name}',
+    featureOff: 'La función de esta columna está desactivada en los ajustes.',
   },
   displayPlus: {
     codeBlock: 'Código',
@@ -980,6 +988,7 @@ const es: Messages = {
       hidden: 'Multimedia oculto por moderación',
       count: '{n} imágenes',
       video: 'Video',
+      paused: 'Se dejó de cargar automáticamente porque no se encontraron publicaciones con imágenes o vídeos',
     },
     notes: {
       title: 'Nota privada',
@@ -1015,6 +1024,19 @@ const es: Messages = {
     title: 'Página no encontrada',
     message: 'La página que buscas no existe o se ha movido.',
     home: 'Volver al inicio',
+  },
+  feedFilter: {
+    title: 'Filtrar',
+    button: 'Filtrar: {name}',
+    options: { all: 'Todas las publicaciones', media: 'Solo imágenes y vídeos', links: 'Solo enlaces', quiet: 'Gente que publica poco' },
+    active: {
+      media: 'Mostrando solo publicaciones con imágenes o vídeos',
+      links: 'Mostrando solo publicaciones con enlaces',
+      quiet: 'Mostrando solo a quienes tienen pocas publicaciones en lo cargado',
+    },
+    clear: 'Quitar',
+    empty: 'Ninguna publicación cargada coincide con este filtro',
+    paused: 'Se dejó de cargar automáticamente porque no se encontraron publicaciones que coincidan',
   },
   feedsPlus: {
     merged: 'Todo',

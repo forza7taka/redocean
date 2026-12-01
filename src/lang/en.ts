@@ -622,6 +622,7 @@ const en: Messages = {
       repostFilter:
         'Hide reposts and quotes in lists and custom feeds, and hide reposts from specific people (the people are saved on this device)',
       threadReader: "Read a thread straight through (only the author's consecutive posts, as one text; entry on the thread screen)",
+      feedFilter: 'Filter Home and the "All" tab (images only, links only, people who rarely post)',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -920,6 +921,10 @@ const en: Messages = {
       notifications: 'Notifications',
       author: "A user's posts",
       search: 'Post search',
+      likes: 'Your likes',
+      bookmarks: 'Bookmarks',
+      chat: 'Messages (chat)',
+      media: 'Images only (gallery)',
     },
     feed: 'Feed or list',
     noSavedFeeds: 'You have no saved feeds',
@@ -941,6 +946,9 @@ const en: Messages = {
     widths: { narrow: 'Narrow', medium: 'Standard', wide: 'Wide' },
     remove: 'Remove column',
     removed: 'Column removed',
+    mediaSource: 'Collect images from',
+    mediaTitle: 'Images: {name}',
+    featureOff: 'The feature for this column is turned off in settings.',
   },
   displayPlus: {
     codeBlock: 'Code',
@@ -963,6 +971,7 @@ const en: Messages = {
       hidden: 'Media hidden by moderation',
       count: '{n} images',
       video: 'Video',
+      paused: 'Stopped loading automatically because no posts with images or videos were found for a while',
     },
     notes: {
       title: 'Private note',
@@ -996,6 +1005,19 @@ const en: Messages = {
     title: 'Page not found',
     message: 'The page you are looking for does not exist or has moved.',
     home: 'Back to home',
+  },
+  feedFilter: {
+    title: 'Filter',
+    button: 'Filter: {name}',
+    options: { all: 'All posts', media: 'Images and videos only', links: 'Links only', quiet: 'People who rarely post' },
+    active: {
+      media: 'Showing only posts with images or videos',
+      links: 'Showing only posts with links',
+      quiet: 'Showing only people with few posts in what has loaded',
+    },
+    clear: 'Clear',
+    empty: 'No loaded posts match this filter',
+    paused: 'Stopped loading automatically because no matching posts were found for a while',
   },
   feedsPlus: {
     merged: 'All',
