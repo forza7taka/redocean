@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Agent } from '@atproto/api'
-import { adjustCount, createActionGuard, isOwnRecord, loadPostState, toggleAs } from '@/lib/otherAccountActions'
+import { adjustCount, createActionGuard, createRecentStates, isOwnRecord, loadPostState, toggleAs } from '@/lib/otherAccountActions'
 
 const B = 'did:plc:bbbbbbbbbbbbbbbbbbbbbbbb'
 const OTHER = 'did:plc:oooooooooooooooooooooooo'
@@ -85,5 +85,26 @@ describe('数の増減と二重実行の防止', () => {
     expect(await first).toBe('done')
     expect(fn).toHaveBeenCalledTimes(1)
     expect(guard.has('b like')).toBe(false)
+  })
+})
+
+describe('操作した結果を覚えておく (AppView の反映待ちでの二重作成を防ぐ)', () => {
+  it('覚えている間は、取り直した値より操作した結果を使う', () => {
+    let t = 0
+    const recent = createRecentStates(1000, () => t)
+    const like = `at://${B}/app.bsky.feed.like/3klike222222`
+    recent.remember(B, POST.uri, { found: true, like })
+    // AppView はまだ反映していない
+    expect(recent.prefer(B, POST.uri, { found: true })).toEqual({ found: true, like, repost: undefined })
+    // ほかのアカウントには使わない
+    expect(recent.prefer(OTHER, POST.uri, { found: true })).toEqual({ found: true })
+    // 取り消した結果も優先する
+    recent.remember(B, POST.uri, { found: true })
+    expect(recent.prefer(B, POST.uri, { found: true, like })).toEqual({ found: true, like: undefined, repost: undefined })
+    // 見えなくなった投稿は取り直した値
+    expect(recent.prefer(B, POST.uri, { found: false })).toEqual({ found: false })
+    // 時間が過ぎたら取り直した値
+    t = 2000
+    expect(recent.prefer(B, POST.uri, { found: true, like })).toEqual({ found: true, like })
   })
 })

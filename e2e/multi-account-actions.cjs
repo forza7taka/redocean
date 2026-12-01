@@ -98,6 +98,20 @@ async function openDialog(page) {
       await page.keyboard.press('Escape')
       await page.waitForTimeout(500)
 
+      // 開き直しても、AppView の反映待ち (モックは viewer を返さない) で二重に作らない
+      const reopened = await openDialog(page)
+      const repost2 = reopened.getByRole('button', { name: '@atproto.com でリポスト' })
+      check((await repost2.getAttribute('aria-pressed')) === 'true', '開き直しても、操作した結果 (リポスト済み) を示す')
+      await repost2.click()
+      await page.waitForTimeout(1500)
+      check(
+        writesOf(SECOND, 'com.atproto.repo.createRecord', 'app.bsky.feed.repost').length === 1,
+        '開き直して押すと取り消しになり、二重に作らない',
+      )
+      check(writesOf(SECOND, 'com.atproto.repo.deleteRecord', 'app.bsky.feed.repost').length === 1, 'リポストを取り消した')
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(500)
+
       // 見えない投稿 (ブロックなど)
       multi.postViewers[SECOND] = { '*': null }
       const d2 = await openDialog(page)

@@ -75,7 +75,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { agentFor, NotSignedInError } from '@/lib/agent'
 import { otherSignedInAccounts } from '@/lib/multiAccount'
-import { adjustCount, createActionGuard, loadPostState, toggleAs } from '@/lib/otherAccountActions'
+import { adjustCount, createActionGuard, loadPostState, recentStates, toggleAs } from '@/lib/otherAccountActions'
 import type { AccountPostState, OtherAction } from '@/lib/otherAccountActions'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
@@ -120,7 +120,8 @@ async function load(did: string) {
   latest[did] = seq
   rows[did] = { status: 'loading' }
   try {
-    const state = await loadPostState(await agentFor(did), props.post.uri)
+    // 少し前に操作した結果があれば、AppView の反映待ちの値より優先する (開き直したときの二重作成を防ぐ)
+    const state = recentStates.prefer(did, props.post.uri, await loadPostState(await agentFor(did), props.post.uri))
     if (latest[did] !== seq) return
     rows[did] = state.found ? { status: 'ready', state } : { status: 'notFound' }
   } catch {
@@ -158,6 +159,7 @@ async function act(did: string, handle: string, action: OtherAction) {
       if (!before) return
       const undoing = Boolean(before[action])
       const next = await toggleAs(await agentFor(did), props.post, before, action)
+      recentStates.remember(did, props.post.uri, next)
       // 途中でアカウントが削除・ログアウトされていたら、結果を画面に戻さない
       if (isOut(did)) return
       rows[did] = { status: 'ready', state: next }

@@ -76,3 +76,36 @@ export function createActionGuard() {
     },
   }
 }
+
+/** 操作した結果を覚えておく時間。AppView に反映されるまで、取り直した値より操作した結果を使う */
+export const RECENT_ACTION_TTL = 2 * 60_000
+
+/**
+ * 別のアカウントで操作した結果 (アカウントと投稿ごと)。
+ * ダイアログを開き直したときに、AppView の反映待ちで「まだいいねしていない」と取り直して二重に作らないようにする。
+ * ページを開いている間だけ覚える (保存しない)
+ */
+export function createRecentStates(ttl = RECENT_ACTION_TTL, now: () => number = Date.now) {
+  const map = new Map<string, { state: AccountPostState; at: number }>()
+  const key = (did: string, uri: string) => `${did} ${uri}`
+  return {
+    remember(did: string, uri: string, state: AccountPostState) {
+      map.set(key(did, uri), { state: { ...state }, at: now() })
+    },
+    /** 覚えている結果があればそれを、なければ取り直した値を使う */
+    prefer(did: string, uri: string, fetched: AccountPostState): AccountPostState {
+      const entry = map.get(key(did, uri))
+      if (!entry) return fetched
+      if (now() - entry.at > ttl) {
+        map.delete(key(did, uri))
+        return fetched
+      }
+      // 投稿が見えなくなった (ブロック・削除) ときは取り直した値を使う
+      if (!fetched.found) return fetched
+      return { ...fetched, like: entry.state.like, repost: entry.state.repost }
+    },
+  }
+}
+
+/** ページ全体で 1 つ (どの投稿のダイアログからでも同じ結果を使う) */
+export const recentStates = createRecentStates()
