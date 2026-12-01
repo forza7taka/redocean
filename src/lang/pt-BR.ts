@@ -824,6 +824,8 @@ const ptBr: Messages = {
     branched: 'As respostas do autor se ramificam. É exibida a continuação escrita primeiro.',
     truncated: 'O fio é longo; só as primeiras {n} publicações são exibidas.',
     continue: 'Continuar no fio',
+    incomplete: 'Não foi possível carregar parte do fio.',
+    retry: 'Tentar novamente',
   },
   repostFilter: {
     feedMenu: 'Opções de exibição do feed',

@@ -10,6 +10,7 @@ import { markRaw } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import type { BskyFeedViewPreference, BskyPreferences } from '@atproto/api'
 import { useSettingsStore } from '@/stores/settings'
+import { HIDDEN_REPOSTERS_KEY, sanitizeHiddenReposters, useHiddenRepostersStore } from '@/stores/hiddenReposters'
 import { useBskyStore } from '@/stores/bsky'
 import type { SoftMuteEntry } from '@/stores/settings'
 import type { AnyProfileView, FeedViewPost, SavedFeed } from '@/types'
@@ -74,7 +75,7 @@ export function isQuotePost(post: { embed?: { $type?: string } | unknown }): boo
 
 export function hiddenRepostersOf(accountDid: string | null): SoftMuteEntry[] {
   if (!accountDid) return []
-  return useSettingsStore().hiddenReposters[accountDid] ?? []
+  return useHiddenRepostersStore().byAccount[accountDid] ?? []
 }
 
 export function hiddenReposterDids(accountDid: string | null): Set<string> {
@@ -101,10 +102,22 @@ export function isHiddenRepostItem(item: Pick<FeedViewPost, 'post' | 'reason'>, 
 
 /** ほかのタブが保存した最新の一覧 (読めなければ null) */
 function storedListOf(accountDid: string): SoftMuteEntry[] | null {
+  return storedHiddenReposters(localStorageItem())?.[accountDid] ?? null
+}
+
+function localStorageItem(): string | null {
   try {
-    const raw = localStorage.getItem('redocean-settings')
-    const list = raw ? (JSON.parse(raw) as { hiddenReposters?: Record<string, unknown> })?.hiddenReposters?.[accountDid] : null
-    return Array.isArray(list) ? list.filter((e): e is SoftMuteEntry => typeof e?.did === 'string' && typeof e?.handle === 'string') : null
+    return localStorage.getItem(HIDDEN_REPOSTERS_KEY)
+  } catch {
+    return null
+  }
+}
+
+/** 保存された JSON (redocean-hidden-reposters) から一覧を読む。読めなければ null */
+function storedHiddenReposters(raw: string | null) {
+  if (!raw) return null
+  try {
+    return sanitizeHiddenReposters((JSON.parse(raw) as { byAccount?: unknown })?.byAccount)
   } catch {
     return null
   }
@@ -123,8 +136,8 @@ export function setRepostsHidden(
 ): SetHideRepostsResult {
   if (!accountDid) return 'ok'
   if (on && profile.did === accountDid) return 'self'
-  const settings = useSettingsStore()
-  const base = storedListOf(accountDid) ?? settings.hiddenReposters[accountDid] ?? []
+  const store = useHiddenRepostersStore()
+  const base = storedListOf(accountDid) ?? store.byAccount[accountDid] ?? []
   const list = base.filter((e) => e.did !== profile.did)
   if (on) {
     if (list.length >= MAX_HIDDEN_REPOSTERS) return 'full'
@@ -133,34 +146,25 @@ export function setRepostsHidden(
     if (profile.avatar) entry.avatar = profile.avatar
     list.unshift(entry)
   }
-  settings.hiddenReposters = { ...settings.hiddenReposters, [accountDid]: list }
+  store.byAccount = { ...store.byAccount, [accountDid]: list }
   return 'ok'
 }
 
 /**
  * ほかのタブで一覧が変わったら取り込む (取り込まないと、このタブの次の保存で消してしまうため)。
- * storage イベントの newValue (redocean-settings の JSON) を渡す。
+ * storage イベントの newValue (redocean-hidden-reposters の JSON) を渡す。
+ * 一覧は設定とは別のキーなので、取り込んでもほかの設定を書き戻さない。
  */
 export function applyStoredHiddenReposters(newValue: string | null) {
-  if (!newValue) return
-  let parsed: unknown
-  try {
-    parsed = (JSON.parse(newValue) as { hiddenReposters?: unknown })?.hiddenReposters
-  } catch {
-    return
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return
-  const next: Record<string, SoftMuteEntry[]> = {}
-  for (const [did, list] of Object.entries(parsed as Record<string, unknown>)) {
-    if (!Array.isArray(list)) continue
-    next[did] = list.filter((e): e is SoftMuteEntry => typeof e?.did === 'string' && typeof e?.handle === 'string')
-  }
-  const settings = useSettingsStore()
-  if (JSON.stringify(next) !== JSON.stringify(settings.hiddenReposters)) settings.hiddenReposters = next
+  const next = storedHiddenReposters(newValue)
+  if (!next) return
+  const store = useHiddenRepostersStore()
+  if (JSON.stringify(next) !== JSON.stringify(store.byAccount)) store.byAccount = next
 }
 
 // ---- フィードごとの切り替え ----
 
+/** 保存中のフィード (アカウントごと: `${did}\n${key}`) */
 const savingKeys = new Set<string>()
 function patchOf(field: 'hideReposts' | 'hideQuotePosts', value: boolean): Partial<RepostQuotePrefs> {
   return field === 'hideReposts' ? { hideReposts: value } : { hideQuotePosts: value }
@@ -178,27 +182,29 @@ export async function setFeedViewHidden(
   value: boolean,
 ): Promise<boolean> {
   const before = store.prefs
-  if (!before || savingKeys.has(key)) return false
+  const owner = store.userDid
+  const saving = `${owner ?? ''}\n${key}`
+  if (!before || savingKeys.has(saving)) return false
   // 読み込んだ preferences と別のアカウントの agent では書かない (アカウントの切り替え直後)
-  if (agent.did && store.userDid && agent.did !== store.userDid) return false
-  savingKeys.add(key)
+  if (agent.did && owner && agent.did !== owner) return false
+  savingKeys.add(saving)
   store.prefs = markRaw(withFeedViewPref(before, key, patchOf(field, value)))
   try {
     await agent.setFeedViewPrefs(key, patchOf(field, value))
     return true
   } catch (e) {
-    // 保存中にほかの操作で preferences が置き換わっていなければ戻す
-    if (store.prefs?.feedViewPrefs[key]?.[field] === value)
+    // 保存中にアカウントが替わっておらず、ほかの操作で preferences が置き換わっていなければ戻す
+    if (store.userDid === owner && store.prefs?.feedViewPrefs[key]?.[field] === value)
       store.prefs = markRaw(withFeedViewPref(store.prefs, key, patchOf(field, !value)))
     throw e
   } finally {
-    savingKeys.delete(key)
+    savingKeys.delete(saving)
   }
 }
 
 /** ほかのタブでリポストを隠す相手を変えたら、このタブにも取り込む (App で 1 回だけ呼ぶ) */
 export function useHiddenRepostersSync() {
   useEventListener(window, 'storage', (e: StorageEvent) => {
-    if (e.key === 'redocean-settings') applyStoredHiddenReposters(e.newValue)
+    if (e.key === HIDDEN_REPOSTERS_KEY) applyStoredHiddenReposters(e.newValue)
   })
 }

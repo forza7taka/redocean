@@ -819,6 +819,8 @@ const ja = {
     branched: '作者の返信が途中で枝分かれしています。最初に書かれた続きを表示しています。',
     truncated: '長いため {n} 件までを表示しています。',
     continue: '続きをスレッドで見る',
+    incomplete: '読み込めなかった続きがあります。',
+    retry: 'もう一度読む',
   },
   repostFilter: {
     feedMenu: 'このフィードの表示',

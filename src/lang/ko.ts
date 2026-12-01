@@ -818,6 +818,8 @@ const ko: Messages = {
     branched: '작성자의 답글이 중간에 갈라집니다. 먼저 작성된 이어지는 글을 표시합니다.',
     truncated: '길어서 {n}개까지 표시합니다.',
     continue: '스레드에서 이어 보기',
+    incomplete: '불러오지 못한 이어지는 글이 있습니다.',
+    retry: '다시 읽기',
   },
   repostFilter: {
     feedMenu: '이 피드의 표시',

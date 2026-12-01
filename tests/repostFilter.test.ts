@@ -19,6 +19,7 @@ import {
 } from '@/lib/repostFilter'
 import { buildSyncedSettings } from '@/lib/settingsSync'
 import { useSettingsStore } from '@/stores/settings'
+import { HIDDEN_REPOSTERS_KEY, migrateLegacyHiddenReposters, useHiddenRepostersStore } from '@/stores/hiddenReposters'
 import { useBskyStore } from '@/stores/bsky'
 import type { FeedViewPost } from '@/types'
 
@@ -130,8 +131,8 @@ describe('リポスト・引用を隠す (#104)', () => {
   })
 
   it('上限を超えては足さない', () => {
-    const settings = useSettingsStore()
-    settings.hiddenReposters = {
+    const store = useHiddenRepostersStore()
+    store.byAccount = {
       [ME]: Array.from({ length: MAX_HIDDEN_REPOSTERS }, (_, i) => ({ did: `did:plc:u${i}`, handle: `u${i}.test` })),
     }
     expect(setRepostsHidden(ME, { did: ALICE, handle: 'alice.test' }, true)).toBe('full')
@@ -140,21 +141,44 @@ describe('リポスト・引用を隠す (#104)', () => {
   })
 
   it('2 つのタブ: ほかのタブが保存した一覧に重ねて書き、消し合わない', () => {
-    const settings = useSettingsStore()
+    const store = useHiddenRepostersStore()
     // ほかのタブが BOB を足して保存した (このタブのメモリには入っていない)
-    localStorage.setItem('redocean-settings', JSON.stringify({ hiddenReposters: { [ME]: [{ did: BOB, handle: 'bob.test' }] } }))
+    localStorage.setItem(HIDDEN_REPOSTERS_KEY, JSON.stringify({ byAccount: { [ME]: [{ did: BOB, handle: 'bob.test' }] } }))
     setRepostsHidden(ME, { did: ALICE, handle: 'alice.test' }, true)
-    expect(settings.hiddenReposters[ME]!.map((e) => e.did).sort()).toEqual([ALICE, BOB].sort())
+    expect(store.byAccount[ME]!.map((e) => e.did).sort()).toEqual([ALICE, BOB].sort())
   })
 
   it('2 つのタブ: storage イベントで取り込む (不正な値は無視する)', () => {
-    const settings = useSettingsStore()
-    applyStoredHiddenReposters(JSON.stringify({ hiddenReposters: { [ME]: [{ did: BOB, handle: 'bob.test' }, { did: 1 }, null] } }))
-    expect(settings.hiddenReposters[ME]).toEqual([{ did: BOB, handle: 'bob.test' }])
+    const store = useHiddenRepostersStore()
+    applyStoredHiddenReposters(JSON.stringify({ byAccount: { [ME]: [{ did: BOB, handle: 'bob.test' }, { did: 1 }, null] } }))
+    expect(store.byAccount[ME]).toEqual([{ did: BOB, handle: 'bob.test' }])
     applyStoredHiddenReposters('{broken')
     applyStoredHiddenReposters(null)
-    applyStoredHiddenReposters(JSON.stringify({ hiddenReposters: [] }))
-    expect(settings.hiddenReposters[ME]).toEqual([{ did: BOB, handle: 'bob.test' }])
+    applyStoredHiddenReposters(JSON.stringify({ byAccount: [] }))
+    expect(store.byAccount[ME]).toEqual([{ did: BOB, handle: 'bob.test' }])
+  })
+
+  it('取り込んでも、設定 (redocean-settings) は書き換えない', () => {
+    const settings = useSettingsStore()
+    settings.features.deck = false
+    applyStoredHiddenReposters(JSON.stringify({ byAccount: { [ME]: [{ did: BOB, handle: 'bob.test' }] } }))
+    expect(settings.features.deck).toBe(false)
+    expect('hiddenReposters' in settings.$state).toBe(false)
+  })
+
+  it('以前の保存 (redocean-settings の hiddenReposters) から移す', () => {
+    localStorage.setItem('redocean-settings', JSON.stringify({ hiddenReposters: { [ME]: [{ did: BOB, handle: 'bob.test' }, { bad: 1 }] } }))
+    migrateLegacyHiddenReposters()
+    expect(JSON.parse(localStorage.getItem(HIDDEN_REPOSTERS_KEY)!)).toEqual({ byAccount: { [ME]: [{ did: BOB, handle: 'bob.test' }] } })
+    // 新しいキーがあれば上書きしない
+    localStorage.setItem('redocean-settings', JSON.stringify({ hiddenReposters: { [ME]: [{ did: ALICE, handle: 'a' }] } }))
+    migrateLegacyHiddenReposters()
+    expect(localStorage.getItem(HIDDEN_REPOSTERS_KEY)).not.toContain(ALICE)
+    // 壊れた保存でも落ちない
+    localStorage.clear()
+    localStorage.setItem('redocean-settings', '{broken')
+    migrateLegacyHiddenReposters()
+    expect(localStorage.getItem(HIDDEN_REPOSTERS_KEY)).toBeNull()
   })
 
   it('公開の設定の同期には含めない (誰をどうしたかに当たるため)', () => {
@@ -200,6 +224,29 @@ describe('リポスト・引用を隠す (#104)', () => {
       done()
       await first
       expect(agent.setFeedViewPrefs).toHaveBeenCalledTimes(1)
+    })
+
+    it('保存中にアカウントが替わったら、失敗しても元に戻さない', async () => {
+      const store = { prefs: prefs(), userDid: ME as string | null }
+      const agent = {
+        did: ME,
+        setFeedViewPrefs: vi.fn(async () => {
+          store.userDid = ALICE
+          throw new Error('net')
+        }),
+      }
+      await expect(setFeedViewHidden(agent, store, FEED, 'hideReposts', true)).rejects.toThrow('net')
+      expect(store.prefs.feedViewPrefs[FEED]!.hideReposts).toBe(true)
+    })
+
+    it('保存中の印はアカウントごと', async () => {
+      let done!: () => void
+      const a = { did: ME, setFeedViewPrefs: vi.fn(() => new Promise<void>((r) => (done = r))) }
+      const first = setFeedViewHidden(a, { prefs: prefs(), userDid: ME }, FEED, 'hideReposts', true)
+      const b = { did: ALICE, setFeedViewPrefs: vi.fn(async () => {}) }
+      await expect(setFeedViewHidden(b, { prefs: prefs(), userDid: ALICE }, FEED, 'hideReposts', true)).resolves.toBe(true)
+      done()
+      await first
     })
 
     it('別のアカウントの agent では書かない', async () => {

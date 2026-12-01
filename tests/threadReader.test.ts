@@ -3,6 +3,7 @@ import {
   hasSelfThread,
   loadThreadReader,
   MAX_READER_POSTS,
+  MAX_READER_REQUESTS,
   READER_DEPTH,
   selfRepliesOf,
   ThreadReaderError,
@@ -201,7 +202,7 @@ describe('スレッドの通し読み (#167)', () => {
     expect(texts(r)).toEqual(['p0', 'p1'])
   })
 
-  it('取得の途中で失敗しても、そこまでを返す', async () => {
+  it('続きの取り直しに失敗したら、そこまでを返し、読み込めなかったことを知らせる', async () => {
     const db = chain(READER_DEPTH + 10)
     const base = fetcher(db)
     let count = 0
@@ -210,6 +211,42 @@ describe('スレッドの通し読み (#167)', () => {
       return base(uri, opts)
     }, uriOf('p0'))
     expect(r.posts.length).toBe(READER_DEPTH + 1)
+    expect(r.incomplete).toBe(true)
+    expect(r.truncated).toBe(false)
+  })
+
+  it('さかのぼる取り直しに失敗したときも知らせる (削除・ブロックとは区別する)', async () => {
+    const db = chain(5)
+    const base = fetcher(db)
+    let count = 0
+    // 1 回目は親を 1 つだけ返す (さかのぼれる数の端)、2 回目は失敗
+    const r = await loadThreadReader(async (uri, opts) => {
+      if (count++ > 0) throw new Error('network')
+      return base(uri, { ...opts, parentHeight: 1 })
+    }, uriOf('p4'))
+    expect(texts(r)).toEqual(['p3', 'p4'])
+    expect(r.incomplete).toBe(true)
+    expect(r.headCut).toBe(false)
+  })
+
+  it('取り直したら削除されていたときは、失敗とは扱わない', async () => {
+    const db = chain(READER_DEPTH + 5)
+    const base = fetcher(db)
+    let count = 0
+    const r = await loadThreadReader(async (uri, opts) => {
+      if (count++ > 0) return { $type: 'app.bsky.feed.defs#notFoundPost', uri, notFound: true }
+      return base(uri, opts)
+    }, uriOf('p0'))
+    expect(r.posts.length).toBe(READER_DEPTH + 1)
+    expect(r.incomplete).toBe(false)
+  })
+
+  it('上限の件数まで、取得の回数の上限に届かずに読める', async () => {
+    const fetch = fetcher(chain(MAX_READER_POSTS))
+    const r = await loadThreadReader(fetch, uriOf('p0'))
+    expect(r.posts).toHaveLength(MAX_READER_POSTS)
+    expect(r.truncated).toBe(false)
+    expect(fetch.mock.calls.length).toBeLessThanOrEqual(MAX_READER_REQUESTS)
   })
 
   it('通し読みの入口を出すかの判定', () => {

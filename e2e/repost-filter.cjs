@@ -125,7 +125,7 @@ const visible = (page, text) => page.getByText(text, { exact: true }).isVisible(
     await page.getByText('この人のリポストを隠す', { exact: true }).click()
     await page.waitForTimeout(300)
     if (tag === 'pc') {
-      const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('redocean-settings')).hiddenReposters)
+      const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('redocean-hidden-reposters')).byAccount)
       check(JSON.stringify(stored).includes(ALICE.did), `${tag}: 端末に保存する`)
       // 設定の同期 (公開) を有効にしたときのレコードに入らないこと
       const sync = calls.filter((c) => c.nsid === 'com.atproto.repo.putRecord' && JSON.stringify(c.body).includes(ALICE.did))
@@ -157,8 +157,8 @@ const visible = (page, text) => page.getByText(text, { exact: true }).isVisible(
     // 機能をオフにすると入口が消える
     if (tag === 'pc') {
       await page.evaluate(() => {
-        const s = JSON.parse(localStorage.getItem('redocean-settings'))
-        s.features.repostFilter = false
+        const s = JSON.parse(localStorage.getItem('redocean-settings') || '{}')
+        s.features = { ...(s.features || {}), repostFilter: false }
         localStorage.setItem('redocean-settings', JSON.stringify(s))
       })
       await page.reload()
@@ -177,42 +177,73 @@ const visible = (page, text) => page.getByText(text, { exact: true }).isVisible(
     await page.context().close()
   }
 
-  // --- 2 つのタブで別々の人を隠す ---
+  // --- 2 つのタブ: ほかのタブの設定を巻き戻さない・隠した人が消し合わない ---
   {
     const { page: a, ctx } = await login(browser)
     const b = await ctx.newPage()
     await install(b)
-    for (const [p, h] of [
-      [a, 'atproto.com'],
-      [b, 'did:plc:vpkhqolt662uhesyj6nxm7ys'],
-    ]) {
-      await p.goto(BASE + '/profile/' + h)
-      await p
-        .getByRole('button', { name: 'その他' })
-        .first()
-        .waitFor()
-        .catch(async (e) => {
-          await p.screenshot({ path: `${OUT}/repost-filter-tabs-${h}.png` })
-          throw e
-        })
-    }
-    for (const p of [a, b]) {
-      await p.getByRole('button', { name: 'その他' }).first().click()
-      await p.getByText('この人のリポストを隠す', { exact: true }).click()
-      await p.waitForTimeout(500)
-    }
-    // A でほかの設定を変えても、B で足した人が消えない
-    // (再読み込みせずに、A のメモリ上の設定から保存させる: 弱いミュートにする)
+    const DECK = 'マルチカラム（デッキ）表示をメニューに表示する'
+    const OTHER = 'did:plc:vpkhqolt662uhesyj6nxm7ys'
+    const readStore = (p) =>
+      p.evaluate(() => ({
+        deck: JSON.parse(localStorage.getItem('redocean-settings') || '{}').features?.deck,
+        legacy: 'hiddenReposters' in JSON.parse(localStorage.getItem('redocean-settings') || '{}'),
+        dids: (
+          JSON.parse(localStorage.getItem('redocean-hidden-reposters') || '{}').byAccount?.['did:plc:z72i7hdynmk6r22z27h6tvur'] || []
+        ).map((e) => e.did),
+      }))
+    await a.goto(BASE + '/profile/atproto.com')
+    await a.getByRole('button', { name: 'その他' }).first().waitFor()
+    await b.goto(BASE + '/settings')
+    await b.getByLabel(DECK).waitFor()
+    // B で機能をオフにする (再読み込みしない)
+    await b.getByLabel(DECK).click()
+    await b.waitForTimeout(500)
+    check((await readStore(a)).deck === false, '2 つのタブ: B で機能をオフにした')
+    // A (設定は古いまま) でリポストを隠す → B が取り込む
     await a.getByRole('button', { name: 'その他' }).first().click()
-    await a.getByText('弱いミュート（フィードで隠す）', { exact: true }).click()
-    await a.waitForTimeout(500)
-    const stored = await a.evaluate(() =>
-      (JSON.parse(localStorage.getItem('redocean-settings')).hiddenReposters['did:plc:z72i7hdynmk6r22z27h6tvur'] || []).map((e) => e.did),
-    )
+    await a.getByText('この人のリポストを隠す', { exact: true }).click()
+    await a.waitForTimeout(800)
+    let st = await readStore(a)
+    check(st.deck === false, `2 つのタブ: A で隠しても B の設定を巻き戻さない (deck ${st.deck})`)
+    check(st.dids.includes('did:plc:ewvi7nxzyoun6zhxrhs64oiz'), '2 つのタブ: A で隠した人を保存する')
+    check(!st.legacy, '2 つのタブ: 設定 (redocean-settings) には入れない')
+    // B (取り込み済み) で別の人を隠し、A で最初の人を戻しても、消し合わない
+    await b.goto(BASE + '/profile/' + OTHER)
+    await b.getByRole('button', { name: 'その他' }).first().waitFor()
+    await b.getByRole('button', { name: 'その他' }).first().click()
+    await b.getByText('この人のリポストを隠す', { exact: true }).click()
+    await b.waitForTimeout(800)
+    await a.getByRole('button', { name: 'その他' }).first().click()
+    await a.getByText('この人のリポストを表示する', { exact: true }).click()
+    await a.waitForTimeout(800)
+    st = await readStore(a)
     check(
-      stored.includes('did:plc:ewvi7nxzyoun6zhxrhs64oiz') && stored.includes('did:plc:vpkhqolt662uhesyj6nxm7ys'),
-      `2 つのタブで隠した両方が残る ${JSON.stringify(stored)}`,
+      JSON.stringify(st.dids) === JSON.stringify([OTHER]) && st.deck === false,
+      `2 つのタブ: 消し合わず、設定も戻らない ${JSON.stringify(st)}`,
     )
+    await ctx.close()
+  }
+
+  // --- 以前の保存 (redocean-settings の hiddenReposters) から移す ---
+  {
+    const { page, ctx } = await login(browser)
+    await page.evaluate(() => {
+      localStorage.removeItem('redocean-hidden-reposters')
+      const s = JSON.parse(localStorage.getItem('redocean-settings') || '{}')
+      s.hiddenReposters = { 'did:plc:z72i7hdynmk6r22z27h6tvur': [{ did: 'did:plc:ewvi7nxzyoun6zhxrhs64oiz', handle: 'atproto.com' }] }
+      localStorage.setItem('redocean-settings', JSON.stringify(s))
+    })
+    await page.goto(BASE + '/settings/softMutes')
+    await page.getByRole('heading', { name: 'リポストを隠す人' }).waitFor()
+    check(await page.getByText('@atproto.com').isVisible(), '以前の保存から移した人が一覧に出る')
+    // 設定を 1 つ変えると、古い項目は redocean-settings から消える
+    await page.goto(BASE + '/settings')
+    await page.getByLabel('マルチカラム（デッキ）表示をメニューに表示する').click()
+    await page.waitForTimeout(500)
+    const legacy = await page.evaluate(() => 'hiddenReposters' in JSON.parse(localStorage.getItem('redocean-settings')))
+    const moved = await page.evaluate(() => localStorage.getItem('redocean-hidden-reposters') || '')
+    check(!legacy && moved.includes('did:plc:ewvi7nxzyoun6zhxrhs64oiz'), '移したあと古い項目を消す')
     await ctx.close()
   }
   await browser.close()

@@ -66,6 +66,8 @@ function node(id, depth, parentHeight, withParent = true) {
 }
 
 const requests = []
+/** true のあいだ、続きの取り直し (parentHeight 0) を失敗させる */
+let failRefetch = false
 async function useMockThread(page) {
   await page.route('https://mock.pds.test/xrpc/app.bsky.feed.getPostThread**', (route) => {
     const url = new URL(route.request().url())
@@ -73,6 +75,7 @@ async function useMockThread(page) {
     const depth = Number(url.searchParams.get('depth') ?? 6)
     const parentHeight = Number(url.searchParams.get('parentHeight') ?? 80)
     requests.push({ uri, depth, parentHeight })
+    if (failRefetch && parentHeight === 0) return route.abort('failed')
     const id = idOf(uri)
     const body = id ? { thread: node(id, depth, parentHeight) } : { error: 'NotFound', message: 'Post not found' }
     return route.fulfill({
@@ -133,12 +136,35 @@ const threadPath = (id) => `/thread/${encodeURIComponent(uriOf(id))}`
     await page.screenshot({ path: `${OUT}/thread-reader-${tag}.png` })
     await page.screenshot({ path: `${OUT}/thread-reader-${tag}-full.png`, fullPage: true })
 
+    // 取り直しに失敗したときの表示 (スマートフォン幅で崩れないか)
+    failRefetch = true
+    await page.goto(BASE + readerPath('l0'))
+    await page.getByText('読み込めなかった続きがあります。').waitFor({ timeout: 15000 })
+    await page.getByText('読み込めなかった続きがあります。').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(500)
+    const iv = await audit(page)
+    const io = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
+    check(iv.length === 0 && !io, `${tag}: 読み込めなかったときの表示の axe ${JSON.stringify(iv)} 横スクロール ${io}`)
+    await page.screenshot({ path: `${OUT}/thread-reader-${tag}-incomplete.png` })
+    failRefetch = false
+    requests.length = 0
+
     if (tag === 'pc') {
       // 150 件の連投を末尾から開く
       await page.goto(BASE + readerPath('l149'))
       await page.getByText('作者の連投 150 件').waitFor({ timeout: 30000 })
       check(true, `${tag}: 150 件の連投を末尾から開いて全部読む (取得 ${requests.length} 回)`)
       requests.length = 0
+      // 続きの取り直しに失敗したら知らせ、もう一度読める
+      failRefetch = true
+      await page.goto(BASE + readerPath('l0'))
+      await page.getByText('読み込めなかった続きがあります。').waitFor({ timeout: 15000 })
+      check(!(await page.getByText('作者の連投 150 件').isVisible()), `${tag}: 取り直しに失敗したら、最後まで読んだようには見せない`)
+      check(await page.getByRole('link', { name: '続きをスレッドで見る' }).isVisible(), `${tag}: 失敗したときスレッドへの入口を出す`)
+      failRefetch = false
+      await page.getByRole('button', { name: 'もう一度読む' }).click()
+      await page.getByText('作者の連投 150 件').waitFor({ timeout: 30000 })
+      check(!(await page.getByText('読み込めなかった続きがあります。').isVisible()), `${tag}: もう一度読むと最後まで読める`)
       // 途中の削除
       await page.goto(BASE + readerPath('d3'))
       await page.getByText('作者の連投 2 件').waitFor({ timeout: 15000 })
@@ -166,6 +192,13 @@ const threadPath = (id) => `/thread/${encodeURIComponent(uriOf(id))}`
       await page.goto(BASE + readerPath('s1'))
       await page.getByText('スレッドの通し読みは設定でオフになっています。').waitFor({ timeout: 15000 })
       check(true, `${tag}: オフで直接開いても読み込まない`)
+      // 開いたままオンにすると読み込む (KeepAlive で同じ画面に戻る)
+      await page.getByRole('link', { name: '設定を開く' }).click()
+      await page.getByLabel('スレッドの通し読み（作者の連投だけを 1 つの文章として読む。スレッド画面に入口）').click()
+      await page.waitForTimeout(300)
+      await page.goBack()
+      await page.getByText('作者の連投 4 件').waitFor({ timeout: 15000 })
+      check(true, `${tag}: オフで開いたあとオンにすると読み込む`)
     }
     check(errors.length === 0, `${tag}: JS エラーなし ${JSON.stringify(errors)}`)
     await page.context().close()

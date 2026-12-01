@@ -14,14 +14,19 @@
 
     <v-alert v-if="!settings.features.threadReader" type="info" variant="tonal" class="ma-4">
       {{ $t('threadReader.disabled') }}
-      <template #append>
+      <div class="reader__actions">
         <v-btn variant="text" :to="{ name: 'settings' }">{{ $t('deck.openSettings') }}</v-btn>
-      </template>
+      </div>
     </v-alert>
     <div v-else-if="loading" class="d-flex justify-center pa-8">
       <v-progress-circular indeterminate :aria-label="$t('common.loading')" />
     </div>
-    <v-alert v-else-if="error" type="warning" variant="tonal" class="ma-4">{{ error }}</v-alert>
+    <v-alert v-else-if="error" type="warning" variant="tonal" class="ma-4">
+      {{ error }}
+      <div class="reader__actions">
+        <v-btn variant="text" @click="load">{{ $t('threadReader.retry') }}</v-btn>
+      </div>
+    </v-alert>
     <article v-else-if="result && author" class="reader" aria-labelledby="reader-author">
       <header class="reader__author">
         <UserAvatar :profile="author" :size="48" />
@@ -47,18 +52,25 @@
         </router-link>
       </section>
 
+      <v-alert v-if="result.incomplete" type="warning" variant="tonal" density="compact" class="mt-3">
+        {{ $t('threadReader.incomplete') }}
+        <div class="reader__actions">
+          <v-btn variant="text" @click="load">{{ $t('threadReader.retry') }}</v-btn>
+          <v-btn variant="text" :to="threadRoute(lastUri)">{{ $t('threadReader.continue') }}</v-btn>
+        </div>
+      </v-alert>
       <v-alert v-if="result.truncated" type="info" variant="tonal" density="compact" class="mt-3">
         {{ $t('threadReader.truncated', { n: result.posts.length }) }}
-        <template #append>
+        <div class="reader__actions">
           <v-btn variant="text" :to="threadRoute(lastUri)">{{ $t('threadReader.continue') }}</v-btn>
-        </template>
+        </div>
       </v-alert>
     </article>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -104,7 +116,10 @@ const parts = computed(() =>
   }),
 )
 
+let loaded = false
+
 async function load() {
+  loaded = true
   loading.value = true
   error.value = ''
   try {
@@ -125,6 +140,13 @@ onMounted(() => {
   if (settings.features.threadReader) load()
   else loading.value = false
 })
+// 機能をオフで開いたあとにオンにしたら読み込む
+watch(
+  () => settings.features.threadReader,
+  (on) => {
+    if (on && !loaded) load()
+  },
+)
 </script>
 
 <style scoped>
@@ -165,6 +187,13 @@ onMounted(() => {
 .reader__text {
   font-size: var(--font-size-17, 1.0625rem);
   line-height: 1.8;
+}
+
+.reader__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
 }
 
 .reader__meta {
