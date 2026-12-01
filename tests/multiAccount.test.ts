@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import type { AtpSessionData } from '@atproto/api'
 import { agentFor, NotSignedInError } from '@/lib/agent'
 import { hasMultipleAccounts, otherSignedInAccounts, replaceIfDefault, signedInAccounts, targetProblem } from '@/lib/multiAccount'
+import { interactionFromPrefs } from '@/lib/postGates'
 import { useAccountsStore } from '@/stores/accounts'
 
 const A = 'did:plc:aaaaaaaaaaaaaaaaaaaaaaaa'
@@ -145,5 +146,16 @@ describe('agentFor (表示中のアカウントを切り替えずに、別のア
       ),
     )
     await expect(agentFor(E)).rejects.toThrow()
+  })
+})
+
+describe('アカウントを替えたときの返信の制限 (#106)', () => {
+  it('リストのルール (前のアカウントのリスト) は持ち越さない', () => {
+    const list = 'at://did:plc:aaaaaaaaaaaaaaaaaaaaaaaa/app.bsky.graph.list/3klist222222'
+    const next = interactionFromPrefs({
+      threadgateAllowRules: [{ $type: 'app.bsky.feed.threadgate#listRule', list }, { $type: 'app.bsky.feed.threadgate#followingRule' }],
+    })
+    expect(next.rules).toEqual(['following'])
+    expect(JSON.stringify(next)).not.toContain(list)
   })
 })
