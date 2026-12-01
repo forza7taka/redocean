@@ -544,6 +544,8 @@ const ptBr: Messages = {
       notificationBlock: 'Silenciar ou bloquear direto das notificações (menu da notificação)',
       notificationFilter: 'Abas para filtrar as notificações por tipo (respostas e citações, menções, seguidores, …)',
       starterPackOptOut: 'Pedir para sair da exibição pública de pacotes iniciais (quando você for adicionado como membro)',
+      repostFilter:
+        'Ocultar reposts e citações em listas e feeds personalizados, e ocultar os reposts de pessoas específicas (as pessoas ficam salvas neste dispositivo)',
     },
     locale: 'Idioma de exibição',
     localeAuto: 'Usar a configuração do dispositivo',
@@ -733,6 +735,23 @@ const ptBr: Messages = {
     addMembers: 'Buscar usuários para adicionar',
     searchResults: 'Resultados da busca',
     removeMember: 'Remover {name} da lista',
+  },
+  repostFilter: {
+    feedMenu: 'Opções de exibição do feed',
+    feed: {
+      hideReposts: 'Ocultar reposts',
+      hideQuotePosts: 'Ocultar citações',
+    },
+    hideBy: 'Ocultar os reposts desta pessoa',
+    showBy: 'Mostrar os reposts desta pessoa',
+    hidden: 'Os reposts desta pessoa não serão exibidos nos feeds',
+    shown: 'Os reposts desta pessoa serão exibidos',
+    full: 'Até {n} pessoas',
+    listTitle: 'Pessoas com reposts ocultos',
+    listHelp:
+      'Os reposts destas pessoas não são exibidos nos feeds. As próprias publicações e citações delas continuam aparecendo, assim como os reposts das suas publicações. Esta lista fica salva apenas neste dispositivo e não vale em outros (não entra na sincronização pública de configurações).',
+    none: 'Você não está ocultando os reposts de ninguém',
+    remove: 'Mostrar os reposts de {name}',
   },
   domainMute: {
     title: 'Domínios silenciados',

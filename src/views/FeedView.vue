@@ -1,12 +1,15 @@
 <template>
   <div class="page">
-    <PageHeader :title="title" />
+    <PageHeader :title="title">
+      <template #actions><FeedViewMenu :feed-key="feedKey" /></template>
+    </PageHeader>
     <FeedList
       :items="items"
       :pending-count="pending.length"
       :loading="loading"
       :done="done"
       :error="error"
+      :view-prefs="viewPrefsForFeed({ type: 'feed', value: feedUri })"
       @show-pending="showPending"
       @load="loadMore"
       @deleted="onDeleted"
@@ -19,6 +22,8 @@ import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
 import FeedList from '@/components/post/FeedList.vue'
+import FeedViewMenu from '@/components/post/FeedViewMenu.vue'
+import { feedViewKey, viewPrefsForFeed } from '@/lib/repostFilter'
 import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
 import { paramString } from '@/lib/uri'
@@ -38,6 +43,7 @@ const route = useRoute()
 const settings = useSettingsStore()
 const feedUri = props.uri || paramString(route.params.uri)
 const title = ref(props.defaultTitle)
+const feedKey = feedViewKey({ type: 'feed', value: feedUri })
 
 const { items, pending, loading, done, error, loadMore, showPending, remove } = useFeed<FeedViewPost>(
   async (cursor) => {

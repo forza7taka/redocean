@@ -541,6 +541,7 @@ const ja = {
       notificationBlock: '通知の相手をそのままミュート・ブロック（通知のメニュー）',
       notificationFilter: '通知の画面で種類ごとに絞り込むタブ（返信・引用、メンション、フォローなど）',
       starterPackOptOut: 'スターターパックの公開の表示から自分を外してもらう（メンバーに入れられたとき）',
+      repostFilter: 'リスト・カスタムフィードでリポスト・引用を隠す切り替えと、人ごとにリポストを隠す（隠す人はこの端末に保存）',
     },
     locale: '表示言語',
     localeAuto: '端末の設定に合わせる',
@@ -730,6 +731,23 @@ const ja = {
     addMembers: 'ユーザーを検索して追加',
     searchResults: '検索結果',
     removeMember: '{name} をリストから外す',
+  },
+  repostFilter: {
+    feedMenu: 'このフィードの表示',
+    feed: {
+      hideReposts: 'リポストを隠す',
+      hideQuotePosts: '引用を隠す',
+    },
+    hideBy: 'この人のリポストを隠す',
+    showBy: 'この人のリポストを表示する',
+    hidden: 'この人のリポストをフィードに表示しません',
+    shown: 'この人のリポストを表示します',
+    full: '{n} 人までです',
+    listTitle: 'リポストを隠す人',
+    listHelp:
+      'ここにある人のリポストを、フィードに表示しません。本人の投稿と引用は表示します。自分の投稿のリポストも表示します。この一覧はこの端末にだけ保存し、ほかの端末では効きません（公開される設定の同期には含めません）。',
+    none: 'リポストを隠している人はいません',
+    remove: '{name} のリポストを表示する',
   },
   domainMute: {
     title: 'ミュートするドメイン',

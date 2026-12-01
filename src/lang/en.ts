@@ -543,6 +543,8 @@ const en: Messages = {
       notificationBlock: 'Mute or block people straight from notifications (notification menu)',
       notificationFilter: 'Tabs to filter notifications by type (replies and quotes, mentions, follows, …)',
       starterPackOptOut: 'Ask to be removed from the public view of starter packs (when you are added as a member)',
+      repostFilter:
+        'Hide reposts and quotes in lists and custom feeds, and hide reposts from specific people (the people are saved on this device)',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -732,6 +734,23 @@ const en: Messages = {
     addMembers: 'Search users to add',
     searchResults: 'Search results',
     removeMember: 'Remove {name} from the list',
+  },
+  repostFilter: {
+    feedMenu: 'Feed display options',
+    feed: {
+      hideReposts: 'Hide reposts',
+      hideQuotePosts: 'Hide quote posts',
+    },
+    hideBy: 'Hide reposts from this person',
+    showBy: 'Show reposts from this person',
+    hidden: "This person's reposts will not be shown in feeds",
+    shown: "This person's reposts will be shown",
+    full: 'Up to {n} people',
+    listTitle: 'People whose reposts are hidden',
+    listHelp:
+      'Reposts by these people are not shown in feeds. Their own posts and quote posts are still shown, and so are reposts of your posts. This list is saved only on this device and does not apply on other devices (it is not included in the public settings sync).',
+    none: 'You are not hiding reposts from anyone',
+    remove: 'Show reposts from {name}',
   },
   domainMute: {
     title: 'Muted domains',

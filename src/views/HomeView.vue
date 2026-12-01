@@ -7,6 +7,7 @@
         <v-tab v-for="q in searchTabs" :key="searchTabId(q)" :value="searchTabId(q)" prepend-icon="mdi-magnify">{{ q }}</v-tab>
         <v-tab v-if="showMerged" :value="MERGED_TAB_ID" prepend-icon="mdi-layers-outline">{{ $t('feedsPlus.merged') }}</v-tab>
       </v-tabs>
+      <FeedViewMenu :feed-key="currentFeedKey" />
       <v-btn v-if="all" icon="mdi-cog-outline" variant="text" :to="{ name: 'customFeedSort' }" :aria-label="$t('feeds.manage')" />
     </div>
     <div v-if="!tabs.length && bsky.prefs" class="pa-6 text-center">
@@ -28,6 +29,8 @@ import { useI18n } from 'vue-i18n'
 import SavedFeedPane from '@/components/post/SavedFeedPane.vue'
 import MergedFeedPane from '@/components/post/MergedFeedPane.vue'
 import SearchFeedPane from '@/components/post/SearchFeedPane.vue'
+import FeedViewMenu from '@/components/post/FeedViewMenu.vue'
+import { feedViewKey } from '@/lib/repostFilter'
 import { MERGED_TAB_ID } from '@/lib/mergedFeed'
 import { searchTabId } from '@/lib/searchTabs'
 import { useBskyStore } from '@/stores/bsky'
@@ -56,6 +59,10 @@ const tabs = computed(() => {
   return list
 })
 const current = computed(() => tabs.value.find((f) => f.id === tab.value) ?? tabs.value[0] ?? null)
+// 表示中のフィードのリポスト・引用の切り替え (#104)。「すべて」・検索のタブでは出さない
+const currentFeedKey = computed(() =>
+  tab.value === MERGED_TAB_ID || currentSearch.value || !current.value ? null : feedViewKey(current.value),
+)
 
 // 「すべて」: 保存済みフィード (ピン留めしていないものも含む) を時刻順にまとめる。2 つ以上あるときだけ出す
 const mergedSources = computed(() => {

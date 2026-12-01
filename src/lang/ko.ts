@@ -541,6 +541,7 @@ const ko: Messages = {
       notificationBlock: '알림에서 바로 뮤트·차단 (알림 메뉴)',
       notificationFilter: '알림 화면에서 종류별로 거르는 탭 (답글·인용, 멘션, 팔로우 등)',
       starterPackOptOut: '스타터 팩의 공개 표시에서 나를 빼 달라고 요청 (멤버로 추가되었을 때)',
+      repostFilter: '리스트·맞춤 피드에서 재게시·인용을 숨기고, 특정 사람의 재게시를 숨기기 (숨길 사람은 이 기기에 저장)',
     },
     locale: '표시 언어',
     localeAuto: '기기 설정 사용',
@@ -729,6 +730,23 @@ const ko: Messages = {
     addMembers: '추가할 사용자 검색',
     searchResults: '검색 결과',
     removeMember: '리스트에서 {name} 님 삭제',
+  },
+  repostFilter: {
+    feedMenu: '이 피드의 표시',
+    feed: {
+      hideReposts: '재게시 숨기기',
+      hideQuotePosts: '인용 숨기기',
+    },
+    hideBy: '이 사람의 재게시 숨기기',
+    showBy: '이 사람의 재게시 표시',
+    hidden: '이 사람의 재게시를 피드에 표시하지 않습니다',
+    shown: '이 사람의 재게시를 표시합니다',
+    full: '{n}명까지입니다',
+    listTitle: '재게시를 숨긴 사람',
+    listHelp:
+      '여기 있는 사람의 재게시는 피드에 표시하지 않습니다. 본인의 게시물과 인용은 표시하며, 내 게시물의 재게시도 표시합니다. 이 목록은 이 기기에만 저장되며 다른 기기에서는 적용되지 않습니다 (공개되는 설정 동기화에는 포함하지 않습니다).',
+    none: '재게시를 숨긴 사람이 없습니다',
+    remove: '{name}의 재게시 표시',
   },
   domainMute: {
     title: '뮤트한 도메인',

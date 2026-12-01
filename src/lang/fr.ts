@@ -554,6 +554,8 @@ const fr: Messages = {
       notificationBlock: 'Masquer ou bloquer directement depuis les notifications (menu de la notification)',
       notificationFilter: 'Onglets pour filtrer les notifications par type (réponses et citations, mentions, abonnements, …)',
       starterPackOptOut: 'Demander à être retiré de l’affichage public des kits de démarrage (si l’on vous y a ajouté)',
+      repostFilter:
+        'Masquer les reposts et les citations dans les listes et les fils personnalisés, et masquer les reposts de certaines personnes (enregistrées sur cet appareil)',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -744,6 +746,23 @@ const fr: Messages = {
     addMembers: 'Rechercher des comptes à ajouter',
     searchResults: 'Résultats de recherche',
     removeMember: 'Retirer {name} de la liste',
+  },
+  repostFilter: {
+    feedMenu: 'Options d’affichage du fil',
+    feed: {
+      hideReposts: 'Masquer les reposts',
+      hideQuotePosts: 'Masquer les citations',
+    },
+    hideBy: 'Masquer les reposts de cette personne',
+    showBy: 'Afficher les reposts de cette personne',
+    hidden: 'Les reposts de cette personne ne seront plus affichés dans les fils',
+    shown: 'Les reposts de cette personne seront affichés',
+    full: 'Jusqu’à {n} personnes',
+    listTitle: 'Personnes dont les reposts sont masqués',
+    listHelp:
+      'Les reposts de ces personnes ne sont pas affichés dans les fils. Leurs propres publications et citations restent visibles, de même que les reposts de vos publications. Cette liste est enregistrée uniquement sur cet appareil et ne s’applique pas aux autres (elle n’est pas incluse dans la synchronisation publique des réglages).',
+    none: 'Vous ne masquez les reposts de personne',
+    remove: 'Afficher les reposts de {name}',
   },
   domainMute: {
     title: 'Domaines masqués',

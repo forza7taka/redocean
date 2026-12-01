@@ -5,7 +5,7 @@
     :loading="loading"
     :done="done"
     :error="error"
-    :view-prefs="isFollowing ? bsky.homeFeedViewPrefs : null"
+    :view-prefs="viewPrefsForFeed(feed)"
     :read-marker-id="markerId"
     @show-pending="showPending"
     @load="loadMore"
@@ -19,7 +19,7 @@ import FeedList from './FeedList.vue'
 import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
 import type { FeedPage } from '@/lib/useFeed'
-import { useBskyStore } from '@/stores/bsky'
+import { viewPrefsForFeed } from '@/lib/repostFilter'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { readMarkerId } from '@/stores/readMarkers'
@@ -29,10 +29,8 @@ const props = defineProps<{
   /** app.bsky.actor.defs#savedFeed ({type: 'timeline' | 'feed' | 'list', value}) */
   feed: SavedFeed
 }>()
-const bsky = useBskyStore()
 const settings = useSettingsStore()
 const accounts = useAccountsStore()
-const isFollowing = props.feed.type === 'timeline'
 // 既読位置は時系列に並ぶフィード (Following・リスト) だけで覚える。カスタムフィードは並びが時系列とは限らない
 const markerId = computed(() =>
   accounts.activeDid && (props.feed.type === 'timeline' || props.feed.type === 'list')

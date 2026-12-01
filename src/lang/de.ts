@@ -552,6 +552,8 @@ const de: Messages = {
       notificationBlock: 'Direkt aus Mitteilungen stummschalten oder blockieren (Menü der Mitteilung)',
       notificationFilter: 'Tabs, um Mitteilungen nach Art zu filtern (Antworten und Zitate, Erwähnungen, neue Follower, …)',
       starterPackOptOut: 'Aus der öffentlichen Ansicht von Startpaketen entfernen lassen (wenn du als Mitglied hinzugefügt wurdest)',
+      repostFilter:
+        'Reposts und Zitate in Listen und eigenen Feeds ausblenden sowie Reposts bestimmter Personen ausblenden (die Personen werden auf diesem Gerät gespeichert)',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -744,6 +746,23 @@ const de: Messages = {
     addMembers: 'Nutzer zum Hinzufügen suchen',
     searchResults: 'Suchergebnisse',
     removeMember: '{name} aus der Liste entfernen',
+  },
+  repostFilter: {
+    feedMenu: 'Anzeigeoptionen des Feeds',
+    feed: {
+      hideReposts: 'Reposts ausblenden',
+      hideQuotePosts: 'Zitate ausblenden',
+    },
+    hideBy: 'Reposts dieser Person ausblenden',
+    showBy: 'Reposts dieser Person anzeigen',
+    hidden: 'Reposts dieser Person werden in Feeds nicht angezeigt',
+    shown: 'Reposts dieser Person werden angezeigt',
+    full: 'Bis zu {n} Personen',
+    listTitle: 'Personen mit ausgeblendeten Reposts',
+    listHelp:
+      'Reposts dieser Personen werden in Feeds nicht angezeigt. Ihre eigenen Beiträge und Zitate werden weiterhin angezeigt, ebenso Reposts deiner Beiträge. Diese Liste wird nur auf diesem Gerät gespeichert und gilt nicht auf anderen Geräten (sie ist nicht Teil der öffentlichen Einstellungssynchronisierung).',
+    none: 'Du blendest keine Reposts aus',
+    remove: 'Reposts von {name} anzeigen',
   },
   domainMute: {
     title: 'Stummgeschaltete Domains',
