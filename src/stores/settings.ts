@@ -202,6 +202,12 @@ export const useSettingsStore = defineStore('settings', {
       threadReader: true,
       /** ホーム・「すべて」タブを端末側で絞り込む (画像だけ・リンクだけ・たまに投稿する人だけ。#172) */
       feedFilter: true,
+      /** 投稿画面で、投稿するアカウントを選ぶ (表示中のアカウントは切り替えない。ログイン中のアカウントが 2 つ以上のとき) */
+      composeAsAccount: true,
+      /** 投稿のメニューから、ほかのログイン中のアカウントでいいね・リポストする (表示中のアカウントは切り替えない) */
+      actAsOtherAccount: true,
+      /** ログイン中の全アカウントの通知をまとめて見る (通知の画面の「すべてのアカウント」。アカウントごとの未読の数も出す) */
+      allAccountNotifications: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -301,6 +307,8 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'altFromMetadata',
       'galleryPost',
       'threadCompose',
+      'composeAsAccount',
+      'actAsOtherAccount',
     ],
   },
   {
@@ -329,6 +337,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'repostFilter',
       'threadReader',
       'feedFilter',
+      'allAccountNotifications',
     ],
   },
   {

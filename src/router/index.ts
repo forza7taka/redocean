@@ -144,6 +144,13 @@ const routes = [
     component: () => import('@/views/NotificationView.vue'),
     meta: { ...auth, titleKey: 'notification.title' },
   },
+  // 複数アカウントの通知をまとめて見る (#103。設定の features.allAccountNotifications でオン / オフ)
+  {
+    path: '/notification/all',
+    name: 'allNotifications',
+    component: () => import('@/views/AllNotificationsView.vue'),
+    meta: { ...auth, titleKey: 'multiAccount.notifications.title' },
+  },
   { path: '/deck', name: 'deck', component: () => import('@/views/DeckView.vue'), meta: { ...auth, titleKey: 'deck.title', fab: true } },
   { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue'), meta: { ...auth, titleKey: 'search.title' } },
   // 外部サイトから開くリンク (設定の features.intentLinks でオン / オフ)

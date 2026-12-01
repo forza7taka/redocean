@@ -1,6 +1,20 @@
 <template>
   <div class="page">
-    <PageHeader :title="$t('notification.title')" :back="false" />
+    <PageHeader :title="$t('notification.title')" :back="false">
+      <!-- 複数アカウントの通知をまとめて見る (#103)。ログイン中のアカウントが 2 つ以上のときだけ -->
+      <template v-if="showAllAccounts" #actions>
+        <v-btn v-if="smAndUp" variant="text" prepend-icon="mdi-account-multiple-outline" :to="{ name: 'allNotifications' }">
+          {{ $t('multiAccount.notifications.open') }}
+        </v-btn>
+        <v-btn
+          v-else
+          variant="text"
+          icon="mdi-account-multiple-outline"
+          :to="{ name: 'allNotifications' }"
+          :aria-label="$t('multiAccount.notifications.open')"
+        />
+      </template>
+    </PageHeader>
     <!-- 種類で絞り込むタブ (#126) -->
     <v-tabs
       v-if="settings.features.notificationFilter"
@@ -89,12 +103,14 @@ import {
 import type { NotificationFilter } from '@/lib/notificationItems'
 import AuthorModeration from '@/components/common/AuthorModeration.vue'
 import type { Notification, PostView } from '@/types'
+import { hasMultipleAccounts } from '@/lib/multiAccount'
 
 // スマートフォンでは矢印を出さず、タブを横にスワイプする (プロフィールのタブと同じ)
-const { mdAndUp } = useDisplay()
+const { mdAndUp, smAndUp } = useDisplay()
 const bsky = useBskyStore()
 const accounts = useAccountsStore()
 const settings = useSettingsStore()
+const showAllAccounts = computed(() => settings.features.allAccountNotifications && hasMultipleAccounts(accounts.accounts))
 /** URI -> postView */
 const posts = reactive<Record<string, PostView>>({})
 
