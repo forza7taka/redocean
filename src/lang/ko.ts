@@ -766,6 +766,29 @@ const ko: Messages = {
     spaceHelp:
       '설정을 나와 허용한 앱만 읽을 수 있는 곳(스페이스)에도 저장합니다. 스페이스를 사용할 수 없게 되어도 이어받을 수 있도록 공개 설정에도 계속 저장합니다 (공개 설정은 누구나 볼 수 있습니다).',
   },
+  deviceSync: {
+    title: '기기 데이터 동기화(스페이스)',
+    help: '뮤트한 도메인, 리포스트를 숨긴 사람, 개인 메모, 읽은 위치, 기한부 뮤트 / 차단 해제 예정, 약한 뮤트, 덱 열, 검색 탭을 이 계정의 개인 스페이스에 저장하고, 같은 계정으로 로그인한 기기에서 불러옵니다.',
+    excluded:
+      '동영상 볼륨, 알림 허용 같은 기기별 상태와 번역 API 키는 저장하지 않습니다. 다른 계정의 데이터는 그 계정의 스페이스에만 저장합니다.',
+    merge: '두 기기에서 같은 데이터를 바꾸면 나중에 바꾼 쪽을 사용합니다(읽은 위치는 더 앞선 쪽).',
+    lastSynced: '마지막 동기화: {time}',
+    neverSynced: '아직 동기화하지 않았습니다',
+    syncNow: '지금 동기화',
+    synced: '기기 데이터를 동기화했습니다',
+    tooLarge: '너무 커서 저장하지 않았습니다: {list}',
+    category: {
+      mutedDomains: '뮤트한 도메인',
+      hiddenReposters: '리포스트 숨김',
+      profileNotes: '개인 메모',
+      readMarkers: '읽은 위치',
+      muteExpiry: '기한부 뮤트',
+      blockExpiry: '기한부 차단',
+      softMutes: '약한 뮤트',
+      deck: '덱 열',
+      searchTabs: '검색 탭',
+    },
+  },
   feedReading: {
     settingsTitle: '타임라인 읽기',
     keepScrollOnNew: '새 게시물이 와도 읽던 위치 유지 (버튼으로 표시)',

@@ -103,6 +103,7 @@ import { useMuteExpiry } from '@/lib/mutes'
 import { useHiddenRepostersSync } from '@/lib/repostFilter'
 import { useScheduledPoster } from '@/lib/useScheduledPosts'
 import { useSettingsSync } from '@/lib/settingsSync'
+import { useDeviceDataSync } from '@/lib/deviceSync'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
@@ -146,6 +147,8 @@ useHiddenRepostersSync()
 useScheduledPoster()
 // 設定の同期 (有効なアカウントのみ)
 useSettingsSync()
+// 端末だけのデータの同期 (#218。features.spaceDeviceSync がオンのときだけ)
+useDeviceDataSync()
 
 // 表示言語の反映
 watchEffect(() => {

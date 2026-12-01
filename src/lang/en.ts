@@ -773,6 +773,29 @@ const en: Messages = {
     spaceHelp:
       'Settings are also saved in a place only you and apps you allow can read (a space). They are still saved to the public settings too, so they carry over even if spaces stop working (anyone can see the public settings).',
   },
+  deviceSync: {
+    title: 'Sync device data (space)',
+    help: "Saves muted domains, people whose reposts you hide, private notes, read positions, timed mute / block schedules, soft mutes, deck columns and search tabs to this account's personal space, and loads them on other devices signed in to the same account.",
+    excluded:
+      "Per-device state such as video volume and notification permission, and the translation API key, are not saved. Data for other accounts is saved only in that account's own space.",
+    merge: 'If both devices change the same data, the later change wins (read positions keep whichever is further ahead).',
+    lastSynced: 'Last synced: {time}',
+    neverSynced: 'Not synced yet',
+    syncNow: 'Sync now',
+    synced: 'Device data synced',
+    tooLarge: 'Not saved because it is too large: {list}',
+    category: {
+      mutedDomains: 'Muted domains',
+      hiddenReposters: 'Hidden reposters',
+      profileNotes: 'Private notes',
+      readMarkers: 'Read positions',
+      muteExpiry: 'Timed mutes',
+      blockExpiry: 'Timed blocks',
+      softMutes: 'Soft mutes',
+      deck: 'Deck columns',
+      searchTabs: 'Search tabs',
+    },
+  },
   feedReading: {
     settingsTitle: 'Reading the timeline',
     keepScrollOnNew: 'Keep my reading position when new posts arrive (show them with a button)',

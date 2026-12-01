@@ -787,6 +787,29 @@ const de: Messages = {
     spaceHelp:
       'Die Einstellungen werden zusätzlich an einem Ort gespeichert, den nur du und von dir erlaubte Apps lesen können (ein Space). Sie werden weiterhin auch öffentlich gespeichert, damit sie erhalten bleiben, falls Spaces nicht mehr funktionieren (öffentliche Einstellungen kann jeder sehen).',
   },
+  deviceSync: {
+    title: 'Gerätedaten synchronisieren (Space)',
+    help: 'Speichert stummgeschaltete Domains, Personen mit ausgeblendeten Reposts, private Notizen, Lesepositionen, befristete Stummschaltungen / Blockierungen, sanfte Stummschaltungen, Deck-Spalten und Such-Tabs im persönlichen Space dieses Kontos und lädt sie auf anderen Geräten mit demselben Konto.',
+    excluded:
+      'Gerätespezifische Zustände wie Videolautstärke und Benachrichtigungserlaubnis sowie der Übersetzungs-API-Schlüssel werden nicht gespeichert. Daten anderer Konten werden nur im Space des jeweiligen Kontos gespeichert.',
+    merge: 'Wenn beide Geräte dieselben Daten ändern, gilt die spätere Änderung (bei Lesepositionen die weiter fortgeschrittene).',
+    lastSynced: 'Zuletzt synchronisiert: {time}',
+    neverSynced: 'Noch nicht synchronisiert',
+    syncNow: 'Jetzt synchronisieren',
+    synced: 'Gerätedaten synchronisiert',
+    tooLarge: 'Wegen der Größe nicht gespeichert: {list}',
+    category: {
+      mutedDomains: 'Stummgeschaltete Domains',
+      hiddenReposters: 'Ausgeblendete Reposts',
+      profileNotes: 'Private Notizen',
+      readMarkers: 'Lesepositionen',
+      muteExpiry: 'Befristete Stummschaltungen',
+      blockExpiry: 'Befristete Blockierungen',
+      softMutes: 'Sanfte Stummschaltungen',
+      deck: 'Deck-Spalten',
+      searchTabs: 'Such-Tabs',
+    },
+  },
   feedReading: {
     settingsTitle: 'Timeline lesen',
     keepScrollOnNew: 'Leseposition bei neuen Beiträgen beibehalten (per Schaltfläche anzeigen)',

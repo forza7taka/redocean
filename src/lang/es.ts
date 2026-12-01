@@ -789,6 +789,30 @@ const es: Messages = {
     spaceHelp:
       'Los ajustes también se guardan en un lugar que solo tú y las apps que permitas pueden leer (un espacio). Se siguen guardando en los ajustes públicos para conservarlos aunque los espacios dejen de funcionar (cualquiera puede ver los ajustes públicos).',
   },
+  deviceSync: {
+    title: 'Sincronizar datos del dispositivo (espacio)',
+    help: 'Guarda los dominios silenciados, las personas cuyos reposts ocultas, las notas privadas, las posiciones de lectura, los silencios / bloqueos temporales, los silencios suaves, las columnas del deck y las pestañas de búsqueda en el espacio personal de esta cuenta, y los carga en otros dispositivos con la misma cuenta.',
+    excluded:
+      'No se guardan el estado propio de cada dispositivo (volumen de vídeo, permiso de notificaciones) ni la clave de API de traducción. Los datos de otras cuentas solo se guardan en el espacio de esa cuenta.',
+    merge:
+      'Si se cambian los mismos datos en dos dispositivos, gana el cambio más reciente (las posiciones de lectura conservan la más avanzada).',
+    lastSynced: 'Última sincronización: {time}',
+    neverSynced: 'Aún no se ha sincronizado',
+    syncNow: 'Sincronizar ahora',
+    synced: 'Datos del dispositivo sincronizados',
+    tooLarge: 'No se guardó por ser demasiado grande: {list}',
+    category: {
+      mutedDomains: 'Dominios silenciados',
+      hiddenReposters: 'Reposts ocultos',
+      profileNotes: 'Notas privadas',
+      readMarkers: 'Posiciones de lectura',
+      muteExpiry: 'Silencios temporales',
+      blockExpiry: 'Bloqueos temporales',
+      softMutes: 'Silencios suaves',
+      deck: 'Columnas del deck',
+      searchTabs: 'Pestañas de búsqueda',
+    },
+  },
   feedReading: {
     settingsTitle: 'Lectura de la cronología',
     keepScrollOnNew: 'Mantener mi posición de lectura cuando lleguen nuevas publicaciones (mostrarlas con un botón)',

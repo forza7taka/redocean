@@ -786,6 +786,30 @@ const fr: Messages = {
     spaceHelp:
       'Les paramètres sont aussi enregistrés dans un lieu que seuls vous et les applications autorisées pouvez lire (un espace). Ils restent enregistrés dans les paramètres publics, pour être conservés même si les espaces cessent de fonctionner (tout le monde peut voir les paramètres publics).',
   },
+  deviceSync: {
+    title: "Synchroniser les données de l'appareil (espace)",
+    help: "Enregistre les domaines masqués, les personnes dont vous masquez les reposts, les notes privées, les positions de lecture, les masquages / blocages temporaires, les masquages légers, les colonnes du deck et les onglets de recherche dans l'espace personnel de ce compte, et les charge sur les autres appareils connectés au même compte.",
+    excluded:
+      "L'état propre à chaque appareil (volume vidéo, autorisation des notifications) et la clé d'API de traduction ne sont pas enregistrés. Les données des autres comptes ne sont enregistrées que dans l'espace de ce compte.",
+    merge:
+      "Si les mêmes données sont modifiées sur deux appareils, la modification la plus récente l'emporte (pour les positions de lecture, la plus avancée).",
+    lastSynced: 'Dernière synchronisation : {time}',
+    neverSynced: 'Pas encore synchronisé',
+    syncNow: 'Synchroniser maintenant',
+    synced: "Données de l'appareil synchronisées",
+    tooLarge: 'Non enregistré car trop volumineux : {list}',
+    category: {
+      mutedDomains: 'Domaines masqués',
+      hiddenReposters: 'Reposts masqués',
+      profileNotes: 'Notes privées',
+      readMarkers: 'Positions de lecture',
+      muteExpiry: 'Masquages temporaires',
+      blockExpiry: 'Blocages temporaires',
+      softMutes: 'Masquages légers',
+      deck: 'Colonnes du deck',
+      searchTabs: 'Onglets de recherche',
+    },
+  },
   feedReading: {
     settingsTitle: 'Lecture du fil',
     keepScrollOnNew: 'Garder ma position de lecture à l’arrivée de nouveaux posts (les afficher via un bouton)',

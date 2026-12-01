@@ -774,6 +774,30 @@ const ptBr: Messages = {
     spaceHelp:
       'As configurações também são salvas em um lugar que só você e os apps que você permitir podem ler (um espaço). Elas continuam sendo salvas nas configurações públicas, para não se perderem se os espaços pararem de funcionar (qualquer pessoa pode ver as configurações públicas).',
   },
+  deviceSync: {
+    title: 'Sincronizar dados do dispositivo (espaço)',
+    help: 'Salva domínios silenciados, pessoas cujos reposts você oculta, notas privadas, posições de leitura, silenciamentos / bloqueios temporários, silenciamentos suaves, colunas do deck e abas de busca no espaço pessoal desta conta, e os carrega em outros dispositivos com a mesma conta.',
+    excluded:
+      'Estados de cada dispositivo, como volume do vídeo e permissão de notificações, e a chave de API de tradução não são salvos. Dados de outras contas são salvos apenas no espaço daquela conta.',
+    merge:
+      'Se os mesmos dados forem alterados em dois dispositivos, vale a alteração mais recente (posições de leitura mantêm a mais avançada).',
+    lastSynced: 'Última sincronização: {time}',
+    neverSynced: 'Ainda não sincronizado',
+    syncNow: 'Sincronizar agora',
+    synced: 'Dados do dispositivo sincronizados',
+    tooLarge: 'Não salvo por ser grande demais: {list}',
+    category: {
+      mutedDomains: 'Domínios silenciados',
+      hiddenReposters: 'Reposts ocultos',
+      profileNotes: 'Notas privadas',
+      readMarkers: 'Posições de leitura',
+      muteExpiry: 'Silenciamentos temporários',
+      blockExpiry: 'Bloqueios temporários',
+      softMutes: 'Silenciamentos suaves',
+      deck: 'Colunas do deck',
+      searchTabs: 'Abas de busca',
+    },
+  },
   feedReading: {
     settingsTitle: 'Leitura da linha do tempo',
     keepScrollOnNew: 'Manter minha posição de leitura quando chegarem novos posts (mostrá-los com um botão)',
