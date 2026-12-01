@@ -228,6 +228,62 @@ async function gotoGroup(page) {
     await page.context().close()
   }
 
+  // ---- 追加の失敗理由 (lexicon のエラー)・0 人の追加・名前の保存中 ----
+  reset()
+  {
+    g1.members = g1.members.filter((m) => m.did !== PAUL)
+    g1.kind.memberCount = g1.members.length
+    const { page, errors } = await login(browser, { width: 390, mobile: true })
+    await gotoGroup(page)
+    const addWhy = async () => {
+      const dialog = await openDialog(page, 'メンバーとグループの設定')
+      await dialog.getByRole('button', { name: 'メンバーを追加' }).click()
+      await page.waitForTimeout(300)
+      const d = page.getByRole('dialog').last()
+      await d.getByRole('textbox', { name: 'ユーザーを検索' }).fill('why.bsky.world')
+      await page.waitForTimeout(2500)
+      await d.getByText('@why.bsky.world', { exact: true }).first().click()
+      await d.getByRole('button', { name: '1 人を追加' }).click()
+      await page.waitForTimeout(1200)
+    }
+    const toastShown = (text) =>
+      page
+        .getByText(text)
+        .first()
+        .waitFor({ timeout: 12000 })
+        .then(() => true)
+        .catch(() => false)
+
+    chat.failWith.addMembers = 'UserForbidsGroups'
+    await addWhy()
+    check(await toastShown('Why さんはグループへの招待を受け付けていません'), '1 人の追加の失敗は、その人の名前で理由を知らせる')
+    check(!g1.members.some((m) => m.did === PAUL), '失敗したら追加されない')
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(400)
+
+    chat.emptyAdd = true
+    await gotoGroup(page)
+    await addWhy()
+    check(await toastShown('追加された人はいません'), 'addedMembers が 0 件なら、追加されなかったと知らせる')
+    chat.emptyAdd = false
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(400)
+
+    // 名前の保存中は入力できない (保存後にサーバの名前で上書きされないように)
+    chat.delay.editGroup = 1500
+    await gotoGroup(page)
+    const dialog = await openDialog(page, 'メンバーとグループの設定')
+    await dialog.getByLabel('グループ名').fill('保存中のテスト')
+    await dialog.getByRole('button', { name: '名前を保存' }).click()
+    await page.waitForTimeout(300)
+    check(await dialog.getByLabel('グループ名').isDisabled(), '保存中は名前の欄を使えない')
+    await page.waitForTimeout(1800)
+    chat.delay.editGroup = 0
+    check(await dialog.getByLabel('グループ名').isEnabled(), '保存が終わると名前の欄が戻る')
+    check(errors.length === 0, `JS エラーなし ${errors.join(' ')}`)
+    await page.context().close()
+  }
+
   // ---- PC ----
   reset()
   {

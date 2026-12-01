@@ -33,8 +33,8 @@
               v-for="a in results"
               :key="a.did"
               :title="a.displayName || a.handle"
-              :subtitle="isMember(a) ? `@${a.handle} · ${$t('chat.group.alreadyMember')}` : `@${a.handle}`"
-              :disabled="Boolean(busy) || isMember(a) || (!isSelected(a) && slotsLeft <= 0)"
+              :subtitle="candidateNote(a) ? `@${a.handle} · ${candidateNote(a)}` : `@${a.handle}`"
+              :disabled="Boolean(busy) || !canPick(a) || (!isSelected(a) && slotsLeft <= 0)"
               :active="isSelected(a)"
               @click="toggle(a)"
             >
@@ -57,7 +57,7 @@
                 :counter="MAX_GROUP_NAME_GRAPHEMES"
                 :counter-value="graphemes"
                 :rules="[nameRule]"
-                :disabled="locked"
+                :disabled="locked || busy === 'name'"
                 class="group-name__field"
               />
               <v-btn type="submit" variant="outlined" :loading="busy === 'name'" :disabled="!canSaveName" class="group-name__save">
@@ -178,6 +178,7 @@ import {
   canManageGroup,
   canRemoveMember,
   canUnlockGroup,
+  addMemberBlocker,
   groupErrorKey,
   groupInfo,
   isGroupLocked,
@@ -282,9 +283,10 @@ async function loadMembers(reset: boolean) {
   }
 }
 
-function showError(e: unknown) {
-  const key = groupErrorKey(e)
-  if (key) toast.error(t(key))
+/** name: 追加で 1 人だけ選んだときの、その人の名前 (相手ごとの理由をその人の名前で知らせる) */
+function showError(e: unknown, name?: string) {
+  const key = groupErrorKey(e, name !== undefined)
+  if (key) toast.error(t(key, { name: name ?? '' }))
   else catchError(e)
 }
 
@@ -306,6 +308,21 @@ async function saveName() {
 // ---- 追加 ----
 const isMember = (a: { did: string }) => members.value.some((m) => m.did === a.did)
 const isSelected = (a: { did: string }) => selected.value.some((m) => m.did === a.did)
+/** 選べる候補か (参加済み・ブロックの関係・メッセージを使えないアカウントは選べない) */
+const canPick = (a: ProfileViewBasic) => !isMember(a) && !['blocked', 'chatDisabled'].includes(addMemberBlocker(a) ?? '')
+function candidateNote(a: ProfileViewBasic): string {
+  if (isMember(a)) return t('chat.group.alreadyMember')
+  switch (addMemberBlocker(a)) {
+    case 'blocked':
+      return t('chat.group.cannotAddBlocked')
+    case 'chatDisabled':
+      return t('chat.group.cannotAddChatDisabled')
+    case 'noIncoming':
+      return t('chat.group.noIncoming')
+    default:
+      return ''
+  }
+}
 
 function startAdd() {
   if (!manageable.value || locked.value) return
@@ -317,7 +334,7 @@ function startAdd() {
 
 function toggle(a: ProfileViewBasic) {
   if (isSelected(a)) selected.value = selected.value.filter((m) => m.did !== a.did)
-  else if (!isMember(a) && slotsLeft.value > 0) selected.value = [...selected.value, a]
+  else if (canPick(a) && slotsLeft.value > 0) selected.value = [...selected.value, a]
 }
 
 watchDebounced(
@@ -342,17 +359,22 @@ watchDebounced(
 async function addMembers() {
   if (busy.value || !selected.value.length || !manageable.value) return
   busy.value = 'add'
+  const picked = [...selected.value]
   try {
-    const dids = selected.value.map((a) => a.did)
+    const dids = picked.map((a) => a.did)
     const { data } = await useChatAgent().chat.bsky.group.addMembers({ convoId: props.convo.id, members: dids })
     emit('updated', data.convo)
-    const added = data.addedMembers ?? []
-    members.value = sortMembers(mergeMembers(members.value, added))
-    toast.success(t('chat.group.added', { n: added.length || dids.length }))
+    // addedMembers が返ればその人数 (0 人なら別の文言)。返らなければ選んだ人数
+    const added = Array.isArray(data.addedMembers) ? data.addedMembers : null
+    if (added) members.value = sortMembers(mergeMembers(members.value, added))
+    else loadMembers(true)
+    const n = added ? added.length : dids.length
+    if (n === 0) toast.info(t('chat.group.addedNone'))
+    else toast.success(t('chat.group.added', { n }))
     selected.value = []
     mode.value = 'list'
   } catch (e) {
-    showError(e)
+    showError(e, picked.length === 1 ? picked[0].displayName || picked[0].handle : undefined)
   } finally {
     busy.value = null
   }

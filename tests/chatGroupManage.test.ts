@@ -4,6 +4,7 @@ import {
   canManageGroup,
   canRemoveMember,
   canUnlockGroup,
+  addMemberBlocker,
   groupErrorKey,
   isGroupLocked,
   MAX_GROUP_NAME_GRAPHEMES,
@@ -157,5 +158,35 @@ describe('グループのメンバーと設定の管理 (#205)', () => {
     }
     expect(groupErrorKey({ error: 'Other' })).toBeNull()
     expect(groupErrorKey('x')).toBeNull()
+  })
+
+  it('メンバーの追加の失敗は、lexicon のエラーすべてを文言にする (1 人なら名前入り)', () => {
+    // InvalidConvo (会話がない) はサーバのメッセージのまま出す
+    const errors = (def('chat.bsky.group.addMembers').errors ?? []).map((e) => e.name).filter((name) => name !== 'InvalidConvo')
+    expect(errors.length).toBe(9)
+    const lookup = (key: string) => key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], ja)
+    for (const error of errors) {
+      for (const single of [false, true]) {
+        const key = groupErrorKey({ error }, single)
+        expect(key, `${error} (${single})`).toBeTruthy()
+        expect(typeof lookup(key!), key!).toBe('string')
+      }
+    }
+    expect(groupErrorKey({ error: 'UserForbidsGroups' }, true)).toBe('chat.group.error.forbidsGroupsOne')
+    expect(groupErrorKey({ error: 'UserForbidsGroups' })).toBe('chat.group.error.forbidsGroups')
+    expect(groupErrorKey({ error: 'BlockedSubject' }, true)).toBe('chat.group.error.blockedOne')
+    expect(lookup('chat.group.error.notFollowedOne')).toContain('{name}')
+    // 相手によらないエラーは、1 人でも同じ文言
+    expect(groupErrorKey({ error: 'ConvoLocked' }, true)).toBe('chat.group.lockedNotice')
+  })
+
+  it('追加の候補にできない人', () => {
+    expect(addMemberBlocker({ did: 'x', viewer: { blocking: 'at://x' } })).toBe('blocked')
+    expect(addMemberBlocker({ did: 'x', viewer: { blockedBy: true } })).toBe('blocked')
+    expect(addMemberBlocker({ did: 'x', viewer: { blockingByList: { uri: 'at://l' } } })).toBe('blocked')
+    expect(addMemberBlocker({ did: 'x', chatDisabled: true })).toBe('chatDisabled')
+    expect(addMemberBlocker({ did: 'x', associated: { chat: { allowIncoming: 'none' } } })).toBe('noIncoming')
+    expect(addMemberBlocker({ did: 'x', associated: { chat: { allowIncoming: 'following' } }, viewer: {} })).toBeNull()
+    expect(addMemberBlocker(null)).toBeNull()
   })
 })
