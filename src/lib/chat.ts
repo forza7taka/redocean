@@ -133,3 +133,64 @@ export function shouldGuardChatEmbed(senderDid: string, myDid: string | null, se
   if (!embedHasMedia(embed)) return false
   return !sender?.viewer?.following
 }
+
+// ---- 返信 (#178) ----
+
+/** 吹き出しに出す返信先の要約。messageView.replyTo (union) を検証して読む */
+export type ReplyPreview =
+  | { kind: 'message'; id: string; senderDid: string; text: string; hasEmbed: boolean }
+  | { kind: 'deleted'; id: string | null; senderDid: string | null }
+  | { kind: 'beforeJoin' }
+
+/** 返信先の引用に出す本文の長さ (文字数。長いものは CSS でも 2 行に切る) */
+export const REPLY_EXCERPT_LENGTH = 120
+
+const nonEmpty = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null)
+
+/**
+ * messageView.replyTo を表示用に読む (#178)。他人が送ったデータなので型を確かめる。
+ * 未知の種類・形の崩れたものは null (返信先を出さない)。
+ */
+export function replyPreview(replyTo: unknown): ReplyPreview | null {
+  if (!replyTo || typeof replyTo !== 'object') return null
+  const r = replyTo as { $type?: unknown; id?: unknown; text?: unknown; sender?: { did?: unknown } | null; embed?: unknown }
+  switch (r.$type) {
+    case 'chat.bsky.convo.defs#messageView': {
+      const id = nonEmpty(r.id)
+      const senderDid = nonEmpty(r.sender?.did)
+      if (!id || !senderDid) return null
+      const text = typeof r.text === 'string' ? r.text : ''
+      return { kind: 'message', id, senderDid, text: excerpt(text), hasEmbed: Boolean(r.embed) }
+    }
+    case 'chat.bsky.convo.defs#deletedMessageView':
+      return { kind: 'deleted', id: nonEmpty(r.id), senderDid: nonEmpty(r.sender?.did) }
+    case 'chat.bsky.convo.defs#messageBeforeUserJoinedGroupView':
+      return { kind: 'beforeJoin' }
+    default:
+      return null
+  }
+}
+
+/** 引用に出す本文を短くする (改行は空白にまとめ、長いものは … で切る。サロゲートペアを分けない) */
+export function excerpt(text: string, max = REPLY_EXCERPT_LENGTH): string {
+  const flat = text.replace(/\s+/g, ' ').trim()
+  const chars = Array.from(flat)
+  return chars.length > max ? chars.slice(0, max).join('') + '…' : flat
+}
+
+/** chat.bsky.convo.sendMessage の message (chat.bsky.convo.defs#messageInput)。返信のときは replyTo を付ける */
+export function buildMessageInput(
+  text: string,
+  facets: ChatBskyConvoDefs.MessageInput['facets'],
+  replyToId?: string | null,
+): ChatBskyConvoDefs.MessageInput {
+  const input: ChatBskyConvoDefs.MessageInput = { text }
+  if (facets?.length) input.facets = facets
+  if (replyToId) input.replyTo = { messageId: replyToId }
+  return input
+}
+
+/** 返信先に選べるメッセージか (通常のメッセージだけ。削除済み・システムメッセージは不可) */
+export function canReplyTo(item: { $type?: string; id?: string } | null | undefined): boolean {
+  return Boolean(item && item.$type === 'chat.bsky.convo.defs#messageView' && item.id)
+}
