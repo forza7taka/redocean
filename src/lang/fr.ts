@@ -761,6 +761,8 @@ const fr: Messages = {
     branched: 'Les réponses de l’auteur se ramifient. La suite écrite en premier est affichée.',
     truncated: 'Le fil est long : seules les {n} premières publications sont affichées.',
     continue: 'Continuer dans le fil',
+    incomplete: 'Une partie du fil n’a pas pu être chargée.',
+    retry: 'Réessayer',
   },
   repostFilter: {
     feedMenu: 'Options d’affichage du fil',

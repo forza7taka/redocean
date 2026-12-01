@@ -761,6 +761,8 @@ const es: Messages = {
     branched: 'Las respuestas del autor se bifurcan. Se muestra la continuación escrita primero.',
     truncated: 'El hilo es largo; solo se muestran las primeras {n} publicaciones.',
     continue: 'Seguir en el hilo',
+    incomplete: 'No se pudo cargar parte del hilo.',
+    retry: 'Reintentar',
   },
   repostFilter: {
     feedMenu: 'Opciones de visualización del feed',

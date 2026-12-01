@@ -747,6 +747,8 @@ const en: Messages = {
     branched: "The author's replies branch partway. The continuation written first is shown.",
     truncated: 'This thread is long, so only the first {n} posts are shown.',
     continue: 'Continue in the thread',
+    incomplete: 'Part of the thread could not be loaded.',
+    retry: 'Try again',
   },
   repostFilter: {
     feedMenu: 'Feed display options',

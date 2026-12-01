@@ -9,14 +9,17 @@
 import { AppBskyFeedDefs } from '@atproto/api'
 import type { PostView, ThreadViewPost } from '@/types'
 
-/** 1 回の取得でたどる返信の深さ (lexicon の上限は 1000) */
-export const READER_DEPTH = 30
+/**
+ * 1 回の取得でたどる返信の深さ (lexicon の上限は 1000)。
+ * 人気の投稿では各段にほかの人の返信が多く付き、深くすると応答が重くなるため小さくし、端では取り直す
+ */
+export const READER_DEPTH = 10
 /** 1 回の取得でさかのぼる親の数 (lexicon の上限 1000。親は 1 本道なので大きくても応答は膨らまない) */
 export const READER_PARENT_HEIGHT = 1000
 /** 集める投稿の上限 */
-export const MAX_READER_POSTS = 1000
-/** 取得の回数の上限 */
-export const MAX_READER_REQUESTS = 40
+export const MAX_READER_POSTS = 500
+/** 取得の回数の上限 (上限の件数を READER_DEPTH ずつ取り直せる回数 + さかのぼる分の余裕) */
+export const MAX_READER_REQUESTS = Math.ceil(MAX_READER_POSTS / READER_DEPTH) + 10
 
 export type FetchThread = (uri: string, opts: { depth: number; parentHeight: number }) => Promise<unknown>
 
@@ -28,6 +31,8 @@ export interface ThreadReaderResult {
   branched: boolean
   /** 件数・取得回数の上限で打ち切った */
   truncated: boolean
+  /** 続きの取り直しに失敗した (通信の失敗など。削除・ブロックとは別) */
+  incomplete: boolean
 }
 
 export class ThreadReaderError extends Error {
@@ -80,6 +85,16 @@ export async function loadThreadReader(fetchThread: FetchThread, uri: string): P
   let truncated = false
   let headCut = false
   let branched = false
+  let incomplete = false
+  /** 取り直し。失敗したら incomplete にして null を返す (削除・ブロックの応答はそのまま返す) */
+  const refetch = async (target: string, depth: number, parentHeight: number): Promise<unknown> => {
+    try {
+      return await fetchNode(target, depth, parentHeight)
+    } catch {
+      incomplete = true
+      return null
+    }
+  }
 
   // ---- 上へ ----
   const before: PostView[] = []
@@ -92,7 +107,8 @@ export async function loadThreadReader(fetchThread: FetchThread, uri: string): P
         truncated = true
         break
       }
-      const again = await fetchNode(cur.post.uri, 0, READER_PARENT_HEIGHT).catch(() => null)
+      const again = await refetch(cur.post.uri, 0, READER_PARENT_HEIGHT)
+      if (again === null) break
       parent = isThread(again) ? again.parent : undefined
       if (parent === undefined) {
         headCut = true
@@ -128,7 +144,8 @@ export async function loadThreadReader(fetchThread: FetchThread, uri: string): P
         break
       }
       fetchedRoots.add(node.post.uri)
-      const again = await fetchNode(node.post.uri, READER_DEPTH, 0).catch(() => null)
+      const again = await refetch(node.post.uri, READER_DEPTH, 0)
+      // 失敗 (incomplete) か、取り直す間に削除・ブロックされた
       if (!isThread(again)) break
       node = again
       candidates = selfRepliesOf(node, author).filter((r) => !seen.has(r.post.uri))
@@ -145,5 +162,5 @@ export async function loadThreadReader(fetchThread: FetchThread, uri: string): P
     node = next
   }
 
-  return { posts: [...before, first.post, ...after], headCut, branched, truncated }
+  return { posts: [...before, first.post, ...after], headCut, branched, truncated, incomplete }
 }

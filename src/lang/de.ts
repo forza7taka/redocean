@@ -759,6 +759,8 @@ const de: Messages = {
     branched: 'Die Antworten des Autors verzweigen sich. Angezeigt wird die zuerst geschriebene Fortsetzung.',
     truncated: 'Der Thread ist lang, daher werden nur die ersten {n} Beiträge angezeigt.',
     continue: 'Im Thread weiterlesen',
+    incomplete: 'Ein Teil des Threads konnte nicht geladen werden.',
+    retry: 'Erneut versuchen',
   },
   repostFilter: {
     feedMenu: 'Anzeigeoptionen des Feeds',
