@@ -168,34 +168,36 @@ describe('設定の同期をスペースに保存する (#217)', () => {
     expect(publicRecord).toMatchObject({ $type: SYNC_COLLECTION })
   })
 
-  it('オンのときはスペースを作って保存し、公開のレコードを消す', async () => {
+  it('オンのときは公開のレコードにも書き、スペースを作って保存する (公開のものは残す)', async () => {
     useSettingsStore().features.spaceSync = true
     publicRecord = { $type: SYNC_COLLECTION, old: true }
     await pushRemote(ME)
-    expect(calls.map((c) => c.api)).toEqual(['space.getSpace', 'space.createSpace', 'space.putRecord', 'repo.deleteRecord'])
+    expect(calls.map((c) => c.api)).toEqual(['repo.putRecord', 'space.getSpace', 'space.createSpace', 'space.putRecord'])
     const create = calls.find((c) => c.api === 'space.createSpace')!.params
     expect(create).toMatchObject({ spaceType: PERSONAL_SPACE_TYPE, skey: 'self', policy: { $type: 'com.atproto.personalspace.policy' } })
     const put = calls.find((c) => c.api === 'space.putRecord')!.params
     expect(put).toMatchObject({ space: personalSpaceRef(ME), repo: ME, collection: SYNC_COLLECTION, rkey: 'self' })
     expect(spaceRecord).toMatchObject({ $type: SYNC_COLLECTION })
-    expect(publicRecord).toBe(null)
+    expect(publicRecord).toMatchObject({ $type: SYNC_COLLECTION })
+    expect(publicRecord).not.toHaveProperty('old')
   })
 
-  it('スペースに保存できなければ、公開のレコードは消さずに理由の分かるエラーにする', async () => {
+  it('スペースに保存できなくても公開のほうは保存し、理由の分かるエラーにする', async () => {
     useSettingsStore().features.spaceSync = true
-    publicRecord = { $type: SYNC_COLLECTION, old: true }
     spaceError = { status: 403, error: 'ScopeMissingError' }
     await expect(pushRemote(ME)).rejects.toBeInstanceOf(SpaceUnavailableError)
-    expect(publicRecord).not.toBe(null)
-    expect(calls.some((c) => c.api === 'repo.putRecord' || c.api === 'repo.deleteRecord')).toBe(false)
+    expect(publicRecord).toMatchObject({ $type: SYNC_COLLECTION })
+    expect(calls.some((c) => c.api === 'repo.deleteRecord')).toBe(false)
   })
 
-  it('スペースにまだなければ、移す前の公開のレコードを読む', async () => {
+  it('スペースと公開のうち、新しいほうを読む (スペースになければ公開)', async () => {
     useSettingsStore().features.spaceSync = true
-    publicRecord = { $type: SYNC_COLLECTION, updatedAt: 'old' }
-    expect(await fetchRemote(ME)).toMatchObject({ updatedAt: 'old' })
-    spaceRecord = { $type: SYNC_COLLECTION, updatedAt: 'new' }
-    expect(await fetchRemote(ME)).toMatchObject({ updatedAt: 'new' })
+    publicRecord = { $type: SYNC_COLLECTION, updatedAt: '2026-12-01T00:00:00Z' }
+    expect(await fetchRemote(ME)).toMatchObject({ updatedAt: '2026-12-01T00:00:00Z' })
+    spaceRecord = { $type: SYNC_COLLECTION, updatedAt: '2026-12-02T00:00:00Z' }
+    expect(await fetchRemote(ME)).toMatchObject({ updatedAt: '2026-12-02T00:00:00Z' })
+    publicRecord = { $type: SYNC_COLLECTION, updatedAt: '2026-12-03T00:00:00Z' }
+    expect(await fetchRemote(ME)).toMatchObject({ updatedAt: '2026-12-03T00:00:00Z' })
   })
 
   it('削除はスペースと公開の両方', async () => {

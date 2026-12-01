@@ -771,7 +771,7 @@ const en: Messages = {
     imported: 'Settings imported',
     importFailed: 'This file cannot be imported',
     spaceHelp:
-      'Settings are saved in a place only you and apps you allow can read (a space). Once saved, the public settings that anyone could see are deleted.',
+      'Settings are also saved in a place only you and apps you allow can read (a space). They are still saved to the public settings too, so they carry over even if spaces stop working (anyone can see the public settings).',
   },
   feedReading: {
     settingsTitle: 'Reading the timeline',

@@ -787,7 +787,7 @@ const es: Messages = {
     imported: 'Ajustes importados',
     importFailed: 'No se puede importar este archivo',
     spaceHelp:
-      'Los ajustes se guardan en un lugar que solo tú y las apps que permitas pueden leer (un espacio). Una vez guardados, se eliminan los ajustes públicos que cualquiera podía ver.',
+      'Los ajustes también se guardan en un lugar que solo tú y las apps que permitas pueden leer (un espacio). Se siguen guardando en los ajustes públicos para conservarlos aunque los espacios dejen de funcionar (cualquiera puede ver los ajustes públicos).',
   },
   feedReading: {
     settingsTitle: 'Lectura de la cronología',

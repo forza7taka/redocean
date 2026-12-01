@@ -23,7 +23,8 @@
       <p class="text-body-small mb-2">{{ $t('settingsSync.spaceHelp') }}</p>
       <SpaceNotice :error="lastError ?? autoSyncError" />
     </template>
-    <v-alert v-else type="info" variant="tonal" density="compact" class="mb-3">{{ $t('settingsSync.publicNotice') }}</v-alert>
+    <!-- スペースにも保存する設定のときも、公開の設定に保存し続ける (#217) -->
+    <v-alert type="info" variant="tonal" density="compact" class="mb-3">{{ $t('settingsSync.publicNotice') }}</v-alert>
 
     <template v-if="enabled">
       <p class="text-body-small mb-2">

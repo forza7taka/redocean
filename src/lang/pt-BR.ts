@@ -772,7 +772,7 @@ const ptBr: Messages = {
     imported: 'Configurações importadas',
     importFailed: 'Não é possível importar este arquivo',
     spaceHelp:
-      'As configurações são salvas em um lugar que só você e os apps que você permitir podem ler (um espaço). Depois de salvas, as configurações públicas que qualquer pessoa podia ver são excluídas.',
+      'As configurações também são salvas em um lugar que só você e os apps que você permitir podem ler (um espaço). Elas continuam sendo salvas nas configurações públicas, para não se perderem se os espaços pararem de funcionar (qualquer pessoa pode ver as configurações públicas).',
   },
   feedReading: {
     settingsTitle: 'Leitura da linha do tempo',

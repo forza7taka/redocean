@@ -22,8 +22,9 @@ import {
  *
  * 保存先は 2 通り (#217):
  * - 公開のレコード (従来): 自分の repo の org.forza7.redocean.settings / self。誰でも読める。
- * - 自分だけのスペース (features.spaceSync がオン): 同じコレクション・rkey を、スペースの中に置く。
- *   本人と許可したアプリだけが読める (暗号化ではない)。スペースに保存したら、公開のレコードは消す。
+ * - 自分だけのスペース (features.spaceSync がオン): 同じコレクション・rkey を、スペースの中にも置く。
+ *   本人と許可したアプリだけが読める (暗号化ではない)。ユーザーの判断で、公開のレコードにも書き続ける
+ *   (スペースが使えなくなっても、公開の同期で引き継げるように)。
  *
  * どちらの場合も、翻訳の API キーや端末ごとの状態 (通知の許可・動画の音量など) は含めない。
  */
@@ -137,37 +138,43 @@ async function deletePublic(did: string): Promise<void> {
   }
 }
 
+const updatedAtOf = (v: SyncedSettings | null) => (v && typeof v.updatedAt === 'string' ? v.updatedAt : '')
+
 /**
  * サーバに保存した設定を取得する (なければ null)。
- * スペースに保存する設定のときは、スペースになければ公開のレコード (移す前のもの) を読む。
+ * スペースにも保存する設定のときは、スペースと公開のレコードのうち新しいほうを返す
+ * (スペースが使えない端末・公開だけに保存していた頃の端末で変えた設定も取り込む)。
  */
 export async function fetchRemote(did: string): Promise<SyncedSettings | null> {
   if (!usesSpace()) return fetchPublic(did)
-  const value = await getOwnSpaceRecord(useAgent(), did, personalSpaceRef(did), PERSONAL_COLLECTIONS.settings, RKEY)
-  if (value) return value as SyncedSettings
-  return fetchPublic(did)
+  const [inSpace, inPublic] = await Promise.all([
+    getOwnSpaceRecord(useAgent(), did, personalSpaceRef(did), PERSONAL_COLLECTIONS.settings, RKEY) as Promise<SyncedSettings | null>,
+    fetchPublic(did),
+  ])
+  if (!inSpace) return inPublic
+  if (!inPublic) return inSpace
+  return updatedAtOf(inPublic) > updatedAtOf(inSpace) ? inPublic : inSpace
 }
 
 export async function pushRemote(did: string): Promise<string> {
   const record = buildSyncedSettings(did)
   const agent = useAgent()
-  if (usesSpace()) {
-    const space = await ensurePersonalSpace(agent, did)
-    await putOwnSpaceRecord(agent, did, space, PERSONAL_COLLECTIONS.settings, RKEY, record as unknown as Record<string, unknown>)
-    // スペースに保存できたら、公開のレコードは消す (誰でも読める場所に残さない)
-    await deletePublic(did)
-  } else {
-    await agent.com.atproto.repo.putRecord({
-      repo: did,
-      collection: SYNC_COLLECTION,
-      rkey: RKEY,
-      record: record as unknown as Record<string, unknown>,
-      // 独自のレコードなので lexicon による検証はしない
-      validate: false,
-    })
-  }
+  // 公開のレコードには、スペースにも保存する設定のときも書く (ユーザーの判断。スペースが使えなくなっても引き継げる)
+  await agent.com.atproto.repo.putRecord({
+    repo: did,
+    collection: SYNC_COLLECTION,
+    rkey: RKEY,
+    record: record as unknown as Record<string, unknown>,
+    // 独自のレコードなので lexicon による検証はしない
+    validate: false,
+  })
   useSettingsStore().sync[did] = { enabled: true, syncedAt: record.updatedAt }
   lastSynced = snapshot(did)
+  if (usesSpace()) {
+    // スペースに保存できなければ、理由の分かるエラーを投げる (公開のほうは保存済み)
+    const space = await ensurePersonalSpace(agent, did)
+    await putOwnSpaceRecord(agent, did, space, PERSONAL_COLLECTIONS.settings, RKEY, record as unknown as Record<string, unknown>)
+  }
   return record.updatedAt
 }
 

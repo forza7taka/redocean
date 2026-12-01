@@ -784,7 +784,7 @@ const fr: Messages = {
     imported: 'Paramètres importés',
     importFailed: 'Impossible d’importer ce fichier',
     spaceHelp:
-      'Les paramètres sont enregistrés dans un lieu que seuls vous et les applications autorisées pouvez lire (un espace). Une fois enregistrés, les paramètres publics visibles par tous sont supprimés.',
+      'Les paramètres sont aussi enregistrés dans un lieu que seuls vous et les applications autorisées pouvez lire (un espace). Ils restent enregistrés dans les paramètres publics, pour être conservés même si les espaces cessent de fonctionner (tout le monde peut voir les paramètres publics).',
   },
   feedReading: {
     settingsTitle: 'Lecture du fil',

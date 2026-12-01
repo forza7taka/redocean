@@ -785,7 +785,7 @@ const de: Messages = {
     imported: 'Einstellungen importiert',
     importFailed: 'Diese Datei kann nicht importiert werden',
     spaceHelp:
-      'Die Einstellungen werden an einem Ort gespeichert, den nur du und von dir erlaubte Apps lesen können (ein Space). Danach werden die öffentlichen Einstellungen, die jeder sehen konnte, gelöscht.',
+      'Die Einstellungen werden zusätzlich an einem Ort gespeichert, den nur du und von dir erlaubte Apps lesen können (ein Space). Sie werden weiterhin auch öffentlich gespeichert, damit sie erhalten bleiben, falls Spaces nicht mehr funktionieren (öffentliche Einstellungen kann jeder sehen).',
   },
   feedReading: {
     settingsTitle: 'Timeline lesen',
