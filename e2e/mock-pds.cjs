@@ -92,6 +92,8 @@ const chat = {
   // 次の呼び出しを失敗させる回数 (nsid の末尾 -> 回数)・応答を遅らせる時間 (nsid の末尾 -> ミリ秒)
   failNext: {},
   delay: {},
+  // 古いページ (convoId -> メッセージ)。E2E で必要なときだけ入れる
+  older: {},
 }
 async function install(page, { log = [] } = {}) {
   await page.route('https://mock.pds.test/xrpc/**', async (route) => {
@@ -157,8 +159,17 @@ async function install(page, { log = [] } = {}) {
         const id = url.searchParams.get('convoId')
         return json({ convo: [...chat.convos, ...chat.requests].find((c) => c.id === id) })
       }
-      case 'chat.bsky.convo.getMessages':
-        return json({ messages: [...(chat.messages[url.searchParams.get('convoId')] || [])].reverse() })
+      case 'chat.bsky.convo.getMessages': {
+        // chat.older[convoId] があれば、最初のページに cursor を付け、cursor 付きで古いメッセージを返す
+        const cid = url.searchParams.get('convoId')
+        if (url.searchParams.get('cursor')) {
+          calls.push({ nsid, body: { convoId: cid, cursor: url.searchParams.get('cursor') } })
+          if (chat.delay.getMessages) await new Promise((r) => setTimeout(r, chat.delay.getMessages))
+          if (chat.failNext.getMessages > 0) { chat.failNext.getMessages--; return json({ error: 'InternalServerError', message: 'mock failure' }, 500) }
+          return json({ messages: [...(chat.older[cid] || [])].reverse() })
+        }
+        return json({ messages: [...(chat.messages[cid] || [])].reverse(), ...(chat.older[cid] ? { cursor: 'older' } : {}) })
+      }
       case 'chat.bsky.convo.updateRead': {
         const body = JSON.parse(req.postData()); const c = [...chat.convos, ...chat.requests].find((x) => x.id === body.convoId); c.unreadCount = 0
         calls.push({ nsid, body }); return json({ convo: c })

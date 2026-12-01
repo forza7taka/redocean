@@ -357,20 +357,32 @@ async function load() {
   }
 }
 
-async function loadOlder() {
-  if (!cursor.value || loadingOlder.value) return
-  loadingOlder.value = true
-  try {
-    const { data } = await useChatAgent().chat.bsky.convo.getMessages({ convoId, limit: 50, cursor: cursor.value })
-    rememberProfiles(data.relatedProfiles)
-    const known = new Set(messages.value.map((m) => m.id))
-    messages.value = [...normalize(data.messages).filter((m) => !known.has(m.id)), ...messages.value]
-    cursor.value = data.cursor
-  } catch (e) {
-    catchError(e)
-  } finally {
-    loadingOlder.value = false
-  }
+// 読み込み中の古いメッセージ (重ねて呼ばれたら同じ読み込みを待つ)
+let olderPromise: Promise<boolean> | null = null
+
+/** 古いメッセージを 1 ページ読み込む。読み込めたら true、失敗・続きがなければ false */
+function loadOlder(): Promise<boolean> {
+  if (olderPromise) return olderPromise
+  if (!cursor.value) return Promise.resolve(false)
+  const from = cursor.value
+  olderPromise = (async () => {
+    loadingOlder.value = true
+    try {
+      const { data } = await useChatAgent().chat.bsky.convo.getMessages({ convoId, limit: 50, cursor: from })
+      rememberProfiles(data.relatedProfiles)
+      const known = new Set(messages.value.map((m) => m.id))
+      messages.value = [...normalize(data.messages).filter((m) => !known.has(m.id)), ...messages.value]
+      cursor.value = data.cursor
+      return true
+    } catch (e) {
+      catchError(e)
+      return false
+    } finally {
+      loadingOlder.value = false
+      olderPromise = null
+    }
+  })()
+  return olderPromise
 }
 
 /** 定期的に最新のメッセージを取得する (表示中のみ) */
@@ -429,7 +441,7 @@ function focusInput() {
 }
 
 function startReply(m: MessageView) {
-  if (locked.value || !canReplyTo({ ...m, $type: 'chat.bsky.convo.defs#messageView' })) return
+  if (locked.value || !canReplyTo(m)) return
   replyTarget.value = m
   focusInput()
 }
@@ -458,8 +470,12 @@ async function jumpToMessage(id: string) {
   jumping = true
   try {
     let el = findMessageEl(id)
-    for (let page = 0; !el && cursor.value && page < MAX_JUMP_PAGES; page++) {
-      await loadOlder()
+    let pages = 0
+    while (!el && cursor.value && pages < MAX_JUMP_PAGES) {
+      // 利用者が押した読み込みの途中なら、それを待つ (回数には数えない)
+      const ownLoad = !olderPromise
+      if (!(await loadOlder())) return // 失敗はトーストで知らせ済み。続けて読まない
+      if (ownLoad) pages++
       await nextTick()
       el = findMessageEl(id)
     }

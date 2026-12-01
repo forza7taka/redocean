@@ -203,6 +203,63 @@ async function openReply(page, id) {
     await page.context().close()
   }
 
+  // ---- 返信先が古いページにある: 読み込みの失敗・読み込み中の重なり ----
+  {
+    chat.older.c1 = [
+      {
+        $type: 'chat.bsky.convo.defs#messageView',
+        id: 'm-old',
+        rev: '0',
+        text: 'ずっと前のメッセージ',
+        sender: { did: 'did:plc:z72i7hdynmk6r22z27h6tvur' },
+        sentAt: new Date(Date.now() - 90 * 86400e3).toISOString(),
+      },
+    ]
+    const olderCalls = (start) => calls.slice(start).filter((c) => c.nsid === 'chat.bsky.convo.getMessages' && c.body.cursor)
+    const { page, errors } = await login(browser, { width: 390, mobile: true })
+    await page.goto(BASE + '/messages/c1')
+    await page.waitForTimeout(2500)
+
+    // 失敗したら続けて読まない (エラーは 1 回だけ)
+    chat.failNext.getMessages = 5
+    let start = calls.length
+    await row(page, 'm5')
+      .getByRole('button', { name: /返信先/ })
+      .click()
+    await page.waitForTimeout(1500)
+    check(olderCalls(start).length === 1, `古いページの読み込みに失敗したら続けて読まない (${olderCalls(start).length} 回)`)
+    chat.failNext.getMessages = 0
+
+    // 読み込めれば、古いページの返信先へ移動する
+    start = calls.length
+    await row(page, 'm5')
+      .getByRole('button', { name: /返信先/ })
+      .click()
+    await page.waitForTimeout(1500)
+    let focused = await page.evaluate(() => document.activeElement?.closest('[data-message-id]')?.getAttribute('data-message-id'))
+    check(olderCalls(start).length === 1 && focused === 'm-old', `古いページを読み込んで返信先へ移動する (${focused})`)
+
+    // 「以前のメッセージを読み込む」の途中で引用を押しても、読み込みは 1 回で、移動できる
+    await page.reload()
+    await page.waitForTimeout(2500)
+    chat.delay.getMessages = 1500
+    start = calls.length
+    await page.getByRole('button', { name: '以前のメッセージを読み込む' }).click()
+    await row(page, 'm5')
+      .getByRole('button', { name: /返信先/ })
+      .click()
+    await page.waitForTimeout(2500)
+    chat.delay.getMessages = 0
+    focused = await page.evaluate(() => document.activeElement?.closest('[data-message-id]')?.getAttribute('data-message-id'))
+    check(
+      olderCalls(start).length === 1 && focused === 'm-old',
+      `読み込み中に押しても重ねて読まずに移動する (${olderCalls(start).length} 回, ${focused})`,
+    )
+    check(errors.length === 0, `JS エラーなし ${errors.join(' ')}`)
+    chat.older.c1 = undefined
+    await page.context().close()
+  }
+
   await browser.close()
   console.log(failed ? `失敗 ${failed} 件` : 'すべて成功')
   process.exit(failed ? 1 : 0)
