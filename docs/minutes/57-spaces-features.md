@@ -137,3 +137,11 @@
 - モック PDS の E2E (e2e/mock-pds.cjs に getDelegationToken・authorizeSpaceSync・署名つきの listRecords / listWriters の簡略版と、plc.directory の応答を足した。メンバーでなければ断る): 機能オフの案内とメニュー、投稿 (二重送信で 1 件・レコードの形・301 文字は送れない)、参加 (正しくない参照・招待されていない・持ち主の表示・読めることを確かめて記録)、自分と参加した親しい友だちの投稿 (新しい順・不正な投稿を除く・HTML として出さない)、削除、メンバーの追加 (読むだけ)・招待のリンク・DM の確認ダイアログ (キャンセルでは送らない)、グループの作成 (二重送信で 1 つ)・掲示板 (全員の分)・共同のリスト (まとめ・不正な subject を除く・自分の分だけ外せる)・参加したグループ・外された親しい友だちの知らせと記録の削除。
 - 追加した画面すべて (親しい友だち・メンバー・グループの一覧・掲示板・共同のリスト・参加したグループ・参加の画面) と、削除・グループの作成・DM のダイアログを PC・390px・320px で撮影し、axe 違反 0 件・横スクロールなしを確かめ、目で確認した。
 - 確かめられていないこと: 本物の PDS での credential・署名つきの読み取り (spaceShare.ts の読む流れは #220 の部品のときに手元の PDS で確認済みだが、この画面からは手元の PDS で通していない)。listSpaces の spaceDid での絞り込みと、メンバーが他人のグループに自分の PDS で書けること (putRecord) は本物のサーバーの挙動による。
+
+## 別件: tar の脆弱性 (#225)
+
+- セキュリティレビューで、npm audit に tar 7.5.24 (@capacitor/cli 経由) の high (GHSA-25mm-r35j-6hgm、12/1 公開。UnpackSync が止まらない) が出た。修正版は tar 8.0.0 以降だけで、@capacitor/cli 8.6.3 は tar ^7 を要求する。
+- 除外 (audit-check の ALLOWED に足す) は権限の確認で止められたため、ユーザーに選択肢で確かめ、「tar 8 を無理に入れる」になった。
+- package.json の overrides で @capacitor/cli の tar を 8.0.2 (11/28 公開。3 日以上たった最新) にした。tar 8 も CommonJS の require に対応している。
+- 確かめたこと: @capacitor/cli の extractTemplate (tar.extract) で tgz を展開できた。`npm run build:android` (cap sync) が通った。npm audit の high は zod (除外済み) だけになった。
+- 確かめていないこと: `cap add` (テンプレートの展開) や iOS の SPM の流れそのもの (redocean は Android だけで、ふだんは使わない)。
