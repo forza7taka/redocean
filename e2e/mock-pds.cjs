@@ -61,7 +61,14 @@ const notifications = []
  */
 const spaces = {}
 /** true にすると、スペースに対応していない古い PDS のように振る舞う (MethodNotImplemented) */
-const spaceOptions = { unsupported: false, scopeMissing: false }
+const spaceOptions = {
+  unsupported: false,
+  scopeMissing: false,
+  /** true にすると、自分 (bsky.app) と 2 つ目のアカウントの DID の PDS をこのモックにする (plc.directory を返す。#220・#221) */
+  resolveDids: false,
+  /** 署名つきの読み取りの記録 (#220・#221) */
+  signedReads: [],
+}
 // 次の投稿 (app.bsky.feed.post の createRecord) を失敗させる回数
 const failNextPost = { count: 0 }
 const B32 = '234567abcdefghijklmnopqrstuvwxyz'
@@ -146,6 +153,17 @@ const chat = {
   older: {},
 }
 async function install(page, { log = [] } = {}) {
+  // DID から PDS を引く (他の人のスペースを読むとき)。resolveDids のときだけ、自分たちの PDS をこのモックにする
+  await page.route('https://plc.directory/**', async (route) => {
+    const did = decodeURIComponent(new URL(route.request().url()).pathname.slice(1))
+    if (!spaceOptions.resolveDids || !sessions[did]) return route.fallback()
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ id: did, service: [{ id: '#atproto_pds', type: 'AtprotoPersonalDataServer', serviceEndpoint: 'https://mock.pds.test' }] }),
+    })
+  })
   await page.route('https://mock.pds.test/xrpc/**', async (route) => {
     const req = route.request()
     const url = new URL(req.url())
@@ -568,7 +586,43 @@ function handleSpace(nsid, req, url, caller, json) {
   const notFound = (error = 'SpaceNotFound') => json({ error, message: 'not found' }, 400)
   const canRead = (s) => s.authority === caller || s.members[caller]?.read
   const canWrite = (s) => s.authority === caller || s.members[caller]?.write
+  // 他の人のスペースを読む流れ (#220・#221): delegation token → credential → 署名つきの読み取り。
+  // 署名は確かめない。credential には読む人の DID とスペースを入れ、読むたびにメンバーかどうかを確かめ直す
+  const readerOk = (s, did) => s && (s.authority === did || s.members[did]?.read)
+  const auth = req.headers()['authorization'] || ''
+  if (auth.startsWith('Atproto-Space-Credential ')) {
+    let cred = null
+    try {
+      cred = JSON.parse(Buffer.from(auth.slice('Atproto-Space-Credential '.length), 'base64url').toString())
+    } catch {
+      // 読めない credential は断る
+    }
+    spaceOptions.signedReads.push({ nsid, viewer: cred?.viewer, space: ref, repo: p('repo') })
+    if (!cred || cred.space !== ref || !readerOk(sp, cred.viewer)) return json({ error: 'AuthRequired', message: 'invalid credential' }, 401)
+    if (nsid === 'com.atproto.space.listWriters') {
+      return json({ repos: Object.keys(sp.repos).map((repo) => ({ $type: 'com.atproto.space.defs#repoView', repo })) })
+    }
+    if (nsid === 'com.atproto.space.listRecords') {
+      const repo = sp.repos[p('repo')] || {}
+      const out = Object.entries(repo[p('collection')] || {}).map(([rkey, value]) => ({ rkey, cid: CID, value }))
+      return json({ records: out })
+    }
+    return json({ error: 'MethodNotImplemented', message: `mock: ${nsid}` }, 501)
+  }
   switch (nsid) {
+    case 'com.atproto.space.getDelegationToken':
+      return json({ token: Buffer.from(JSON.stringify({ viewer: caller, space: ref })).toString('base64url') })
+    case 'com.atproto.space.authorizeSpaceSync': {
+      let deleg = null
+      try {
+        deleg = JSON.parse(Buffer.from(body.delegationToken || '', 'base64url').toString())
+      } catch {
+        // 読めないトークンは断る
+      }
+      // メンバーでない・スペースがない (消された) ときは SpaceNotFound (手元の PDS と同じ)
+      if (!deleg || deleg.space !== ref || !readerOk(sp, deleg.viewer)) return notFound()
+      return json({ credential: Buffer.from(JSON.stringify({ viewer: deleg.viewer, space: ref })).toString('base64url') })
+    }
     case 'com.atproto.space.createSpace': {
       const skey = body.skey || nextTid()
       const r = `at:space/${caller}/${body.spaceType}/${skey}`

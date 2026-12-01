@@ -64,13 +64,22 @@ interface Credential {
 const credentials = new Map<string, Promise<Credential>>()
 /** 期限の少し前に取り直す */
 const CREDENTIAL_TTL_MS = 9 * 60 * 1000
-let keypairPromise: Promise<import('@atproto/crypto').P256Keypair> | null = null
+/**
+ * credential に結びつける鍵 (アカウントごとに別の鍵)。同じ鍵を使い回すと、スペースのサーバーから
+ * 同じ端末の別のアカウントだと結びつけられるため
+ */
+const keypairs = new Map<string, Promise<import('@atproto/crypto').P256Keypair>>()
 
 const loadSpaceLib = () => import('@atproto/space')
 
-function keypair() {
-  keypairPromise ??= import('@atproto/crypto').then(({ P256Keypair }) => P256Keypair.create({ exportable: false }))
-  return keypairPromise
+function keypair(viewer: string) {
+  let kp = keypairs.get(viewer)
+  if (!kp) {
+    kp = import('@atproto/crypto').then(({ P256Keypair }) => P256Keypair.create({ exportable: false }))
+    keypairs.set(viewer, kp)
+    kp.catch(() => keypairs.delete(viewer))
+  }
+  return kp
 }
 
 async function xrpcJson(url: URL, init: RequestInit): Promise<unknown> {
@@ -97,7 +106,7 @@ async function credentialFor(agent: Agent, viewer: string, ref: SharedSpaceRef):
     if (c && c.expiresAt > Date.now()) return c
   }
   const pending = (async () => {
-    const kp = await keypair()
+    const kp = await keypair(viewer)
     const { data } = await spaceCall(() => agent.com.atproto.space.getDelegationToken({ space: ref.ref }))
     const pds = await resolvePds(ref.authority)
     const body = (await xrpcJson(new URL('/xrpc/com.atproto.space.authorizeSpaceSync', pds), {
@@ -205,6 +214,8 @@ export async function listAllSharedRecords(
 ): Promise<{ records: SharedRecord[]; failed: number }> {
   const writers = new Set(await listWriters(agent, viewer, ref))
   writers.add(ref.authority)
+  // 自分の分は自分の PDS から直接読む (書いた直後で、書いた人の集合にまだ入っていなくても出す)
+  writers.add(viewer)
   let failed = 0
   const results = await Promise.all(
     [...writers].map((repo) =>

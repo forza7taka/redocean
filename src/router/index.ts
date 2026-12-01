@@ -95,6 +95,32 @@ const routes = [
     component: () => import('@/views/StarterPackEditView.vue'),
     meta: { ...auth, titleKey: 'starterPack.edit' },
   },
+  // スペースを使う機能 (#220 親しい友だち・#221 グループ。設定の features.closeFriends / sharedGroups でオン / オフ。オフなら画面で案内する)
+  {
+    path: '/friends',
+    name: 'friends',
+    component: () => import('@/views/FriendsView.vue'),
+    meta: { ...auth, titleKey: 'spaces.friends.title' },
+  },
+  {
+    path: '/friends/members',
+    name: 'friendsMembers',
+    component: () => import('@/views/FriendsMembersView.vue'),
+    meta: { ...auth, titleKey: 'spaces.friends.membersTitle' },
+  },
+  {
+    path: '/groups',
+    name: 'groups',
+    component: () => import('@/views/GroupsView.vue'),
+    meta: { ...auth, titleKey: 'spaces.groups.title' },
+  },
+  { path: '/group', name: 'group', component: () => import('@/views/GroupView.vue'), meta: { ...auth, titleKey: 'spaces.groups.title' } },
+  {
+    path: '/spaces/join',
+    name: 'spaceJoin',
+    component: () => import('@/views/SpaceJoinView.vue'),
+    meta: { ...auth, titleKey: 'spaces.join.title' },
+  },
   { path: '/lists', name: 'lists', component: () => import('@/views/ListsView.vue'), meta: { ...auth, titleKey: 'lists.title' } },
   {
     path: '/list/:handle/:rkey',
