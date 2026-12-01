@@ -36,7 +36,12 @@ export const CIRCLE_COLLECTIONS = { post: `${NS}.circlePost` } as const
 
 /** 共同で作るリスト・招待制の掲示板 (#221)。メンバーがそれぞれ自分の PDS に書く */
 export const GROUP_SPACE_TYPE = `${NS}.group`
-export const GROUP_COLLECTIONS = { listItem: `${NS}.groupListItem`, note: `${NS}.groupNote` } as const
+export const GROUP_COLLECTIONS = {
+  /** 名前・説明・種類 (持ち主だけが書く) */
+  info: `${NS}.groupInfo`,
+  listItem: `${NS}.groupListItem`,
+  note: `${NS}.groupNote`,
+} as const
 
 const query = (params: [string, string][]) => params.map(([k, v]) => `${k}=${v}`).join('&')
 
