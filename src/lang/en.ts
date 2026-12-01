@@ -434,6 +434,26 @@ const en: Messages = {
       'subscribed-post': 'posted',
       other: 'sent a notification',
     },
+    followingOnly: 'Only people you follow',
+    group: {
+      two: {
+        like: '{a} and {b} liked your post',
+        'like-via-repost': '{a} and {b} liked your repost',
+        repost: '{a} and {b} reposted your post',
+        'repost-via-repost': '{a} and {b} reposted your repost',
+      },
+      many: {
+        like: '{a}, {b} and {n} more liked your post',
+        'like-via-repost': '{a}, {b} and {n} more liked your repost',
+        repost: '{a}, {b} and {n} more reposted your post',
+        'repost-via-repost': '{a}, {b} and {n} more reposted your repost',
+      },
+      showPeople: 'Show {n} people',
+      people: {
+        like: 'Liked by',
+        repost: 'Reposted by',
+      },
+    },
   },
   search: {
     title: 'Search',
@@ -543,6 +563,8 @@ const en: Messages = {
       notificationBlock: 'Mute or block people straight from notifications (notification menu)',
       notificationFilter: 'Tabs to filter notifications by type (replies and quotes, mentions, follows, …)',
       starterPackOptOut: 'Ask to be removed from the public view of starter packs (when you are added as a member)',
+      notificationGroup: 'Group likes and reposts of the same post into one notification (notifications screen and deck)',
+      notificationFollowingOnly: 'Switch on the notifications screen to show only people you follow',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',

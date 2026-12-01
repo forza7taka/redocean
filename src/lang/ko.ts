@@ -434,6 +434,26 @@ const ko: Messages = {
       'subscribed-post': '님이 게시했어요',
       other: '님이 알림을 보냈어요',
     },
+    followingOnly: '팔로우 중인 사람만',
+    group: {
+      two: {
+        like: '{a}님, {b}님이 내 게시물에 좋아요를 눌렀어요',
+        'like-via-repost': '{a}님, {b}님이 내 재게시에 좋아요를 눌렀어요',
+        repost: '{a}님, {b}님이 내 게시물을 재게시했어요',
+        'repost-via-repost': '{a}님, {b}님이 내 재게시를 재게시했어요',
+      },
+      many: {
+        like: '{a}님, {b}님 외 {n}명이 내 게시물에 좋아요를 눌렀어요',
+        'like-via-repost': '{a}님, {b}님 외 {n}명이 내 재게시에 좋아요를 눌렀어요',
+        repost: '{a}님, {b}님 외 {n}명이 내 게시물을 재게시했어요',
+        'repost-via-repost': '{a}님, {b}님 외 {n}명이 내 재게시를 재게시했어요',
+      },
+      showPeople: '{n}명 보기',
+      people: {
+        like: '좋아요한 사람',
+        repost: '재게시한 사람',
+      },
+    },
   },
   search: {
     title: '검색',
@@ -541,6 +561,8 @@ const ko: Messages = {
       notificationBlock: '알림에서 바로 뮤트·차단 (알림 메뉴)',
       notificationFilter: '알림 화면에서 종류별로 거르는 탭 (답글·인용, 멘션, 팔로우 등)',
       starterPackOptOut: '스타터 팩의 공개 표시에서 나를 빼 달라고 요청 (멤버로 추가되었을 때)',
+      notificationGroup: '같은 게시물의 좋아요·재게시 알림을 하나로 묶기 (알림 화면과 덱)',
+      notificationFollowingOnly: '알림 화면에서 팔로우 중인 사람만 보는 스위치',
     },
     locale: '표시 언어',
     localeAuto: '기기 설정 사용',

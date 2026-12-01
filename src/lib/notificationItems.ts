@@ -59,3 +59,90 @@ export function filterByReason<T extends { reason: string }>(list: readonly T[],
   const reasons: readonly string[] | null = NOTIFICATION_FILTERS[filter]
   return reasons ? list.filter((n) => reasons.includes(n.reason)) : [...list]
 }
+
+/** 1 件にまとめる通知の種類 (#114)。同じ種類・同じ対象 (reasonSubject) のものをまとめる */
+export const GROUPABLE_REASONS = ['like', 'like-via-repost', 'repost', 'repost-via-repost']
+export const isGroupableReason = (reason: string) => GROUPABLE_REASONS.includes(reason)
+/**
+ * まとめる時間の幅。まとまりの中で一番古い通知から、これより前の通知は別のまとまりにする
+ * (何日も前のいいねが、今日のいいねに混ざらないように。公式アプリの以前の端末側のまとめと同じ 48 時間)
+ */
+export const NOTIFICATION_GROUP_WINDOW_MS = 48 * 60 * 60 * 1000
+
+interface GroupableNotification {
+  uri: string
+  reason: string
+  reasonSubject?: string
+  indexedAt: string
+  author: { did: string }
+}
+
+/** まとめた通知。items は元の並び (新しい順)、authors は同じ人を 1 回だけ (新しい順) */
+export interface NotificationGroup<T extends GroupableNotification> {
+  /** 一覧の key。まとまりの中で一番新しい通知の URI (続きを読んで古い通知が加わっても変わらない) */
+  key: string
+  reason: string
+  reasonSubject?: string
+  /** 一番新しい通知 (時刻・既読などの表示に使う) */
+  latest: T
+  items: T[]
+  authors: T['author'][]
+}
+
+/**
+ * 同じ投稿への「いいね」「リポスト」(via-repost を含む) を 1 件にまとめる (#114)。
+ * getGroupedNotifications (unspecced) は使わず、listNotifications で読んだ一覧を端末でまとめる。
+ * 読み込んだ全ページをまとめて渡すので、ページの境目でまとまりが割れない。
+ * enabled が false なら、すべて 1 件ずつのまとまりにする (表示を同じ形で扱うため)
+ */
+export function groupNotifications<T extends GroupableNotification>(
+  list: readonly T[],
+  { enabled = true, windowMs = NOTIFICATION_GROUP_WINDOW_MS }: { enabled?: boolean; windowMs?: number } = {},
+): NotificationGroup<T>[] {
+  const groups: NotificationGroup<T>[] = []
+  /** 種類と対象 → 加えられるまとまりと、その中で一番古い時刻 */
+  const open = new Map<string, { group: NotificationGroup<T>; oldest: number }>()
+  const single = (n: T): NotificationGroup<T> => ({
+    key: n.uri,
+    reason: n.reason,
+    reasonSubject: n.reasonSubject,
+    latest: n,
+    items: [n],
+    authors: [n.author],
+  })
+  for (const n of list) {
+    if (!enabled || !n.reasonSubject || !isGroupableReason(n.reason)) {
+      groups.push(single(n))
+      continue
+    }
+    const key = `${n.reason}\n${n.reasonSubject}`
+    const time = Date.parse(n.indexedAt)
+    const current = open.get(key)
+    // 時刻が読めないときは幅を問わずにまとめる
+    if (current && (Number.isNaN(time) || Number.isNaN(current.oldest) || current.oldest - time <= windowMs)) {
+      const g = current.group
+      g.items.push(n)
+      if (!g.authors.some((a) => a.did === n.author.did)) g.authors.push(n.author)
+      if (!Number.isNaN(time)) current.oldest = Number.isNaN(current.oldest) ? time : Math.min(current.oldest, time)
+      continue
+    }
+    const g = single(n)
+    groups.push(g)
+    open.set(key, { group: g, oldest: time })
+  }
+  return groups
+}
+
+/** 「フォロー中の人だけ」(#114)。自分がフォローしている人からの通知だけを残す */
+export function fromFollowing<T extends { author: { viewer?: { following?: string } } }>(list: readonly T[]): T[] {
+  return list.filter((n) => !!n.author.viewer?.following)
+}
+
+/**
+ * まとめた通知の文に出す名前と、残りの人数。
+ * 2 人までは名前を並べ、3 人以上は先頭の 2 人と「ほか n 人」にする
+ */
+export function groupNames<A>(authors: readonly A[], max = 2): { shown: A[]; others: number } {
+  if (authors.length <= max) return { shown: [...authors], others: 0 }
+  return { shown: authors.slice(0, max), others: authors.length - max }
+}

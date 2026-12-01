@@ -355,7 +355,12 @@ async function install(page, { log = [] } = {}) {
     if (nsid === 'app.bsky.notification.listNotifications') {
       // reasons で種類を絞る (#126)
       const reasons = url.searchParams.getAll('reasons')
-      return json({ notifications: reasons.length ? notifications.filter((n) => reasons.includes(n.reason)) : notifications })
+      const list = reasons.length ? notifications.filter((n) => reasons.includes(n.reason)) : notifications
+      // limit と cursor (先頭からの件数) でページを分ける (#114 のページの境目の確認)
+      const limit = Number(url.searchParams.get('limit')) || 50
+      const start = Number(url.searchParams.get('cursor')) || 0
+      const end = start + limit
+      return json({ notifications: list.slice(start, end), ...(end < list.length ? { cursor: String(end) } : {}) })
     }
     if (nsid === 'app.bsky.graph.getMutes') return json({ mutes: [] })
     if (nsid === 'app.bsky.graph.getBlocks') return json({ blocks: [] })

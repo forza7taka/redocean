@@ -432,6 +432,26 @@ const ja = {
       'subscribed-post': 'が投稿しました',
       other: 'からの通知',
     },
+    followingOnly: 'フォロー中の人だけ',
+    group: {
+      two: {
+        like: '{a}、{b} があなたの投稿にいいねしました',
+        'like-via-repost': '{a}、{b} があなたのリポストにいいねしました',
+        repost: '{a}、{b} があなたの投稿をリポストしました',
+        'repost-via-repost': '{a}、{b} があなたのリポストをリポストしました',
+      },
+      many: {
+        like: '{a}、{b} ほか {n} 人があなたの投稿にいいねしました',
+        'like-via-repost': '{a}、{b} ほか {n} 人があなたのリポストにいいねしました',
+        repost: '{a}、{b} ほか {n} 人があなたの投稿をリポストしました',
+        'repost-via-repost': '{a}、{b} ほか {n} 人があなたのリポストをリポストしました',
+      },
+      showPeople: '{n} 人を表示',
+      people: {
+        like: 'いいねした人',
+        repost: 'リポストした人',
+      },
+    },
   },
   search: {
     title: '検索',
@@ -541,6 +561,8 @@ const ja = {
       notificationBlock: '通知の相手をそのままミュート・ブロック（通知のメニュー）',
       notificationFilter: '通知の画面で種類ごとに絞り込むタブ（返信・引用、メンション、フォローなど）',
       starterPackOptOut: 'スターターパックの公開の表示から自分を外してもらう（メンバーに入れられたとき）',
+      notificationGroup: '同じ投稿へのいいね・リポストの通知を 1 件にまとめる（通知の画面とデッキ）',
+      notificationFollowingOnly: '通知の画面で「フォロー中の人だけ」に絞り込むスイッチ',
     },
     locale: '表示言語',
     localeAuto: '端末の設定に合わせる',

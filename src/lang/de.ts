@@ -441,6 +441,26 @@ const de: Messages = {
       'subscribed-post': 'hat gepostet',
       other: 'hat eine Mitteilung gesendet',
     },
+    followingOnly: 'Nur Personen, denen du folgst',
+    group: {
+      two: {
+        like: '{a} und {b} gefällt dein Beitrag',
+        'like-via-repost': '{a} und {b} gefällt dein Repost',
+        repost: '{a} und {b} haben deinen Beitrag repostet',
+        'repost-via-repost': '{a} und {b} haben deinen Repost repostet',
+      },
+      many: {
+        like: '{a}, {b} und {n} weiteren gefällt dein Beitrag',
+        'like-via-repost': '{a}, {b} und {n} weiteren gefällt dein Repost',
+        repost: '{a}, {b} und {n} weitere haben deinen Beitrag repostet',
+        'repost-via-repost': '{a}, {b} und {n} weitere haben deinen Repost repostet',
+      },
+      showPeople: '{n} Personen anzeigen',
+      people: {
+        like: 'Gefällt',
+        repost: 'Repostet von',
+      },
+    },
   },
   search: {
     title: 'Suche',
@@ -552,6 +572,8 @@ const de: Messages = {
       notificationBlock: 'Direkt aus Mitteilungen stummschalten oder blockieren (Menü der Mitteilung)',
       notificationFilter: 'Tabs, um Mitteilungen nach Art zu filtern (Antworten und Zitate, Erwähnungen, neue Follower, …)',
       starterPackOptOut: 'Aus der öffentlichen Ansicht von Startpaketen entfernen lassen (wenn du als Mitglied hinzugefügt wurdest)',
+      notificationGroup: 'Likes und Reposts desselben Beitrags zu einer Mitteilung zusammenfassen (Mitteilungen und Deck)',
+      notificationFollowingOnly: 'Schalter in den Mitteilungen, um nur Personen anzuzeigen, denen du folgst',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',

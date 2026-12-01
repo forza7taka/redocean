@@ -434,6 +434,26 @@ const ptBr: Messages = {
       'subscribed-post': 'postou',
       other: 'enviou uma notificação',
     },
+    followingOnly: 'Só quem você segue',
+    group: {
+      two: {
+        like: '{a} e {b} curtiram seu post',
+        'like-via-repost': '{a} e {b} curtiram sua repostagem',
+        repost: '{a} e {b} repostaram seu post',
+        'repost-via-repost': '{a} e {b} repostaram sua repostagem',
+      },
+      many: {
+        like: '{a}, {b} e mais {n} curtiram seu post',
+        'like-via-repost': '{a}, {b} e mais {n} curtiram sua repostagem',
+        repost: '{a}, {b} e mais {n} repostaram seu post',
+        'repost-via-repost': '{a}, {b} e mais {n} repostaram sua repostagem',
+      },
+      showPeople: 'Ver {n} pessoas',
+      people: {
+        like: 'Curtido por',
+        repost: 'Repostado por',
+      },
+    },
   },
   search: {
     title: 'Buscar',
@@ -544,6 +564,8 @@ const ptBr: Messages = {
       notificationBlock: 'Silenciar ou bloquear direto das notificações (menu da notificação)',
       notificationFilter: 'Abas para filtrar as notificações por tipo (respostas e citações, menções, seguidores, …)',
       starterPackOptOut: 'Pedir para sair da exibição pública de pacotes iniciais (quando você for adicionado como membro)',
+      notificationGroup: 'Agrupar curtidas e repostagens do mesmo post em uma só notificação (tela de notificações e deck)',
+      notificationFollowingOnly: 'Chave na tela de notificações para mostrar só quem você segue',
     },
     locale: 'Idioma de exibição',
     localeAuto: 'Usar a configuração do dispositivo',

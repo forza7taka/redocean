@@ -191,6 +191,10 @@ export const useSettingsStore = defineStore('settings', {
       notificationBlock: true,
       /** メンバーに入れられたスターターパックの公開の表示から、自分を外してもらう (app.bsky.graph.referencelistoptout) */
       starterPackOptOut: true,
+      /** 同じ投稿へのいいね・リポスト (via-repost を含む) の通知を 1 件にまとめる (通知の画面とデッキの通知の列。#114) */
+      notificationGroup: true,
+      /** 通知の画面の「フォロー中の人だけ」のスイッチ (#114) */
+      notificationFollowingOnly: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -310,6 +314,8 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'externalDetails',
       'threadTopButton',
       'notificationFilter',
+      'notificationGroup',
+      'notificationFollowingOnly',
     ],
   },
   {

@@ -441,6 +441,26 @@ const fr: Messages = {
       'subscribed-post': 'a publié',
       other: 'a envoyé une notification',
     },
+    followingOnly: 'Seulement les personnes que vous suivez',
+    group: {
+      two: {
+        like: '{a} et {b} ont aimé votre post',
+        'like-via-repost': '{a} et {b} ont aimé votre republication',
+        repost: '{a} et {b} ont republié votre post',
+        'repost-via-repost': '{a} et {b} ont republié votre republication',
+      },
+      many: {
+        like: '{a}, {b} et {n} autre(s) ont aimé votre post',
+        'like-via-repost': '{a}, {b} et {n} autre(s) ont aimé votre republication',
+        repost: '{a}, {b} et {n} autre(s) ont republié votre post',
+        'repost-via-repost': '{a}, {b} et {n} autre(s) ont republié votre republication',
+      },
+      showPeople: 'Voir {n} personnes',
+      people: {
+        like: 'Aimé par',
+        repost: 'Republié par',
+      },
+    },
   },
   search: {
     title: 'Recherche',
@@ -554,6 +574,8 @@ const fr: Messages = {
       notificationBlock: 'Masquer ou bloquer directement depuis les notifications (menu de la notification)',
       notificationFilter: 'Onglets pour filtrer les notifications par type (réponses et citations, mentions, abonnements, …)',
       starterPackOptOut: 'Demander à être retiré de l’affichage public des kits de démarrage (si l’on vous y a ajouté)',
+      notificationGroup: 'Regrouper les « j’aime » et republications d’un même post en une seule notification (notifications et deck)',
+      notificationFollowingOnly: 'Interrupteur dans les notifications pour n’afficher que les personnes que vous suivez',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',

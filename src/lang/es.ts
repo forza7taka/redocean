@@ -441,6 +441,26 @@ const es: Messages = {
       'subscribed-post': 'publicó',
       other: 'envió una notificación',
     },
+    followingOnly: 'Solo personas que sigues',
+    group: {
+      two: {
+        like: 'A {a} y {b} les gusta tu publicación',
+        'like-via-repost': 'A {a} y {b} les gusta tu republicación',
+        repost: '{a} y {b} republicaron tu publicación',
+        'repost-via-repost': '{a} y {b} republicaron tu republicación',
+      },
+      many: {
+        like: 'A {a}, {b} y {n} más les gusta tu publicación',
+        'like-via-repost': 'A {a}, {b} y {n} más les gusta tu republicación',
+        repost: '{a}, {b} y {n} más republicaron tu publicación',
+        'repost-via-repost': '{a}, {b} y {n} más republicaron tu republicación',
+      },
+      showPeople: 'Ver {n} personas',
+      people: {
+        like: 'Les gusta a',
+        repost: 'Republicado por',
+      },
+    },
   },
   search: {
     title: 'Buscar',
@@ -556,6 +576,9 @@ const es: Messages = {
       notificationBlock: 'Silenciar o bloquear directamente desde las notificaciones (menú de la notificación)',
       notificationFilter: 'Pestañas para filtrar las notificaciones por tipo (respuestas y citas, menciones, seguidores, …)',
       starterPackOptOut: 'Pedir que te quiten de la vista pública de los packs de inicio (cuando te añaden como miembro)',
+      notificationGroup:
+        'Agrupar en una sola notificación los «me gusta» y republicaciones de la misma publicación (notificaciones y columnas)',
+      notificationFollowingOnly: 'Interruptor en las notificaciones para mostrar solo a las personas que sigues',
     },
     locale: 'Idioma de la interfaz',
     localeAuto: 'Usar el ajuste del dispositivo',
