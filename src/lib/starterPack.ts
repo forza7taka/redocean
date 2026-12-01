@@ -3,6 +3,7 @@ import type { AppBskyGraphDefs, AppBskyGraphStarterpack, ComAtprotoRepoApplyWrit
 import type { RouteLocationRaw } from 'vue-router'
 import { useAgent } from '@/lib/agent'
 import type { ProfileView } from '@/types'
+import { parsePublicAtUri } from '@/lib/uri'
 
 export type StarterPackViewBasic = AppBskyGraphDefs.StarterPackViewBasic
 export type StarterPackView = AppBskyGraphDefs.StarterPackView
@@ -60,9 +61,19 @@ function listItemCreate(listUri: string, did: string, createdAt: string): Write 
   }
 }
 
-function deleteWrite(uri: string): Write {
-  const u = new AtUri(uri)
-  return { $type: 'com.atproto.repo.applyWrites#delete', collection: u.collection, rkey: u.rkey }
+/** 消してよいコレクション (スターターパック・リスト・メンバー) */
+const DELETABLE = new Set(['app.bsky.graph.starterpack', 'app.bsky.graph.list', 'app.bsky.graph.listitem'])
+
+/**
+ * 削除の書き込みを作る。自分のリポジトリの、決まったコレクションの公開のレコードだけを対象にする。
+ * AppView から来た URI が他人のレコードやスペースの URI でも、自分の別のレコードを消さないようにするため。
+ */
+export function ownDeleteWrites(myDid: string, uris: string[]): Write[] {
+  return uris.flatMap((uri) => {
+    const u = parsePublicAtUri(uri)
+    if (!u || u.host !== myDid || !DELETABLE.has(u.collection) || !u.rkey) return []
+    return [{ $type: 'com.atproto.repo.applyWrites#delete' as const, collection: u.collection, rkey: u.rkey }]
+  })
 }
 
 /** スターターパックのリストの全メンバー (listitem の URI と DID) */
@@ -164,7 +175,10 @@ export async function updateStarterPack(myDid: string, uri: string, input: Start
   const have = new Set(existing.map((i) => i.subject.did))
   const createdAt = new Date().toISOString()
   await applyInChunks(myDid, [
-    ...existing.filter((i) => !wanted.has(i.subject.did)).map((i) => deleteWrite(i.uri)),
+    ...ownDeleteWrites(
+      myDid,
+      existing.filter((i) => !wanted.has(i.subject.did)).map((i) => i.uri),
+    ),
     ...[...wanted].filter((d) => !have.has(d)).map((d) => listItemCreate(record.list, d, createdAt)),
   ])
 }
@@ -173,7 +187,7 @@ export async function updateStarterPack(myDid: string, uri: string, input: Start
 export async function deleteStarterPack(myDid: string, view: StarterPackView): Promise<void> {
   const listUri = starterPackRecord(view).list
   const items = await fetchMembers(listUri).catch(() => [])
-  await applyInChunks(myDid, [deleteWrite(view.uri), deleteWrite(listUri), ...items.map((i) => deleteWrite(i.uri))])
+  await applyInChunks(myDid, ownDeleteWrites(myDid, [view.uri, listUri, ...items.map((i) => i.uri)]))
 }
 
 /**

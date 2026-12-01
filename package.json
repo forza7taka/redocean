@@ -22,7 +22,7 @@
     "node": ">=20.19"
   },
   "dependencies": {
-    "@atproto/api": "^0.32.9",
+    "@atproto/api": "^0.32.11",
     "@atproto/oauth-client-browser": "^0.5.19",
     "@capacitor/android": "8.6.3",
     "@capacitor/app": "8.1.2",

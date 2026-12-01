@@ -2,7 +2,7 @@ import { AtUri, RichText } from '@atproto/api'
 import type { AppBskyGraphDefs, AppBskyGraphList } from '@atproto/api'
 import type { RouteLocationRaw } from 'vue-router'
 import { useAgent } from '@/lib/agent'
-import { fetchMembers } from '@/lib/starterPack'
+import { fetchMembers, ownDeleteWrites } from '@/lib/starterPack'
 
 export type ListView = AppBskyGraphDefs.ListView
 export type ListRecord = AppBskyGraphList.Record
@@ -139,10 +139,7 @@ export async function updateList(myDid: string, uri: string, input: Omit<ListInp
 export async function deleteList(myDid: string, uri: string): Promise<void> {
   const agent = useAgent()
   const items = await fetchMembers(uri).catch(() => [])
-  const writes = [uri, ...items.map((i) => i.uri)].map((u) => {
-    const a = new AtUri(u)
-    return { $type: 'com.atproto.repo.applyWrites#delete' as const, collection: a.collection, rkey: a.rkey }
-  })
+  const writes = ownDeleteWrites(myDid, [uri, ...items.map((i) => i.uri)])
   for (let i = 0; i < writes.length; i += WRITE_CHUNK) {
     await agent.com.atproto.repo.applyWrites({ repo: myDid, writes: writes.slice(i, i + WRITE_CHUNK) })
   }

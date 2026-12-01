@@ -1,4 +1,5 @@
-import { AtUri, RichText } from '@atproto/api'
+import { RichText } from '@atproto/api'
+import { parsePublicAtUri } from '@/lib/uri'
 import type { Agent, AppBskyActorLink, AppBskyActorProfile, ComAtprotoRepoApplyWrites, ComAtprotoRepoStrongRef } from '@atproto/api'
 
 /** プロフィールのリンク (app.bsky.actor.link) の編集 */
@@ -127,7 +128,7 @@ export function planLinkSave(links: EditableLink[], originalUris: string[], crea
     if (!isLinkChanged(link)) return
     const value = buildLinkRecord(link, createdAt)
     // 自分のリポジトリのレコードだけを書き換える。それ以外は新しく作る
-    const own = link.uri ? new AtUri(link.uri) : null
+    const own = parsePublicAtUri(link.uri)
     if (own && own.host === did && own.collection === LINK_COLLECTION) {
       writes.push({ index, write: { $type: 'com.atproto.repo.applyWrites#update', collection: LINK_COLLECTION, rkey: own.rkey, value } })
     } else {
@@ -138,8 +139,8 @@ export function planLinkSave(links: EditableLink[], originalUris: string[], crea
   const deletes: Delete[] = []
   for (const uri of originalUris) {
     if (kept.has(uri)) continue
-    const u = new AtUri(uri)
-    if (u.host !== did || u.collection !== LINK_COLLECTION) continue
+    const u = parsePublicAtUri(uri)
+    if (!u || u.host !== did || u.collection !== LINK_COLLECTION) continue
     deletes.push({ $type: 'com.atproto.repo.applyWrites#delete', collection: LINK_COLLECTION, rkey: u.rkey })
   }
   return { writes, deletes }
@@ -175,8 +176,8 @@ export async function loadProfileLinks(agent: Agent, did: string): Promise<Edita
   }
   const loaded = await Promise.all(
     refs.slice(0, MAX_LINKS).map(async (ref): Promise<EditableLink | null> => {
-      const u = new AtUri(ref.uri)
-      if (u.collection !== LINK_COLLECTION) return null
+      const u = parsePublicAtUri(ref.uri)
+      if (!u || u.collection !== LINK_COLLECTION) return null
       try {
         const { data } = await agent.com.atproto.repo.getRecord({ repo: u.host, collection: LINK_COLLECTION, rkey: u.rkey })
         const record = data.value as LinkRecord

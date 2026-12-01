@@ -2,7 +2,7 @@
  * 別のアカウントでいいね・リポストする (#177)。表示中のアカウントは切り替えない。
  * Agent は呼び出し側が agentFor(did) で得て渡す (画面に依存せずテストできるように)。
  */
-import { AtUri } from '@atproto/api'
+import { parsePublicAtUri } from '@/lib/uri'
 import type { Agent } from '@atproto/api'
 import type { PostView } from '@/types'
 
@@ -28,11 +28,7 @@ export async function loadPostState(agent: Agent, uri: string): Promise<AccountP
 
 /** レコードがそのアカウントのものか (別のアカウントのレコードを消そうとしない) */
 export function isOwnRecord(uri: string, did: string): boolean {
-  try {
-    return new AtUri(uri).host === did
-  } catch {
-    return false
-  }
+  return parsePublicAtUri(uri)?.host === did
 }
 
 /** いいね・リポストを切り替え、新しい状態を返す */

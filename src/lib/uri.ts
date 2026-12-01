@@ -6,9 +6,25 @@ export function rkeyOf(uri: string): string {
   return new AtUri(uri).rkey
 }
 
-/** bsky.app 上の URL (共有用) */
+/**
+ * 公開のレコードの at:// URI を読む。スペース (権限付きのデータ) の at:space/... と、形の崩れた URI は null。
+ * スペースの URI では host がスペースの DID になり、collection / rkey は別の作者のレコードを指すため、
+ * 「自分のリポジトリのレコードか」の判定に使ってはいけない (@atproto/syntax 0.8.0 から受け付けるようになった)。
+ */
+export function parsePublicAtUri(uri: string | undefined): AtUri | null {
+  if (!uri) return null
+  try {
+    const u = new AtUri(uri)
+    return u.isSpace ? null : u
+  } catch {
+    return null
+  }
+}
+
+/** bsky.app 上の URL (共有用)。スペースの URI など、公開のレコードでなければ bsky.app のトップ */
 export function bskyAppUrl(uri: string, handle?: string): string {
-  const u = new AtUri(uri)
+  const u = parsePublicAtUri(uri)
+  if (!u) return 'https://bsky.app/'
   const actor = handle || u.host
   if (u.collection === 'app.bsky.feed.post') {
     return `https://bsky.app/profile/${actor}/post/${u.rkey}`
