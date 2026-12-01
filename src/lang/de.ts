@@ -554,6 +554,7 @@ const de: Messages = {
       starterPackOptOut: 'Aus der öffentlichen Ansicht von Startpaketen entfernen lassen (wenn du als Mitglied hinzugefügt wurdest)',
       repostFilter:
         'Reposts und Zitate in Listen und eigenen Feeds ausblenden sowie Reposts bestimmter Personen ausblenden (die Personen werden auf diesem Gerät gespeichert)',
+      threadReader: 'Thread am Stück lesen (nur die aufeinanderfolgenden Beiträge des Autors als ein Text; Zugang im Thread)',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -746,6 +747,18 @@ const de: Messages = {
     addMembers: 'Nutzer zum Hinzufügen suchen',
     searchResults: 'Suchergebnisse',
     removeMember: '{name} aus der Liste entfernen',
+  },
+  threadReader: {
+    title: 'Am Stück lesen',
+    open: 'Am Stück lesen (nur der Thread des Autors)',
+    openThread: 'Thread anzeigen',
+    disabled: 'Das Lesen am Stück ist in den Einstellungen ausgeschaltet.',
+    count: '{n} Beiträge des Autors',
+    part: 'Teil {n}',
+    headCut: 'Es gibt frühere Beiträge, die aber gelöscht wurden oder nicht angezeigt werden können. Daher beginnt es hier.',
+    branched: 'Die Antworten des Autors verzweigen sich. Angezeigt wird die zuerst geschriebene Fortsetzung.',
+    truncated: 'Der Thread ist lang, daher werden nur die ersten {n} Beiträge angezeigt.',
+    continue: 'Im Thread weiterlesen',
   },
   repostFilter: {
     feedMenu: 'Anzeigeoptionen des Feeds',

@@ -556,6 +556,8 @@ const fr: Messages = {
       starterPackOptOut: 'Demander à être retiré de l’affichage public des kits de démarrage (si l’on vous y a ajouté)',
       repostFilter:
         'Masquer les reposts et les citations dans les listes et les fils personnalisés, et masquer les reposts de certaines personnes (enregistrées sur cet appareil)',
+      threadReader:
+        'Lire un fil d’une traite (seulement les publications successives de l’auteur, comme un seul texte ; accès depuis le fil)',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -746,6 +748,19 @@ const fr: Messages = {
     addMembers: 'Rechercher des comptes à ajouter',
     searchResults: 'Résultats de recherche',
     removeMember: 'Retirer {name} de la liste',
+  },
+  threadReader: {
+    title: 'Lire d’une traite',
+    open: 'Lire d’une traite (seulement le fil de l’auteur)',
+    openThread: 'Voir le fil',
+    disabled: 'La lecture d’une traite est désactivée dans les réglages.',
+    count: '{n} publications de l’auteur',
+    part: 'Partie {n}',
+    headCut:
+      'Il y a des publications antérieures, mais elles ont été supprimées ou ne peuvent pas être affichées ; la lecture commence donc ici.',
+    branched: 'Les réponses de l’auteur se ramifient. La suite écrite en premier est affichée.',
+    truncated: 'Le fil est long : seules les {n} premières publications sont affichées.',
+    continue: 'Continuer dans le fil',
   },
   repostFilter: {
     feedMenu: 'Options d’affichage du fil',

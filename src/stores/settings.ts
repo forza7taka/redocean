@@ -193,6 +193,8 @@ export const useSettingsStore = defineStore('settings', {
       starterPackOptOut: true,
       /** リスト・カスタムフィードでリポスト・引用を隠す切り替え (Bluesky の feedViewPref) と、人ごとにリポストを隠す (端末に保存) (#104) */
       repostFilter: true,
+      /** スレッドの通し読み (作者の連投だけを 1 つの文章として読む。スレッド画面の入口) (#167) */
+      threadReader: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -315,6 +317,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'threadTopButton',
       'notificationFilter',
       'repostFilter',
+      'threadReader',
     ],
   },
   {

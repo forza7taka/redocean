@@ -545,6 +545,7 @@ const en: Messages = {
       starterPackOptOut: 'Ask to be removed from the public view of starter packs (when you are added as a member)',
       repostFilter:
         'Hide reposts and quotes in lists and custom feeds, and hide reposts from specific people (the people are saved on this device)',
+      threadReader: "Read a thread straight through (only the author's consecutive posts, as one text; entry on the thread screen)",
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -734,6 +735,18 @@ const en: Messages = {
     addMembers: 'Search users to add',
     searchResults: 'Search results',
     removeMember: 'Remove {name} from the list',
+  },
+  threadReader: {
+    title: 'Read as one',
+    open: "Read as one (only the author's thread)",
+    openThread: 'View thread',
+    disabled: 'Reading threads straight through is turned off in settings.',
+    count: '{n} posts by the author',
+    part: 'Part {n}',
+    headCut: 'There are earlier posts, but they were deleted or cannot be shown, so this starts here.',
+    branched: "The author's replies branch partway. The continuation written first is shown.",
+    truncated: 'This thread is long, so only the first {n} posts are shown.',
+    continue: 'Continue in the thread',
   },
   repostFilter: {
     feedMenu: 'Feed display options',

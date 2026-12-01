@@ -546,6 +546,7 @@ const ptBr: Messages = {
       starterPackOptOut: 'Pedir para sair da exibição pública de pacotes iniciais (quando você for adicionado como membro)',
       repostFilter:
         'Ocultar reposts e citações em listas e feeds personalizados, e ocultar os reposts de pessoas específicas (as pessoas ficam salvas neste dispositivo)',
+      threadReader: 'Ler um fio de uma vez (só as publicações seguidas do autor, como um texto; acesso na tela do fio)',
     },
     locale: 'Idioma de exibição',
     localeAuto: 'Usar a configuração do dispositivo',
@@ -735,6 +736,18 @@ const ptBr: Messages = {
     addMembers: 'Buscar usuários para adicionar',
     searchResults: 'Resultados da busca',
     removeMember: 'Remover {name} da lista',
+  },
+  threadReader: {
+    title: 'Ler de uma vez',
+    open: 'Ler de uma vez (só o fio do autor)',
+    openThread: 'Ver o fio',
+    disabled: 'A leitura de fios de uma vez está desativada nas configurações.',
+    count: '{n} publicações do autor',
+    part: 'Parte {n}',
+    headCut: 'Há publicações anteriores, mas foram excluídas ou não podem ser exibidas, por isso começa aqui.',
+    branched: 'As respostas do autor se ramificam. É exibida a continuação escrita primeiro.',
+    truncated: 'O fio é longo; só as primeiras {n} publicações são exibidas.',
+    continue: 'Continuar no fio',
   },
   repostFilter: {
     feedMenu: 'Opções de exibição do feed',

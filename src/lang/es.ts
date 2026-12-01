@@ -558,6 +558,7 @@ const es: Messages = {
       starterPackOptOut: 'Pedir que te quiten de la vista pública de los packs de inicio (cuando te añaden como miembro)',
       repostFilter:
         'Ocultar reposts y citas en listas y feeds personalizados, y ocultar los reposts de personas concretas (se guardan en este dispositivo)',
+      threadReader: 'Leer un hilo de corrido (solo las publicaciones seguidas del autor, como un texto; acceso desde la pantalla del hilo)',
     },
     locale: 'Idioma de la interfaz',
     localeAuto: 'Usar el ajuste del dispositivo',
@@ -748,6 +749,18 @@ const es: Messages = {
     addMembers: 'Buscar usuarios para añadir',
     searchResults: 'Resultados de búsqueda',
     removeMember: 'Quitar a {name} de la lista',
+  },
+  threadReader: {
+    title: 'Leer de corrido',
+    open: 'Leer de corrido (solo el hilo del autor)',
+    openThread: 'Ver el hilo',
+    disabled: 'La lectura de hilos de corrido está desactivada en los ajustes.',
+    count: '{n} publicaciones del autor',
+    part: 'Parte {n}',
+    headCut: 'Hay publicaciones anteriores, pero se eliminaron o no se pueden mostrar, así que empieza aquí.',
+    branched: 'Las respuestas del autor se bifurcan. Se muestra la continuación escrita primero.',
+    truncated: 'El hilo es largo; solo se muestran las primeras {n} publicaciones.',
+    continue: 'Seguir en el hilo',
   },
   repostFilter: {
     feedMenu: 'Opciones de visualización del feed',

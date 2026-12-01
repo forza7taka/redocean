@@ -1,6 +1,16 @@
 <template>
   <div class="page">
-    <PageHeader :title="$t('thread.title')" />
+    <PageHeader :title="$t('thread.title')">
+      <template v-if="showReader" #actions>
+        <v-btn
+          icon="mdi-book-open-page-variant-outline"
+          variant="text"
+          :to="{ name: 'threadReader', params: { uri } }"
+          :aria-label="$t('threadReader.open')"
+          :title="$t('threadReader.open')"
+        />
+      </template>
+    </PageHeader>
     <div v-if="loading" class="d-flex justify-center pa-8"><v-progress-circular indeterminate :aria-label="$t('common.loading')" /></div>
     <v-alert v-else-if="error" type="warning" variant="tonal" class="ma-4">{{ error }}</v-alert>
     <template v-else-if="thread">
@@ -44,6 +54,7 @@ import PostItem from '@/components/post/PostItem.vue'
 import ThreadReplies from '@/components/post/ThreadReplies.vue'
 import { useAgent } from '@/lib/agent'
 import { paramString } from '@/lib/uri'
+import { hasSelfThread } from '@/lib/threadReader'
 import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
 import { asError } from '@/types'
@@ -75,6 +86,9 @@ const parents = computed(() => {
   }
   return list
 })
+
+// スレッドの通し読み (#167): 作者の連投があるときだけ入口を出す
+const showReader = computed(() => settings.features.threadReader && hasSelfThread(thread.value))
 
 async function load() {
   loading.value = !thread.value
