@@ -104,7 +104,7 @@ export const personalSpaceRef = (did: string) => spaceRef(did, PERSONAL_SPACE_TY
 export function parseSpaceRef(ref: unknown): { authority: string; type: string; skey: string } | null {
   if (typeof ref !== 'string' || ref.length > 512) return null
   const m = /^at:space\/(did:[a-z]+:[a-zA-Z0-9._:%-]+)\/([a-zA-Z][a-zA-Z0-9.-]*[a-zA-Z0-9])\/([a-zA-Z0-9._:~-]{1,512})$/.exec(ref)
-  if (!m) return null
+  if (!m || m[3] === '.' || m[3] === '..') return null
   return { authority: m[1]!, type: m[2]!, skey: m[3]! }
 }
 

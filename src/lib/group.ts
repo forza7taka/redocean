@@ -1,6 +1,6 @@
 import type { Agent } from '@atproto/api'
 import { GROUP_COLLECTIONS, GROUP_SPACE_TYPE, deleteOwnSpaceRecord, putOwnSpaceRecord, spaceCall } from '@/lib/space'
-import { createSharedSpace, listAllSharedRecords, listSharedRecords, parseSharedRef } from '@/lib/spaceShare'
+import { createSharedSpace, deleteSharedSpace, listAllSharedRecords, listSharedRecords, parseSharedRef } from '@/lib/spaceShare'
 import type { SharedSpaceRef } from '@/lib/spaceShare'
 import {
   asObject,
@@ -76,12 +76,18 @@ export async function createGroup(agent: Agent, did: string, skey: string, info:
     if (asError(e).error !== 'SpaceAlreadyExists') throw e
     ref = parseSharedRef(`at:space/${did}/${GROUP_SPACE_TYPE}/${skey}`)!
   }
-  await putOwnSpaceRecord(agent, did, ref.ref, GROUP_COLLECTIONS.info, GROUP_INFO_RKEY, {
-    name: info.name,
-    kind: info.kind,
-    ...(info.description?.trim() ? { description: info.description } : {}),
-    createdAt: new Date().toISOString(),
-  })
+  try {
+    await putOwnSpaceRecord(agent, did, ref.ref, GROUP_COLLECTIONS.info, GROUP_INFO_RKEY, {
+      name: info.name,
+      kind: info.kind,
+      ...(info.description?.trim() ? { description: info.description } : {}),
+      createdAt: new Date().toISOString(),
+    })
+  } catch (e) {
+    // 名前のないグループを残さない (いじわるテストの指摘)。片付けにも失敗したら、一覧の画面から削除できる
+    await deleteSharedSpace(agent, ref.ref).catch(() => undefined)
+    throw e
+  }
   return ref
 }
 

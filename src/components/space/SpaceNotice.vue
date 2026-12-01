@@ -64,8 +64,9 @@ async function grant() {
   if (!account || redirecting.value) return
   redirecting.value = true
   try {
-    // Bluesky の認可画面へ移動する (戻ってきたら、この画面を開き直す)
-    await loginWithOAuth(account.handle, route.fullPath, locale.value, true)
+    // Bluesky の認可画面へ移動する (戻ってきたら、この画面を開き直す)。
+    // ハンドルは変わったり他の人に移ったりするので、DID で始める (レビューの指摘)
+    await loginWithOAuth(account.did, route.fullPath, locale.value, true)
   } catch (e) {
     catchError(e)
   } finally {

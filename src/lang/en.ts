@@ -659,7 +659,7 @@ const en: Messages = {
         'Like or repost from your other signed-in accounts via the post menu (does not switch the account you are viewing)',
       allAccountNotifications:
         'See notifications from all signed-in accounts together ("All accounts" on the notifications screen, with unread counts per account)',
-      spaceSync: 'Save synced settings in a place only you can see (a space)',
+      spaceSync: 'Also save synced settings in a place only you can see (a space). They are still saved publicly too',
       spaceDeviceSync: 'Sync data kept only on this device (muted domains, notes, read position, etc.) through a space',
       privateBookmarks: 'Private bookmarks (with folders and notes, saved in a space)',
       closeFriends: 'Posts only close friends can see (uses spaces)',
@@ -888,6 +888,8 @@ const en: Messages = {
       deleted: 'Group deleted',
       leave: 'Leave group',
       leaveNote: 'Leaving removes it from your list. Only the owner can remove you from the members.',
+      infoMissing:
+        "The group's name and type cannot be loaded. Creating it may have failed partway, or the format is invalid. The owner can delete it and create it again.",
     },
     join: {
       title: 'Join a space',
@@ -901,6 +903,8 @@ const en: Messages = {
       failed: 'Could not check. Please try again later.',
       own: 'This is your own space.',
       open: 'Open',
+      privacy:
+        'When you press "Join", your account (DID) is sent to the space owner\'s server to check whether you can read it. Do not press it for links from people you don\'t know.',
     },
   },
   settingsSync: {
@@ -932,7 +936,7 @@ const en: Messages = {
   },
   deviceSync: {
     title: 'Sync device data (space)',
-    help: "Saves muted domains, people whose reposts you hide, private notes, read positions, timed mute / block schedules, soft mutes, deck columns and search tabs to this account's personal space, and loads them on other devices signed in to the same account.",
+    help: "Saves muted domains, people whose reposts you hide, private notes, read positions, timed mute / block schedules, soft mutes and deck columns to this account's personal space, and loads them on other devices signed in to the same account.",
     excluded:
       "Per-device state such as video volume and notification permission, and the translation API key, are not saved. Data for other accounts is saved only in that account's own space.",
     merge: 'If both devices change the same data, the later change wins (read positions keep whichever is further ahead).',
@@ -950,7 +954,6 @@ const en: Messages = {
       blockExpiry: 'Timed blocks',
       softMutes: 'Soft mutes',
       deck: 'Deck columns',
-      searchTabs: 'Search tabs',
     },
   },
   feedReading: {

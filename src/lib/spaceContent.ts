@@ -20,7 +20,8 @@ export type TextProblem = 'empty' | 'tooLong'
 
 /** 書く前の本文の確かめ (空・長すぎる) */
 export function textProblem(text: string, maxGraphemes = MAX_SPACE_TEXT_GRAPHEMES, maxBytes = MAX_SPACE_TEXT_BYTES): TextProblem | null {
-  if (!text.trim()) return 'empty'
+  // ゼロ幅文字・見えない空白だけの本文 (見えない投稿) も空として扱う
+  if (!text.replace(/[\u200B-\u200F\u2060-\u2064\uFEFF\u180E\u00AD\u115F\u1160\u3164\uFFA0]|\u034F/g, '').trim()) return 'empty'
   if (encoder.encode(text).length > maxBytes || graphemeCount(text) > maxGraphemes) return 'tooLong'
   return null
 }
@@ -53,7 +54,10 @@ export function isDid(value: unknown): value is string {
 export function readDate(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 64) return null
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return null
-  return Number.isFinite(Date.parse(value)) ? value : null
+  const time = Date.parse(value)
+  if (!Number.isFinite(time)) return null
+  // 未来すぎる日付は捨てる (新しい順の一覧の先頭に居座らないように。時計のずれを見込んで 1 日先まで)
+  return time <= Date.now() + 24 * 60 * 60 * 1000 ? value : null
 }
 
 /** 投稿の言語 (app.bsky.feed.post の langs と同じく 3 つまで)。形の違うものは捨てる */

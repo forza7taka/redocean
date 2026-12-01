@@ -36,6 +36,10 @@
           </template>
         </v-alert>
         <p v-if="loading && !info" class="text-medium-emphasis">{{ $t('common.loading') }}</p>
+        <!-- 作るのが途中で失敗した・形式が正しくないグループ (いじわるテストの指摘)。持ち主には下に削除を出す -->
+        <v-alert v-if="!loading && !loadFailed && !revoked && !info" type="warning" variant="tonal" density="compact" class="mb-2">
+          {{ $t('spaces.groups.infoMissing') }}
+        </v-alert>
       </div>
 
       <template v-if="info && !revoked">
@@ -139,7 +143,7 @@
 
       <!-- 持ち主: メンバーと削除。メンバー: 抜ける -->
       <div class="pa-4">
-        <template v-if="isOwner && info">
+        <template v-if="isOwner">
           <SpaceMembers
             :space-ref="space.ref"
             :write="true"
@@ -289,6 +293,13 @@ async function load() {
     const joinedList = space.authority === did ? [] : await listJoined(agent, did).catch(() => [])
     if (!guard.isCurrent(token, accounts.activeDid)) return
     isJoined.value = joinedList.some((j) => j.ref === space.ref)
+    // 持ち主でも参加済みでもないグループは読みに行かない (レビューの指摘: 読むと、持ち主の PDS に
+    // delegation token = 自分の DID が伝わる)。リンクを開いただけで伝わらないよう、参加の画面で確かめてもらう
+    if (space.authority !== did && !isJoined.value) {
+      loading.value = false
+      void router.replace({ name: 'spaceJoin', query: { ref: space.ref } })
+      return
+    }
     const groupInfo = await loadGroupInfo(agent, did, space)
     if (!guard.isCurrent(token, accounts.activeDid)) return
     info.value = groupInfo
@@ -341,13 +352,20 @@ onActivated(() => {
   activatedOnce = true
 })
 
+/**
+ * 失敗した送信の rkey (応答が失われて失敗に見えただけのとき、同じ本文を送り直しても 1 件になるように使い回す。
+ * putRecord は同じ rkey なら上書きになる。レビューの指摘)
+ */
+let failedNote: { did: string; text: string; rkey: string } | null = null
+
 async function write(text: string) {
   const did = accounts.activeDid
   if (!did || !space || writing.value) return
   writing.value = true
-  const rkey = newTid()
+  const rkey = failedNote && failedNote.did === did && failedNote.text === text ? failedNote.rkey : newTid()
   try {
     const note = await writeNote(useAgent(), did, space, rkey, text)
+    failedNote = null
     error.value = null
     if (accounts.activeDid !== did) return
     composer.value?.clear()
@@ -355,6 +373,7 @@ async function write(text: string) {
     void loadProfiles([did])
     toast.success(t('spaces.groups.written'))
   } catch (e) {
+    failedNote = { did, text, rkey }
     error.value = e
     catchError(e)
   } finally {

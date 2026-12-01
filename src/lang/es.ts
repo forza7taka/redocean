@@ -673,7 +673,8 @@ const es: Messages = {
         'Dar me gusta o republicar con tus otras cuentas con sesión iniciada desde el menú de la publicación (no cambia la cuenta que estás viendo)',
       allAccountNotifications:
         'Ver juntas las notificaciones de todas las cuentas con sesión iniciada ("Todas las cuentas" en la pantalla de notificaciones, con los no leídos de cada cuenta)',
-      spaceSync: 'Guardar los ajustes sincronizados en un lugar que solo tú puedes ver (un espacio)',
+      spaceSync:
+        'Guardar también los ajustes sincronizados en un lugar que solo tú puedes ver (un espacio). Se siguen guardando también en público',
       spaceDeviceSync:
         'Sincronizar mediante un espacio los datos guardados solo en este dispositivo (dominios silenciados, notas, posición de lectura, etc.)',
       privateBookmarks: 'Marcadores privados (con carpetas y notas, guardados en un espacio)',
@@ -905,6 +906,8 @@ const es: Messages = {
       deleted: 'Grupo eliminado',
       leave: 'Salir del grupo',
       leaveNote: 'Al salir se quita de tu lista. Solo el propietario puede quitarte de los miembros.',
+      infoMissing:
+        'No se pueden cargar el nombre y el tipo del grupo. Puede que su creación fallara a medias o que el formato no sea válido. El propietario puede eliminarlo y crearlo de nuevo.',
     },
     join: {
       title: 'Unirse a un espacio',
@@ -918,6 +921,8 @@ const es: Messages = {
       failed: 'No se pudo comprobar. Inténtalo de nuevo más tarde.',
       own: 'Este es tu propio espacio.',
       open: 'Abrir',
+      privacy:
+        'Al pulsar «Unirse», tu cuenta (DID) se envía al servidor del propietario del espacio para comprobar si puedes leerlo. No lo pulses con enlaces de personas que no conoces.',
     },
   },
   settingsSync: {
@@ -949,7 +954,7 @@ const es: Messages = {
   },
   deviceSync: {
     title: 'Sincronizar datos del dispositivo (espacio)',
-    help: 'Guarda los dominios silenciados, las personas cuyos reposts ocultas, las notas privadas, las posiciones de lectura, los silencios / bloqueos temporales, los silencios suaves, las columnas del deck y las pestañas de búsqueda en el espacio personal de esta cuenta, y los carga en otros dispositivos con la misma cuenta.',
+    help: 'Guarda los dominios silenciados, las personas cuyos reposts ocultas, las notas privadas, las posiciones de lectura, los silencios / bloqueos temporales, los silencios suaves y las columnas del deck en el espacio personal de esta cuenta, y los carga en otros dispositivos con la misma cuenta.',
     excluded:
       'No se guardan el estado propio de cada dispositivo (volumen de vídeo, permiso de notificaciones) ni la clave de API de traducción. Los datos de otras cuentas solo se guardan en el espacio de esa cuenta.',
     merge:
@@ -968,7 +973,6 @@ const es: Messages = {
       blockExpiry: 'Bloqueos temporales',
       softMutes: 'Silencios suaves',
       deck: 'Columnas del deck',
-      searchTabs: 'Pestañas de búsqueda',
     },
   },
   feedReading: {

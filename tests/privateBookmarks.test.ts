@@ -40,6 +40,13 @@ function fakeAgent(did = ME): Agent {
       const col = server[String(params.collection)] ?? {}
       return { data: { records: Object.entries(col).map(([rkey, value]) => ({ rkey, value })) } }
     },
+    // 保存の前の読み直し (calls には記録しない)
+    getRecord: async (params: Record<string, unknown>) => {
+      guard()
+      const v = server[String(params.collection)]?.[String(params.rkey)]
+      if (v === undefined) throw xrpcError(400, 'RecordNotFound')
+      return { data: { value: v } }
+    },
     putRecord: async (params: Record<string, unknown>) => {
       calls.push({ api: 'putRecord', params })
       guard()
@@ -235,6 +242,34 @@ describe('保存', () => {
     const saving = lib.saveBookmarkInfo(currentAgent!, ME, POST_A, { note: '新しい' })
     await Promise.all([loading, saving])
     expect(lib.privateBookmarkState(ME).infos[POST_A]!.note).toBe('新しい')
+  })
+
+  it('別のタブ・端末で変えたメモを、フォルダだけ変えて保存しても消さない (保存の前に読み直す)', async () => {
+    await lib.loadPrivateBookmarks(currentAgent!, ME)
+    const folder = await lib.createFolder(currentAgent!, ME, '旅行')
+    const rA = await lib.bookmarkInfoRkey(POST_A)
+    // 別のタブがメモを書いた (この画面のメモリは知らない)
+    server[INFO] = { ...(server[INFO] ?? {}), [rA]: { subject: POST_A, note: '別のタブのメモ', createdAt: 'c', updatedAt: 'u' } }
+    await lib.saveBookmarkInfo(currentAgent!, ME, POST_A, { folder: folder.rkey })
+    expect(server[INFO]![rA]).toMatchObject({ folder: folder.rkey, note: '別のタブのメモ' })
+  })
+
+  it('応答が失われて失敗に見えたフォルダの作成を、同じ名前でやり直しても 1 つになる', async () => {
+    await lib.loadPrivateBookmarks(currentAgent!, ME)
+    const space = (
+      currentAgent as unknown as { com: { atproto: { space: { putRecord: (p: Record<string, unknown>) => Promise<unknown> } } } }
+    ).com.atproto.space
+    const original = space.putRecord
+    // 1 回目: サーバーには書けたが、応答が失われた
+    space.putRecord = async (p) => {
+      await original(p)
+      space.putRecord = original
+      throw xrpcError(500, 'InternalServerError')
+    }
+    await expect(lib.createFolder(currentAgent!, ME, '仕事')).rejects.toThrow()
+    await lib.createFolder(currentAgent!, ME, '仕事')
+    expect(Object.keys(server[FOLDER] ?? {})).toHaveLength(1)
+    expect(lib.privateBookmarkState(ME).folders).toHaveLength(1)
   })
 
   it('フォルダの数には上限がある', async () => {

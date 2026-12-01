@@ -670,7 +670,8 @@ const fr: Messages = {
       actAsOtherAccount: 'Aimer ou republier avec vos autres comptes connectés depuis le menu du message (ne change pas le compte affiché)',
       allAccountNotifications:
         'Voir ensemble les notifications de tous les comptes connectés (« Tous les comptes » sur l’écran des notifications, avec les non lues par compte)',
-      spaceSync: 'Enregistrer les paramètres synchronisés dans un lieu visible par vous seul (un espace)',
+      spaceSync:
+        'Enregistrer aussi les paramètres synchronisés dans un lieu visible par vous seul (un espace). Ils restent aussi enregistrés publiquement',
       spaceDeviceSync:
         'Synchroniser via un espace les données gardées uniquement sur cet appareil (domaines masqués, notes, position de lecture, etc.)',
       privateBookmarks: 'Signets privés (avec dossiers et notes, enregistrés dans un espace)',
@@ -901,6 +902,8 @@ const fr: Messages = {
       deleted: 'Groupe supprimé',
       leave: 'Quitter le groupe',
       leaveNote: 'Quitter le retire de votre liste. Seul le propriétaire peut vous retirer des membres.',
+      infoMissing:
+        'Impossible de charger le nom et le type du groupe. Sa création a peut-être échoué en cours de route, ou le format est invalide. Le propriétaire peut le supprimer et le recréer.',
     },
     join: {
       title: 'Rejoindre un espace',
@@ -914,6 +917,8 @@ const fr: Messages = {
       failed: 'Vérification impossible. Réessayez plus tard.',
       own: 'C’est votre propre espace.',
       open: 'Ouvrir',
+      privacy:
+        'Lorsque vous appuyez sur « Rejoindre », votre compte (DID) est envoyé au serveur du propriétaire de l’espace pour vérifier que vous pouvez le lire. N’appuyez pas pour des liens de personnes inconnues.',
     },
   },
   settingsSync: {
@@ -946,7 +951,7 @@ const fr: Messages = {
   },
   deviceSync: {
     title: "Synchroniser les données de l'appareil (espace)",
-    help: "Enregistre les domaines masqués, les personnes dont vous masquez les reposts, les notes privées, les positions de lecture, les masquages / blocages temporaires, les masquages légers, les colonnes du deck et les onglets de recherche dans l'espace personnel de ce compte, et les charge sur les autres appareils connectés au même compte.",
+    help: "Enregistre les domaines masqués, les personnes dont vous masquez les reposts, les notes privées, les positions de lecture, les masquages / blocages temporaires, les masquages légers et les colonnes du deck dans l'espace personnel de ce compte, et les charge sur les autres appareils connectés au même compte.",
     excluded:
       "L'état propre à chaque appareil (volume vidéo, autorisation des notifications) et la clé d'API de traduction ne sont pas enregistrés. Les données des autres comptes ne sont enregistrées que dans l'espace de ce compte.",
     merge:
@@ -965,7 +970,6 @@ const fr: Messages = {
       blockExpiry: 'Blocages temporaires',
       softMutes: 'Masquages légers',
       deck: 'Colonnes du deck',
-      searchTabs: 'Onglets de recherche',
     },
   },
   feedReading: {

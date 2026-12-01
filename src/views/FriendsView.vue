@@ -215,15 +215,22 @@ onActivated(() => {
   activatedOnce = true
 })
 
+/**
+ * 失敗した送信の rkey (応答が失われて失敗に見えただけのとき、同じ本文を送り直しても 1 件になるように使い回す。
+ * putRecord は同じ rkey なら上書きになる。レビューの指摘)
+ */
+let failedPost: { did: string; text: string; rkey: string } | null = null
+
 async function post(text: string) {
   const did = accounts.activeDid
   if (!did || posting.value) return
   posting.value = true
-  // 1 回の送信ごとに rkey を決める (同じ送信の送り直しでも 1 件になる)
-  const rkey = newTid()
+  // 送信ごとに rkey を決める。直前に失敗した同じ本文の送り直しなら、その rkey を使う
+  const rkey = failedPost && failedPost.did === did && failedPost.text === text ? failedPost.rkey : newTid()
   const agent = useAgent()
   try {
     const created = await postToCircle(agent, did, rkey, text, settings.prefsFor(did).postLangs.filter(Boolean).slice(0, 3))
+    failedPost = null
     error.value = null
     if (accounts.activeDid !== did) return
     composer.value?.clear()
@@ -231,6 +238,7 @@ async function post(text: string) {
     void loadProfiles([did])
     toast.success(t('spaces.friends.posted'))
   } catch (e) {
+    failedPost = { did, text, rkey }
     error.value = e
     catchError(e)
   } finally {

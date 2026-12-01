@@ -5,6 +5,7 @@ import {
   SpaceUnavailableError,
   deleteOwnSpaceRecord,
   ensurePersonalSpace,
+  getOwnSpaceRecord,
   listOwnSpaceRecords,
   personalSpaceRef,
   putOwnSpaceRecord,
@@ -247,6 +248,12 @@ export class FolderLimitError extends Error {
   }
 }
 
+/**
+ * 失敗したフォルダの作成 (応答が失われて失敗に見えただけのとき、同じ名前で作り直しても 1 つになるように
+ * rkey を使い回す。putRecord は同じ rkey なら上書き。いじわるテストの指摘)
+ */
+let failedFolder: { did: string; name: string; folder: BookmarkFolder } | null = null
+
 export function createFolder(agent: Agent, did: string, name: string): Promise<BookmarkFolder> {
   return enqueue(did, () =>
     tracked(did, async () => {
@@ -255,12 +262,19 @@ export function createFolder(agent: Agent, did: string, name: string): Promise<B
       if (!clean) throw new Error('Empty folder name')
       if (st.folders.length >= MAX_FOLDERS) throw new FolderLimitError()
       const space = await ensurePersonalSpace(agent, did)
-      const folder: BookmarkFolder = { rkey: newFolderRkey(), name: clean, createdAt: new Date().toISOString() }
-      await putOwnSpaceRecord(agent, did, space, BOOKMARK_FOLDER_COLLECTION, folder.rkey, {
-        name: folder.name,
-        createdAt: folder.createdAt,
-      })
-      st.folders = sortFolders([...st.folders, folder])
+      const retry = failedFolder && failedFolder.did === did && failedFolder.name === clean ? failedFolder.folder : null
+      const folder: BookmarkFolder = retry ?? { rkey: newFolderRkey(), name: clean, createdAt: new Date().toISOString() }
+      try {
+        await putOwnSpaceRecord(agent, did, space, BOOKMARK_FOLDER_COLLECTION, folder.rkey, {
+          name: folder.name,
+          createdAt: folder.createdAt,
+        })
+      } catch (e) {
+        failedFolder = { did, name: clean, folder }
+        throw e
+      }
+      failedFolder = null
+      st.folders = sortFolders([...st.folders.filter((f) => f.rkey !== folder.rkey), folder])
       return folder
     }),
   )
@@ -338,14 +352,19 @@ export function saveBookmarkInfo(
     tracked(did, async () => {
       const st = privateBookmarkState(did)
       const now = new Date().toISOString()
-      const prev = st.infos[subject]
+      const space = await ensurePersonalSpace(agent, did)
+      // 書く前にサーバーの今の値を読み直し、変えた項目だけを差し替える (別のタブ・端末で変えたメモなどを
+      // 古い値で上書きしない。いじわるテストの指摘)
+      const rkey = await bookmarkInfoRkey(subject)
+      const raw = await getOwnSpaceRecord(agent, did, space, BOOKMARK_COLLECTION, rkey)
+      const fromServer = raw === null ? null : parseBookmarkInfo(rkey, raw, rkey, new Set(st.folders.map((f) => f.rkey)))
+      const prev = raw === null ? undefined : (fromServer ?? st.infos[subject])
       const folder = changes.folder === undefined ? prev?.folder : (changes.folder ?? undefined)
       const note = changes.note === undefined ? prev?.note : normalizeBookmarkNote(changes.note)
       const next: BookmarkInfo = { subject, createdAt: prev?.createdAt ?? now, updatedAt: now }
       // 無いフォルダ (別の画面で消した) は付けない
       if (folder && st.folders.some((f) => f.rkey === folder)) next.folder = folder
       if (note) next.note = note
-      const space = await ensurePersonalSpace(agent, did)
       await writeInfo(agent, did, space, next, subject)
       if (next.folder || next.note) st.infos[subject] = next
       else delete st.infos[subject]

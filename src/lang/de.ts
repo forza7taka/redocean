@@ -669,7 +669,8 @@ const de: Messages = {
         'Über das Beitragsmenü mit deinen anderen angemeldeten Konten liken oder reposten (das angezeigte Konto wird nicht gewechselt)',
       allAccountNotifications:
         'Mitteilungen aller angemeldeten Konten gemeinsam ansehen („Alle Konten“ im Mitteilungsbildschirm, mit ungelesenen Mitteilungen je Konto)',
-      spaceSync: 'Synchronisierte Einstellungen an einem nur für dich sichtbaren Ort (Space) speichern',
+      spaceSync:
+        'Synchronisierte Einstellungen zusätzlich an einem nur für dich sichtbaren Ort (Space) speichern. Sie werden weiterhin auch öffentlich gespeichert',
       spaceDeviceSync:
         'Nur auf diesem Gerät gespeicherte Daten (stummgeschaltete Domains, Notizen, Leseposition usw.) über einen Space synchronisieren',
       privateBookmarks: 'Private Lesezeichen (mit Ordnern und Notizen, in einem Space gespeichert)',
@@ -902,6 +903,8 @@ const de: Messages = {
       deleted: 'Gruppe gelöscht',
       leave: 'Gruppe verlassen',
       leaveNote: 'Beim Verlassen wird sie aus deiner Liste entfernt. Nur der Eigentümer kann dich aus den Mitgliedern entfernen.',
+      infoMissing:
+        'Name und Art der Gruppe können nicht geladen werden. Das Erstellen ist eventuell unterwegs fehlgeschlagen oder das Format ist ungültig. Der Inhaber kann sie löschen und neu erstellen.',
     },
     join: {
       title: 'Einem Space beitreten',
@@ -915,6 +918,8 @@ const de: Messages = {
       failed: 'Prüfung nicht möglich. Bitte versuche es später erneut.',
       own: 'Das ist dein eigener Space.',
       open: 'Öffnen',
+      privacy:
+        'Wenn du auf „Beitreten“ tippst, wird dein Konto (DID) an den Server des Space-Inhabers gesendet, um zu prüfen, ob du lesen darfst. Tippe bei Links von Unbekannten nicht darauf.',
     },
   },
   settingsSync: {
@@ -948,7 +953,7 @@ const de: Messages = {
   },
   deviceSync: {
     title: 'Gerätedaten synchronisieren (Space)',
-    help: 'Speichert stummgeschaltete Domains, Personen mit ausgeblendeten Reposts, private Notizen, Lesepositionen, befristete Stummschaltungen / Blockierungen, sanfte Stummschaltungen, Deck-Spalten und Such-Tabs im persönlichen Space dieses Kontos und lädt sie auf anderen Geräten mit demselben Konto.',
+    help: 'Speichert stummgeschaltete Domains, Personen mit ausgeblendeten Reposts, private Notizen, Lesepositionen, befristete Stummschaltungen / Blockierungen, sanfte Stummschaltungen und Deck-Spalten im persönlichen Space dieses Kontos und lädt sie auf anderen Geräten mit demselben Konto.',
     excluded:
       'Gerätespezifische Zustände wie Videolautstärke und Benachrichtigungserlaubnis sowie der Übersetzungs-API-Schlüssel werden nicht gespeichert. Daten anderer Konten werden nur im Space des jeweiligen Kontos gespeichert.',
     merge: 'Wenn beide Geräte dieselben Daten ändern, gilt die spätere Änderung (bei Lesepositionen die weiter fortgeschrittene).',
@@ -966,7 +971,6 @@ const de: Messages = {
       blockExpiry: 'Befristete Blockierungen',
       softMutes: 'Sanfte Stummschaltungen',
       deck: 'Deck-Spalten',
-      searchTabs: 'Such-Tabs',
     },
   },
   feedReading: {

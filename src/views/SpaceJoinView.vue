@@ -26,6 +26,7 @@
 
       <template v-else>
         <p class="text-body-medium">{{ $t('spaces.join.help') }}</p>
+        <p class="text-body-small text-medium-emphasis">{{ $t('spaces.join.privacy') }}</p>
         <p class="text-body-small text-medium-emphasis">{{ $t('spaces.common.redoceanOnly') }} {{ $t('spaces.common.notEncrypted') }}</p>
 
         <v-alert v-if="result === 'joined'" type="success" variant="tonal" density="compact" class="mb-3" role="status">

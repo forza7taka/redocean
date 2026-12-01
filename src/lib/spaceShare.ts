@@ -82,14 +82,30 @@ function keypair(viewer: string) {
   return kp
 }
 
+/** 他の人の PDS への 1 回の問い合わせの時間切れ (応答を返さない PDS で画面が止まらないように) */
+export const SPACE_FETCH_TIMEOUT_MS = 15_000
+/** 他の人の PDS の応答の大きさの上限 (巨大な応答でメモリを使い切らないように) */
+export const MAX_RESPONSE_BYTES = 5 * 1024 * 1024
+
 async function xrpcJson(url: URL, init: RequestInit): Promise<unknown> {
   let res: Response
+  let text: string
   try {
-    res = await fetch(url, init)
+    res = await fetch(url, { ...init, signal: AbortSignal.timeout(SPACE_FETCH_TIMEOUT_MS) })
+    const length = Number(res.headers.get('content-length'))
+    if (Number.isFinite(length) && length > MAX_RESPONSE_BYTES) throw new Error('Response too large')
+    text = await res.text()
   } catch (e) {
     throw new Error(`Network error: ${asError(e).message ?? String(e)}`, { cause: e })
   }
-  const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string }
+  if (text.length > MAX_RESPONSE_BYTES) throw new Error('Response too large')
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    parsed = {}
+  }
+  const body = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as { error?: string; message?: string }
   if (!res.ok) {
     const err = Object.assign(new Error(body.message ?? `HTTP ${res.status}`), { status: res.status, error: body.error })
     throw classifySpaceError(err) ?? err
@@ -155,6 +171,10 @@ export interface SharedRecord {
 }
 
 const MAX_RECORDS_PER_REPO = 500
+/** 1 人分を読むページ数の上限 (100 件ずつ) */
+const MAX_PAGES_PER_REPO = 5
+/** 全員分を読むときに、同時に問い合わせる人数 */
+const READ_CONCURRENCY = 6
 
 /**
  * スペースの中の、ある人 (repo) のコレクションを読む。
@@ -174,7 +194,10 @@ export async function listSharedRecords(
   const host = await resolvePds(repo)
   const out: SharedRecord[] = []
   let cursor: string | undefined
+  let pages = 0
+  let received = 0
   do {
+    pages++
     const data = (await signedQuery(
       cred,
       host,
@@ -182,10 +205,14 @@ export async function listSharedRecords(
       { space: ref.ref, repo, collection, limit: '100', cursor },
       repo,
     )) as { records?: { rkey?: unknown; value?: unknown }[]; cursor?: unknown }
-    const records = Array.isArray(data.records) ? data.records : []
+    const records = Array.isArray(data.records) ? data.records.slice(0, 100) : []
+    received += records.length
     for (const r of records) if (typeof r.rkey === 'string') out.push({ repo, rkey: r.rkey, value: r.value })
-    cursor = records.length && typeof data.cursor === 'string' ? data.cursor : undefined
-  } while (cursor && out.length < MAX_RECORDS_PER_REPO)
+    // 他の人の PDS が同じ cursor や中身のないページを返し続けても止まるように、
+    // 受け取った件数とページ数で数える (レビューの指摘)
+    const next = records.length && typeof data.cursor === 'string' ? data.cursor : undefined
+    cursor = next !== cursor ? next : undefined
+  } while (cursor && received < MAX_RECORDS_PER_REPO && pages < MAX_PAGES_PER_REPO)
   return out.slice(0, MAX_RECORDS_PER_REPO)
 }
 
@@ -217,15 +244,21 @@ export async function listAllSharedRecords(
   // 自分の分は自分の PDS から直接読む (書いた直後で、書いた人の集合にまだ入っていなくても出す)
   writers.add(viewer)
   let failed = 0
-  const results = await Promise.all(
-    [...writers].map((repo) =>
-      listSharedRecords(agent, viewer, ref, repo, collection).catch((e) => {
-        if (e instanceof SpaceUnavailableError && e.reason === 'scope') throw e
-        failed++
-        return [] as SharedRecord[]
-      }),
-    ),
-  )
+  const queue = [...writers]
+  const results: SharedRecord[][] = []
+  // 同時に問い合わせる数を絞る (書いた人が多いスペースで、一度に大量の問い合わせを出さない)
+  const worker = async () => {
+    for (let repo = queue.shift(); repo; repo = queue.shift()) {
+      results.push(
+        await listSharedRecords(agent, viewer, ref, repo, collection).catch((e) => {
+          if (e instanceof SpaceUnavailableError && e.reason === 'scope') throw e
+          failed++
+          return [] as SharedRecord[]
+        }),
+      )
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(READ_CONCURRENCY, queue.length) }, worker))
   return { records: results.flat(), failed }
 }
 

@@ -13,6 +13,7 @@
         variant="outlined"
         maxlength="253"
         autocomplete="off"
+        :disabled="adding"
         autocapitalize="off"
         spellcheck="false"
         hide-details="auto"

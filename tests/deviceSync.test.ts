@@ -89,7 +89,10 @@ describe('入れるもの・入れないもの', () => {
     await lib.syncDeviceData(fakeAgent(A), A)
 
     const rkeys = puts().map((c) => c.params.rkey)
-    expect(rkeys).toEqual(expect.arrayContaining(['mutedDomains', 'profileNotes', 'searchTabs']))
+    expect(rkeys).toEqual(expect.arrayContaining(['mutedDomains', 'profileNotes']))
+    // 検索のタブはアプリ全体の設定なので入れない (別のアカウントとのつながりが分からないように)
+    expect(rkeys).not.toContain('searchTabs')
+    expect(JSON.stringify(puts())).not.toContain('#bluesky')
     for (const c of puts()) {
       expect(c.params.collection).toBe(COLLECTION)
       expect(c.params.repo).toBe(A)
@@ -177,7 +180,6 @@ describe('取り込み', () => {
     expect(lib.sanitizeCategory('deck', [{ type: 'evil' }, { type: 'search', query: 'q', id: 'x' }], A)).toEqual([
       { id: 'x', type: 'search', width: 'medium', query: 'q', sort: 'latest' },
     ])
-    expect(lib.sanitizeCategory('searchTabs', 'nope', A)).toBeNull()
   })
 
   it('形の違うレコード (カテゴリ・日時が不正) は取り込まない', async () => {

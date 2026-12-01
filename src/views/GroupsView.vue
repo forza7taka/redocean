@@ -89,7 +89,7 @@
           <v-card-actions>
             <v-spacer />
             <v-btn variant="text" :disabled="creating" @click="createOpen = false">{{ $t('common.cancel') }}</v-btn>
-            <v-btn type="submit" color="primary" variant="flat" :loading="creating" :disabled="!form.name.trim()">
+            <v-btn type="submit" color="primary" variant="flat" :loading="creating" :disabled="!form.name.trim() || !!problem">
               {{ $t('spaces.groups.createButton') }}
             </v-btn>
           </v-card-actions>

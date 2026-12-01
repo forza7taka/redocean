@@ -8,7 +8,6 @@ import { MAX_MUTED_DOMAINS, normalizeDomain } from '@/lib/domainMute'
 import { blockRkeyOf } from '@/lib/mutes'
 import { normalizeNote } from '@/lib/profileNotes'
 import { MAX_HIDDEN_REPOSTERS } from '@/lib/repostFilter'
-import { SEARCH_TABS_MAX, sanitizeSearchTabs } from '@/lib/searchTabs'
 import { PERSONAL_COLLECTIONS, ensurePersonalSpace, listOwnSpaceRecords, personalSpaceRef, putOwnSpaceRecord } from '@/lib/space'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
@@ -46,7 +45,8 @@ export const DEVICE_SYNC_CATEGORIES = [
   'blockExpiry',
   'softMutes',
   'deck',
-  'searchTabs',
+  // 検索のタブはアカウントごとではない (アプリ全体の設定) ため入れない。入れると、同じ端末の別のアカウントの
+  // スペースに同じ一覧が入り、つながりが分かってしまう (レビューの指摘)
 ] as const
 export type DeviceSyncCategory = (typeof DEVICE_SYNC_CATEGORIES)[number]
 
@@ -66,7 +66,6 @@ export interface DeviceDataValues {
   blockExpiry: Record<string, BlockExpiryEntry>
   softMutes: SoftMuteEntry[]
   deck: DeckColumn[]
-  searchTabs: string[]
 }
 
 // ---- 検証 ----
@@ -184,7 +183,6 @@ const sanitizers: { [K in DeviceSyncCategory]: (raw: unknown, owner: string) => 
   muteExpiry: (raw, owner) => sanitizeExpiry(raw, owner, false) as Record<string, MuteExpiryEntry> | null,
   blockExpiry: (raw, owner) => sanitizeExpiry(raw, owner, true),
   deck: (raw) => (Array.isArray(raw) ? sanitizeColumns(raw) : null),
-  searchTabs: (raw) => sanitizeSearchTabs(raw),
 }
 
 /** 他の端末から来たデータを検証する (形が違えば null。知らない項目・不正な値は捨てる) */
@@ -230,9 +228,6 @@ export function readLocal<K extends DeviceSyncCategory>(category: K, did: string
       break
     case 'deck':
       raw = settings.deck[did] ?? []
-      break
-    case 'searchTabs':
-      raw = settings.searchTabs
       break
   }
   return sanitizeCategory(category, raw, did) ?? emptyOf(category)
@@ -285,14 +280,11 @@ export function writeLocal<K extends DeviceSyncCategory>(category: K, did: strin
     case 'deck':
       settings.deck = { ...settings.deck, [did]: value as DeckColumn[] }
       break
-    case 'searchTabs':
-      settings.searchTabs = value as string[]
-      break
   }
 }
 
 function emptyOf<K extends DeviceSyncCategory>(category: K): DeviceDataValues[K] {
-  const lists: DeviceSyncCategory[] = ['mutedDomains', 'hiddenReposters', 'softMutes', 'deck', 'searchTabs']
+  const lists: DeviceSyncCategory[] = ['mutedDomains', 'hiddenReposters', 'softMutes', 'deck']
   return (lists.includes(category) ? [] : {}) as DeviceDataValues[K]
 }
 
@@ -336,8 +328,6 @@ export function firstMerge<K extends DeviceSyncCategory>(
       return people(local as SoftMuteEntry[], remote as SoftMuteEntry[], MAX_HIDDEN_REPOSTERS) as DeviceDataValues[K]
     case 'softMutes':
       return people(local as SoftMuteEntry[], remote as SoftMuteEntry[], MAX_LIST) as DeviceDataValues[K]
-    case 'searchTabs':
-      return unionBy(local as string[], remote as string[], (q) => q, SEARCH_TABS_MAX) as DeviceDataValues[K]
     case 'readMarkers':
       return mergeReadMarkers(local as Record<string, SyncedReadMarker>, remote as Record<string, SyncedReadMarker>) as DeviceDataValues[K]
     case 'deck':

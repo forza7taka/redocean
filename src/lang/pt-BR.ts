@@ -659,7 +659,8 @@ const ptBr: Messages = {
       actAsOtherAccount: 'Curtir ou repostar com suas outras contas conectadas pelo menu do post (não troca a conta que você está vendo)',
       allAccountNotifications:
         'Ver juntas as notificações de todas as contas conectadas ("Todas as contas" na tela de notificações, com não lidas por conta)',
-      spaceSync: 'Salvar as configurações sincronizadas em um lugar que só você vê (um espaço)',
+      spaceSync:
+        'Salvar também as configurações sincronizadas em um lugar que só você vê (um espaço). Elas continuam sendo salvas publicamente também',
       spaceDeviceSync:
         'Sincronizar por um espaço os dados guardados só neste dispositivo (domínios silenciados, notas, posição de leitura etc.)',
       privateBookmarks: 'Favoritos privados (com pastas e notas, salvos em um espaço)',
@@ -888,6 +889,8 @@ const ptBr: Messages = {
       deleted: 'Grupo excluído',
       leave: 'Sair do grupo',
       leaveNote: 'Ao sair, ele é removido da sua lista. Só o dono pode remover você dos membros.',
+      infoMissing:
+        'Não é possível carregar o nome e o tipo do grupo. A criação pode ter falhado no meio ou o formato é inválido. O dono pode excluí-lo e criá-lo de novo.',
     },
     join: {
       title: 'Participar de um espaço',
@@ -901,6 +904,8 @@ const ptBr: Messages = {
       failed: 'Não foi possível verificar. Tente novamente mais tarde.',
       own: 'Este é o seu próprio espaço.',
       open: 'Abrir',
+      privacy:
+        'Ao tocar em "Participar", sua conta (DID) é enviada ao servidor do dono do espaço para verificar se você pode lê-lo. Não toque em links de pessoas que você não conhece.',
     },
   },
   settingsSync: {
@@ -932,7 +937,7 @@ const ptBr: Messages = {
   },
   deviceSync: {
     title: 'Sincronizar dados do dispositivo (espaço)',
-    help: 'Salva domínios silenciados, pessoas cujos reposts você oculta, notas privadas, posições de leitura, silenciamentos / bloqueios temporários, silenciamentos suaves, colunas do deck e abas de busca no espaço pessoal desta conta, e os carrega em outros dispositivos com a mesma conta.',
+    help: 'Salva domínios silenciados, pessoas cujos reposts você oculta, notas privadas, posições de leitura, silenciamentos / bloqueios temporários, silenciamentos suaves e colunas do deck no espaço pessoal desta conta, e os carrega em outros dispositivos com a mesma conta.',
     excluded:
       'Estados de cada dispositivo, como volume do vídeo e permissão de notificações, e a chave de API de tradução não são salvos. Dados de outras contas são salvos apenas no espaço daquela conta.',
     merge:
@@ -951,7 +956,6 @@ const ptBr: Messages = {
       blockExpiry: 'Bloqueios temporários',
       softMutes: 'Silenciamentos suaves',
       deck: 'Colunas do deck',
-      searchTabs: 'Abas de busca',
     },
   },
   feedReading: {

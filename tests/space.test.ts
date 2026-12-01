@@ -77,7 +77,7 @@ import {
   personalSpaceRef,
 } from '@/lib/space'
 import { OAUTH_SCOPE, OAUTH_SCOPE_WITH_SPACES, CLIENT_METADATA } from '@/lib/oauth-env'
-import { deleteRemote, fetchRemote, pushRemote, SYNC_COLLECTION } from '@/lib/settingsSync'
+import { autoSyncError, deleteRemote, fetchRemote, pushRemote, SYNC_COLLECTION } from '@/lib/settingsSync'
 import { useSettingsStore } from '@/stores/settings'
 
 describe('スペースの権限', () => {
@@ -198,6 +198,15 @@ describe('設定の同期をスペースに保存する (#217)', () => {
     expect(await fetchRemote(ME)).toMatchObject({ updatedAt: '2026-12-02T00:00:00Z' })
     publicRecord = { $type: SYNC_COLLECTION, updatedAt: '2026-12-03T00:00:00Z' }
     expect(await fetchRemote(ME)).toMatchObject({ updatedAt: '2026-12-03T00:00:00Z' })
+  })
+
+  it('スペースを読めなくても、公開のレコードは取り込み、理由は自動の同期のエラーに残す', async () => {
+    useSettingsStore().features.spaceSync = true
+    publicRecord = { $type: SYNC_COLLECTION, updatedAt: '2026-12-03T00:00:00Z' }
+    spaceError = { status: 403, error: 'ScopeMissingError' }
+    autoSyncError.value = null
+    expect(await fetchRemote(ME)).toMatchObject({ updatedAt: '2026-12-03T00:00:00Z' })
+    expect(autoSyncError.value).toBeInstanceOf(SpaceUnavailableError)
   })
 
   it('削除はスペースと公開の両方', async () => {

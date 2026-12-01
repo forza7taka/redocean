@@ -216,3 +216,26 @@ describe('アカウントの切り替え', () => {
     expect(guard.isCurrent(tokenB, B)).toBe(false)
   })
 })
+
+describe('いじわるテストで見つけた境界 (#220・#221)', () => {
+  it('未来すぎる日付は受け取らない (一覧の先頭に居座らない)。1 日先までは時計のずれとして受け取る', () => {
+    expect(readDate('9999-12-31T23:59:59Z')).toBe(null)
+    expect(readDate(new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString())).toBe(null)
+    const soon = new Date(Date.now() + 3600 * 1000).toISOString()
+    expect(readDate(soon)).toBe(soon)
+  })
+
+  it('ゼロ幅文字・見えない空白だけの本文は空として扱う', () => {
+    expect(textProblem('​')).toBe('empty')
+    expect(textProblem('​‍﻿ \n')).toBe('empty')
+    expect(textProblem('ㅤ')).toBe('empty')
+    expect(textProblem('a​')).toBe(null)
+    expect(textProblem('👨‍👩‍👧')).toBe(null)
+  })
+
+  it('record-key で使えない "." と ".." の skey の参照は受け付けない', () => {
+    expect(parseSharedRef(`at:space/did:plc:x/${GROUP_SPACE_TYPE}/..`)).toBe(null)
+    expect(parseSharedRef(`at:space/did:plc:x/${CIRCLE_SPACE_TYPE}/.`)).toBe(null)
+    expect(parseSharedRef(`at:space/did:plc:x/${GROUP_SPACE_TYPE}/a.b`)).not.toBe(null)
+  })
+})

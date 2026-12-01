@@ -6,7 +6,7 @@ import type { AppLocale, Handed, PushPrefs } from '@/types'
 import { isAppLocale } from '@/lang/locales'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
-import { useSettingsStore } from '@/stores/settings'
+import { SPACE_FEATURES, useSettingsStore } from '@/stores/settings'
 import {
   PERSONAL_COLLECTIONS,
   deleteOwnSpaceRecord,
@@ -67,7 +67,9 @@ export function buildSyncedSettings(did: string, updatedAt = new Date().toISOStr
       locale: settings.locale,
       translationTargetLang: settings.translation.targetLang,
       display: { ...settings.display },
-      features: { ...settings.features },
+      // スペースを使う機能 (#217〜#221) のオン / オフは入れない。公開のレコードから「親しい友だち」「グループ」を
+      // 使っていることが分からないように (レビューの指摘)。端末ごとに権限の同意も要るため、端末ごとに決める
+      features: Object.fromEntries(Object.entries(settings.features).filter(([k]) => !(SPACE_FEATURES as readonly string[]).includes(k))),
     },
     account: { color: prefs.color, postLangs: [...prefs.postLangs], push: push as Omit<PushPrefs, 'enable'> },
   }
@@ -95,7 +97,12 @@ export function applySyncedSettings(did: string, data: unknown): boolean {
       settings.translation.targetLang = app.translationTargetLang
     }
     pickBooleans(settings.display, app.display)
-    pickBooleans(settings.features, app.features)
+    // スペースを使う機能のオン / オフは取り込まない (端末ごとに決める。以前の版が保存したものも無視する)
+    if (isRecord(app.features)) {
+      const features = { ...app.features }
+      for (const k of SPACE_FEATURES) delete features[k]
+      pickBooleans(settings.features, features)
+    }
   }
   const account = data.account
   if (isRecord(account)) {
@@ -147,10 +154,20 @@ const updatedAtOf = (v: SyncedSettings | null) => (v && typeof v.updatedAt === '
  */
 export async function fetchRemote(did: string): Promise<SyncedSettings | null> {
   if (!usesSpace()) return fetchPublic(did)
-  const [inSpace, inPublic] = await Promise.all([
-    getOwnSpaceRecord(useAgent(), did, personalSpaceRef(did), PERSONAL_COLLECTIONS.settings, RKEY) as Promise<SyncedSettings | null>,
+  const [spaceResult, inPublic] = await Promise.all([
+    (getOwnSpaceRecord(useAgent(), did, personalSpaceRef(did), PERSONAL_COLLECTIONS.settings, RKEY) as Promise<SyncedSettings | null>).then(
+      (value) => ({ ok: true as const, value }),
+      (error: unknown) => ({ ok: false as const, error }),
+    ),
     fetchPublic(did),
   ])
+  // スペースを読めなくても、公開のレコードは取り込む (公開にも保存し続けるのは、スペースが使えなくなっても
+  // 引き継げるようにするため。いじわるテストの指摘)。読めなかった理由は自動の同期のエラーとして画面に出す
+  if (!spaceResult.ok) {
+    autoSyncError.value = spaceResult.error
+    return inPublic
+  }
+  const inSpace = spaceResult.value
   if (!inSpace) return inPublic
   if (!inPublic) return inSpace
   return updatedAtOf(inPublic) > updatedAtOf(inSpace) ? inPublic : inSpace
@@ -219,11 +236,12 @@ export function useSettingsSync() {
     async (did) => {
       if (!did || !enabledFor(did) || !hasAgent()) return
       try {
+        // 先に消しておく (fetchRemote がスペースを読めなかった理由をここに入れる)
+        autoSyncError.value = null
         const remote = await fetchRemote(did)
         const local = settings.sync[did]?.syncedAt ?? ''
         if (!remote) await pushRemote(did)
         else if (String(remote.updatedAt ?? '') > local) await pullRemote(did)
-        autoSyncError.value = null
       } catch (e) {
         autoSyncError.value = e
         console.warn('Failed to sync settings', e)

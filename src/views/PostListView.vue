@@ -156,7 +156,12 @@ async function saveEditor(changes: { folder: string | null; note: string }) {
   if (!subject || !owner || saving.value) return
   saving.value = true
   try {
-    await saveBookmarkInfo(useAgent(), owner, subject, changes)
+    // 開いたときから変えた項目だけを送る (変えていない項目は、サーバーの今の値を使う)
+    const prev = privateBookmarkState(owner).infos[subject]
+    const diff: { folder?: string | null; note?: string } = {}
+    if ((changes.folder ?? undefined) !== prev?.folder) diff.folder = changes.folder
+    if (changes.note !== (prev?.note ?? '')) diff.note = changes.note
+    await saveBookmarkInfo(useAgent(), owner, subject, diff)
     editorOpen.value = false
     toast.success(t('common.saved'))
   } catch (e) {
