@@ -41,7 +41,26 @@
 - 作るときは、どれも設定でオン / オフできる任意機能にする。暗号化ではないことを画面に書く。API キーなどの秘密はスペースにも入れない。
 - #220・#221 は redocean 独自の形式になり、公式アプリには見えない。公式の「グループ」の形式が決まったらそれに合わせる。
 
-## 未確認
+## #216 の調査の結果 (手元のテスト用 PDS)
 
-- サーバーを持たない Web クライアントが `space:` 権限を求められるか (仕様書のページがまだ書きかけだった)。#216 で確かめる。
+- tools/dev-pds を @atproto/dev-env 0.7.29 (PDS 0.6.1。0.6.0 がスペースに対応した版で、どちらも 11/30〜12/1 公開) に上げた。開発用の道具で、配布物には入らないため、公開から 3 日たつのを待たずに上げた。
+- パスワードのセッションで: 自分だけのスペース (`com.atproto.personalspace.policy`) を作り、レコードを書いて読めた。公開の repo には出ない。別のアカウントからは読めない。スペースの種類 (NSID) は、lexicon を公開していなくても作れた。
+- ブラウザの OAuth で (redocean と同じ @atproto/oauth-client-browser、ループバックのクライアント):
+  - 権限 `space:org.forza7.redocean.settingsSpace?collection=org.forza7.redocean.settings&manage=create&manage=update&manage=delete` を求めると、同意画面に「Spaces」の欄 (Read・Write・Manage、注意書き) が出た。この欄だけ英語のまま (日本語の画面でも)。
+  - 承認すると、`authority` が自分の DID に置き換わった権限が付き、スペースの作成・書き込み・一覧・削除ができた。
+  - 宣言していないコレクションへの書き込みは `ScopeMissingError` (403) で断られた。
+- 今の redocean の権限 (`transition:generic`) ではスペースに触れない (PDS のコードに明記。`transition:generic` は公開のデータだけ)。#217 では `space:` 権限を足す必要がある。
+
+## 未確認・次に考えること
+
+- 権限を足すと、ログインし直し (同意のやり直し) が要る。スペースに対応していない PDS (古い版) が知らない権限をどう扱うか (断るか、無視するか) は確かめていない。設定の同期をオンにしたときだけ権限を足して認可し直す形を検討する (#217)。
+- 本番の client-metadata.json (`https://redocean.forza7.org/`) に `space:` 権限を書いたときの動きは、公開ベータの Bluesky の PDS では試していない (実アカウントでの確認になる)。
 - 12/1 に Bluesky の PDS が実際に公開ベータに切り替わったか。
+- 手元の PDS・PLC は 0.0.0.0 (すべてのネットワーク) で待ち受ける (dev-env が待ち受けのアドレスを指定しないため)。管理者のパスワード (`admin-pass`)・JWT の秘密は dev-env の固定値で、SSRF の防御も切ってある。同じネットワークの端末から届く。
+  - ユーザーの判断で、127.0.0.1 に絞らず今のままにした。使うときだけ起動し、使い終わったらすぐ止める。
+
+## レビュー (reviewer、セキュリティの観点)
+
+- 高・中はなし。tools/dev-pds の lockfile は、版の変わったもの・新しいもの計 51 件の integrity が npm と一致した。新しく加わったのは `@atproto/car`・`@atproto/space`・`@atproto/star` (いずれも公式、provenance あり) と `core-js`。
+- 低: `core-js` は install スクリプト (寄付のお知らせを出すだけ) を持つ。tools/dev-pds で npm install したときだけ動き、配布物には入らない。
+- 低: tools/dev-pds の `npm audit` (high 38 件。zod・undici・nodemailer など、dev-env が使う部品) は、`npm run audit` と CI の対象外。今回の更新で増減はない。dev-env を上げるときは、tools/dev-pds でも `npm audit` を前後で比べる。
