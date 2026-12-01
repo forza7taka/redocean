@@ -64,7 +64,7 @@ export function filterByReason<T extends { reason: string }>(list: readonly T[],
 export const GROUPABLE_REASONS = ['like', 'like-via-repost', 'repost', 'repost-via-repost']
 export const isGroupableReason = (reason: string) => GROUPABLE_REASONS.includes(reason)
 /**
- * まとめる時間の幅。まとまりの中で一番古い通知から、これより前の通知は別のまとまりにする
+ * まとめる時間の幅。まとまりの中で一番新しい通知から、これより前の通知は別のまとまりにする
  * (何日も前のいいねが、今日のいいねに混ざらないように。公式アプリの以前の端末側のまとめと同じ 48 時間)
  */
 export const NOTIFICATION_GROUP_WINDOW_MS = 48 * 60 * 60 * 1000
@@ -100,8 +100,8 @@ export function groupNotifications<T extends GroupableNotification>(
   { enabled = true, windowMs = NOTIFICATION_GROUP_WINDOW_MS }: { enabled?: boolean; windowMs?: number } = {},
 ): NotificationGroup<T>[] {
   const groups: NotificationGroup<T>[] = []
-  /** 種類と対象 → 加えられるまとまりと、その中で一番古い時刻 */
-  const open = new Map<string, { group: NotificationGroup<T>; oldest: number }>()
+  /** 種類と対象 → 加えられるまとまりと、その中で一番新しい時刻 (読める時刻のうち最初のもの) */
+  const open = new Map<string, { group: NotificationGroup<T>; newest: number }>()
   const single = (n: T): NotificationGroup<T> => ({
     key: n.uri,
     reason: n.reason,
@@ -118,17 +118,18 @@ export function groupNotifications<T extends GroupableNotification>(
     const key = `${n.reason}\n${n.reasonSubject}`
     const time = Date.parse(n.indexedAt)
     const current = open.get(key)
+    // 幅はまとまりの一番新しい通知から測る (古い通知が加わっても延ばさない。数珠つなぎで何日分もまとまらないように)。
     // 時刻が読めないときは幅を問わずにまとめる
-    if (current && (Number.isNaN(time) || Number.isNaN(current.oldest) || current.oldest - time <= windowMs)) {
+    if (current && (Number.isNaN(time) || Number.isNaN(current.newest) || current.newest - time <= windowMs)) {
       const g = current.group
       g.items.push(n)
       if (!g.authors.some((a) => a.did === n.author.did)) g.authors.push(n.author)
-      if (!Number.isNaN(time)) current.oldest = Number.isNaN(current.oldest) ? time : Math.min(current.oldest, time)
+      if (Number.isNaN(current.newest)) current.newest = time
       continue
     }
     const g = single(n)
     groups.push(g)
-    open.set(key, { group: g, oldest: time })
+    open.set(key, { group: g, newest: time })
   }
   return groups
 }

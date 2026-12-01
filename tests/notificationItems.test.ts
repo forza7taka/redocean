@@ -118,10 +118,21 @@ describe('通知のまとめ表示 (#114)', () => {
     expect(groupNames(groups[0]!.authors).others).toBe(48)
   })
 
-  it('48 時間より前のものは別のまとまりにする (まとまりの一番古い通知から数える)', () => {
+  it('48 時間より前のものは別のまとまりにする (まとまりの一番新しい通知から数える)', () => {
     const list = [g('like', 'a', POST, 0), g('like', 'b', POST, 40), g('like', 'c', POST, 80), g('like', 'd', POST, 200)]
     const groups = groupNotifications(list)
-    expect(groups.map((x) => x.authors.map((a) => a.did).join())).toEqual(['a,b,c', 'd'])
+    expect(groups.map((x) => x.authors.map((a) => a.did).join())).toEqual(['a,b', 'c', 'd'])
+  })
+
+  it('48 時間より短い間隔でいいねが続いても、数珠つなぎで何日分もまとめない', () => {
+    // 24 時間ごとに 7 日分
+    const list = Array.from({ length: 8 }, (_, i) => g('like', `d${i}`, POST, i * 24))
+    const groups = groupNotifications(list)
+    expect(groups.map((x) => x.authors.map((a) => a.did).join())).toEqual(['d0,d1,d2', 'd3,d4,d5', 'd6,d7'])
+    for (const x of groups) {
+      const span = Date.parse(x.items[0]!.indexedAt) - Date.parse(x.items[x.items.length - 1]!.indexedAt)
+      expect(span).toBeLessThanOrEqual(48 * 3600_000)
+    }
   })
 
   it('間にほかの通知があってもまとめ、まとまりは一番新しい通知の位置に置く', () => {

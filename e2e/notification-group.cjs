@@ -154,6 +154,17 @@ async function loadAll(page) {
     await loadAll(page)
     check((await rows(page)) === 3 && (await text(page)).includes('ほか 47 人'), `${width}px 速いオン・オフのあとも すべての 3 件`)
 
+    // ミュート・ブロックのメニュー (#109) は相手が 1 人の通知だけ。ダイアログは一覧の外の 1 つに対象を渡して開く
+    check((await page.getByRole('button', { name: /への操作$/ }).count()) === 1, `${width}px 相手のメニューはまとめていない通知だけ`)
+    await page.getByRole('button', { name: 'AT Protocol への操作' }).click()
+    await page.locator('.v-overlay--active .v-list-item-title').getByText('ミュート', { exact: true }).click()
+    await page.waitForTimeout(500)
+    const muteDialog = page.getByRole('dialog')
+    check((await muteDialog.innerText()).includes('atproto.com'), `${width}px ミュートのダイアログが相手 (atproto.com) で開く`)
+    await muteDialog.getByRole('button', { name: 'キャンセル' }).click()
+    await page.waitForTimeout(400)
+    check((await page.getByRole('dialog').count()) === 0, `${width}px キャンセルで閉じる`)
+
     // 設定でオフ: まとめない (49 + 2 + 1 件)、スイッチを出さない
     await page.evaluate(() => {
       const s = JSON.parse(localStorage.getItem('redocean-settings') || '{}')
