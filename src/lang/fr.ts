@@ -554,6 +554,7 @@ const fr: Messages = {
       notificationBlock: 'Masquer ou bloquer directement depuis les notifications (menu de la notification)',
       notificationFilter: 'Onglets pour filtrer les notifications par type (réponses et citations, mentions, abonnements, …)',
       starterPackOptOut: 'Demander à être retiré de l’affichage public des kits de démarrage (si l’on vous y a ajouté)',
+      feedFilter: 'Filtrer l’accueil et l’onglet « Tout » (images seulement, liens seulement, personnes qui publient peu)',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -909,6 +910,19 @@ const fr: Messages = {
     title: 'Page introuvable',
     message: 'La page que vous cherchez n’existe pas ou a été déplacée.',
     home: 'Retour à l’accueil',
+  },
+  feedFilter: {
+    title: 'Filtrer',
+    button: 'Filtrer : {name}',
+    options: { all: 'Tous les posts', media: 'Images et vidéos seulement', links: 'Liens seulement', quiet: 'Personnes qui publient peu' },
+    active: {
+      media: 'Seuls les posts avec images ou vidéos sont affichés',
+      links: 'Seuls les posts avec liens sont affichés',
+      quiet: 'Seules les personnes avec peu de posts dans ce qui est chargé sont affichées',
+    },
+    clear: 'Effacer',
+    empty: 'Aucun post chargé ne correspond à ce filtre',
+    paused: 'Chargement automatique arrêté, car aucun post correspondant n’a été trouvé depuis un moment',
   },
   feedsPlus: {
     merged: 'Tout',

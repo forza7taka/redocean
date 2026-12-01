@@ -7,28 +7,56 @@
         <v-tab v-for="q in searchTabs" :key="searchTabId(q)" :value="searchTabId(q)" prepend-icon="mdi-magnify">{{ q }}</v-tab>
         <v-tab v-if="showMerged" :value="MERGED_TAB_ID" prepend-icon="mdi-layers-outline">{{ $t('feedsPlus.merged') }}</v-tab>
       </v-tabs>
+      <v-menu v-if="filterAvailable" location="bottom end">
+        <template #activator="{ props: menu }">
+          <v-btn
+            v-bind="menu"
+            :icon="currentFilter === 'all' ? 'mdi-filter-variant' : 'mdi-filter'"
+            :color="currentFilter === 'all' ? undefined : 'primary'"
+            variant="text"
+            :aria-label="$t('feedFilter.button', { name: $t(`feedFilter.options.${currentFilter}`) })"
+          />
+        </template>
+        <v-list density="compact" :aria-label="$t('feedFilter.title')">
+          <v-list-subheader>{{ $t('feedFilter.title') }}</v-list-subheader>
+          <v-list-item
+            v-for="f in FEED_CONTENT_FILTERS"
+            :key="f"
+            :title="$t(`feedFilter.options.${f}`)"
+            :prepend-icon="currentFilter === f ? 'mdi-check' : 'mdi-blank'"
+            :active="currentFilter === f"
+            @click="setFilter(f)"
+          />
+        </v-list>
+      </v-menu>
       <v-btn v-if="all" icon="mdi-cog-outline" variant="text" :to="{ name: 'customFeedSort' }" :aria-label="$t('feeds.manage')" />
+    </div>
+    <div v-if="filterAvailable && currentFilter !== 'all'" class="home-filter" role="status">
+      <span class="home-filter__text">{{ $t(`feedFilter.active.${currentFilter}`) }}</span>
+      <v-btn variant="text" size="small" color="primary" @click="setFilter('all')">{{ $t('feedFilter.clear') }}</v-btn>
     </div>
     <div v-if="!tabs.length && bsky.prefs" class="pa-6 text-center">
       <p>{{ $t('feeds.noSaved') }}</p>
       <v-btn class="mt-4" :to="{ name: 'customFeedList' }" variant="flat" color="primary">{{ $t('feeds.discover') }}</v-btn>
     </div>
     <keep-alive :max="5">
-      <MergedFeedPane v-if="tab === MERGED_TAB_ID && showMerged" :key="mergedKey" :feeds="mergedSources" />
+      <MergedFeedPane v-if="tab === MERGED_TAB_ID && showMerged" :key="mergedKey" :feeds="mergedSources" :filter="currentFilter" />
       <SearchFeedPane v-else-if="currentSearch" :key="searchTabId(currentSearch)" :q="currentSearch" />
-      <SavedFeedPane v-else-if="current" :key="current.id" :feed="current" />
+      <SavedFeedPane v-else-if="current" :key="current.id" :feed="current" :filter="currentFilter" />
     </keep-alive>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SavedFeedPane from '@/components/post/SavedFeedPane.vue'
 import MergedFeedPane from '@/components/post/MergedFeedPane.vue'
 import SearchFeedPane from '@/components/post/SearchFeedPane.vue'
 import { MERGED_TAB_ID } from '@/lib/mergedFeed'
+import { FEED_CONTENT_FILTERS } from '@/lib/feedFilter'
+import type { FeedContentFilter } from '@/lib/feedFilter'
 import { searchTabId } from '@/lib/searchTabs'
 import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
@@ -77,6 +105,16 @@ watch([showMerged, searchTabs], () => {
   if (!exists) tab.value = tabs.value[0]?.id ?? null
 })
 
+// 端末側の絞り込み (#172)。タブごとに覚え、保存はしない (画面を開いている間だけ)。検索のタブには出さない
+const filters = reactive<Record<string, FeedContentFilter>>({})
+const filterKey = computed(() => (tab.value === MERGED_TAB_ID && showMerged.value ? MERGED_TAB_ID : (current.value?.id ?? null)))
+const filterAvailable = computed(() => settings.features.feedFilter && !currentSearch.value && filterKey.value !== null)
+const currentFilter = computed<FeedContentFilter>(() => (filterAvailable.value ? (filters[filterKey.value!] ?? 'all') : 'all'))
+
+function setFilter(f: FeedContentFilter) {
+  if (filterKey.value) filters[filterKey.value] = f
+}
+
 function nameOf(f: SavedFeed) {
   if (f.type === 'timeline') return t('feeds.following')
   return feedName(f.value) ?? '…'
@@ -102,6 +140,22 @@ watch(
   top: var(--v-layout-top, 64px);
   z-index: 2;
   background: rgb(var(--v-theme-surface));
+}
+
+.home-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 4px 8px 4px 16px;
+  font-size: var(--font-size-14);
+  border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
+}
+
+.home-filter__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .home-tabs .v-tabs {

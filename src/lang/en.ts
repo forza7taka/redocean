@@ -543,6 +543,7 @@ const en: Messages = {
       notificationBlock: 'Mute or block people straight from notifications (notification menu)',
       notificationFilter: 'Tabs to filter notifications by type (replies and quotes, mentions, follows, …)',
       starterPackOptOut: 'Ask to be removed from the public view of starter packs (when you are added as a member)',
+      feedFilter: 'Filter Home and the "All" tab (images only, links only, people who rarely post)',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -893,6 +894,19 @@ const en: Messages = {
     title: 'Page not found',
     message: 'The page you are looking for does not exist or has moved.',
     home: 'Back to home',
+  },
+  feedFilter: {
+    title: 'Filter',
+    button: 'Filter: {name}',
+    options: { all: 'All posts', media: 'Images and videos only', links: 'Links only', quiet: 'People who rarely post' },
+    active: {
+      media: 'Showing only posts with images or videos',
+      links: 'Showing only posts with links',
+      quiet: 'Showing only people with few posts in what has loaded',
+    },
+    clear: 'Clear',
+    empty: 'No loaded posts match this filter',
+    paused: 'Stopped loading automatically because no matching posts were found for a while',
   },
   feedsPlus: {
     merged: 'All',

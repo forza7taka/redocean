@@ -552,6 +552,7 @@ const de: Messages = {
       notificationBlock: 'Direkt aus Mitteilungen stummschalten oder blockieren (Menü der Mitteilung)',
       notificationFilter: 'Tabs, um Mitteilungen nach Art zu filtern (Antworten und Zitate, Erwähnungen, neue Follower, …)',
       starterPackOptOut: 'Aus der öffentlichen Ansicht von Startpaketen entfernen lassen (wenn du als Mitglied hinzugefügt wurdest)',
+      feedFilter: 'Startseite und Tab „Alle“ filtern (nur Bilder, nur Links, Leute, die selten posten)',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -909,6 +910,19 @@ const de: Messages = {
     title: 'Seite nicht gefunden',
     message: 'Die gesuchte Seite existiert nicht oder wurde verschoben.',
     home: 'Zurück zur Startseite',
+  },
+  feedFilter: {
+    title: 'Filter',
+    button: 'Filter: {name}',
+    options: { all: 'Alle Beiträge', media: 'Nur Bilder und Videos', links: 'Nur Links', quiet: 'Leute, die selten posten' },
+    active: {
+      media: 'Nur Beiträge mit Bildern oder Videos werden angezeigt',
+      links: 'Nur Beiträge mit Links werden angezeigt',
+      quiet: 'Nur Leute mit wenigen Beiträgen im Geladenen werden angezeigt',
+    },
+    clear: 'Aufheben',
+    empty: 'Keine geladenen Beiträge passen zu diesem Filter',
+    paused: 'Automatisches Laden gestoppt, weil eine Weile keine passenden Beiträge gefunden wurden',
   },
   feedsPlus: {
     merged: 'Alle',

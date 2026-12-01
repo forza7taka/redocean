@@ -541,6 +541,7 @@ const ko: Messages = {
       notificationBlock: '알림에서 바로 뮤트·차단 (알림 메뉴)',
       notificationFilter: '알림 화면에서 종류별로 거르는 탭 (답글·인용, 멘션, 팔로우 등)',
       starterPackOptOut: '스타터 팩의 공개 표시에서 나를 빼 달라고 요청 (멤버로 추가되었을 때)',
+      feedFilter: '홈과 “전체” 탭 필터 (이미지만, 링크만, 가끔 게시하는 사람만)',
     },
     locale: '표시 언어',
     localeAuto: '기기 설정 사용',
@@ -890,6 +891,19 @@ const ko: Messages = {
     title: '페이지를 찾을 수 없어요',
     message: '찾으시는 페이지가 없거나 이동되었어요.',
     home: '홈으로 돌아가기',
+  },
+  feedFilter: {
+    title: '필터',
+    button: '필터: {name}',
+    options: { all: '모든 게시물', media: '이미지·동영상만', links: '링크만', quiet: '가끔 게시하는 사람만' },
+    active: {
+      media: '이미지나 동영상이 있는 게시물만 표시하고 있어요',
+      links: '링크가 있는 게시물만 표시하고 있어요',
+      quiet: '불러온 범위에서 게시물이 적은 사람만 표시하고 있어요',
+    },
+    clear: '해제',
+    empty: '불러온 게시물 중 필터에 맞는 게시물이 없어요',
+    paused: '필터에 맞는 게시물이 한동안 없어 자동 불러오기를 멈췄어요',
   },
   feedsPlus: {
     merged: '전체',

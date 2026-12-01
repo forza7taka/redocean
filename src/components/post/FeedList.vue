@@ -27,20 +27,21 @@
       />
     </template>
     <p v-if="paused && !done" class="feed-list__paused text-body-small text-medium-emphasis">{{ $t('feedReading.paused') }}</p>
+    <p v-else-if="filterPaused && !done" class="feed-list__paused text-body-small text-medium-emphasis">{{ $t('feedFilter.paused') }}</p>
     <InfiniteLoader
       :loading="loading"
       :done="done"
       :error="error"
       :empty="visibleItems.length === 0"
       :empty-text="emptyText"
-      :auto="paused ? false : undefined"
-      @load="$emit('load')"
+      :auto="paused || filterPaused ? false : undefined"
+      @load="onLoad"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { until } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import PostItem from './PostItem.vue'
@@ -50,6 +51,8 @@ import { AppBskyFeedDefs } from '@atproto/api'
 import type { BskyFeedViewPreference } from '@atproto/api'
 import type { FeedViewPost, PostView } from '@/types'
 import { isDomainMuted, mutedDomainsOf } from '@/lib/domainMute'
+import { feedFilterPredicate } from '@/lib/feedFilter'
+import type { FeedContentFilter } from '@/lib/feedFilter'
 import { hasImageWithoutAlt } from '@/lib/post'
 import { isSoftMutedItem, softMutedDids } from '@/lib/mutes'
 import { useSettingsStore } from '@/stores/settings'
@@ -82,8 +85,19 @@ const props = withDefaults(
     softMute?: boolean
     /** ミュートしたドメインのリンクを含む投稿を隠す (#193。プロフィール・ブックマークなどでは隠さない) */
     domainMute?: boolean
+    /** 端末側の絞り込み (#172。画像だけ・リンクだけ・たまに投稿する人だけ) */
+    contentFilter?: FeedContentFilter
   }>(),
-  { error: null, emptyText: '', viewPrefs: null, pendingCount: 0, readMarkerId: null, softMute: true, domainMute: true },
+  {
+    error: null,
+    emptyText: '',
+    viewPrefs: null,
+    pendingCount: 0,
+    readMarkerId: null,
+    softMute: true,
+    domainMute: true,
+    contentFilter: 'all',
+  },
 )
 const emit = defineEmits(['load', 'deleted', 'showPending'])
 
@@ -94,7 +108,10 @@ const visibleItems = computed(() => {
   const softMuted = props.softMute && settings.features.softMute ? softMutedDids(accounts.activeDid) : new Set<string>()
   // ドメインのミュート (#193): 自分の投稿は隠さない
   const mutedDomains = props.domainMute && settings.features.domainMute ? mutedDomainsOf(accounts.activeDid) : []
+  // 絞り込み (#172)。「たまに投稿する人」は読み込んだ全体から数える
+  const matches = feedFilterPredicate(settings.features.feedFilter ? props.contentFilter : 'all', props.items)
   return props.items.filter((item) => {
+    if (!matches(item)) return false
     if (isSoftMutedItem(item, softMuted)) return false
     if (item.post.author.did !== accounts.activeDid && isDomainMuted(item.post, mutedDomains)) return false
     const isRepost = item.reason?.$type === 'app.bsky.feed.defs#reasonRepost'
@@ -124,6 +141,36 @@ const reading = useReadMarker({
 /** 既読の投稿まで読み込んだので、自動の読み込みを止めている */
 const paused = computed(() => settings.display.stopAtLastRead && reading.enabled.value && reading.dividerAt.value >= 0)
 const resuming = ref(false)
+
+// 絞り込み (#172) に合う投稿が続けて見つからないときは、自動の読み込みを止める (延々と取得し続けないように)
+const FILTER_MAX_BARREN_LOADS = 3
+const filterActive = computed(() => settings.features.feedFilter && props.contentFilter !== 'all')
+/** 絞り込みに合う投稿が増えなかった読み込みの回数 */
+const barren = ref(0)
+const filterPaused = computed(() => filterActive.value && barren.value >= FILTER_MAX_BARREN_LOADS)
+let visibleBefore = 0
+watch(
+  () => props.loading,
+  (loading, was) => {
+    if (loading) {
+      visibleBefore = visibleItems.value.length
+      return
+    }
+    if (!was || !filterActive.value) return
+    barren.value = visibleItems.value.length > visibleBefore ? 0 : barren.value + 1
+  },
+)
+watch(filterActive, () => (barren.value = 0))
+watch(
+  () => props.contentFilter,
+  () => (barren.value = 0),
+)
+
+function onLoad() {
+  // 止めているときの読み込みはボタンを押したもの。もう数回は自動で読み込む
+  if (filterPaused.value) barren.value = 0
+  emit('load')
+}
 
 function onShowPending() {
   // 新着を表示したら、区切りをいまの既読位置に置き直す

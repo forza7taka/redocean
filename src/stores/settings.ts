@@ -191,6 +191,8 @@ export const useSettingsStore = defineStore('settings', {
       notificationBlock: true,
       /** メンバーに入れられたスターターパックの公開の表示から、自分を外してもらう (app.bsky.graph.referencelistoptout) */
       starterPackOptOut: true,
+      /** ホーム・「すべて」タブを端末側で絞り込む (画像だけ・リンクだけ・たまに投稿する人だけ。#172) */
+      feedFilter: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -310,6 +312,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'externalDetails',
       'threadTopButton',
       'notificationFilter',
+      'feedFilter',
     ],
   },
   {

@@ -544,6 +544,7 @@ const ptBr: Messages = {
       notificationBlock: 'Silenciar ou bloquear direto das notificações (menu da notificação)',
       notificationFilter: 'Abas para filtrar as notificações por tipo (respostas e citações, menções, seguidores, …)',
       starterPackOptOut: 'Pedir para sair da exibição pública de pacotes iniciais (quando você for adicionado como membro)',
+      feedFilter: 'Filtrar o Início e a aba “Todos” (só imagens, só links, quem posta pouco)',
     },
     locale: 'Idioma de exibição',
     localeAuto: 'Usar a configuração do dispositivo',
@@ -898,6 +899,19 @@ const ptBr: Messages = {
     title: 'Página não encontrada',
     message: 'A página que você procura não existe ou foi movida.',
     home: 'Voltar ao início',
+  },
+  feedFilter: {
+    title: 'Filtrar',
+    button: 'Filtrar: {name}',
+    options: { all: 'Todos os posts', media: 'Só imagens e vídeos', links: 'Só links', quiet: 'Quem posta pouco' },
+    active: {
+      media: 'Mostrando só posts com imagens ou vídeos',
+      links: 'Mostrando só posts com links',
+      quiet: 'Mostrando só quem tem poucos posts no que foi carregado',
+    },
+    clear: 'Limpar',
+    empty: 'Nenhum post carregado corresponde a este filtro',
+    paused: 'O carregamento automático parou porque nenhum post correspondente foi encontrado',
   },
   feedsPlus: {
     merged: 'Todos',

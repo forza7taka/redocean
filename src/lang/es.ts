@@ -556,6 +556,7 @@ const es: Messages = {
       notificationBlock: 'Silenciar o bloquear directamente desde las notificaciones (menú de la notificación)',
       notificationFilter: 'Pestañas para filtrar las notificaciones por tipo (respuestas y citas, menciones, seguidores, …)',
       starterPackOptOut: 'Pedir que te quiten de la vista pública de los packs de inicio (cuando te añaden como miembro)',
+      feedFilter: 'Filtrar Inicio y la pestaña “Todo” (solo imágenes, solo enlaces, gente que publica poco)',
     },
     locale: 'Idioma de la interfaz',
     localeAuto: 'Usar el ajuste del dispositivo',
@@ -911,6 +912,19 @@ const es: Messages = {
     title: 'Página no encontrada',
     message: 'La página que buscas no existe o se ha movido.',
     home: 'Volver al inicio',
+  },
+  feedFilter: {
+    title: 'Filtrar',
+    button: 'Filtrar: {name}',
+    options: { all: 'Todas las publicaciones', media: 'Solo imágenes y vídeos', links: 'Solo enlaces', quiet: 'Gente que publica poco' },
+    active: {
+      media: 'Mostrando solo publicaciones con imágenes o vídeos',
+      links: 'Mostrando solo publicaciones con enlaces',
+      quiet: 'Mostrando solo a quienes tienen pocas publicaciones en lo cargado',
+    },
+    clear: 'Quitar',
+    empty: 'Ninguna publicación cargada coincide con este filtro',
+    paused: 'Se dejó de cargar automáticamente porque no se encontraron publicaciones que coincidan',
   },
   feedsPlus: {
     merged: 'Todo',
