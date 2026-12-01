@@ -273,9 +273,23 @@ export function mergeMembers(current: ChatMember[], incoming: ChatMember[]): Cha
   return [...current, ...added]
 }
 
-/** グループの管理の API のエラーを、画面の文言のキーにする (知らないエラーは null: サーバのメッセージを出す) */
-export function groupErrorKey(e: unknown): string | null {
-  switch (asError(e).error) {
+/** chat.bsky.group.addMembers の、相手ごとの理由のエラー -> 文言のキー (chat.group.error.*) */
+const ADD_MEMBER_ERRORS: Record<string, string> = {
+  NotFollowedBySender: 'notFollowed',
+  UserForbidsGroups: 'forbidsGroups',
+  BlockedActor: 'blocked',
+  BlockedSubject: 'blocked',
+  RecipientNotFound: 'notFound',
+  AccountSuspended: 'suspended',
+}
+
+/**
+ * グループの管理の API のエラーを、画面の文言のキーにする (知らないエラーは null: サーバのメッセージを出す)。
+ * single: 追加で 1 人だけ選んだとき。相手ごとの理由は、その人の名前 ({name}) を入れた文言にする
+ */
+export function groupErrorKey(e: unknown, single = false): string | null {
+  const error = asError(e).error
+  switch (error) {
     case 'InsufficientRole':
       return 'chat.group.notOwner'
     case 'ConvoLocked':
@@ -284,9 +298,25 @@ export function groupErrorKey(e: unknown): string | null {
       return 'chat.group.full'
     case 'ConvoLockedByModeration':
       return 'chat.group.moderationLocked'
-    default:
-      return null
   }
+  const reason = error ? ADD_MEMBER_ERRORS[error] : undefined
+  return reason ? `chat.group.error.${reason}${single ? 'One' : ''}` : null
+}
+
+/** 追加の候補にできない理由 (検索結果に出す)。blocked・chatDisabled は選べない。noIncoming は印だけ (グループの招待は別の設定のため) */
+export type AddMemberBlocker = 'blocked' | 'chatDisabled' | 'noIncoming' | null
+
+export function addMemberBlocker(profile: unknown): AddMemberBlocker {
+  if (!profile || typeof profile !== 'object') return null
+  const p = profile as {
+    chatDisabled?: unknown
+    viewer?: { blocking?: unknown; blockedBy?: unknown; blockingByList?: unknown }
+    associated?: { chat?: { allowIncoming?: unknown } }
+  }
+  if (p.viewer?.blocking || p.viewer?.blockedBy || p.viewer?.blockingByList) return 'blocked'
+  if (p.chatDisabled === true) return 'chatDisabled'
+  if (p.associated?.chat?.allowIncoming === 'none') return 'noIncoming'
+  return null
 }
 
 /** 作成者を先頭にする (ほかは API の順のまま) */

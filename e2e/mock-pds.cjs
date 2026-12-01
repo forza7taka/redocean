@@ -91,6 +91,9 @@ const chat = {
   },
   // 次の呼び出しを失敗させる回数 (nsid の末尾 -> 回数)・応答を遅らせる時間 (nsid の末尾 -> ミリ秒)
   failNext: {},
+  failWith: {},
+  // true のとき、addMembers は誰も追加せず addedMembers: [] を返す (すでに参加・招待中の扱い)
+  emptyAdd: false,
   delay: {},
   // 古いページ (convoId -> メッセージ)。E2E で必要なときだけ入れる
   older: {},
@@ -244,6 +247,8 @@ async function install(page, { log = [] } = {}) {
         const short = nsid.split('.').pop()
         if (chat.delay[short]) await new Promise((r) => setTimeout(r, chat.delay[short]))
         if (chat.failNext[short] > 0) { chat.failNext[short]--; return json({ error: 'InternalServerError', message: 'mock failure' }, 500) }
+        // 次の 1 回を、lexicon のエラー名で失敗させる (例: UserForbidsGroups)
+        if (chat.failWith[short]) { const error = chat.failWith[short]; delete chat.failWith[short]; return json({ error, message: `mock ${error}` }, 400) }
         const c = chat.convos.find((x) => x.id === body.convoId)
         if (!c || c.kind.$type !== 'chat.bsky.convo.defs#groupConvo') return json({ error: 'InvalidConvo', message: 'not found' }, 400)
         if (c.ownerDid !== ME) return json({ error: 'InsufficientRole', message: 'owner only' }, 400)
@@ -265,6 +270,7 @@ async function install(page, { log = [] } = {}) {
           return json({ convo: c })
         }
         // addMembers
+        if (chat.emptyAdd) return json({ convo: c, addedMembers: [] })
         const fresh = body.members.filter((did) => !c.members.some((m) => m.did === did))
         if (c.members.length + fresh.length > c.kind.memberLimit) return json({ error: 'MemberLimitReached', message: 'member limit' }, 400)
         const r = await fetch(`https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?${fresh.map((d) => 'actors=' + encodeURIComponent(d)).join('&')}`).catch(() => null)
