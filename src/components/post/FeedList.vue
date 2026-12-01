@@ -52,6 +52,7 @@ import type { FeedViewPost, PostView } from '@/types'
 import { isDomainMuted, mutedDomainsOf } from '@/lib/domainMute'
 import { hasImageWithoutAlt } from '@/lib/post'
 import { isSoftMutedItem, softMutedDids } from '@/lib/mutes'
+import { hiddenReposterDids, isHiddenRepostItem, isQuotePost } from '@/lib/repostFilter'
 import { useSettingsStore } from '@/stores/settings'
 import { useAccountsStore } from '@/stores/accounts'
 import { useReadMarker } from '@/lib/useReadMarker'
@@ -82,8 +83,19 @@ const props = withDefaults(
     softMute?: boolean
     /** ミュートしたドメインのリンクを含む投稿を隠す (#193。プロフィール・ブックマークなどでは隠さない) */
     domainMute?: boolean
+    /** 「この人のリポストを隠す」にした人のリポストを隠す (#104。プロフィールの投稿一覧では隠さない) */
+    hideReposters?: boolean
   }>(),
-  { error: null, emptyText: '', viewPrefs: null, pendingCount: 0, readMarkerId: null, softMute: true, domainMute: true },
+  {
+    error: null,
+    emptyText: '',
+    viewPrefs: null,
+    pendingCount: 0,
+    readMarkerId: null,
+    softMute: true,
+    domainMute: true,
+    hideReposters: true,
+  },
 )
 const emit = defineEmits(['load', 'deleted', 'showPending'])
 
@@ -94,8 +106,11 @@ const visibleItems = computed(() => {
   const softMuted = props.softMute && settings.features.softMute ? softMutedDids(accounts.activeDid) : new Set<string>()
   // ドメインのミュート (#193): 自分の投稿は隠さない
   const mutedDomains = props.domainMute && settings.features.domainMute ? mutedDomainsOf(accounts.activeDid) : []
+  // 人ごとにリポストを隠す (#104): 自分のリポスト・自分の投稿のリポストは隠さない
+  const hiddenReposters = props.hideReposters && settings.features.repostFilter ? hiddenReposterDids(accounts.activeDid) : new Set<string>()
   return props.items.filter((item) => {
     if (isSoftMutedItem(item, softMuted)) return false
+    if (isHiddenRepostItem(item, hiddenReposters, accounts.activeDid)) return false
     if (item.post.author.did !== accounts.activeDid && isDomainMuted(item.post, mutedDomains)) return false
     const isRepost = item.reason?.$type === 'app.bsky.feed.defs#reasonRepost'
     const firstTime = !seen.has(item.post.uri)
@@ -106,7 +121,7 @@ const visibleItems = computed(() => {
     if (!p) return true
     if (p.hideReposts && isRepost) return false
     if (p.hideReplies && item.reply && !isRepost) return false
-    if (p.hideQuotePosts && String(item.post.embed?.$type ?? '').startsWith('app.bsky.embed.record')) return false
+    if (p.hideQuotePosts && isQuotePost(item.post)) return false
     return true
   })
 })

@@ -38,6 +38,13 @@ const routes = [
     meta: { ...auth, titleKey: 'nav.popular', fab: true },
   },
   { path: '/thread/:uri', name: 'thread', component: () => import('@/views/ThreadView.vue'), meta: { ...auth, fab: true } },
+  // スレッドの通し読み (#167)
+  {
+    path: '/thread/:uri/read',
+    name: 'threadReader',
+    component: () => import('@/views/ThreadReaderView.vue'),
+    meta: { ...auth, titleKey: 'threadReader.title' },
+  },
   { path: '/profile/:handle?', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { ...auth, fab: true } },
   {
     path: '/profileEdit',

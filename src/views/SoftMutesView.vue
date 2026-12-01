@@ -24,6 +24,29 @@
       </ul>
     </section>
 
+    <!-- リポストを隠す人 (#104) -->
+    <section v-if="settings.features.repostFilter" class="settings-section">
+      <h2 id="hidden-reposters-title" class="section-title" tabindex="-1">{{ $t('repostFilter.listTitle') }}</h2>
+      <p class="text-body-medium">{{ $t('repostFilter.listHelp') }}</p>
+      <p v-if="hiddenReposters.length === 0" class="text-medium-emphasis mb-0">{{ $t('repostFilter.none') }}</p>
+      <ul v-else class="mute-list">
+        <li v-for="e in hiddenReposters" :key="e.did" class="mute-list__item">
+          <UserAvatar :profile="e" :size="36" :link="false" />
+          <router-link :to="profileRoute(e.handle || e.did)" class="mute-list__name">
+            <span class="d-block text-truncate font-weight-bold">{{ e.displayName || e.handle }}</span>
+            <span class="d-block text-truncate text-medium-emphasis">@{{ e.handle }}</span>
+          </router-link>
+          <v-btn
+            icon="mdi-close"
+            size="small"
+            variant="text"
+            :aria-label="$t('repostFilter.remove', { name: e.handle })"
+            @click="removeHiddenReposter(e)"
+          />
+        </li>
+      </ul>
+    </section>
+
     <section v-if="settings.features.domainMute" class="settings-section">
       <h2 class="section-title">{{ $t('domainMute.title') }}</h2>
       <p class="text-body-medium">{{ $t('domainMute.help') }}</p>
@@ -134,6 +157,7 @@ import { useAgent } from '@/lib/agent'
 import { addMutedDomain, MAX_MUTED_DOMAINS, mutedDomainsOf, removeMutedDomain } from '@/lib/domainMute'
 import type { AddDomainResult } from '@/lib/domainMute'
 import { blockRkeyOf, setBlockExpiry, setMuteExpiry } from '@/lib/mutes'
+import { hiddenRepostersOf, setRepostsHidden } from '@/lib/repostFilter'
 import { profileRoute } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
@@ -166,6 +190,15 @@ function removeDomain(domain: string) {
   if (accounts.activeDid) removeMutedDomain(accounts.activeDid, domain)
   // 押したボタンが消えるので、フォーカスを入力欄に移す
   document.getElementById('domain-mute-input')?.focus()
+}
+
+// リポストを隠す人 (#104)
+const hiddenReposters = computed(() => hiddenRepostersOf(accounts.activeDid))
+function removeHiddenReposter(e: SoftMuteEntry) {
+  setRepostsHidden(accounts.activeDid, e, false)
+  toast.success(t('repostFilter.shown'))
+  // 押したボタンが消えるので、フォーカスを節の見出しに移す
+  document.getElementById('hidden-reposters-title')?.focus()
 }
 
 const softMutes = computed(() => (accounts.activeDid ? (settings.softMutes[accounts.activeDid] ?? []) : []))

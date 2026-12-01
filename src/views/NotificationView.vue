@@ -11,35 +11,31 @@
     >
       <v-tab v-for="key in NOTIFICATION_FILTER_KEYS" :key="key" :value="key">{{ $t(`notification.filters.${key}`) }}</v-tab>
     </v-tabs>
-    <template v-for="n in visible" :key="n.uri">
+    <!-- フォロー中の人だけ (#114) -->
+    <div v-if="settings.features.notificationFollowingOnly" class="notification__options">
+      <v-switch v-model="followingOnlyOn" :label="$t('notification.followingOnly')" color="primary" density="compact" hide-details inset />
+    </div>
+    <template v-for="g in groups" :key="g.key">
       <PostItem
-        v-if="isPostReason(n.reason) && posts[n.uri]"
-        :post="posts[n.uri]"
-        :class="{ 'notification--unread': isUnread(n) }"
+        v-if="isPostReason(g.reason) && posts[g.latest.uri]"
+        :post="posts[g.latest.uri]!"
+        :class="{ 'notification--unread': isUnread(g.latest) }"
         hide-filtered
         :author-actions="settings.features.notificationBlock"
         @author-hidden="hide"
       />
-      <div v-else class="notification" :class="{ 'notification--unread': isUnread(n) }">
-        <v-icon :icon="iconOf(n.reason)" :color="colorOf(n.reason)" class="notification__icon" />
-        <div class="notification__body">
-          <UserAvatar :profile="n.author" :size="32" />
-          <p class="notification__text">
-            <router-link :to="profileRoute(n.author.handle)" class="font-weight-bold">{{
-              n.author.displayName || n.author.handle
-            }}</router-link>
-            {{ textOf(n.reason) }}
-            <span class="text-medium-emphasis">
-              ·
-              <time :datetime="n.indexedAt" :title="formatFullDate(n.indexedAt, locale)">{{ formatDate(n.indexedAt, locale) }}</time></span
-            >
-          </p>
-          <router-link v-if="n.reasonSubject && posts[n.reasonSubject]" :to="threadRoute(n.reasonSubject)" class="notification__subject">
-            {{ recordOf(posts[n.reasonSubject])?.text || $t('notification.yourPost') }}
-          </router-link>
-        </div>
-        <!-- 通知の相手をその場でミュート・ブロック (#109) -->
-        <template v-if="settings.features.notificationBlock && n.author.did !== accounts.activeDid">
+      <NotificationGroupItem
+        v-else
+        class="notification"
+        :group="g"
+        :subject="g.reasonSubject ? posts[g.reasonSubject] : undefined"
+        :unread="g.items.some(isUnread)"
+      >
+        <!-- 通知の相手をその場でミュート・ブロック (#109)。まとめた通知 (相手が複数) では出さない -->
+        <template
+          v-if="settings.features.notificationBlock && g.authors.length === 1 && g.latest.author.did !== accounts.activeDid"
+          #actions
+        >
           <v-menu>
             <template #activator="{ props: menuProps }">
               <v-btn
@@ -48,44 +44,52 @@
                 size="small"
                 variant="text"
                 class="notification__menu"
-                :aria-label="$t('smallProfile.notification.actions', { name: n.author.displayName || n.author.handle })"
+                :aria-label="$t('smallProfile.notification.actions', { name: g.latest.author.displayName || g.latest.author.handle })"
               />
             </template>
             <v-list density="compact">
-              <v-list-item prepend-icon="mdi-volume-off" :title="$t('profile.mute')" @click="moderation[n.uri]?.mute()" />
-              <v-list-item prepend-icon="mdi-account-cancel" :title="$t('profile.block')" @click="moderation[n.uri]?.block()" />
+              <v-list-item prepend-icon="mdi-volume-off" :title="$t('profile.mute')" @click="moderate(g.latest.author, 'mute')" />
+              <v-list-item prepend-icon="mdi-account-cancel" :title="$t('profile.block')" @click="moderate(g.latest.author, 'block')" />
             </v-list>
           </v-menu>
-          <AuthorModeration :ref="(el) => setModeration(n.uri, el)" :author="n.author" @hidden="hide" />
         </template>
-      </div>
+      </NotificationGroupItem>
     </template>
-    <InfiniteLoader :loading="loading" :done="done" :error="error" :empty="items.length === 0" @load="loadMore" />
+    <InfiniteLoader :loading="loading" :done="done" :error="error" :empty="groups.length === 0" @load="loadMore" />
+    <!--
+      ミュート・ブロックのダイアログは一覧の外に 1 つだけ置く (#109・#114)。
+      続きのページでまとまりに人が加わってメニューが消えても、開いているダイアログは消えない
+    -->
+    <AuthorModeration v-if="moderationTarget" ref="moderation" :author="moderationTarget" @hidden="hide" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { computed, nextTick, onActivated, onMounted, reactive, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import PageHeader from '@/components/common/PageHeader.vue'
-import UserAvatar from '@/components/common/UserAvatar.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
 import PostItem from '@/components/post/PostItem.vue'
+import NotificationGroupItem from '@/components/notification/NotificationGroupItem.vue'
 import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
-import { formatDate, formatFullDate } from '@/lib/format'
-import { profileRoute, threadRoute } from '@/lib/uri'
 import { useBskyStore } from '@/stores/bsky'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
-import { filterByReason, NOTIFICATION_FILTERS, NOTIFICATION_FILTER_KEYS, visibleNotifications } from '@/lib/notificationItems'
+import {
+  filterByReason,
+  fromFollowing,
+  groupNotifications,
+  isPostReason,
+  NOTIFICATION_FILTERS,
+  NOTIFICATION_FILTER_KEYS,
+  urisToHydrate,
+  visibleNotifications,
+} from '@/lib/notificationItems'
 import type { NotificationFilter } from '@/lib/notificationItems'
 import AuthorModeration from '@/components/common/AuthorModeration.vue'
 import type { Notification, PostView } from '@/types'
-import { recordOf } from '@/lib/post'
 
-const { t, locale } = useI18n()
 // スマートフォンでは矢印を出さず、タブを横にスワイプする (プロフィールのタブと同じ)
 const { mdAndUp } = useDisplay()
 const bsky = useBskyStore()
@@ -94,35 +98,9 @@ const settings = useSettingsStore()
 /** URI -> postView */
 const posts = reactive<Record<string, PostView>>({})
 
-const POST_REASONS = ['reply', 'mention', 'quote', 'subscribed-post']
-const isPostReason = (reason: string) => POST_REASONS.includes(reason)
-
-const ICONS: Record<string, string> = {
-  like: 'mdi-heart',
-  'like-via-repost': 'mdi-heart',
-  repost: 'mdi-repeat',
-  'repost-via-repost': 'mdi-repeat',
-  follow: 'mdi-account-plus',
-  'starterpack-joined': 'mdi-account-group',
-  verified: 'mdi-check-decagram',
-  unverified: 'mdi-alert-decagram-outline',
-}
-const iconOf = (reason: string) => ICONS[reason] ?? 'mdi-bell-outline'
-const colorOf = (reason: string) => (reason.startsWith('like') ? 'error' : reason.startsWith('repost') ? 'success' : 'primary')
-const textOf = (reason: string) => {
-  const key = `notification.reasons.${reason}`
-  const text = t(key)
-  return text === key ? t('notification.reasons.other') : text
-}
-
 // 通知対象の投稿を getPosts でまとめて取得する (25 件ずつ)
 async function hydrate(list: Notification[]) {
-  const uris = new Set<string>()
-  for (const n of list) {
-    if (isPostReason(n.reason)) uris.add(n.uri)
-    else if (n.reasonSubject?.includes('/app.bsky.feed.post/')) uris.add(n.reasonSubject)
-  }
-  const missing = [...uris].filter((u) => !posts[u])
+  const missing = urisToHydrate(list, (u) => u in posts)
   for (let i = 0; i < missing.length; i += 25) {
     const { data } = await useAgent().getPosts({ uris: missing.slice(i, i + 25) })
     data.posts.forEach((p) => (posts[p.uri] = p))
@@ -132,6 +110,11 @@ async function hydrate(list: Notification[]) {
 /** 種類のタブ (#126)。機能がオフのときは常にすべて */
 const filterTab = ref<NotificationFilter>('all')
 const filter = computed<NotificationFilter>(() => (settings.features.notificationFilter ? filterTab.value : 'all'))
+/** フォロー中の人だけ (#114)。この画面を開いている間だけ (保存しない)。機能がオフのときは絞らない */
+const followingOnlyOn = ref(false)
+const followingOnly = computed(() => settings.features.notificationFollowingOnly && followingOnlyOn.value)
+/** 絞り込まずにすべてを見ているか (既読にするのはこのときだけ) */
+const viewingAll = computed(() => filter.value === 'all' && !followingOnly.value)
 /** この画面で未読として読んだ通知 (既読にしたあとも色を残す) */
 const unreadUris = reactive(new Set<string>())
 const isUnread = (n: Notification) => !n.isRead || unreadUris.has(n.uri)
@@ -139,18 +122,21 @@ const isUnread = (n: Notification) => !n.isRead || unreadUris.has(n.uri)
 const { items, loading, done, error, loadMore, reset } = useFeed<Notification>(
   async (cursor) => {
     const current = filter.value
+    const following = followingOnly.value
     const reasons = NOTIFICATION_FILTERS[current]
-    // サーバが絞らずに返し、1 ページが空になったときは続きを読む (空のページで終わりと判定されないよう、数ページまで。
-    // 公式の AppView は reasons で絞るので、ふつうは 1 回で済む。5 ページ続けて空なら、その先は読まない)
+    // 絞り込んで 1 ページが空になったときは続きを読む (空のページで終わりと判定されないよう、数ページまで。
+    // 公式の AppView は reasons で絞るので、種類のタブはふつう 1 回で済む。フォロー中の人だけは端末で絞るため、
+    // 空のページが続くことがある。5 ページ続けて空なら、その先は読まない)
     const agent = useAgent()
     let next = cursor
     let list: Notification[] = []
     for (let i = 0; i < 5; i++) {
       const { data } = await agent.listNotifications({ cursor: next, limit: 40, ...(reasons ? { reasons: [...reasons] } : {}) })
       list = filterByReason(data.notifications, current)
+      if (following) list = fromFollowing(list)
       next = data.cursor
-      // タブを切り替えたら、古いタブの続きは読まない (結果は useFeed が捨てる)
-      if (list.length > 0 || !next || filter.value !== current) break
+      // 絞り込みを切り替えたら、古い絞り込みの続きは読まない (結果は useFeed が捨てる)
+      if (list.length > 0 || !next || filter.value !== current || followingOnly.value !== following) break
     }
     // 開いたあとに既読にしても、タブを切り替えて読み直したときに未読の色を残す
     for (const n of list) if (!n.isRead) unreadUris.add(n.uri)
@@ -163,16 +149,22 @@ const { items, loading, done, error, loadMore, reset } = useFeed<Notification>(
 // ミュート・ブロック中のユーザーからの通知は表示しない (この画面でミュート・ブロックした相手も)
 const hidden = reactive(new Set<string>())
 const visible = computed(() => visibleNotifications(items.value, hidden))
+// 同じ投稿へのいいね・リポストを 1 件にまとめる (#114)。読み込んだ全ページをまとめるので、ページの境目で割れない
+const groups = computed(() => groupNotifications(visible.value, { enabled: settings.features.notificationGroup }))
 function hide(did: string) {
   hidden.add(did)
 }
 
-// 通知ごとのミュート・ブロックのダイアログ (#109)
+// 通知の相手のミュート・ブロックのダイアログ (#109)。一覧の外に 1 つだけ置き、対象の人を渡して開く
 type Moderation = InstanceType<typeof AuthorModeration>
-const moderation: Record<string, Moderation | undefined> = {}
-function setModeration(uri: string, el: unknown) {
-  if (el) moderation[uri] = el as Moderation
-  else delete moderation[uri]
+type Author = Notification['author']
+const moderation = ref<Moderation | null>(null)
+const moderationTarget = ref<Author | null>(null)
+async function moderate(author: Author, action: 'mute' | 'block') {
+  moderationTarget.value = author
+  // 対象を差し替えたダイアログが描画されてから開く
+  await nextTick()
+  moderation.value?.[action]()
 }
 
 async function markSeen() {
@@ -184,37 +176,37 @@ async function markSeen() {
   }
 }
 
-// タブを切り替えたら最初から読み直す (読み込み中の前のタブの結果は useFeed が捨てる)
-// 既読にするのは「すべて」を見ているときだけ (絞り込み中に、見ていない種類の通知まで既読にしない)
-watch(filter, async (f) => {
+// 絞り込み (タブ・フォロー中の人だけ) を切り替えたら最初から読み直す (読み込み中の前の結果は useFeed が捨てる)
+// 既読にするのは「すべて」を絞り込まずに見ているときだけ (見ていない通知まで既読にしない)
+watch([filter, followingOnly], async () => {
   await reset()
-  if (f === 'all' && bsky.unreadCount > 0) markSeen()
+  if (viewingAll.value && bsky.unreadCount > 0) markSeen()
 })
 
 let mounted = false
 onMounted(async () => {
   await loadMore()
-  markSeen()
+  if (viewingAll.value) markSeen()
   mounted = true
 })
 // KeepAlive から戻ってきたときだけ、未読があれば再取得する (初回の onActivated は除く)
 onActivated(async () => {
   if (mounted && bsky.unreadCount > 0) {
     await reset()
-    if (filter.value === 'all') markSeen()
+    if (viewingAll.value) markSeen()
   }
 })
 </script>
 
 <style scoped>
-.notification {
-  display: flex;
-  gap: 12px;
-  padding: 12px 16px;
+.notification__tabs {
   border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 }
 
-.notification__tabs {
+.notification__options {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 16px;
   border-bottom: 1px solid rgb(var(--v-border-color), var(--v-border-opacity));
 }
 
@@ -222,39 +214,8 @@ onActivated(async () => {
   background: rgb(var(--v-theme-primary), 0.06);
 }
 
-.notification__icon {
-  width: 42px;
-  flex-shrink: 0;
-}
-
-.notification__body {
-  flex: 1;
-  min-width: 0;
-}
-
 .notification__menu {
   flex-shrink: 0;
   margin: -4px -8px 0 0;
-}
-
-.notification__text {
-  margin: 4px 0 0;
-}
-
-.notification__text a {
-  color: inherit;
-}
-
-.notification__subject {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin-top: 4px;
-  color: inherit;
-  opacity: 0.8;
-  text-decoration: none;
-  white-space: pre-wrap;
 }
 </style>

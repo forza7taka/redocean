@@ -2,6 +2,7 @@
   <div class="page">
     <PageHeader :title="list ? list.name : $t('lists.title')">
       <template v-if="list" #actions>
+        <FeedViewMenu v-if="!modList" :feed-key="feedKey" />
         <v-menu>
           <template #activator="{ props: menuProps }">
             <v-btn v-bind="menuProps" icon="mdi-dots-horizontal" variant="text" :aria-label="$t('post.more')" />
@@ -82,6 +83,7 @@
         :loading="postsLoading"
         :done="postsDone"
         :error="postsError"
+        :view-prefs="viewPrefsForFeed({ type: 'list', value: uri })"
         @load="loadPosts"
         @deleted="(uri) => removePost((i) => i.post.uri === uri)"
       />
@@ -161,6 +163,8 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
 import RichTextView from '@/components/post/RichTextView.vue'
 import FeedList from '@/components/post/FeedList.vue'
+import FeedViewMenu from '@/components/post/FeedViewMenu.vue'
+import { feedViewKey, viewPrefsForFeed } from '@/lib/repostFilter'
 import ListEditDialog from '@/components/lists/ListEditDialog.vue'
 import { useAgent } from '@/lib/agent'
 import { useFeed } from '@/lib/useFeed'
@@ -199,6 +203,8 @@ const busy = ref<'delete' | 'mute' | 'block' | null>(null)
 
 const modList = computed(() => (list.value ? isModList(list.value) : false))
 const isMine = computed(() => list.value?.creator.did === accounts.activeDid)
+// リストのタイムラインのリポスト・引用の切り替え (#104)
+const feedKey = computed(() => (uri.value ? feedViewKey({ type: 'list', value: uri.value }) : null))
 
 const {
   items: posts,

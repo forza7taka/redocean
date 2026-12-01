@@ -100,6 +100,7 @@ import KeyboardShortcuts from '@/components/layout/KeyboardShortcuts.vue'
 import { toastQueue, useToast } from '@/common/toast'
 import { useNotificationPoller } from '@/lib/useNotificationPoller'
 import { useMuteExpiry } from '@/lib/mutes'
+import { useHiddenRepostersSync } from '@/lib/repostFilter'
 import { useScheduledPoster } from '@/lib/useScheduledPosts'
 import { useSettingsSync } from '@/lib/settingsSync'
 import { useAccountsStore } from '@/stores/accounts'
@@ -139,6 +140,7 @@ const accentStyle = computed(() => {
 useNotificationPoller()
 // 期限付きミュートの解除 (redocean を開いている間のみ)
 useMuteExpiry()
+useHiddenRepostersSync()
 // 予約投稿 (タブを開いている間だけ。設定でオフのときは何もしない)
 useScheduledPoster()
 // 設定の同期 (有効なアカウントのみ)

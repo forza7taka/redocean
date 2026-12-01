@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import type { AccountPrefs, AppLocale, Handed, PushPrefs } from '@/types'
 import type { DeckColumn } from '@/lib/deck'
 import { withNote } from '@/lib/profileNotes'
+import { migrateLegacyHiddenReposters } from '@/stores/hiddenReposters'
 import type { ProfileNotes } from '@/lib/profileNotes'
 
 export interface SyncState {
@@ -191,6 +192,14 @@ export const useSettingsStore = defineStore('settings', {
       notificationBlock: true,
       /** メンバーに入れられたスターターパックの公開の表示から、自分を外してもらう (app.bsky.graph.referencelistoptout) */
       starterPackOptOut: true,
+      /** 同じ投稿へのいいね・リポスト (via-repost を含む) の通知を 1 件にまとめる (通知の画面とデッキの通知の列。#114) */
+      notificationGroup: true,
+      /** 通知の画面の「フォロー中の人だけ」のスイッチ (#114) */
+      notificationFollowingOnly: true,
+      /** リスト・カスタムフィードでリポスト・引用を隠す切り替え (Bluesky の feedViewPref) と、人ごとにリポストを隠す (端末に保存) (#104) */
+      repostFilter: true,
+      /** スレッドの通し読み (作者の連投だけを 1 つの文章として読む。スレッド画面の入口) (#167) */
+      threadReader: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -249,6 +258,9 @@ export const useSettingsStore = defineStore('settings', {
   persist: {
     key: 'redocean-settings',
     storage: localStorage,
+    // 以前ここに保存していたリポストを隠す相手 (#104) は redocean-hidden-reposters に移す
+    beforeHydrate: () => migrateLegacyHiddenReposters(),
+    omit: ['hiddenReposters'],
   },
 })
 
@@ -310,6 +322,10 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'externalDetails',
       'threadTopButton',
       'notificationFilter',
+      'notificationGroup',
+      'notificationFollowingOnly',
+      'repostFilter',
+      'threadReader',
     ],
   },
   {

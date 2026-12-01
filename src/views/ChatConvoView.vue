@@ -10,7 +10,7 @@
             <v-list-item
               v-if="isGroup(convo)"
               prepend-icon="mdi-account-group-outline"
-              :title="$t('chat.members')"
+              :title="isGroupOwner(convo, accounts.activeDid) ? $t('chat.group.manage') : $t('chat.members')"
               @click="membersOpen = true"
             />
             <v-list-item
@@ -55,7 +55,12 @@
 
           <p v-if="m.$type === 'chat.bsky.convo.defs#systemMessageView'" class="chat-system">{{ systemText(m) }}</p>
 
-          <div v-else class="chat-row" :class="{ 'chat-row--mine': m.sender.did === accounts.activeDid }">
+          <div
+            v-else
+            class="chat-row"
+            :class="{ 'chat-row--mine': m.sender.did === accounts.activeDid, 'chat-row--highlight': highlightId === m.id }"
+            :data-message-id="m.id"
+          >
             <UserAvatar
               v-if="m.sender.did !== accounts.activeDid"
               :profile="profiles.get(m.sender.did) ?? null"
@@ -63,7 +68,7 @@
               class="chat-row__avatar"
               :class="{ 'chat-row__avatar--hidden': !showSender(i) }"
             />
-            <div class="chat-bubble-wrap">
+            <div class="chat-bubble-wrap" tabindex="-1">
               <span v-if="isGroup(convo) && m.sender.did !== accounts.activeDid && showSender(i)" class="chat-sender">
                 {{ nameOf(m.sender.did) }}
               </span>
@@ -71,6 +76,13 @@
                 {{ $t('chat.deletedMessage') }}
               </div>
               <div v-else class="chat-bubble" :class="{ 'chat-bubble--mine': m.sender.did === accounts.activeDid }">
+                <ChatReplyQuote
+                  v-if="replyOf(m)"
+                  :preview="replyOf(m)!"
+                  :name="replyName(replyOf(m)!)"
+                  :mine="m.sender.did === accounts.activeDid"
+                  @jump="jumpToMessage"
+                />
                 <RichTextView v-if="m.text" :text="m.text" :facets="m.facets" />
                 <template v-if="m.embed && m.embed.$type === 'app.bsky.embed.record#view'">
                   <div v-if="isEmbedGuarded(m)" class="chat-embed-guard">
@@ -121,6 +133,7 @@
                       </v-btn>
                     </div>
                     <v-list density="compact">
+                      <v-list-item v-if="!locked" prepend-icon="mdi-reply" :title="$t('chat.reply')" @click="startReply(m)" />
                       <v-list-item prepend-icon="mdi-content-copy" :title="$t('post.copyText')" @click="copyText(m.text)" />
                       <v-list-item prepend-icon="mdi-delete-outline" :title="$t('chat.deleteForMe')" @click="deleteForMe(m)" />
                     </v-list>
@@ -135,7 +148,15 @@
 
       <form class="chat-composer" @submit.prevent="send">
         <p v-if="locked" class="text-medium-emphasis ma-0 pa-2">{{ $t('chat.locked') }}</p>
-        <template v-else>
+        <div v-if="!locked && replyTarget" class="chat-composer__reply">
+          <v-icon icon="mdi-reply" size="small" aria-hidden="true" />
+          <div class="chat-composer__reply-body">
+            <span class="chat-composer__reply-label">{{ $t('chat.replyingTo', { name: nameOf(replyTarget.sender.did) }) }}</span>
+            <span class="chat-composer__reply-text">{{ excerpt(replyTarget.text) || $t('chat.replyEmbedOnly') }}</span>
+          </div>
+          <v-btn icon="mdi-close" size="small" variant="text" :aria-label="$t('chat.cancelReply')" @click="cancelReply" />
+        </div>
+        <div v-if="!locked" class="chat-composer__row">
           <label :for="inputId" class="sr-only">{{ $t('chat.messageLabel') }}</label>
           <v-textarea
             :id="inputId"
@@ -160,7 +181,7 @@
             :disabled="!canSend"
             :aria-label="$t('chat.send')"
           />
-        </template>
+        </div>
       </form>
     </template>
 
@@ -174,32 +195,12 @@
       </v-card>
     </v-dialog>
 
-    <v-dialog v-model="membersOpen" max-width="420" scrollable>
-      <v-card :title="$t('chat.members')">
-        <v-card-text>
-          <v-list v-if="convo">
-            <v-list-item
-              v-for="m in convo.members"
-              :key="m.did"
-              :title="m.displayName || m.handle"
-              :subtitle="`@${m.handle}`"
-              :to="profileRoute(m.handle)"
-            >
-              <template #prepend><UserAvatar :profile="m" :size="36" :link="false" class="mr-3" /></template>
-            </v-list-item>
-          </v-list>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="membersOpen = false">{{ $t('common.close') }}</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <GroupMembersDialog v-if="convo && isGroup(convo)" v-model="membersOpen" :convo="convo" @updated="onGroupUpdated" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onActivated, onDeactivated, onMounted, ref, useId } from 'vue'
+import { computed, nextTick, onActivated, onDeactivated, onMounted, ref, useId, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useClipboard, useDocumentVisibility, useIntervalFn } from '@vueuse/core'
@@ -210,19 +211,26 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 import RichTextView from '@/components/post/RichTextView.vue'
 import PostEmbed from '@/components/post/PostEmbed.vue'
 import EmojiAutocomplete from '@/components/post/EmojiAutocomplete.vue'
+import ChatReplyQuote from '@/components/chat/ChatReplyQuote.vue'
+import GroupMembersDialog from '@/components/chat/GroupMembersDialog.vue'
 import { useAgent } from '@/lib/agent'
 import {
+  buildMessageInput,
+  canReplyTo,
   convoTitle,
+  excerpt,
   groupInfo,
   isGroup,
+  isGroupOwner,
   MAX_MESSAGE_GRAPHEMES,
   mustLockBeforeLeave,
   otherMembers,
   QUICK_REACTIONS,
+  replyPreview,
   shouldGuardChatEmbed,
   useChatAgent,
 } from '@/lib/chat'
-import type { ChatItem, ChatMember, ConvoView, MessageView } from '@/lib/chat'
+import type { ChatItem, ChatMember, ConvoView, MessageView, ReplyPreview } from '@/lib/chat'
 import { paramString, profileRoute } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
@@ -233,6 +241,8 @@ import { formatFullDate } from '@/lib/format'
 import { asError } from '@/types'
 
 const POLL_INTERVAL = 5000
+/** 返信先へ移動するとき、見つからなければ古いメッセージを何ページまで読み込むか (#178) */
+const MAX_JUMP_PAGES = 5
 
 const route = useRoute()
 const router = useRouter()
@@ -347,20 +357,32 @@ async function load() {
   }
 }
 
-async function loadOlder() {
-  if (!cursor.value) return
-  loadingOlder.value = true
-  try {
-    const { data } = await useChatAgent().chat.bsky.convo.getMessages({ convoId, limit: 50, cursor: cursor.value })
-    rememberProfiles(data.relatedProfiles)
-    const known = new Set(messages.value.map((m) => m.id))
-    messages.value = [...normalize(data.messages).filter((m) => !known.has(m.id)), ...messages.value]
-    cursor.value = data.cursor
-  } catch (e) {
-    catchError(e)
-  } finally {
-    loadingOlder.value = false
-  }
+// 読み込み中の古いメッセージ (重ねて呼ばれたら同じ読み込みを待つ)
+let olderPromise: Promise<boolean> | null = null
+
+/** 古いメッセージを 1 ページ読み込む。読み込めたら true、失敗・続きがなければ false */
+function loadOlder(): Promise<boolean> {
+  if (olderPromise) return olderPromise
+  if (!cursor.value) return Promise.resolve(false)
+  const from = cursor.value
+  olderPromise = (async () => {
+    loadingOlder.value = true
+    try {
+      const { data } = await useChatAgent().chat.bsky.convo.getMessages({ convoId, limit: 50, cursor: from })
+      rememberProfiles(data.relatedProfiles)
+      const known = new Set(messages.value.map((m) => m.id))
+      messages.value = [...normalize(data.messages).filter((m) => !known.has(m.id)), ...messages.value]
+      cursor.value = data.cursor
+      return true
+    } catch (e) {
+      catchError(e)
+      return false
+    } finally {
+      loadingOlder.value = false
+      olderPromise = null
+    }
+  })()
+  return olderPromise
 }
 
 /** 定期的に最新のメッセージを取得する (表示中のみ) */
@@ -402,22 +424,107 @@ function onEnter(e: KeyboardEvent) {
   send()
 }
 
+// ---- 返信 (#178) ----
+const replyTarget = ref<MessageView | null>(null)
+const highlightId = ref<string | null>(null)
+let highlightTimer: ReturnType<typeof setTimeout> | undefined
+let jumping = false
+
+const replyOf = (m: MessageView) => replyPreview(m.replyTo)
+function replyName(p: ReplyPreview): string | null {
+  return p.kind === 'message' ? nameOf(p.senderDid) : null
+}
+
+function focusInput() {
+  // メニューが閉じてフォーカスを戻し終えてから入力欄へ移す
+  setTimeout(() => document.getElementById(inputId)?.focus(), 50)
+}
+
+function startReply(m: MessageView) {
+  if (locked.value || !canReplyTo(m)) return
+  replyTarget.value = m
+  focusInput()
+}
+
+function cancelReply() {
+  replyTarget.value = null
+  focusInput()
+}
+
+// 返信先が自分の画面から削除された・削除済みに変わったときは、返信をやめる
+watch(
+  () => replyTarget.value && messages.value.find((x) => x.id === replyTarget.value?.id)?.$type,
+  (type) => {
+    if (replyTarget.value && type !== 'chat.bsky.convo.defs#messageView') replyTarget.value = null
+  },
+)
+
+function findMessageEl(id: string): HTMLElement | null {
+  const row = document.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(id)}"]`)
+  return row?.querySelector<HTMLElement>('.chat-bubble-wrap') ?? null
+}
+
+/** 返信先のメッセージへ移動する。読み込んでいなければ古いメッセージを少しずつ読み込んで探す */
+async function jumpToMessage(id: string) {
+  if (jumping) return
+  jumping = true
+  try {
+    let el = findMessageEl(id)
+    let pages = 0
+    while (!el && cursor.value && pages < MAX_JUMP_PAGES) {
+      // 利用者が押した読み込みの途中なら、それを待つ (回数には数えない)
+      const ownLoad = !olderPromise
+      if (!(await loadOlder())) return // 失敗はトーストで知らせ済み。続けて読まない
+      if (ownLoad) pages++
+      await nextTick()
+      el = findMessageEl(id)
+    }
+    if (!el) {
+      toast.info(t('chat.replyNotFound'))
+      return
+    }
+    el.scrollIntoView({ block: 'center' })
+    el.focus({ preventScroll: true })
+    highlightId.value = id
+    clearTimeout(highlightTimer)
+    highlightTimer = setTimeout(() => (highlightId.value = null), 2000)
+  } finally {
+    jumping = false
+  }
+}
+
 async function send() {
   if (!canSend.value) return
   sending.value = true
+  // 送信中に返信先を変えられても、押したときの返信先で送る
+  const target = replyTarget.value
   try {
     const rt = new RichText({ text: text.value.trim() })
     // メンション・リンク・ハッシュタグを facets にする (メンションは DID に解決)
     await rt.detectFacets(useAgent())
-    const { data } = await useChatAgent().chat.bsky.convo.sendMessage({ convoId, message: { text: rt.text, facets: rt.facets } })
-    merge([{ ...data, $type: 'chat.bsky.convo.defs#messageView' }])
+    const message = buildMessageInput(rt.text, rt.facets, target?.id)
+    const { data } = await useChatAgent().chat.bsky.convo.sendMessage({ convoId, message })
+    // 返信先の表示はサーバの返す replyTo を使う。なければ選んだメッセージで補う (入れ子の返信先・リアクションは除く)
+    let replyTo = data.replyTo
+    if (!replyTo && target) {
+      const { id, rev, text: parentText, facets, embed, sender, sentAt } = target
+      replyTo = { id, rev, text: parentText, facets, embed, sender, sentAt, $type: 'chat.bsky.convo.defs#messageView' }
+    }
+    merge([{ ...data, replyTo, $type: 'chat.bsky.convo.defs#messageView' }])
     text.value = ''
+    if (target && replyTarget.value?.id === target.id) replyTarget.value = null
     // メッセージを送ると、リクエストは承認済みになる
     if (convo.value?.status === 'request') convo.value = { ...convo.value, status: 'accepted' }
     scrollToBottom()
   } catch (e) {
     const err = asError(e)
-    toast.error(err.error === 'ConvoLocked' ? t('chat.locked') : (err.message ?? String(e)))
+    if (err.error === 'ReplyTargetNotFound') {
+      // 返信先が消された・会話にない: 返信をやめ、本文は残してもう一度送れるようにする
+      if (target && replyTarget.value?.id === target.id) replyTarget.value = null
+      toast.error(t('chat.replyTargetNotFound'))
+    } else {
+      toast.error(err.error === 'ConvoLocked' ? t('chat.locked') : (err.message ?? String(e)))
+    }
   } finally {
     sending.value = false
   }
@@ -481,6 +588,13 @@ async function leave() {
   } finally {
     busy.value = false
   }
+}
+
+/** グループの管理 (#205) の結果を反映する (名前・ロック・メンバー数) */
+function onGroupUpdated(c: ConvoView) {
+  if (c.id !== convoId) return
+  convo.value = c
+  rememberProfiles(c.members)
 }
 
 async function toggleMute() {
@@ -707,11 +821,56 @@ const formatTime = (iso: string) => new Intl.DateTimeFormat(locale.value, { time
   position: sticky;
   bottom: var(--v-layout-bottom, 0);
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
   padding: 8px 12px;
   background: var(--color-neutral-white);
   border-top: 1px solid var(--dads-divider);
+}
+
+.chat-composer__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.chat-composer__reply {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0 2px 8px;
+  border-left: 3px solid var(--dads-key);
+  min-width: 0;
+}
+
+.chat-composer__reply-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--font-size-14);
+}
+
+.chat-composer__reply-label {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.chat-composer__reply-text {
+  overflow: hidden;
+  color: var(--dads-text-sub);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-row--highlight .chat-bubble {
+  outline: 3px solid var(--dads-focus);
+  outline-offset: 2px;
+}
+
+.chat-bubble-wrap:focus-visible {
+  outline: 2px solid var(--dads-key);
+  outline-offset: 2px;
 }
 
 .chat-composer__input {
