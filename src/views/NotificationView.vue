@@ -48,20 +48,24 @@
               />
             </template>
             <v-list density="compact">
-              <v-list-item prepend-icon="mdi-volume-off" :title="$t('profile.mute')" @click="moderation[g.key]?.mute()" />
-              <v-list-item prepend-icon="mdi-account-cancel" :title="$t('profile.block')" @click="moderation[g.key]?.block()" />
+              <v-list-item prepend-icon="mdi-volume-off" :title="$t('profile.mute')" @click="moderate(g.latest.author, 'mute')" />
+              <v-list-item prepend-icon="mdi-account-cancel" :title="$t('profile.block')" @click="moderate(g.latest.author, 'block')" />
             </v-list>
           </v-menu>
-          <AuthorModeration :ref="(el) => setModeration(g.key, el)" :author="g.latest.author" @hidden="hide" />
         </template>
       </NotificationGroupItem>
     </template>
     <InfiniteLoader :loading="loading" :done="done" :error="error" :empty="groups.length === 0" @load="loadMore" />
+    <!--
+      ミュート・ブロックのダイアログは一覧の外に 1 つだけ置く (#109・#114)。
+      続きのページでまとまりに人が加わってメニューが消えても、開いているダイアログは消えない
+    -->
+    <AuthorModeration v-if="moderationTarget" ref="moderation" :author="moderationTarget" @hidden="hide" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onActivated, onMounted, reactive, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import PageHeader from '@/components/common/PageHeader.vue'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
@@ -151,12 +155,16 @@ function hide(did: string) {
   hidden.add(did)
 }
 
-// 通知ごとのミュート・ブロックのダイアログ (#109)
+// 通知の相手のミュート・ブロックのダイアログ (#109)。一覧の外に 1 つだけ置き、対象の人を渡して開く
 type Moderation = InstanceType<typeof AuthorModeration>
-const moderation: Record<string, Moderation | undefined> = {}
-function setModeration(key: string, el: unknown) {
-  if (el) moderation[key] = el as Moderation
-  else delete moderation[key]
+type Author = Notification['author']
+const moderation = ref<Moderation | null>(null)
+const moderationTarget = ref<Author | null>(null)
+async function moderate(author: Author, action: 'mute' | 'block') {
+  moderationTarget.value = author
+  // 対象を差し替えたダイアログが描画されてから開く
+  await nextTick()
+  moderation.value?.[action]()
 }
 
 async function markSeen() {
