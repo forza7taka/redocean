@@ -560,6 +560,8 @@ const es: Messages = {
         'Elegir con qué cuenta publicar en el editor (no cambia la cuenta que estás viendo; requiere dos o más cuentas con sesión iniciada)',
       actAsOtherAccount:
         'Dar me gusta o republicar con tus otras cuentas con sesión iniciada desde el menú de la publicación (no cambia la cuenta que estás viendo)',
+      allAccountNotifications:
+        'Ver juntas las notificaciones de todas las cuentas con sesión iniciada ("Todas las cuentas" en la pantalla de notificaciones, con los no leídos de cada cuenta)',
     },
     locale: 'Idioma de la interfaz',
     localeAuto: 'Usar el ajuste del dispositivo',
@@ -1145,6 +1147,22 @@ const es: Messages = {
       unavailable: 'Esta cuenta no puede ver esta publicación (eliminada, bloqueada, etc.).',
       loadFailed: 'No se pudo cargar',
       retry: "Reintentar con {'@'}{handle}",
+    },
+    notifications: {
+      title: 'Notificaciones de todas las cuentas',
+      open: 'Todas las cuentas',
+      accountsLabel: 'No leídas por cuenta',
+      unread: '{n} sin leer',
+      noUnread: 'Nada sin leer',
+      failed: 'No se pudieron cargar las notificaciones',
+      retry: "Reintentar las notificaciones de {'@'}{handle}",
+      forAccount: "Para {'@'}{handle}",
+      markAllSeen: 'Marcar todo como leído',
+      markedAllSeen: 'Se marcaron como leídas las notificaciones de todas las cuentas',
+      markFailed: "No se pudieron marcar como leídas las notificaciones de {'@'}{handle}",
+      needTwo: 'Disponible cuando hay dos o más cuentas con sesión iniciada.',
+      off: 'Esta función está desactivada en los ajustes.',
+      note: 'A diferencia de la pantalla de notificaciones, abrir esta no las marca como leídas.',
     },
   },
 }

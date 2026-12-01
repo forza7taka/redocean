@@ -547,6 +547,8 @@ const ptBr: Messages = {
       composeAsAccount:
         'Escolher com qual conta postar no editor (não troca a conta que você está vendo; requer duas ou mais contas conectadas)',
       actAsOtherAccount: 'Curtir ou repostar com suas outras contas conectadas pelo menu do post (não troca a conta que você está vendo)',
+      allAccountNotifications:
+        'Ver juntas as notificações de todas as contas conectadas ("Todas as contas" na tela de notificações, com não lidas por conta)',
     },
     locale: 'Idioma de exibição',
     localeAuto: 'Usar a configuração do dispositivo',
@@ -1130,6 +1132,22 @@ const ptBr: Messages = {
       unavailable: 'Esta conta não consegue ver este post (excluído, bloqueado etc.).',
       loadFailed: 'Não foi possível carregar',
       retry: "Tentar novamente com {'@'}{handle}",
+    },
+    notifications: {
+      title: 'Notificações de todas as contas',
+      open: 'Todas as contas',
+      accountsLabel: 'Não lidas por conta',
+      unread: '{n} não lidas',
+      noUnread: 'Nada não lido',
+      failed: 'Não foi possível carregar as notificações',
+      retry: "Tentar novamente as notificações de {'@'}{handle}",
+      forAccount: "Para {'@'}{handle}",
+      markAllSeen: 'Marcar tudo como lido',
+      markedAllSeen: 'As notificações de todas as contas foram marcadas como lidas',
+      markFailed: "Não foi possível marcar como lidas as notificações de {'@'}{handle}",
+      needTwo: 'Disponível quando há duas ou mais contas conectadas.',
+      off: 'Este recurso está desativado nas configurações.',
+      note: 'Diferente da tela de notificações, abrir esta não as marca como lidas.',
     },
   },
 }

@@ -547,6 +547,8 @@ const en: Messages = {
         'Choose which account to post from in the composer (does not switch the account you are viewing; needs two or more signed-in accounts)',
       actAsOtherAccount:
         'Like or repost from your other signed-in accounts via the post menu (does not switch the account you are viewing)',
+      allAccountNotifications:
+        'See notifications from all signed-in accounts together ("All accounts" on the notifications screen, with unread counts per account)',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -1126,6 +1128,22 @@ const en: Messages = {
       unavailable: "This account can't see this post (deleted, blocked, etc.).",
       loadFailed: "Couldn't load",
       retry: "Retry loading {'@'}{handle}",
+    },
+    notifications: {
+      title: 'Notifications from all accounts',
+      open: 'All accounts',
+      accountsLabel: 'Unread by account',
+      unread: '{n} unread',
+      noUnread: 'No unread',
+      failed: "Couldn't load notifications",
+      retry: "Retry loading notifications for {'@'}{handle}",
+      forAccount: "To {'@'}{handle}",
+      markAllSeen: 'Mark all as read',
+      markedAllSeen: 'Marked notifications from all accounts as read',
+      markFailed: "Couldn't mark notifications for {'@'}{handle} as read",
+      needTwo: 'Available when two or more accounts are signed in.',
+      off: 'This feature is turned off in settings.',
+      note: 'Unlike the notifications screen, opening this does not mark them as read.',
     },
   },
 }

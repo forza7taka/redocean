@@ -195,6 +195,8 @@ export const useSettingsStore = defineStore('settings', {
       composeAsAccount: true,
       /** 投稿のメニューから、ほかのログイン中のアカウントでいいね・リポストする (表示中のアカウントは切り替えない) */
       actAsOtherAccount: true,
+      /** ログイン中の全アカウントの通知をまとめて見る (通知の画面の「すべてのアカウント」。アカウントごとの未読の数も出す) */
+      allAccountNotifications: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -316,6 +318,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'externalDetails',
       'threadTopButton',
       'notificationFilter',
+      'allAccountNotifications',
     ],
   },
   {

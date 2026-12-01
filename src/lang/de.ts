@@ -556,6 +556,8 @@ const de: Messages = {
         'Im Beitragsfenster auswählen, mit welchem Konto gepostet wird (das angezeigte Konto wird nicht gewechselt; mindestens zwei angemeldete Konten nötig)',
       actAsOtherAccount:
         'Über das Beitragsmenü mit deinen anderen angemeldeten Konten liken oder reposten (das angezeigte Konto wird nicht gewechselt)',
+      allAccountNotifications:
+        'Mitteilungen aller angemeldeten Konten gemeinsam ansehen („Alle Konten“ im Mitteilungsbildschirm, mit ungelesenen Mitteilungen je Konto)',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -1143,6 +1145,22 @@ const de: Messages = {
       unavailable: 'Dieses Konto kann diesen Beitrag nicht sehen (gelöscht, blockiert usw.).',
       loadFailed: 'Konnte nicht geladen werden',
       retry: "Erneut versuchen für {'@'}{handle}",
+    },
+    notifications: {
+      title: 'Mitteilungen aller Konten',
+      open: 'Alle Konten',
+      accountsLabel: 'Ungelesen je Konto',
+      unread: '{n} ungelesen',
+      noUnread: 'Nichts ungelesen',
+      failed: 'Mitteilungen konnten nicht geladen werden',
+      retry: "Erneut versuchen: Mitteilungen für {'@'}{handle}",
+      forAccount: "An {'@'}{handle}",
+      markAllSeen: 'Alle als gelesen markieren',
+      markedAllSeen: 'Mitteilungen aller Konten als gelesen markiert',
+      markFailed: "Mitteilungen für {'@'}{handle} konnten nicht als gelesen markiert werden",
+      needTwo: 'Verfügbar, wenn mindestens zwei Konten angemeldet sind.',
+      off: 'Diese Funktion ist in den Einstellungen ausgeschaltet.',
+      note: 'Anders als im Mitteilungsbildschirm werden sie durch das Öffnen nicht als gelesen markiert.',
     },
   },
 }

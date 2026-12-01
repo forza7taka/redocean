@@ -122,6 +122,7 @@ const cachedViews = [
   'HomeView',
   'ProfileView',
   'NotificationView',
+  'AllNotificationsView',
   'FeedView',
   'ActorListView',
   'SearchView',

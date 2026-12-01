@@ -544,6 +544,8 @@ const ja = {
       composeAsAccount:
         '投稿画面で、投稿するアカウントを選ぶ（表示中のアカウントは切り替えません。ログイン中のアカウントが 2 つ以上のとき）',
       actAsOtherAccount: '投稿のメニューから、ほかのログイン中のアカウントでいいね・リポストする（表示中のアカウントは切り替えません）',
+      allAccountNotifications:
+        'ログイン中の全アカウントの通知をまとめて見る（通知の画面の「すべてのアカウント」。アカウントごとの未読の数も表示）',
     },
     locale: '表示言語',
     localeAuto: '端末の設定に合わせる',
@@ -1122,6 +1124,22 @@ const ja = {
       unavailable: 'このアカウントでは、この投稿を表示できません（削除・ブロックなど）。',
       loadFailed: '読み込めませんでした',
       retry: "{'@'}{handle} の状態を再読み込み",
+    },
+    notifications: {
+      title: 'すべてのアカウントの通知',
+      open: 'すべてのアカウント',
+      accountsLabel: 'アカウントごとの未読',
+      unread: '未読 {n}',
+      noUnread: '未読なし',
+      failed: '通知を取得できませんでした',
+      retry: "{'@'}{handle} の通知を再読み込み",
+      forAccount: "{'@'}{handle} 宛て",
+      markAllSeen: 'すべて既読にする',
+      markedAllSeen: 'すべてのアカウントの通知を既読にしました',
+      markFailed: "{'@'}{handle} の通知を既読にできませんでした",
+      needTwo: 'ログイン中のアカウントが 2 つ以上のときに使えます。',
+      off: 'この機能は設定でオフになっています。',
+      note: '通知の画面と違い、開いただけでは既読になりません。',
     },
   },
 }

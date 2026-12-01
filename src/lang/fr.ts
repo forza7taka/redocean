@@ -557,6 +557,8 @@ const fr: Messages = {
       composeAsAccount:
         'Choisir le compte qui publie dans l’éditeur (ne change pas le compte affiché ; nécessite au moins deux comptes connectés)',
       actAsOtherAccount: 'Aimer ou republier avec vos autres comptes connectés depuis le menu du message (ne change pas le compte affiché)',
+      allAccountNotifications:
+        'Voir ensemble les notifications de tous les comptes connectés (« Tous les comptes » sur l’écran des notifications, avec les non lues par compte)',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -1144,6 +1146,22 @@ const fr: Messages = {
       unavailable: 'Ce compte ne peut pas voir ce message (supprimé, bloqué, etc.).',
       loadFailed: 'Chargement impossible',
       retry: "Réessayer pour {'@'}{handle}",
+    },
+    notifications: {
+      title: 'Notifications de tous les comptes',
+      open: 'Tous les comptes',
+      accountsLabel: 'Non lues par compte',
+      unread: '{n} non lues',
+      noUnread: 'Rien de non lu',
+      failed: 'Impossible de charger les notifications',
+      retry: "Réessayer les notifications de {'@'}{handle}",
+      forAccount: "Pour {'@'}{handle}",
+      markAllSeen: 'Tout marquer comme lu',
+      markedAllSeen: 'Notifications de tous les comptes marquées comme lues',
+      markFailed: "Impossible de marquer comme lues les notifications de {'@'}{handle}",
+      needTwo: 'Disponible lorsque au moins deux comptes sont connectés.',
+      off: 'Cette fonction est désactivée dans les réglages.',
+      note: 'Contrairement à l’écran des notifications, l’ouvrir ne les marque pas comme lues.',
     },
   },
 }
