@@ -39,6 +39,25 @@ async function login(browser, { width = 1280, height = 900, mobile = false, csp 
   return { ctx, page, errors }
 }
 
+/**
+ * 2 つ目のアカウント (atproto.com) でもログインし、表示中のアカウントを自分 (bsky.app) に戻す (#106・#177・#103)。
+ * ログインの画面からアカウントを足すと、足したアカウントが表示中になるため
+ */
+async function addSecondAccount(page) {
+  await page.goto(BASE + '/?redirect=%2Fhome')
+  await page.getByLabel('ハンドルまたはメールアドレス').fill('atproto.com')
+  await page.getByLabel('アプリパスワード').fill('abcd-efgh-ijkl-mnop')
+  await page.getByText('詳細設定（独自サーバ）').click()
+  await page.getByRole('combobox', { name: 'サーバ（PDS）' }).fill('https://mock.pds.test')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'ログイン', exact: true }).click()
+  await page.waitForURL('**/home')
+  await page.goto(BASE + '/?redirect=%2Fhome')
+  await page.locator('.account-list .v-list-item').filter({ hasText: '@bsky.app' }).click()
+  await page.waitForURL((u) => u.pathname !== '/')
+  await page.waitForTimeout(1000)
+}
+
 /** WCAG 2.2 AA の違反を返す (0 件が目標) */
 async function audit(page) {
   await page.addScriptTag({ content: axeSrc })
@@ -50,4 +69,4 @@ async function audit(page) {
   )
 }
 
-module.exports = { BASE, OUT, login, audit }
+module.exports = { BASE, OUT, login, addSecondAccount, audit }

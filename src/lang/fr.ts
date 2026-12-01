@@ -554,6 +554,8 @@ const fr: Messages = {
       notificationBlock: 'Masquer ou bloquer directement depuis les notifications (menu de la notification)',
       notificationFilter: 'Onglets pour filtrer les notifications par type (réponses et citations, mentions, abonnements, …)',
       starterPackOptOut: 'Demander à être retiré de l’affichage public des kits de démarrage (si l’on vous y a ajouté)',
+      composeAsAccount:
+        'Choisir le compte qui publie dans l’éditeur (ne change pas le compte affiché ; nécessite au moins deux comptes connectés)',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -1106,6 +1108,26 @@ const fr: Messages = {
         'L’enregistrement de la demande sera supprimé. Vous pourrez de nouveau apparaître dans l’affichage public de ce kit de démarrage.',
       undoConfirm: 'Annuler la demande',
       undone: 'Demande annulée',
+    },
+  },
+  multiAccount: {
+    compose: {
+      label: 'Publier en tant que',
+      button: "Publier en tant que {'@'}{handle} (changer)",
+      asOther: "Vous publierez en tant que {'@'}{handle}, et non avec le compte affiché ({'@'}{active}).",
+      otherLimits: 'Les brouillons et les publications programmées ne sont disponibles que pour le compte affiché.',
+      videoLocked: 'Impossible de changer de compte tant qu’une vidéo est jointe (retirez la vidéo pour le changer).',
+      gone: 'Le compte choisi n’est pas connecté. Choisissez de nouveau le compte qui publie.',
+      useActive: 'Publier avec le compte affiché',
+      loading: 'Chargement du message cité ou auquel vous répondez et des réglages par défaut du compte choisi',
+      sentAs: "Publié en tant que {'@'}{handle}",
+      notSignedIn: "{'@'}{handle} n’est pas connecté. Reconnectez-vous.",
+      continueOther: "La suite ne peut être publiée qu’avec le compte qui a publié le début ({'@'}{handle}).",
+      target: {
+        notFound: 'Ce compte ne peut pas voir le message auquel vous répondez ou que vous citez (supprimé, bloqué, etc.).',
+        replyDisabled: 'Ce compte ne peut pas répondre à ce message (l’auteur limite les réponses).',
+        quoteDisabled: 'Ce message ne peut pas être cité (l’auteur limite les citations).',
+      },
     },
   },
 }

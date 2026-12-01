@@ -191,6 +191,8 @@ export const useSettingsStore = defineStore('settings', {
       notificationBlock: true,
       /** メンバーに入れられたスターターパックの公開の表示から、自分を外してもらう (app.bsky.graph.referencelistoptout) */
       starterPackOptOut: true,
+      /** 投稿画面で、投稿するアカウントを選ぶ (表示中のアカウントは切り替えない。ログイン中のアカウントが 2 つ以上のとき) */
+      composeAsAccount: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -287,6 +289,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'altFromMetadata',
       'galleryPost',
       'threadCompose',
+      'composeAsAccount',
     ],
   },
   {

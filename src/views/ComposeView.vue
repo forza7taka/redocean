@@ -7,7 +7,7 @@
             variant="text"
             :aria-label="$t('drafts.open')"
             prepend-icon="mdi-file-document-edit-outline"
-            :disabled="Boolean(continueFrom)"
+            :disabled="Boolean(continueFrom) || postingAsOther"
             @click="openDrafts"
           >
             <span class="d-none d-sm-inline">{{ $t('drafts.open') }}</span>
@@ -24,7 +24,7 @@
     </div>
 
     <div class="compose">
-      <UserAvatar :profile="accounts.active" :size="42" :link="false" />
+      <UserAvatar :profile="posterAccount ?? accounts.active" :size="42" :link="false" />
       <div
         class="compose__main"
         :class="{ 'compose__main--drop': dragging }"
@@ -34,6 +34,38 @@
         @dragleave="onDragLeave"
         @drop="onDrop"
       >
+        <!-- 投稿するアカウント (#106)。表示中のアカウントと違うときは、はっきり示す -->
+        <template v-if="settings.features.composeAsAccount">
+          <ComposeAccountPicker
+            v-if="multi"
+            :model-value="posterDid"
+            :disabled="sending || Boolean(continueFrom) || Boolean(video)"
+            @update:model-value="postAsDid = $event"
+          />
+          <p v-if="multi && video" class="compose__hint text-body-small mt-0 mb-2">{{ $t('multiAccount.compose.videoLocked') }}</p>
+          <v-alert v-if="!posterSignedIn" type="error" variant="tonal" density="compact" class="mb-3" role="alert">
+            {{ $t('multiAccount.compose.gone') }}
+            <div v-if="postAsDid && accounts.isLoggedIn" class="mt-1">
+              <v-btn size="small" variant="outlined" :disabled="sending" @click="postAsDid = null">
+                {{ $t('multiAccount.compose.useActive') }}
+              </v-btn>
+            </div>
+          </v-alert>
+          <v-alert v-else-if="postingAsOther" type="info" variant="tonal" density="compact" class="mb-3 compose__as-other">
+            <strong>{{ $t('multiAccount.compose.asOther', { handle: posterAccount?.handle, active: accounts.active?.handle }) }}</strong>
+            <span class="d-block text-body-small mt-1">{{ $t('multiAccount.compose.otherLimits') }}</span>
+          </v-alert>
+        </template>
+        <v-alert v-if="continueMismatch" type="error" variant="tonal" density="compact" class="mb-3" role="alert">
+          {{ $t('multiAccount.compose.continueOther', { handle: continueAccount?.handle ?? '?' }) }}
+        </v-alert>
+        <v-alert v-if="targetIssue" type="error" variant="tonal" density="compact" class="mb-3" role="alert">
+          {{ $t(`multiAccount.compose.target.${targetIssue}`) }}
+        </v-alert>
+        <p v-if="accountLoading" class="compose__hint text-body-small mt-0 mb-2" role="status">
+          <v-progress-circular indeterminate size="14" width="2" />
+          <span>{{ $t('multiAccount.compose.loading') }}</span>
+        </p>
         <!-- 途中で失敗したとき。トーストは投稿ボタンに重なるため、画面の中で知らせる (#127) -->
         <v-alert v-if="continueFrom" type="warning" variant="tonal" density="compact" class="mb-3" role="alert">
           {{ $t('composeThread.partial', { n: postedCount }) }}
@@ -300,7 +332,7 @@
             size="small"
             prepend-icon="mdi-content-save-outline"
             :loading="savingDraft"
-            :disabled="!text.trim() || sendingFollowUps.length > 0 || Boolean(continueFrom)"
+            :disabled="!text.trim() || sendingFollowUps.length > 0 || Boolean(continueFrom) || postingAsOther"
             @click="saveAsDraft"
           >
             {{ $t('drafts.save') }}
@@ -310,6 +342,7 @@
             variant="text"
             size="small"
             prepend-icon="mdi-clock-outline"
+            :disabled="postingAsOther"
             @click="openSchedule"
           >
             {{
@@ -451,7 +484,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId, nextTick } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useFileDialog } from '@vueuse/core'
@@ -461,6 +494,7 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 import PostItem from '@/components/post/PostItem.vue'
 import InteractionSettingsDialog from '@/components/post/InteractionSettingsDialog.vue'
 import EmojiAutocomplete from '@/components/post/EmojiAutocomplete.vue'
+import ComposeAccountPicker from '@/components/post/ComposeAccountPicker.vue'
 import { applyInteractionSettings, DEFAULT_INTERACTION, interactionFromPrefs } from '@/lib/postGates'
 import { followUpTexts, MAX_FOLLOW_UPS, postFollowUps, threadNumbers, withThreadNumber } from '@/lib/threadCompose'
 import type { ThreadPosition } from '@/lib/threadCompose'
@@ -471,7 +505,8 @@ import { deleteDraft, fromDraft, listDrafts, saveDraft } from '@/lib/drafts'
 import type { DraftView } from '@/lib/drafts'
 import { formatDate } from '@/lib/format'
 import { useBskyStore } from '@/stores/bsky'
-import { resolvePds, useAgent } from '@/lib/agent'
+import { agentFor, NotSignedInError, resolvePds } from '@/lib/agent'
+import { hasMultipleAccounts, replaceIfDefault, targetProblem } from '@/lib/multiAccount'
 import { imageEmbedOf, prepareImage, MAX_GALLERY_IMAGES, MAX_IMAGES } from '@/lib/image'
 import { descriptionFromFile } from '@/lib/imageDescription'
 import { buildVideoEmbed, checkVideo, isGif, MAX_VIDEO_ALT, readVideoMeta, uploadVideo, VIDEO_TYPES, VideoUploadError } from '@/lib/video'
@@ -486,14 +521,14 @@ import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 import { notifyPosted } from '@/lib/feedSignals'
-import { asError } from '@/types'
+import { asError, isSignedIn } from '@/types'
 import { useToast } from '@/common/toast'
 import { paramString } from '@/lib/uri'
 import { composeIntentText } from '@/lib/intent'
 import { recordOf } from '@/lib/post'
 import type { PostRecord } from '@/lib/post'
 import { AtpAgent } from '@atproto/api'
-import type { $Typed, AppBskyEmbedGallery, AppBskyEmbedImages, AppBskyEmbedVideo, BlobRef } from '@atproto/api'
+import type { $Typed, Agent, AppBskyEmbedGallery, AppBskyEmbedImages, AppBskyEmbedVideo, BlobRef } from '@atproto/api'
 import type { PostView } from '@/types'
 import { IS_ANDROID_APP } from '@/lib/platform'
 
@@ -522,13 +557,98 @@ interface DraftImage {
 }
 
 const images = ref<DraftImage[]>([])
-const langs = ref([...settings.prefsFor(accounts.activeDid).postLangs].filter(Boolean).slice(0, 3))
+/** アカウントの投稿言語の既定 (アカウントごとの設定。最大 3 件) */
+const defaultLangs = (did: string | null) => [...settings.prefsFor(did).postLangs].filter(Boolean).slice(0, 3)
+const langs = ref(defaultLangs(accounts.activeDid))
 const target = ref<PostView | null>(null)
 const sending = ref(false)
 // 返信・引用の設定 (Bluesky の「投稿の既定設定」を初期値にする)
 const interaction = ref<InteractionSettings>(
   bsky.prefs ? interactionFromPrefs(bsky.prefs.postInteractionSettings) : { ...DEFAULT_INTERACTION },
 )
+
+// ---- 投稿するアカウント (#106)。表示中のアカウントは切り替えず、選んだアカウントの Agent で投稿する ----
+/** 選んだアカウント (null は表示中のアカウントに合わせる) */
+const postAsDid = ref<string | null>(null)
+/** 選ぶ入口を出すか (ログイン中のアカウントが 2 つ以上) */
+const multi = computed(() => settings.features.composeAsAccount && hasMultipleAccounts(accounts.accounts))
+// 選んだアカウントがログアウト・削除されても、表示中のアカウントに黙って戻さない (別のアカウントで投稿してしまわないように)
+const posterDid = computed(() => (settings.features.composeAsAccount && postAsDid.value) || accounts.activeDid)
+const posterAccount = computed(() => accounts.accounts.find((a) => a.did === posterDid.value) ?? null)
+const posterSignedIn = computed(() => isSignedIn(posterAccount.value))
+const postingAsOther = computed(() => Boolean(posterDid.value) && posterDid.value !== accounts.activeDid)
+/** 返信・引用先の投稿 URI (KeepAlive のため setup で 1 回だけ読む) */
+const targetUri = mode === 'post' ? '' : paramString(route.params.uri)
+/** 返信・引用先を取得したアカウント (投稿するアカウントで取り直すまで投稿させない) */
+const targetFor = ref<string | null>(null)
+const accountLoading = ref(false)
+// いまの既定値 (利用者が変えていなければ、アカウントを替えたときに新しいアカウントの既定値にする)
+let langsDefault = [...langs.value]
+let interactionDefault: InteractionSettings = { ...interaction.value, rules: [...interaction.value.rules] }
+const interactionDefaults = new Map<string, InteractionSettings>()
+
+/** アカウントの「投稿の既定設定」(Bluesky の preferences) */
+async function interactionDefaultFor(did: string, agent: Agent): Promise<InteractionSettings> {
+  if (did === bsky.userDid && bsky.prefs) return interactionFromPrefs(bsky.prefs.postInteractionSettings)
+  const cached = interactionDefaults.get(did)
+  if (cached) return cached
+  const prefs = await agent.getPreferences()
+  const value = interactionFromPrefs(prefs.postInteractionSettings)
+  interactionDefaults.set(did, value)
+  return value
+}
+
+const targetIssue = computed(() => {
+  if (mode === 'post' || accountLoading.value || continueFrom.value || targetFor.value !== posterDid.value) return null
+  return targetProblem(target.value, mode)
+})
+
+let accountSeq = 0
+/** 投稿するアカウントで、返信・引用先 (見えるか・返信や引用の制限) と既定の設定を取り直す */
+async function loadForAccount(did: string | null, { defaults }: { defaults: boolean }) {
+  if (!did) return
+  const seq = ++accountSeq
+  accountLoading.value = true
+  if (mode !== 'post') targetFor.value = null
+  try {
+    const agent = await agentFor(did)
+    if (mode !== 'post') {
+      const { data } = await agent.getPosts({ uris: [targetUri] })
+      if (seq !== accountSeq) return
+      target.value = data.posts[0] ?? null
+      targetFor.value = did
+      if (!target.value && !postingAsOther.value) toast.error(t('thread.notFound'))
+    }
+    if (!defaults) return
+    const nextInteraction = await interactionDefaultFor(did, agent).catch(() => null)
+    if (seq !== accountSeq) return
+    if (nextInteraction) {
+      interaction.value = replaceIfDefault(interaction.value, interactionDefault, nextInteraction)
+      interactionDefault = nextInteraction
+    }
+    const nextLangs = defaultLangs(did)
+    langs.value = replaceIfDefault(langs.value, langsDefault, nextLangs)
+    langsDefault = nextLangs
+  } catch (e) {
+    if (seq !== accountSeq) return
+    reportError(e)
+  } finally {
+    if (seq === accountSeq) accountLoading.value = false
+  }
+}
+
+function reportError(e: unknown) {
+  if (e instanceof NotSignedInError) {
+    const handle = accounts.accounts.find((a) => a.did === e.did)?.handle ?? e.did
+    toast.error(t('multiAccount.compose.notSignedIn', { handle }))
+  } else {
+    catchError(e)
+  }
+}
+
+watch(posterDid, (did, prev) => {
+  if (did !== prev) loadForAccount(did, { defaults: true })
+})
 // 内容ラベル (自己ラベル)。画像・動画を付けたときだけ選べる (#100)
 const contentLabels = ref<ContentLabels>({ ...NO_LABELS })
 const labelsOpen = ref(false)
@@ -571,6 +691,10 @@ const sendingFollowUps = computed(() => (settings.features.threadCompose || cont
 // 途中で失敗したときの続きの位置と、投稿できた件数 (もう一度押すと続きから投稿する)
 const continueFrom = ref<ThreadPosition | null>(null)
 const postedCount = ref(0)
+/** 途中まで投稿したアカウント。続きは同じアカウントでないと投稿しない (#106) */
+const continueDid = ref<string | null>(null)
+const continueAccount = computed(() => accounts.accounts.find((a) => a.did === continueDid.value) ?? null)
+const continueMismatch = computed(() => Boolean(continueFrom.value) && continueDid.value !== posterDid.value)
 // #195 スレッドの連番。途中から続けるときも通しの番号にする (投稿済みの件数 + 位置 / 投稿済み + 残り)
 const numberThread = ref(false)
 const numbering = computed(() => numberThread.value && (sendingFollowUps.value.length > 0 || Boolean(continueFrom.value)))
@@ -610,6 +734,8 @@ function onTagEnter(e: KeyboardEvent) {
 }
 // 下書き (サーバ保存)
 const draftId = ref<string | undefined>(undefined)
+/** 開いた下書きのアカウント (下書きはアカウントごとにサーバに保存される) */
+let draftOwner: string | null = null
 const drafts = ref<DraftView[]>([])
 const draftsOpen = ref(false)
 const draftsLoading = ref(false)
@@ -638,6 +764,7 @@ function loadDraft(d: DraftView) {
   langs.value = content.langs.slice(0, 3)
   interaction.value = content.interaction
   draftId.value = d.id
+  draftOwner = accounts.activeDid
   draftsOpen.value = false
 }
 
@@ -654,6 +781,9 @@ async function removeDraft(d: DraftView) {
 
 async function saveAsDraft() {
   savingDraft.value = true
+  // 別のアカウントで開いた下書きは上書きせず、表示中のアカウントに新しく保存する
+  if (draftOwner !== accounts.activeDid) draftId.value = undefined
+  draftOwner = accounts.activeDid
   try {
     draftId.value = await saveDraft({ text: text.value, langs: langs.value, interaction: interaction.value }, draftId.value)
     toast.success(t('drafts.saved'))
@@ -699,11 +829,12 @@ const canSchedule = computed(
     !sendingFollowUps.value.length &&
     !continueFrom.value &&
     !scheduleProblem.value &&
+    !postingAsOther.value &&
     Boolean(accounts.activeDid),
 )
 
 function submitSchedule() {
-  if (!canSchedule.value || !accounts.activeDid) return
+  if (!canSchedule.value || !accounts.activeDid || postingAsOther.value) return
   const at = parseLocalDateTime(scheduleAt.value)
   try {
     scheduled.add({
@@ -752,8 +883,11 @@ const canSend = computed(
     followUps.value.every((f, i) => remainingOf(f.text, i) >= 0) &&
     // 連番つきで途中から続けるときは、空の続きがあると番号が合わなくなるので送らない
     !(continueFrom.value && numberThread.value && followUps.value.some((f) => !f.text.trim())) &&
-    (!video.value || Boolean(video.value.blob)) &&
-    (mode === 'post' || Boolean(target.value)),
+    (!video.value || (Boolean(video.value.blob) && video.value.did === posterDid.value)) &&
+    !accountLoading.value &&
+    posterSignedIn.value &&
+    !continueMismatch.value &&
+    (mode === 'post' || (Boolean(target.value) && targetFor.value === posterDid.value && !targetIssue.value)),
 )
 
 const { open, onChange } = useFileDialog({ accept: 'image/*', multiple: true, reset: true })
@@ -877,6 +1011,8 @@ interface DraftVideo {
   blob: BlobRef | null
   error: string | null
   abort: AbortController
+  /** 送ったアカウント (動画はアカウントのリポジトリに入るので、別のアカウントでは使えない) */
+  did: string | null
 }
 const video = ref<DraftVideo | null>(null)
 const videoStatusText = computed(() => {
@@ -893,9 +1029,8 @@ videoDialog.onChange((files) => {
 })
 const openVideo = () => videoDialog.open()
 
-/** 自分の PDS の URL (動画サービス用のトークンの aud に使う) */
-async function myPdsUrl(): Promise<string> {
-  const agent = useAgent()
+/** 投稿するアカウントの PDS の URL (動画サービス用のトークンの aud に使う) */
+async function myPdsUrl(agent: Agent): Promise<string> {
   try {
     return await resolvePds(agent.assertDid)
   } catch {
@@ -936,12 +1071,15 @@ async function addVideo(file: File) {
     blob: null,
     error: null,
     abort: new AbortController(),
+    did: posterDid.value,
   }
   video.value = v
   // 公式アプリと同じく、選んだ時点で送信・変換を始める (投稿ボタンは処理が終わってから押せる)
   try {
-    const pdsUrl = await myPdsUrl()
-    const blob = await uploadVideo(useAgent(), file, {
+    if (!v.did) throw new Error('Not logged in')
+    const agent = await agentFor(v.did)
+    const pdsUrl = await myPdsUrl(agent)
+    const blob = await uploadVideo(agent, file, {
       pdsUrl,
       signal: v.abort.signal,
       onProgress: (phase, percent) => {
@@ -978,20 +1116,13 @@ onBeforeUnmount(() => {
   removeVideo()
 })
 
-onMounted(async () => {
+onMounted(() => {
   if (mode === 'post') return
-  try {
-    const { data } = await useAgent().getPosts({ uris: [paramString(route.params.uri)] })
-    target.value = data.posts[0] ?? null
-    if (!target.value) toast.error(t('thread.notFound'))
-  } catch (e) {
-    catchError(e)
-  }
+  loadForAccount(posterDid.value, { defaults: false })
 })
 
 /** 画像を送る。送り始めた時点の画像 (list) を順に送る (送信中に画面が変わっても食い違わないように) */
-async function uploadImages(list: DraftImage[]) {
-  const agent = useAgent()
+async function uploadImages(agent: Agent, list: DraftImage[]) {
   const result = []
   for (const img of list) {
     const { blob, aspectRatio } = await prepareImage(img.file, { keepOriginal: settings.features.keepOriginalImage })
@@ -1005,11 +1136,17 @@ async function send() {
   if (!canSend.value) return
   // 入力途中のタグも付ける (付けられないときは送らずに理由を表示する)
   if (settings.features.postTags && !addTagFromInput()) return
+  const did = posterDid.value
+  if (!did) return
   sending.value = true
+  // 送信中に表示中のアカウントが切り替わっても、送り始めたアカウントのまま投稿する (続きの投稿も同じアカウントにする)
+  if (settings.features.composeAsAccount && !postAsDid.value) postAsDid.value = did
   try {
-    const agent = useAgent()
+    const agent = await agentFor(did)
     // 送り始めた時点の内容で送る (送信中は入力を止めているが、念のため写しを使う)
     const imageList = [...images.value]
+    const parentPost = target.value
+    const gate: InteractionSettings = { ...interaction.value, rules: [...interaction.value.rules] }
     const texts = sendingFollowUps.value
     // 連番は送る時点の件数で決める (#195)
     const total = threadTotal.value
@@ -1020,7 +1157,6 @@ async function send() {
     // メンションのハンドルを DID に解決し、URL・ハッシュタグと合わせて facets を生成する
     await rt.detectFacets(agent)
 
-    const parentPost = target.value
     const record: Partial<PostRecord> & Pick<PostRecord, 'text'> = {
       text: rt.text,
       facets: rt.facets,
@@ -1031,7 +1167,7 @@ async function send() {
     const media: $Typed<AppBskyEmbedImages.Main> | $Typed<AppBskyEmbedGallery.Main> | $Typed<AppBskyEmbedVideo.Main> | null = v?.blob
       ? buildVideoEmbed({ blob: v.blob, alt: v.alt, aspectRatio: v.aspectRatio, gif: v.gif })
       : images.value.length
-        ? imageEmbedOf(await uploadImages(imageList))
+        ? imageEmbedOf(await uploadImages(agent, imageList))
         : null
 
     if (continueFrom.value) {
@@ -1060,7 +1196,7 @@ async function send() {
     // 返信・引用の制限 (threadgate / postgate) を設定する。
     // 投稿自体は完了しているため、失敗しても画面を閉じる (再送信による二重投稿を防ぐ)
     try {
-      await applyInteractionSettings(agent, created.uri, interaction.value, { isRoot: mode !== 'reply' && !continueFrom.value })
+      await applyInteractionSettings(agent, created.uri, gate, { isRoot: mode !== 'reply' && !continueFrom.value })
     } catch {
       toast.error(t('compose.gateFailed'))
     }
@@ -1073,7 +1209,7 @@ async function send() {
         await r.detectFacets(agent)
         const c = await agent.post({ text: r.text, facets: r.facets, langs: record.langs, reply })
         // 引用の制限は続きにも付ける (返信の制限はスレッドの起点だけ)
-        await applyInteractionSettings(agent, c.uri, interaction.value, { isRoot: false }).catch(() => (followUpGateFailed = true))
+        await applyInteractionSettings(agent, c.uri, gate, { isRoot: false }).catch(() => (followUpGateFailed = true))
         return { uri: c.uri, cid: c.cid }
       })
       if (result.failedAt !== null) {
@@ -1086,33 +1222,50 @@ async function send() {
         const rest = texts.slice(result.failedAt)
         postedCount.value += 1 + result.posted.length
         continueFrom.value = result.position
+        continueDid.value = did
         text.value = rest[0] ?? ''
         followUps.value = rest.slice(1).map((body) => ({ id: ++followUpSeq, text: body }))
         images.value.forEach((img) => URL.revokeObjectURL(img.url))
         images.value = []
         removeVideo()
         tags.value = []
-        if (draftId.value) await deleteDraft(draftId.value).catch(() => undefined)
-        draftId.value = undefined
+        await discardUsedDraft(did)
         return
       }
     }
     if (followUpGateFailed) toast.error(t('compose.gateFailed'))
     // 下書きから投稿した場合は下書きを削除する (失敗しても投稿は完了しているので無視)
-    if (draftId.value) await deleteDraft(draftId.value).catch(() => undefined)
+    await discardUsedDraft(did)
     images.value.forEach((img) => URL.revokeObjectURL(img.url))
     removeVideo()
     notifyPosted()
-    toast.success(t('compose.sent'))
+    toast.success(
+      did === accounts.activeDid ? t('compose.sent') : t('multiAccount.compose.sentAs', { handle: posterAccount.value?.handle ?? did }),
+    )
     // 送信中にほかの画面へ移ったときは、送り終えても画面を動かさない
     if (!alive) return
     if (window.history.state?.back) router.back()
     else router.push({ name: 'home' })
   } catch (e) {
-    catchError(e)
+    reportError(e)
   } finally {
     sending.value = false
   }
+}
+
+/**
+ * 投稿に使った下書きを削除する (失敗しても投稿は完了しているので無視)。
+ * 下書きのアカウントと投稿したアカウントが違うときは、別のアカウントの下書きなので消さずに残す (#106)
+ */
+async function discardUsedDraft(postedDid: string) {
+  const id = draftId.value
+  const owner = draftOwner
+  draftId.value = undefined
+  draftOwner = null
+  if (!id || owner !== postedDid) return
+  await agentFor(owner)
+    .then((agent) => deleteDraft(id, agent))
+    .catch(() => undefined)
 }
 </script>
 

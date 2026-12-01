@@ -1,8 +1,43 @@
 // モック PDS: 認証系は偽データ、読み取り系は public.api.bsky.app に中継
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
-const jwt = (scope) => `${b64({ alg: 'HS256' })}.${b64({ scope, sub: 'did:plc:z72i7hdynmk6r22z27h6tvur', exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`
+const jwt = (scope, sub = 'did:plc:z72i7hdynmk6r22z27h6tvur') => `${b64({ alg: 'HS256' })}.${b64({ scope, sub, exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`
 const ME = 'did:plc:z72i7hdynmk6r22z27h6tvur'
 const session = { did: ME, handle: 'bsky.app', email: 'x@example.com', accessJwt: jwt('com.atproto.access'), refreshJwt: jwt('com.atproto.refresh'), active: true }
+// 2 つ目のアカウント (atproto.com)。複数アカウントの E2E (#106・#177・#103) で使う
+const SECOND = 'did:plc:ewvi7nxzyoun6zhxrhs64oiz'
+const sessions = {
+  [ME]: session,
+  [SECOND]: { did: SECOND, handle: 'atproto.com', email: 'y@example.com', accessJwt: jwt('com.atproto.access', SECOND), refreshJwt: jwt('com.atproto.refresh', SECOND), active: true },
+}
+// 複数アカウントの E2E 用の状態
+const multi = {
+  /** セッションを失効させたアカウント (どの API も ExpiredToken を返す) */
+  expired: new Set(),
+  /** 通知の取得を失敗させるアカウント */
+  notificationFail: new Set(),
+  /** アカウントごとの通知 (自分 (bsky.app) は notifications) */
+  notifications: { [SECOND]: [] },
+  /** アカウントごとの未読数 */
+  unread: { [ME]: 3, [SECOND]: 5 },
+  /** アカウントごとに getPosts の viewer を上書きする (DID -> 投稿 URI -> viewer) */
+  postViewers: {},
+  /** 書き込みの記録 (どのアカウントで行ったか) */
+  writes: [],
+  /** 応答を遅らせるアカウント (ミリ秒) */
+  delay: {},
+}
+/** リクエストの Authorization からアカウントの DID を読む (なければ自分) */
+function callerOf(req) {
+  const auth = req.headers()['authorization'] || ''
+  const token = auth.replace(/^Bearer\s+/i, '')
+  try {
+    const payload = JSON.parse(Buffer.from(token.split('.')[1] || '', 'base64url').toString())
+    if (typeof payload.sub === 'string') return payload.sub
+  } catch {
+    // 読めないときは自分
+  }
+  return ME
+}
 const posted = []
 const calls = []
 const drafts = []
@@ -87,11 +122,20 @@ async function install(page, { log = [] } = {}) {
     log.push(`${req.method()} ${nsid}`)
     const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body), headers: { 'access-control-allow-origin': '*' } })
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } })
+    const caller = callerOf(req)
+    if (multi.delay[caller]) await new Promise((r) => setTimeout(r, multi.delay[caller]))
+    if (nsid !== 'com.atproto.server.createSession' && multi.expired.has(caller)) return json({ error: 'ExpiredToken', message: 'Token has expired' }, 400)
+    if (req.method() === 'POST' && !['com.atproto.server.createSession', 'com.atproto.server.refreshSession'].includes(nsid)) {
+      multi.writes.push({ caller, nsid, body: (() => { try { return JSON.parse(req.postData() || '{}') } catch { return {} } })() })
+    }
     switch (nsid) {
-      case 'com.atproto.server.createSession':
+      case 'com.atproto.server.createSession': {
+        const body = JSON.parse(req.postData() || '{}')
+        return json(body.identifier === 'atproto.com' ? sessions[SECOND] : session)
+      }
       case 'com.atproto.server.getSession':
       case 'com.atproto.server.refreshSession':
-        return json(session)
+        return json(sessions[caller] || session)
       case 'com.atproto.server.deleteSession':
         return json({})
       case 'app.bsky.actor.getPreferences':
@@ -128,7 +172,8 @@ async function install(page, { log = [] } = {}) {
         return json({ listsWithMembership: lists.map((list) => ({ list })) })
       }
       case 'app.bsky.notification.getUnreadCount':
-        return json({ count: 3 })
+        if (multi.notificationFail.has(caller)) return json({ error: 'InternalServerError', message: 'mock failure' }, 500)
+        return json({ count: multi.unread[caller] ?? 0 })
       case 'app.bsky.notification.updateSeen':
         return json({})
       case 'chat.bsky.convo.getUnreadCounts':
@@ -309,8 +354,8 @@ async function install(page, { log = [] } = {}) {
           return json({ error: 'InternalServerError', message: 'mock failure' }, 500)
         }
         // 投稿ごとに別の URI を返す (スレッドの返信先を確かめられるように)
-        const rkey = body.collection === 'app.bsky.feed.post' ? nextTid() : '3kxxxxxxxxx2a'
-        return json({ uri: `at://${ME}/${body.collection}/${rkey}`, cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm' })
+        const rkey = ['app.bsky.feed.post', 'app.bsky.feed.like', 'app.bsky.feed.repost'].includes(body.collection) ? nextTid() : '3kxxxxxxxxx2a'
+        return json({ uri: `at://${body.repo || ME}/${body.collection}/${rkey}`, cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm' })
       }
       case 'com.atproto.repo.deleteRecord': {
         const body = JSON.parse(req.postData() || '{}'); calls.push({ nsid, body })
@@ -353,9 +398,11 @@ async function install(page, { log = [] } = {}) {
       }
     }
     if (nsid === 'app.bsky.notification.listNotifications') {
+      if (multi.notificationFail.has(caller)) return json({ error: 'InternalServerError', message: 'mock failure' }, 500)
+      const list = caller === ME ? notifications : multi.notifications[caller] || []
       // reasons で種類を絞る (#126)
       const reasons = url.searchParams.getAll('reasons')
-      return json({ notifications: reasons.length ? notifications.filter((n) => reasons.includes(n.reason)) : notifications })
+      return json({ notifications: reasons.length ? list.filter((n) => reasons.includes(n.reason)) : list })
     }
     if (nsid === 'app.bsky.graph.getMutes') return json({ mutes: [] })
     if (nsid === 'app.bsky.graph.getBlocks') return json({ blocks: [] })
@@ -363,6 +410,13 @@ async function install(page, { log = [] } = {}) {
     try {
       const r = await fetch(target, { headers: { 'atproto-accept-labelers': req.headers()['atproto-accept-labelers'] ?? '' } })
       let text = await r.text()
+      // アカウントごとの viewer (返信・引用の制限、いいね・リポスト済み) を付ける (#106・#177)
+      if (nsid === 'app.bsky.feed.getPosts' && r.ok && multi.postViewers[caller]) {
+        const data = JSON.parse(text)
+        const viewers = multi.postViewers[caller]
+        data.posts = (data.posts || []).filter((p) => viewers[p.uri] !== null).map((p) => (viewers[p.uri] ? { ...p, viewer: { ...(p.viewer || {}), ...viewers[p.uri] } } : p))
+        text = JSON.stringify(data)
+      }
       // ブロック中の相手は viewer.blocking を付ける (公開 AppView は認証なしのため viewer を返さない)
       if (nsid === 'app.bsky.actor.getProfile' && r.ok) {
         const p = JSON.parse(text)
@@ -376,4 +430,4 @@ async function install(page, { log = [] } = {}) {
   })
   // 外部画像 CDN はそのまま
 }
-module.exports = { install, chat, failNextPost, posted, calls, ME, proxies, records, linkRecords, ageAssurance, blockRecords, notifications, optOuts, MOCK_PACK, MOCK_LIST }
+module.exports = { install, chat, failNextPost, posted, calls, ME, SECOND, multi, proxies, records, linkRecords, ageAssurance, blockRecords, notifications, optOuts, MOCK_PACK, MOCK_LIST }

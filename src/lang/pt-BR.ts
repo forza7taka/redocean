@@ -544,6 +544,8 @@ const ptBr: Messages = {
       notificationBlock: 'Silenciar ou bloquear direto das notificações (menu da notificação)',
       notificationFilter: 'Abas para filtrar as notificações por tipo (respostas e citações, menções, seguidores, …)',
       starterPackOptOut: 'Pedir para sair da exibição pública de pacotes iniciais (quando você for adicionado como membro)',
+      composeAsAccount:
+        'Escolher com qual conta postar no editor (não troca a conta que você está vendo; requer duas ou mais contas conectadas)',
     },
     locale: 'Idioma de exibição',
     localeAuto: 'Usar a configuração do dispositivo',
@@ -1092,6 +1094,26 @@ const ptBr: Messages = {
       undoText: 'O registro do pedido será apagado. Depois disso, você pode voltar a aparecer na exibição pública deste pacote inicial.',
       undoConfirm: 'Desfazer',
       undone: 'Pedido desfeito',
+    },
+  },
+  multiAccount: {
+    compose: {
+      label: 'Postar como',
+      button: "Postar como {'@'}{handle} (alterar)",
+      asOther: "Você vai postar como {'@'}{handle}, não com a conta que está vendo ({'@'}{active}).",
+      otherLimits: 'Rascunhos e posts agendados só estão disponíveis para a conta que você está vendo.',
+      videoLocked: 'Não é possível trocar de conta enquanto houver um vídeo anexado (remova o vídeo para trocar).',
+      gone: 'A conta escolhida não está conectada. Escolha novamente com qual conta postar.',
+      useActive: 'Postar com a conta que você está vendo',
+      loading: 'Carregando o post respondido ou citado e as configurações padrão da conta escolhida',
+      sentAs: "Postado como {'@'}{handle}",
+      notSignedIn: "{'@'}{handle} não está conectada. Entre novamente.",
+      continueOther: "O restante só pode ser postado pela conta que postou a primeira parte ({'@'}{handle}).",
+      target: {
+        notFound: 'Esta conta não consegue ver o post que você está respondendo ou citando (excluído, bloqueado etc.).',
+        replyDisabled: 'Esta conta não pode responder a este post (o autor limita as respostas).',
+        quoteDisabled: 'Este post não pode ser citado (o autor limita as citações).',
+      },
     },
   },
 }

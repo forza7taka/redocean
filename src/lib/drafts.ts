@@ -1,4 +1,4 @@
-import type { AppBskyDraftDefs } from '@atproto/api'
+import type { Agent, AppBskyDraftDefs } from '@atproto/api'
 import { useAgent } from '@/lib/agent'
 import { postgateRules, threadgateAllow } from '@/lib/postGates'
 import type { InteractionSettings, ReplyRule } from '@/lib/postGates'
@@ -61,6 +61,7 @@ export async function saveDraft(content: DraftContent, id?: string): Promise<str
   return data.id
 }
 
-export async function deleteDraft(id: string): Promise<void> {
-  await useAgent().app.bsky.draft.deleteDraft({ id })
+/** agent: 下書きのアカウント (省略時は表示中のアカウント) */
+export async function deleteDraft(id: string, agent: Agent = useAgent()): Promise<void> {
+  await agent.app.bsky.draft.deleteDraft({ id })
 }

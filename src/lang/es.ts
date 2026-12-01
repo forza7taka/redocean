@@ -556,6 +556,8 @@ const es: Messages = {
       notificationBlock: 'Silenciar o bloquear directamente desde las notificaciones (menú de la notificación)',
       notificationFilter: 'Pestañas para filtrar las notificaciones por tipo (respuestas y citas, menciones, seguidores, …)',
       starterPackOptOut: 'Pedir que te quiten de la vista pública de los packs de inicio (cuando te añaden como miembro)',
+      composeAsAccount:
+        'Elegir con qué cuenta publicar en el editor (no cambia la cuenta que estás viendo; requiere dos o más cuentas con sesión iniciada)',
     },
     locale: 'Idioma de la interfaz',
     localeAuto: 'Usar el ajuste del dispositivo',
@@ -1106,6 +1108,26 @@ const es: Messages = {
       undoText: 'Se eliminará el registro de la solicitud. Después podrías volver a aparecer en la vista pública de este pack de inicio.',
       undoConfirm: 'Deshacer',
       undone: 'Solicitud deshecha',
+    },
+  },
+  multiAccount: {
+    compose: {
+      label: 'Publicar como',
+      button: "Publicar como {'@'}{handle} (cambiar)",
+      asOther: "Publicarás como {'@'}{handle}, no con la cuenta que estás viendo ({'@'}{active}).",
+      otherLimits: 'Los borradores y las publicaciones programadas solo están disponibles para la cuenta que estás viendo.',
+      videoLocked: 'No puedes cambiar de cuenta mientras haya un video adjunto (quita el video para cambiarla).',
+      gone: 'La cuenta elegida no tiene la sesión iniciada. Vuelve a elegir con qué cuenta publicar.',
+      useActive: 'Publicar con la cuenta que estás viendo',
+      loading: 'Cargando la publicación a la que respondes o citas y los ajustes predeterminados de la cuenta elegida',
+      sentAs: "Publicado como {'@'}{handle}",
+      notSignedIn: "{'@'}{handle} no tiene la sesión iniciada. Vuelve a iniciar sesión.",
+      continueOther: "El resto solo se puede publicar con la cuenta que publicó la primera parte ({'@'}{handle}).",
+      target: {
+        notFound: 'Esta cuenta no puede ver la publicación a la que respondes o citas (eliminada, bloqueada, etc.).',
+        replyDisabled: 'Esta cuenta no puede responder a esta publicación (el autor limita las respuestas).',
+        quoteDisabled: 'Esta publicación no se puede citar (el autor limita las citas).',
+      },
     },
   },
 }

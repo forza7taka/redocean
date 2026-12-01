@@ -552,6 +552,8 @@ const de: Messages = {
       notificationBlock: 'Direkt aus Mitteilungen stummschalten oder blockieren (Menü der Mitteilung)',
       notificationFilter: 'Tabs, um Mitteilungen nach Art zu filtern (Antworten und Zitate, Erwähnungen, neue Follower, …)',
       starterPackOptOut: 'Aus der öffentlichen Ansicht von Startpaketen entfernen lassen (wenn du als Mitglied hinzugefügt wurdest)',
+      composeAsAccount:
+        'Im Beitragsfenster auswählen, mit welchem Konto gepostet wird (das angezeigte Konto wird nicht gewechselt; mindestens zwei angemeldete Konten nötig)',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -1104,6 +1106,26 @@ const de: Messages = {
         'Der Datensatz der Anfrage wird gelöscht. Danach kannst du wieder in der öffentlichen Ansicht dieses Startpakets erscheinen.',
       undoConfirm: 'Zurücknehmen',
       undone: 'Anfrage zurückgenommen',
+    },
+  },
+  multiAccount: {
+    compose: {
+      label: 'Posten als',
+      button: "Posten als {'@'}{handle} (ändern)",
+      asOther: "Du postest als {'@'}{handle}, nicht mit dem angezeigten Konto ({'@'}{active}).",
+      otherLimits: 'Entwürfe und geplante Beiträge gibt es nur für das angezeigte Konto.',
+      videoLocked: 'Solange ein Video angehängt ist, kann das Konto nicht gewechselt werden (entferne das Video, um es zu ändern).',
+      gone: 'Das ausgewählte Konto ist nicht angemeldet. Wähle das Konto zum Posten erneut aus.',
+      useActive: 'Mit dem angezeigten Konto posten',
+      loading: 'Antwort- bzw. Zitatziel und Standardeinstellungen des ausgewählten Kontos werden geladen',
+      sentAs: "Als {'@'}{handle} gepostet",
+      notSignedIn: "{'@'}{handle} ist nicht angemeldet. Bitte melde dich erneut an.",
+      continueOther: "Der Rest kann nur mit dem Konto gepostet werden, das den ersten Teil gepostet hat ({'@'}{handle}).",
+      target: {
+        notFound: 'Dieses Konto kann den Beitrag, auf den du antwortest oder den du zitierst, nicht sehen (gelöscht, blockiert usw.).',
+        replyDisabled: 'Dieses Konto kann auf diesen Beitrag nicht antworten (der Autor schränkt Antworten ein).',
+        quoteDisabled: 'Dieser Beitrag kann nicht zitiert werden (der Autor schränkt Zitate ein).',
+      },
     },
   },
 }

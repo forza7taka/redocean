@@ -543,6 +543,8 @@ const en: Messages = {
       notificationBlock: 'Mute or block people straight from notifications (notification menu)',
       notificationFilter: 'Tabs to filter notifications by type (replies and quotes, mentions, follows, …)',
       starterPackOptOut: 'Ask to be removed from the public view of starter packs (when you are added as a member)',
+      composeAsAccount:
+        'Choose which account to post from in the composer (does not switch the account you are viewing; needs two or more signed-in accounts)',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -1087,6 +1089,26 @@ const en: Messages = {
       undoText: 'This deletes the request record. After undoing, you may appear in this starter pack’s public view again.',
       undoConfirm: 'Undo',
       undone: 'Removal request undone',
+    },
+  },
+  multiAccount: {
+    compose: {
+      label: 'Post as',
+      button: "Post as {'@'}{handle} (change)",
+      asOther: "You will post as {'@'}{handle}, not as the account you are viewing ({'@'}{active}).",
+      otherLimits: 'Drafts and scheduled posts are only available for the account you are viewing.',
+      videoLocked: "You can't change the account while a video is attached (remove the video to change it).",
+      gone: 'The selected account is not signed in. Choose the account to post from again.',
+      useActive: 'Post as the account you are viewing',
+      loading: 'Loading the reply/quote target and default settings for the selected account',
+      sentAs: "Posted as {'@'}{handle}",
+      notSignedIn: "{'@'}{handle} is not signed in. Please sign in again.",
+      continueOther: "The rest can only be posted from the account that posted the first part ({'@'}{handle}).",
+      target: {
+        notFound: "This account can't see the post you are replying to or quoting (deleted, blocked, etc.).",
+        replyDisabled: "This account can't reply to this post (the author limits replies).",
+        quoteDisabled: "This post can't be quoted (the author limits quotes).",
+      },
     },
   },
 }
