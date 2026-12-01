@@ -109,6 +109,13 @@
             :to="{ name: 'postQuotes', params: { uri: post.uri } }"
           />
         </template>
+        <!-- 別のアカウントでいいね・リポスト (#177) -->
+        <v-list-item
+          v-if="settings.features.actAsOtherAccount && hasOtherAccounts"
+          prepend-icon="mdi-account-switch-outline"
+          :title="$t('multiAccount.act.menu')"
+          @click="openOtherAccounts"
+        />
         <v-list-item
           v-if="settings.features.threadMute"
           :prepend-icon="post.viewer?.threadMuted ? 'mdi-bell-outline' : 'mdi-bell-off-outline'"
@@ -165,6 +172,7 @@
       :author="post.author"
       @hidden="$emit('authorHidden', $event)"
     />
+    <OtherAccountActionsDialog v-if="otherOpened" v-model="otherOpen" :post="post" />
     <v-dialog v-model="confirmDelete" max-width="400">
       <v-card :title="$t('post.deleteConfirmTitle')" :text="$t('post.deleteConfirm')">
         <v-card-actions>
@@ -180,6 +188,8 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
 import AuthorModeration from '@/components/common/AuthorModeration.vue'
+import OtherAccountActionsDialog from '@/components/post/OtherAccountActionsDialog.vue'
+import { otherSignedInAccounts } from '@/lib/multiAccount'
 import { useI18n } from 'vue-i18n'
 import { useClipboard } from '@vueuse/core'
 import { useAccountsStore } from '@/stores/accounts'
@@ -211,6 +221,15 @@ const confirmDelete = ref(false)
 const record = computed(() => recordOf(props.post))
 const isMine = computed(() => props.post.author.did === accounts.activeDid)
 const hasVideo = computed(() => Boolean(videoCidOf(props.post)))
+
+// #177 別のアカウントでいいね・リポスト (ダイアログは開いたときに初めて作る)
+const hasOtherAccounts = computed(() => otherSignedInAccounts(accounts.accounts, accounts.activeDid).length > 0)
+const otherOpen = ref(false)
+const otherOpened = ref(false)
+function openOtherAccounts() {
+  otherOpened.value = true
+  otherOpen.value = true
+}
 
 /** 動画を元の mp4 のまま保存する (投稿者の PDS から取得。処理は使うときだけ読み込む) */
 async function onDownloadVideo() {

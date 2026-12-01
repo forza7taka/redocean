@@ -5,7 +5,7 @@ import { bootstrap } from '@/lib/bootstrap'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import type { BlockExpiryEntry, MuteExpiryEntry, SoftMuteEntry } from '@/stores/settings'
-import { AtUri } from '@atproto/api'
+import { parsePublicAtUri } from '@/lib/uri'
 import { toggleBlock } from '@/lib/actions'
 import type { AnyProfileView, FeedViewPost } from '@/types'
 
@@ -87,13 +87,8 @@ const BLOCK_COLLECTION = 'app.bsky.graph.block'
 
 /** 解除してよいブロックのレコードの rkey (自分のリポジトリの app.bsky.graph.block 以外は null) */
 export function blockRkeyOf(uri: string | undefined, accountDid: string): string | null {
-  if (!uri) return null
-  try {
-    const u = new AtUri(uri)
-    return u.host === accountDid && u.collection === BLOCK_COLLECTION && u.rkey ? u.rkey : null
-  } catch {
-    return null
-  }
+  const u = parsePublicAtUri(uri)
+  return u && u.host === accountDid && u.collection === BLOCK_COLLECTION && u.rkey ? u.rkey : null
 }
 
 export function blockExpiryOf(accountDid: string | null, target: string): BlockExpiryEntry | null {

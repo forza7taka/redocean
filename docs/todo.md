@@ -132,6 +132,15 @@
 - [x] #167 スレッドの通し読み (作者の連投だけを 1 つの文章として読む) ([議事録 49](./minutes/49-repost-filter-thread-reader.md))
 - [x] #178 DM の返信 (返信先を吹き出しに引用で表示) ([議事録 50](./minutes/50-chat-reply-group.md))
 - [x] #205 グループチャットのメンバーと設定の管理 (一覧・追加・削除・名前の編集・ロックの解除) ([議事録 50](./minutes/50-chat-reply-group.md))
+- [x] #165 デッキの列の種類を増やす (いいね・ブックマーク・チャット・画像だけ) ([議事録 51](./minutes/51-deck-types-feed-filter.md))
+- [x] #172 ホーム・「すべて」タブの端末側の絞り込み (画像だけ・リンクだけ・たまに投稿する人だけ) ([議事録 51](./minutes/51-deck-types-feed-filter.md))
+- [x] #106 投稿画面でアカウントを選んで投稿する ([議事録 52](./minutes/52-multi-account.md))
+- [x] #177 別のアカウントでいいね・リポストする ([議事録 52](./minutes/52-multi-account.md))
+- [x] #103 複数アカウントの通知をまとめて見る (どのアカウント宛てか・アカウントごとの未読の数) ([議事録 52](./minutes/52-multi-account.md))
+- [x] #215 公式 SDK @atproto/api を 0.32.11 に更新 (権限付きのデータ「スペース」の API が加わった版。公開から 3 日未満だが、ユーザーの判断で取り込んだ) ([議事録 53](./minutes/53-atproto-api-0.32.11.md))
+- [x] #216 スペース (権限付きのデータ) の調査: 手元のテスト用 PDS (tools/dev-pds を 12/1 以降の版に) で、サーバーを持たないブラウザの OAuth クライアントから `space:` 権限を求め、自分だけのスペースを作って読み書きできるかを確かめる。client metadata の書き方・同意画面・対応していない PDS の見分け方も調べる。#217〜#221 の前提。結果: ブラウザの OAuth で `space:` 権限を求め、スペースを作って読み書きできた (手元の PDS 0.6.1) ([議事録 54](./minutes/54-atproto-spaces.md))
+- [x] #222 報告の決まりの見直し: 「本番 (実アカウント) では試していない」を毎回は書かず、本物のサーバーでしか分からない点があるときだけ具体的に書く (CLAUDE.md) ([議事録 55](./minutes/55-report-rule.md))
+- [x] #154 間接依存の更新 (2026-12-02)。cross-spawn 7.0.6 → 7.1.1 (critical の GHSA-ghv9-86vm-4v8m の修正。7.1.2 は公開から 3 日未満のため 7.1.1)、@babel/runtime 7.29.16、muggle-string 1.0.6、caniuse-lite 1.0.30001829。ほかは公開から 3 日未満のため見送り ([議事録 56](./minutes/56-indirect-deps.md))
 
 ## 作業中
 
@@ -185,11 +194,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #101 プロフィールからスターターパックに追加・削除
   - 要望: #6104 (👍 15)
   - 実装メモ: app.bsky.graph.getStarterPacksWithMembership、listitem の作成 / 削除
-- [ ] #103 複数アカウントの通知をまとめて見る・どのアカウント宛か示す
-  - 要望: #5803 (👍 12)
-- [ ] #106 投稿画面でアカウントを切り替えて投稿
-  - 要望: #6708 (👍 8)、#5531 (👍 7)
-  - 実装メモ: 投稿処理をアカウントごとの agent で呼ぶ。返信・引用の制限は投稿するアカウントで取り直す
 - [ ] #110 リストの書き出し / 読み込み
   - 要望: #3085 (👍 6)
 - [ ] #111 自分がいいねした投稿の検索
@@ -220,7 +224,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 制約: Safari のネイティブ HLS では画質を選べない
 - [ ] #131 要検討: 名前・タグでの自動ブロック (#12124: 0) — 誤ってブロックしやすく、書き込みが多い。ミュートワードで足りるか検討
 - [ ] #132 要検討: 自分の投稿の一括管理・一括削除 (#11859: 0) — 戻せない操作のため、確認画面と件数の上限を決めてから
-- [ ] #154 (2026-12-02 以降) 間接依存の更新。2026-11-29 に `npm update` で上がる版は、どれも公開から 3 日未満だったため見送った (cross-spawn 7.1.2 は provenance なし)。公開から数日たったものだけを取り込み、`npm audit` とレビューで確かめる ([議事録 37](./minutes/37-dependency-update.md))
+- [ ] #223 (2026-12-02 13:00 以降) cross-spawn を 7.1.2 に上げる。7.1.1 は PATH から見つけたバッチファイル (gradlew.bat など) を起動すると %~dp0 がカレントディレクトリになる不具合がある (今の build:android は Gradle を起動しないので当たらない)。公開から 3 日たってから ([議事録 56](./minutes/56-indirect-deps.md))
 - [ ] #155 通知 (スナックバー) の位置。右上に出るため、見出しの右のボタン (「投稿する」など) を 8 秒間覆い、その間押せない (マウスを重ねるとタイマーも止まる)。#127 の確認中に気づいた ([議事録 39](./minutes/39-thread-compose.md))
   - 案 1: 見出しの下に出す (`.v-snackbar--top` を 64px 下げる)。1280・390・320px で投稿ボタンと重ならないことを確認済み。キーボードにも隠れない
   - 案 2: 下に出す (Material の標準)。スマートフォンでは下部のナビと投稿ボタン (✏️) を避けるため下から 150px ほど上になる。Android の Chrome ではキーボードの裏に隠れることがある
@@ -237,8 +241,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 
 - [ ] #162 投稿の URL を貼り付けたら引用にする。出典: Bluesky Overhaul (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: getPosts で取得し app.bsky.embed.record
-- [ ] #165 デッキの列の種類を増やす: いいね・ブックマーク・チャット・画像だけ (ギャラリー表示)。出典: deck.blue (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: getActorLikes (自分だけ)・getBookmarks・listConvos。ギャラリーは #50 の抽出を流用
 - [ ] #166 予約リポスト。出典: deck.blue (予定) (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: #53 の予約の仕組みで app.bsky.feed.repost
 - [ ] #168 プロフィール画面から、その人の投稿を検索する入口。出典: Skeets (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
@@ -249,8 +251,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: 表示側で絞る
 - [ ] #171 通報の送り先 (購読中のラベラー) を選ぶ。出典: Skeets (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: createReport を atproto-proxy で。src/lib/labelers.ts の proxy を流用
-- [ ] #172 合成タイムライン・Home+ 型の絞り込み (画像だけ・たまに投稿する人など)。出典: TOKIMEKI (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: #66「すべて」タブを広げる。端末側で絞る
 - [ ] #173 定型文 (よく使う文を登録して投稿画面で入れる)。出典: Klearsky (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: 端末に保存。README のデータの保存先に足す
 - [ ] #174 タイムフィード (ある投稿の前後の時刻の投稿を読む)。出典: Klearsky (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
@@ -259,8 +259,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: plc.directory の /{did}/log/audit (公開データ)。CSP の connect-src に注意
 - [ ] #176 引用を剥がす (自分の投稿を引用した投稿から外す)。出典: TOKIMEKI (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: app.bsky.feed.postgate の detachedEmbeddingUris
-- [ ] #177 別のアカウントでいいね・リポストする。出典: TOKIMEKI・Skywalker (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: #106 と仕組みを合わせる
 - [ ] #179 グループチャットの招待リンク・参加リクエスト。出典: TOKIMEKI (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: chat.bsky.group.createJoinLink・requestJoin・approveJoinRequest など
 - [ ] #180 通知の受け取り条件 (誰から・種類) を Bluesky 側に保存する。出典: Klearsky (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
@@ -316,6 +314,11 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #210 要検討: チャットの利用状況の表示と、チャットのデータの書き出し・削除。出典: 公式の lexicon (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: chat.bsky.actor.getStatus・exportAccountData・deleteAccount。削除は戻せないので確認の画面が要る
 - [ ] #213 設定の保存がタブ間で同期しない: 2 つのタブで同時に変えると、あとから保存したタブの内容だけが残る (いじわるテストで、ドメインのミュートを 2 つのタブで足すと片方が消えた)。storage イベントで取り込むなどを検討 ([議事録 45](./minutes/45-s-tier.md))
+- [ ] #217 設定の同期をスペースに移す: 公開のレコード `org.forza7.redocean.settings` をやめ、自分だけのスペースに置く (移したら公開のレコードは消す)。対応していない PDS では今の公開の同期を残すか、同期を使えないようにする。暗号化ではないので API キーなどの秘密はこれまでどおり入れない。README の「データの保存先」を更新 ([議事録 54](./minutes/54-atproto-spaces.md))
+- [ ] #218 端末だけのデータもスペースで同期する: ミュートしたドメイン・リポストを隠す人・自分用メモ・既読位置・期限付きミュート / ブロックの解除予定・デッキの列など。端末ごとに変えたいもの (動画の音量など) は除く。同時に変えたときのまとめ方を決める (#213 と関係) ([議事録 54](./minutes/54-atproto-spaces.md))
+- [ ] #219 非公開のブックマークのフォルダとメモ: 公式のブックマークに、自分だけのスペースでフォルダ分けとメモを足す。参考: Rito の private bookmark (PDS だけに保存し、ブラウザにも残さない設計) ([議事録 54](./minutes/54-atproto-spaces.md))
+- [ ] #220 親しい友だちだけの投稿: メンバーを決めたスペースに投稿を置き、メンバーだけが読めるようにする。redocean 独自の形式になり、公式アプリには見えないことを画面で示す ([議事録 54](./minutes/54-atproto-spaces.md))
+- [ ] #221 共同で作るリスト・招待制の掲示板: メンバーが書けるスペース (読むのは公開またはメンバーだけ)。公式の「グループ」(Atmospheric Groups) の形式が決まったらそれに合わせる。参考: 公式のサンプル bulletin.my (相互フォローだけの掲示板) ([議事録 54](./minutes/54-atproto-spaces.md))
 - [-] #204 見送り: ほかのクライアントにあるが、サーバーが要る・公開 API ではできない・Bluesky の範囲外のもの。投票、非公開リスト・クラウドブックマーク、サーバーでの AI の ALT、テーマストア・フィードビルダー (SkyFeed・TOKIMEKI)、株価の表示、Lightning の Zap、複数 SNS の統合 (Openvibe)、RSS の購読、Blacksky の限定公開投稿、Flashes の独自機能 (ストーリーズ・場所・ポートフォリオ)、他人のいいね一覧 (API が本人だけ)、自分をブロックした人 (逆引きできない)、音楽リンクの変換、投稿日時の任意指定 (並び順を乱す)、投稿の編集 (#59・#120) ([議事録 44](./minutes/44-other-clients.md))
 
 ## 見送り (サーバ・プロトコル側の対応待ち)

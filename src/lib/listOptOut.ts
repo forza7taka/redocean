@@ -1,5 +1,5 @@
-import { AtUri } from '@atproto/api'
 import type { AppBskyGraphReferencelistoptout } from '@atproto/api'
+import { parsePublicAtUri } from '@/lib/uri'
 import { useAgent } from '@/lib/agent'
 
 /**
@@ -17,13 +17,8 @@ export type OptOutRecord = AppBskyGraphReferencelistoptout.Record
 
 /** DID 形式のリストの URI か (lexicon: 「Canonical, DID-based AT URI of the app.bsky.graph.list record」) */
 export function isCanonicalListUri(uri: string | undefined): uri is string {
-  if (!uri) return false
-  try {
-    const u = new AtUri(uri)
-    return u.host.startsWith('did:') && u.collection === LIST_COLLECTION && Boolean(u.rkey)
-  } catch {
-    return false
-  }
+  const u = parsePublicAtUri(uri)
+  return Boolean(u && u.host.startsWith('did:') && u.collection === LIST_COLLECTION && u.rkey)
 }
 
 /** 外してもらうレコードを作る (リストの URI が DID 形式でなければ例外) */
@@ -56,13 +51,8 @@ export function optOutAction(s: OptOutState): 'optOut' | 'undo' | null {
 
 /** 自分のリポジトリの referencelistoptout のレコードの rkey (それ以外は null) */
 export function optOutRkeyOf(uri: string | undefined, myDid: string): string | null {
-  if (!uri) return null
-  try {
-    const u = new AtUri(uri)
-    return u.host === myDid && u.collection === OPTOUT_COLLECTION && u.rkey ? u.rkey : null
-  } catch {
-    return null
-  }
+  const u = parsePublicAtUri(uri)
+  return u && u.host === myDid && u.collection === OPTOUT_COLLECTION && u.rkey ? u.rkey : null
 }
 
 /** 外してもらうレコードを作り、その URI を返す */

@@ -13,7 +13,17 @@
         </router-link>
       </li>
     </ul>
-    <InfiniteLoader :loading="loading" :done="done" :error="error" :empty="cells.length === 0" @load="$emit('load')" />
+    <p v-if="guard.paused.value && !done" class="media-grid__paused text-body-small text-medium-emphasis">
+      {{ $t('displayPlus.media.paused') }}
+    </p>
+    <InfiniteLoader
+      :loading="loading"
+      :done="done"
+      :error="error"
+      :empty="cells.length === 0"
+      :auto="guard.paused.value ? false : undefined"
+      @load="onLoad"
+    />
   </div>
 </template>
 
@@ -22,6 +32,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import InfiniteLoader from '@/components/common/InfiniteLoader.vue'
 import { mediaThumb } from '@/lib/mediaGrid'
+import { useAutoLoadGuard } from '@/lib/autoLoadGuard'
 import { postModeration, uiOf } from '@/lib/moderation'
 import { hasImageWithoutAlt } from '@/lib/post'
 import { threadRoute } from '@/lib/uri'
@@ -32,7 +43,7 @@ import type { FeedViewPost } from '@/types'
 const props = withDefaults(defineProps<{ items: FeedViewPost[]; loading?: boolean; done?: boolean; error?: string | null }>(), {
   error: null,
 })
-defineEmits(['load'])
+const emit = defineEmits(['load'])
 
 const { t } = useI18n()
 const settings = useSettingsStore()
@@ -59,6 +70,20 @@ const cells = computed(() => {
   }
   return out
 })
+
+// 画像・動画のない投稿が続く元 (Following など) で、自動の読み込みが止まらなくならないようにする
+const guard = useAutoLoadGuard({
+  active: () => true,
+  auto: () => settings.features.infiniteScroll,
+  loading: () => props.loading,
+  shown: () => cells.value.length,
+  loaded: () => props.items.length,
+})
+
+function onLoad() {
+  guard.resume()
+  emit('load')
+}
 </script>
 
 <style scoped>
@@ -69,6 +94,11 @@ const cells = computed(() => {
   list-style: none;
   padding: 0;
   margin: 0;
+}
+
+.media-grid__paused {
+  margin: 16px 16px 0;
+  text-align: center;
 }
 
 .media-grid__cell {

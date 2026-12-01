@@ -7,7 +7,7 @@
     "start": "node start.mjs"
   },
   "dependencies": {
-    "@atproto/api": "0.32.9",
-    "@atproto/dev-env": "0.7.25"
+    "@atproto/api": "0.32.11",
+    "@atproto/dev-env": "0.7.29"
   }
 }

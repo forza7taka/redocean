@@ -7,7 +7,12 @@
           <v-radio-group v-model="type" :label="$t('deck.type')" hide-details class="mb-4">
             <v-radio v-for="ty in TYPES" :key="ty" :value="ty" :label="$t(`deck.types.${ty}`)" />
           </v-radio-group>
-          <template v-if="type === 'feed'">
+          <v-radio-group v-if="type === 'media'" v-model="mediaSource" :label="$t('deck.mediaSource')" hide-details class="mb-4">
+            <v-radio value="timeline" :label="$t('deck.types.timeline')" />
+            <v-radio value="feed" :label="$t('deck.types.feed')" />
+            <v-radio value="author" :label="$t('deck.types.author')" />
+          </v-radio-group>
+          <template v-if="sourceKind === 'feed'">
             <v-select
               v-if="feedOptions.length"
               v-model="feed"
@@ -19,7 +24,7 @@
             <p v-else class="text-medium-emphasis">{{ $t('deck.noSavedFeeds') }}</p>
           </template>
           <v-text-field
-            v-else-if="type === 'author'"
+            v-else-if="sourceKind === 'author'"
             v-model="actor"
             :label="$t('deck.actor')"
             :hint="$t('deck.actorHint')"
@@ -44,12 +49,12 @@
               <v-radio value="top" :label="$t('deck.sortTop')" />
             </v-radio-group>
           </template>
-          <p v-if="error && (type === 'timeline' || type === 'notifications')" class="text-error" role="alert">{{ error }}</p>
+          <p v-if="error && sourceKind === null" class="text-error" role="alert">{{ error }}</p>
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="$emit('update:modelValue', false)">{{ $t('common.cancel') }}</v-btn>
-          <v-btn type="submit" color="primary" variant="flat" :disabled="type === 'feed' && !feedOptions.length">{{
+          <v-btn type="submit" color="primary" variant="flat" :disabled="sourceKind === 'feed' && !feedOptions.length">{{
             $t('deck.add')
           }}</v-btn>
         </v-card-actions>
@@ -61,19 +66,29 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { DECK_MAX_QUERY, newColumnId, normalizeActor, normalizeQuery, sameColumn } from '@/lib/deck'
+import { DECK_MAX_QUERY, deckTypeEnabled, newColumnId, normalizeActor, normalizeQuery, sameColumn } from '@/lib/deck'
 import type { DeckColumn, DeckColumnType, DeckSearchSort } from '@/lib/deck'
 import { feedName, loadFeedNames } from '@/lib/feedNames'
 import { useBskyStore } from '@/stores/bsky'
+import { useSettingsStore } from '@/stores/settings'
 
 const props = defineProps<{ modelValue: boolean; columns: readonly DeckColumn[] }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean]; add: [column: DeckColumn] }>()
 const { t } = useI18n()
 const bsky = useBskyStore()
+const settings = useSettingsStore()
 
-// 'list' は保存したフィードの選択肢に含める
-const TYPES: DeckColumnType[] = ['timeline', 'notifications', 'feed', 'author', 'search']
+// 'list' は保存したフィードの選択肢に含める。ブックマーク・チャットは機能がオンのときだけ選べる
+const ALL_TYPES: DeckColumnType[] = ['timeline', 'notifications', 'feed', 'author', 'search', 'likes', 'bookmarks', 'chat', 'media']
+const TYPES = computed(() => ALL_TYPES.filter((ty) => deckTypeEnabled(ty, settings.features)))
 const type = ref<DeckColumnType>('timeline')
+/** 画像だけの列の元 */
+const mediaSource = ref<'timeline' | 'feed' | 'author'>('timeline')
+/** 入力欄の種類 (画像だけの列は元に合わせる)。入力がいらない種類は null */
+const sourceKind = computed<'feed' | 'author' | 'search' | null>(() => {
+  const ty = type.value === 'media' ? mediaSource.value : type.value
+  return ty === 'feed' || ty === 'author' || ty === 'search' ? ty : null
+})
 const feed = ref<string | null>(null)
 const actor = ref('')
 const query = ref('')
@@ -90,32 +105,45 @@ watch(
   (open) => {
     if (!open) return
     error.value = ''
+    // 選んでいた種類が使えなくなっていたら (機能をオフにした) 先頭に戻す
+    if (!TYPES.value.includes(type.value)) type.value = 'timeline'
     loadFeedNames(savedFeeds.value).catch(() => undefined)
   },
 )
-watch([type, feed, actor, query], () => (error.value = ''))
+watch([type, feed, actor, query, mediaSource], () => (error.value = ''))
+// 開いている間に機能をオフにしたら、選べなくなった種類から先頭に戻す
+watch(TYPES, (list) => {
+  if (!list.includes(type.value)) type.value = 'timeline'
+})
 
 function build(): DeckColumn | null {
   const base = { id: newColumnId(), width: 'medium' as const }
+  if (!deckTypeEnabled(type.value, settings.features)) {
+    // ダイアログを開いたまま機能をオフにした (別のタブなど)。先頭の種類に戻して知らせる
+    type.value = 'timeline'
+    error.value = t('deck.featureOff')
+    return null
+  }
+  if (type.value === 'media') {
+    if (mediaSource.value === 'timeline') return { ...base, type: 'media' }
+    const src = buildSource()
+    if (!src) return null
+    return { ...base, type: 'media', ...(src.uri ? { uri: src.uri } : {}), ...(src.actor ? { actor: src.actor } : {}) }
+  }
   switch (type.value) {
     case 'timeline':
     case 'notifications':
+    case 'likes':
+    case 'bookmarks':
+    case 'chat':
       return { ...base, type: type.value }
-    case 'feed': {
-      const [kind, uri] = (feed.value ?? '').split('|')
-      if (!uri) {
-        error.value = t('common.required')
-        return null
-      }
-      return { ...base, type: kind === 'list' ? 'list' : 'feed', uri }
-    }
+    case 'feed':
     case 'author': {
-      const value = normalizeActor(actor.value)
-      if (!value) {
-        error.value = t('deck.actorInvalid')
-        return null
-      }
-      return { ...base, type: 'author', actor: value }
+      const src = buildSource()
+      if (!src) return null
+      return src.uri
+        ? { ...base, type: src.kind === 'list' ? 'list' : 'feed', uri: src.uri }
+        : { ...base, type: 'author', actor: src.actor }
     }
     case 'search': {
       const value = normalizeQuery(query.value)
@@ -128,6 +156,25 @@ function build(): DeckColumn | null {
     default:
       return null
   }
+}
+
+/** フィード / リスト、またはユーザーの入力を読む (不正ならエラーを出して null) */
+function buildSource():
+  { kind: 'feed' | 'list'; uri: string; actor?: undefined } | { kind: 'author'; actor: string; uri?: undefined } | null {
+  if (sourceKind.value === 'feed') {
+    const [kind, uri] = (feed.value ?? '').split('|')
+    if (!uri) {
+      error.value = t('common.required')
+      return null
+    }
+    return { kind: kind === 'list' ? 'list' : 'feed', uri }
+  }
+  const value = normalizeActor(actor.value)
+  if (!value) {
+    error.value = t('deck.actorInvalid')
+    return null
+  }
+  return { kind: 'author', actor: value }
 }
 
 function submit() {

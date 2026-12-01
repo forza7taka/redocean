@@ -204,6 +204,37 @@ export function useAgent(): Agent {
   return agent
 }
 
+/** 指定したアカウントがログインしていない (ログアウト・削除・セッションの失効) */
+export class NotSignedInError extends Error {
+  constructor(readonly did: string) {
+    super('Not signed in')
+    this.name = 'NotSignedInError'
+  }
+}
+
+/**
+ * 指定したアカウントの Agent を返す。表示中のアカウントは切り替えない (#106・#177・#103)。
+ * 保存済みのセッション (アプリパスワードは accounts ストア、OAuth は SDK の IndexedDB) をそのまま使い、
+ * 新しい場所にトークンを保存しない。トークンの更新・失効は resume と同じく SDK と persistSession が扱う
+ * (失効したらそのアカウントはログアウト扱いになる)。
+ * ログインしていないアカウント、または取り違え (Agent の DID が違う) は NotSignedInError。
+ */
+export async function agentFor(did: string): Promise<Agent> {
+  const accounts = useAccountsStore()
+  const account = accounts.accounts.find((a) => a.did === did)
+  if (!account || !isSignedIn(account)) throw new NotSignedInError(did)
+  let agent: Agent | null
+  try {
+    agent = await resume(did)
+  } catch (e) {
+    // 再開でセッションの失効が分かったときは、ログインしていない扱いにする (オフラインなどはそのまま投げる)
+    if (!isSignedIn(accounts.accounts.find((a) => a.did === did))) throw new NotSignedInError(did)
+    throw e
+  }
+  if (!agent || agent.did !== did) throw new NotSignedInError(did)
+  return agent
+}
+
 export function hasAgent(): boolean {
   const accounts = useAccountsStore()
   return Boolean(accounts.activeDid && agents.has(accounts.activeDid))
