@@ -160,7 +160,10 @@ async function loadAll(page) {
     await page.locator('.v-overlay--active .v-list-item-title').getByText('ミュート', { exact: true }).click()
     await page.waitForTimeout(500)
     const muteDialog = page.getByRole('dialog')
-    check((await muteDialog.innerText()).includes('atproto.com'), `${width}px ミュートのダイアログが相手 (atproto.com) で開く`)
+    check(
+      new Set((await muteDialog.innerText()).split(/[\s@（）()]+/)).has('atproto.com'),
+      `${width}px ミュートのダイアログが相手 (atproto.com) で開く`,
+    )
     await muteDialog.getByRole('button', { name: 'キャンセル' }).click()
     await page.waitForTimeout(400)
     check((await page.getByRole('dialog').count()) === 0, `${width}px キャンセルで閉じる`)
