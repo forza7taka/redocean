@@ -10,7 +10,7 @@
             <v-list-item
               v-if="isGroup(convo)"
               prepend-icon="mdi-account-group-outline"
-              :title="$t('chat.members')"
+              :title="isGroupOwner(convo, accounts.activeDid) ? $t('chat.group.manage') : $t('chat.members')"
               @click="membersOpen = true"
             />
             <v-list-item
@@ -195,27 +195,7 @@
       </v-card>
     </v-dialog>
 
-    <v-dialog v-model="membersOpen" max-width="420" scrollable>
-      <v-card :title="$t('chat.members')">
-        <v-card-text>
-          <v-list v-if="convo">
-            <v-list-item
-              v-for="m in convo.members"
-              :key="m.did"
-              :title="m.displayName || m.handle"
-              :subtitle="`@${m.handle}`"
-              :to="profileRoute(m.handle)"
-            >
-              <template #prepend><UserAvatar :profile="m" :size="36" :link="false" class="mr-3" /></template>
-            </v-list-item>
-          </v-list>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="membersOpen = false">{{ $t('common.close') }}</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <GroupMembersDialog v-if="convo && isGroup(convo)" v-model="membersOpen" :convo="convo" @updated="onGroupUpdated" />
   </div>
 </template>
 
@@ -232,6 +212,7 @@ import RichTextView from '@/components/post/RichTextView.vue'
 import PostEmbed from '@/components/post/PostEmbed.vue'
 import EmojiAutocomplete from '@/components/post/EmojiAutocomplete.vue'
 import ChatReplyQuote from '@/components/chat/ChatReplyQuote.vue'
+import GroupMembersDialog from '@/components/chat/GroupMembersDialog.vue'
 import { useAgent } from '@/lib/agent'
 import {
   buildMessageInput,
@@ -240,6 +221,7 @@ import {
   excerpt,
   groupInfo,
   isGroup,
+  isGroupOwner,
   MAX_MESSAGE_GRAPHEMES,
   mustLockBeforeLeave,
   otherMembers,
@@ -590,6 +572,13 @@ async function leave() {
   } finally {
     busy.value = false
   }
+}
+
+/** グループの管理 (#205) の結果を反映する (名前・ロック・メンバー数) */
+function onGroupUpdated(c: ConvoView) {
+  if (c.id !== convoId) return
+  convo.value = c
+  rememberProfiles(c.members)
 }
 
 async function toggleMute() {

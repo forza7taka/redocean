@@ -1,3 +1,4 @@
+import { RichText } from '@atproto/api'
 import type { Agent, ChatBskyActorDefs, ChatBskyConvoDefs } from '@atproto/api'
 import { useAgent } from '@/lib/agent'
 import { asError } from '@/types'
@@ -193,4 +194,102 @@ export function buildMessageInput(
 /** 返信先に選べるメッセージか (通常のメッセージだけ。削除済み・システムメッセージは不可) */
 export function canReplyTo(item: { $type?: string; id?: string } | null | undefined): boolean {
   return Boolean(item && item.$type === 'chat.bsky.convo.defs#messageView' && item.id)
+}
+
+// ---- グループの管理 (#205) ----
+
+/** chat.bsky.convo.getConvoMembers の limit の上限 */
+export const MEMBERS_PAGE_LIMIT = 100
+/** グループ名の maxLength (chat.bsky.group.editGroup。lexicon の maxLength は UTF-8 のバイト数) */
+export const MAX_GROUP_NAME_LENGTH = 500
+
+export type MemberRole = 'owner' | 'standard' | null
+
+/** メンバーの役割 (chat.bsky.actor.defs#groupConvoMember の role)。分からなければ null */
+export function memberRole(member: ChatMember): MemberRole {
+  const kind = member.kind as { $type?: string; role?: string } | undefined
+  if (kind?.$type !== 'chat.bsky.actor.defs#groupConvoMember') return null
+  return kind.role === 'owner' || kind.role === 'standard' ? kind.role : null
+}
+
+/**
+ * グループを管理できるか (メンバーの追加・削除・名前の編集・ロックの解除)。
+ * lexicon の InsufficientRole の通り作成者 (owner) だけ。getConvoMembers で取った一覧に自分の役割があればそれも見る。
+ */
+export function canManageGroup(convo: ConvoView, myDid: string | null, fetched: ChatMember[] = []): boolean {
+  if (!groupInfo(convo) || !myDid) return false
+  if (isGroupOwner(convo, myDid)) return true
+  const me = fetched.find((m) => m.did === myDid)
+  return Boolean(me && memberRole(me) === 'owner')
+}
+
+/** メンバーを削除できるか: 作成者が、自分と作成者以外のメンバーに対して (自分は「会話から退出」で抜ける) */
+export function canRemoveMember(convo: ConvoView, myDid: string | null, member: ChatMember, fetched: ChatMember[] = []): boolean {
+  if (!canManageGroup(convo, myDid, fetched)) return false
+  return member.did !== myDid && memberRole(member) !== 'owner'
+}
+
+/** ロック中か (名前の編集・メンバーの追加は ConvoLocked で拒否される) */
+export function isGroupLocked(convo: ConvoView): boolean {
+  const group = groupInfo(convo)
+  return Boolean(group && group.lockStatus !== 'unlocked')
+}
+
+/**
+ * ロックを解除できるか: 作成者で、作成者によるロック (locked) のとき。
+ * locked-permanently と、モデレーションによるロック (lockStatusModerationOverride) は解除できない。
+ */
+export function canUnlockGroup(convo: ConvoView, myDid: string | null, fetched: ChatMember[] = []): boolean {
+  const group = groupInfo(convo)
+  if (!group || !canManageGroup(convo, myDid, fetched)) return false
+  return group.lockStatus === 'locked' && !group.lockStatusModerationOverride
+}
+
+/** あと何人追加できるか (groupConvo の memberLimit - memberCount)。分からなければ null (画面では制限しない) */
+export function remainingMemberSlots(convo: ConvoView): number | null {
+  const group = groupInfo(convo)
+  if (!group || !Number.isFinite(group.memberLimit) || !Number.isFinite(group.memberCount)) return null
+  return Math.max(0, group.memberLimit - group.memberCount)
+}
+
+/** グループ名の検証 (chat.bsky.group.editGroup: minLength 1・maxGraphemes 50・maxLength 500)。前後の空白は除いて送る */
+export function validateGroupName(name: string): 'required' | 'tooLong' | null {
+  const trimmed = name.trim()
+  if (!trimmed) return 'required'
+  if (new RichText({ text: trimmed }).graphemeLength > MAX_GROUP_NAME_GRAPHEMES) return 'tooLong'
+  if (new TextEncoder().encode(trimmed).length > MAX_GROUP_NAME_LENGTH) return 'tooLong'
+  return null
+}
+
+/** getConvoMembers のページを、重複を除いてつなぐ */
+export function mergeMembers(current: ChatMember[], incoming: ChatMember[]): ChatMember[] {
+  const seen = new Set(current.map((m) => m.did))
+  const added: ChatMember[] = []
+  for (const m of incoming) {
+    if (seen.has(m.did)) continue
+    seen.add(m.did)
+    added.push(m)
+  }
+  return [...current, ...added]
+}
+
+/** グループの管理の API のエラーを、画面の文言のキーにする (知らないエラーは null: サーバのメッセージを出す) */
+export function groupErrorKey(e: unknown): string | null {
+  switch (asError(e).error) {
+    case 'InsufficientRole':
+      return 'chat.group.notOwner'
+    case 'ConvoLocked':
+      return 'chat.group.lockedNotice'
+    case 'MemberLimitReached':
+      return 'chat.group.full'
+    case 'ConvoLockedByModeration':
+      return 'chat.group.moderationLocked'
+    default:
+      return null
+  }
+}
+
+/** 作成者を先頭にする (ほかは API の順のまま) */
+export function sortMembers(members: ChatMember[]): ChatMember[] {
+  return [...members.filter((m) => memberRole(m) === 'owner'), ...members.filter((m) => memberRole(m) !== 'owner')]
 }

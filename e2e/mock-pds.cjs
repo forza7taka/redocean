@@ -214,6 +214,58 @@ async function install(page, { log = [] } = {}) {
       }
       case 'chat.bsky.convo.getConvoAvailability':
         return json({ canChat: true, convo: chat.convos[0] })
+      // グループの管理 (#205)。作成者 (ownerDid) だけが管理でき、ロック中は名前の変更・追加を拒否する (lexicon のエラー)
+      case 'chat.bsky.convo.getConvoMembers': {
+        const c = chat.convos.find((x) => x.id === url.searchParams.get('convoId'))
+        if (!c) return json({ error: 'InvalidConvo', message: 'not found' }, 400)
+        if (chat.failNext.getConvoMembers > 0) { chat.failNext.getConvoMembers--; return json({ error: 'InternalServerError', message: 'mock failure' }, 500) }
+        const limit = Number(url.searchParams.get('limit') || 50)
+        const from = Number(url.searchParams.get('cursor') || 0)
+        const all = c.members.map((m) => ({ ...m, kind: m.kind || { $type: 'chat.bsky.actor.defs#groupConvoMember', role: m.did === c.ownerDid ? 'owner' : 'standard' } }))
+        const page = all.slice(from, from + limit)
+        return json({ members: page, ...(from + limit < all.length ? { cursor: String(from + limit) } : {}) })
+      }
+      case 'chat.bsky.group.addMembers':
+      case 'chat.bsky.group.removeMembers':
+      case 'chat.bsky.group.editGroup':
+      case 'chat.bsky.convo.unlockConvo': {
+        const body = JSON.parse(req.postData()); calls.push({ nsid, body })
+        const short = nsid.split('.').pop()
+        if (chat.delay[short]) await new Promise((r) => setTimeout(r, chat.delay[short]))
+        if (chat.failNext[short] > 0) { chat.failNext[short]--; return json({ error: 'InternalServerError', message: 'mock failure' }, 500) }
+        const c = chat.convos.find((x) => x.id === body.convoId)
+        if (!c || c.kind.$type !== 'chat.bsky.convo.defs#groupConvo') return json({ error: 'InvalidConvo', message: 'not found' }, 400)
+        if (c.ownerDid !== ME) return json({ error: 'InsufficientRole', message: 'owner only' }, 400)
+        if (short === 'unlockConvo') {
+          if (c.kind.lockStatusModerationOverride) return json({ error: 'ConvoLockedByModeration', message: 'locked by moderation' }, 400)
+          c.kind = { ...c.kind, lockStatus: 'unlocked' }
+          return json({ convo: c })
+        }
+        if (short !== 'removeMembers' && c.kind.lockStatus !== 'unlocked') return json({ error: 'ConvoLocked', message: 'locked' }, 400)
+        if (short === 'editGroup') {
+          const graphemes = [...new Intl.Segmenter().segment(body.name || '')].length
+          if (!body.name || graphemes > 50 || Buffer.byteLength(body.name) > 500) return json({ error: 'InvalidRequest', message: 'Input/name must not be longer than 50 graphemes' }, 400)
+          c.kind = { ...c.kind, name: body.name }
+          return json({ convo: c })
+        }
+        if (short === 'removeMembers') {
+          c.members = c.members.filter((m) => !body.members.includes(m.did))
+          c.kind = { ...c.kind, memberCount: c.members.length }
+          return json({ convo: c })
+        }
+        // addMembers
+        const fresh = body.members.filter((did) => !c.members.some((m) => m.did === did))
+        if (c.members.length + fresh.length > c.kind.memberLimit) return json({ error: 'MemberLimitReached', message: 'member limit' }, 400)
+        const r = await fetch(`https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?${fresh.map((d) => 'actors=' + encodeURIComponent(d)).join('&')}`).catch(() => null)
+        const profiles = r && r.ok ? (await r.json()).profiles : []
+        const added = fresh.map((did) => {
+          const p = profiles.find((x) => x.did === did) || {}
+          return { did, handle: p.handle || 'handle.invalid', displayName: p.displayName, kind: { $type: 'chat.bsky.actor.defs#groupConvoMember', role: 'standard', addedBy: ME_P } }
+        })
+        c.members = [...c.members, ...added]
+        c.kind = { ...c.kind, memberCount: c.members.length }
+        return json({ convo: c, addedMembers: added })
+      }
       case 'chat.bsky.group.createGroup': {
         const body = JSON.parse(req.postData()); calls.push({ nsid, body }); return json({ convo: chat.convos[1] })
       }
