@@ -130,6 +130,7 @@
 
 ## 作業中
 
+- [~] #214 gitleaks の指摘: 2023 年のコミット (1bac889) に翻訳用の Google Cloud API キーが残っていた。`.gitleaksignore` で除外した。キーの削除・再発行はユーザー側 (Google Cloud のコンソール) で、済んだら完了にする ([議事録 47](./minutes/47-gitleaks-old-key.md))
 - [~] #12 実アカウントでの動作確認 — 確認項目を docs/real-account-check.md にまとめた。実アカウントでの確認待ち (OAuth の戻りの処理を含む)
 
 ## 未着手
