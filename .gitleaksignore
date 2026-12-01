@@ -1,0 +1,6 @@
+# gitleaks で除外する指摘 (1 行に 1 件、gitleaks のフィンガープリント)。理由は TODO と議事録に書く。
+# 新しく足すのは、鍵を無効にしたか誤検知だと確かめたものだけにする。
+
+# TODO #214・議事録 47: 2023-05-04 のコミットに直書きされていた翻訳用の Google Cloud API キー (同じ日の 69c3491 で削除済み)。
+# Google Cloud でそのキーを削除・再発行したうえで除外する。
+1bac8897283c19f5a000d06148d322a76d4e2046:src/components/PostView.vue:gcp-api-key:208

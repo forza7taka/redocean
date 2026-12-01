@@ -127,14 +127,15 @@
 - [x] #211 入力欄のフォーカスの枠がラベルに重なっていたのを修正 ([議事録 45](./minutes/45-s-tier.md))
 - [x] #212 アプリやタブを裏から戻したとき・投稿して戻ったときに新着を読み直す (これまでは 60 秒ごとの定期更新だけだった) ([議事録 45](./minutes/45-s-tier.md))
 - [x] #126 通知を種類で絞り込むタブ (すべて・返信と引用・メンション・フォロー・新着投稿) ([議事録 46](./minutes/46-notification-filter.md))
-- [x] #114 通知のまとめ表示 (同じ投稿へのいいね・リポストを 1 件に) とフォロー中の人だけの絞り込み ([議事録 47](./minutes/47-notification-group.md))
-- [x] #104 リスト・カスタムフィードでもリポスト・引用を隠す、人ごとにリポストを隠す ([議事録 48](./minutes/48-repost-filter-thread-reader.md))
-- [x] #167 スレッドの通し読み (作者の連投だけを 1 つの文章として読む) ([議事録 48](./minutes/48-repost-filter-thread-reader.md))
-- [x] #178 DM の返信 (返信先を吹き出しに引用で表示) ([議事録 49](./minutes/49-chat-reply-group.md))
-- [x] #205 グループチャットのメンバーと設定の管理 (一覧・追加・削除・名前の編集・ロックの解除) ([議事録 49](./minutes/49-chat-reply-group.md))
+- [x] #114 通知のまとめ表示 (同じ投稿へのいいね・リポストを 1 件に) とフォロー中の人だけの絞り込み ([議事録 48](./minutes/48-notification-group.md))
+- [x] #104 リスト・カスタムフィードでもリポスト・引用を隠す、人ごとにリポストを隠す ([議事録 49](./minutes/49-repost-filter-thread-reader.md))
+- [x] #167 スレッドの通し読み (作者の連投だけを 1 つの文章として読む) ([議事録 49](./minutes/49-repost-filter-thread-reader.md))
+- [x] #178 DM の返信 (返信先を吹き出しに引用で表示) ([議事録 50](./minutes/50-chat-reply-group.md))
+- [x] #205 グループチャットのメンバーと設定の管理 (一覧・追加・削除・名前の編集・ロックの解除) ([議事録 50](./minutes/50-chat-reply-group.md))
 
 ## 作業中
 
+- [~] #214 gitleaks の指摘: 2023 年のコミット (1bac889) に翻訳用の Google Cloud API キーが残っていた。`.gitleaksignore` で除外した。キーの削除・再発行はユーザー側 (Google Cloud のコンソール) で、済んだら完了にする ([議事録 47](./minutes/47-gitleaks-old-key.md))
 - [~] #12 実アカウントでの動作確認 — 確認項目を docs/real-account-check.md にまとめた。実アカウントでの確認待ち (OAuth の戻りの処理を含む)
 
 ## 未着手
