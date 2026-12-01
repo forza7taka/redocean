@@ -24,7 +24,9 @@
         :data-feed-key="readMarkerId ? keyOf(item) : undefined"
         hide-filtered
         @deleted="$emit('deleted', $event)"
-      />
+      >
+        <template v-if="$slots['item-footer']" #footer><slot name="item-footer" :item="item" /></template>
+      </PostItem>
     </template>
     <p v-if="paused && !done" class="feed-list__paused text-body-small text-medium-emphasis">{{ $t('feedReading.paused') }}</p>
     <p v-else-if="guard.paused.value && !done" class="feed-list__paused text-body-small text-medium-emphasis">
