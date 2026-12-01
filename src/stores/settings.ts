@@ -193,6 +193,8 @@ export const useSettingsStore = defineStore('settings', {
       starterPackOptOut: true,
       /** 投稿画面で、投稿するアカウントを選ぶ (表示中のアカウントは切り替えない。ログイン中のアカウントが 2 つ以上のとき) */
       composeAsAccount: true,
+      /** 投稿のメニューから、ほかのログイン中のアカウントでいいね・リポストする (表示中のアカウントは切り替えない) */
+      actAsOtherAccount: true,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -290,6 +292,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'galleryPost',
       'threadCompose',
       'composeAsAccount',
+      'actAsOtherAccount',
     ],
   },
   {

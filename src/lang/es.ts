@@ -558,6 +558,8 @@ const es: Messages = {
       starterPackOptOut: 'Pedir que te quiten de la vista pública de los packs de inicio (cuando te añaden como miembro)',
       composeAsAccount:
         'Elegir con qué cuenta publicar en el editor (no cambia la cuenta que estás viendo; requiere dos o más cuentas con sesión iniciada)',
+      actAsOtherAccount:
+        'Dar me gusta o republicar con tus otras cuentas con sesión iniciada desde el menú de la publicación (no cambia la cuenta que estás viendo)',
     },
     locale: 'Idioma de la interfaz',
     localeAuto: 'Usar el ajuste del dispositivo',
@@ -1128,6 +1130,21 @@ const es: Messages = {
         replyDisabled: 'Esta cuenta no puede responder a esta publicación (el autor limita las respuestas).',
         quoteDisabled: 'Esta publicación no se puede citar (el autor limita las citas).',
       },
+    },
+    act: {
+      menu: 'Me gusta o republicar con otra cuenta',
+      title: 'Me gusta o republicar con otra cuenta',
+      note: "No cambia la cuenta que estás viendo ({'@'}{handle}). Comprueba la cuenta antes de pulsar.",
+      none: 'No hay otras cuentas con sesión iniciada.',
+      likeAs: "Me gusta como {'@'}{handle}",
+      repostAs: "Republicar como {'@'}{handle}",
+      likedAs: "Me gusta dado como {'@'}{handle}",
+      unlikedAs: "Se quitó el me gusta de {'@'}{handle}",
+      repostedAs: "Republicado como {'@'}{handle}",
+      unrepostedAs: "Se quitó la republicación de {'@'}{handle}",
+      unavailable: 'Esta cuenta no puede ver esta publicación (eliminada, bloqueada, etc.).',
+      loadFailed: 'No se pudo cargar',
+      retry: "Reintentar con {'@'}{handle}",
     },
   },
 }

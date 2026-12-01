@@ -414,7 +414,9 @@ async function install(page, { log = [] } = {}) {
       if (nsid === 'app.bsky.feed.getPosts' && r.ok && multi.postViewers[caller]) {
         const data = JSON.parse(text)
         const viewers = multi.postViewers[caller]
-        data.posts = (data.posts || []).filter((p) => viewers[p.uri] !== null).map((p) => (viewers[p.uri] ? { ...p, viewer: { ...(p.viewer || {}), ...viewers[p.uri] } } : p))
+        // '*' はすべての投稿に当てる (null は見えない投稿として返さない)
+        const of = (uri) => (uri in viewers ? viewers[uri] : viewers['*'])
+        data.posts = (data.posts || []).filter((p) => of(p.uri) !== null).map((p) => (of(p.uri) ? { ...p, viewer: { ...(p.viewer || {}), ...of(p.uri) } } : p))
         text = JSON.stringify(data)
       }
       // ブロック中の相手は viewer.blocking を付ける (公開 AppView は認証なしのため viewer を返さない)

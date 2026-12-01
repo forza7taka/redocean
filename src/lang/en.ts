@@ -545,6 +545,8 @@ const en: Messages = {
       starterPackOptOut: 'Ask to be removed from the public view of starter packs (when you are added as a member)',
       composeAsAccount:
         'Choose which account to post from in the composer (does not switch the account you are viewing; needs two or more signed-in accounts)',
+      actAsOtherAccount:
+        'Like or repost from your other signed-in accounts via the post menu (does not switch the account you are viewing)',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -1109,6 +1111,21 @@ const en: Messages = {
         replyDisabled: "This account can't reply to this post (the author limits replies).",
         quoteDisabled: "This post can't be quoted (the author limits quotes).",
       },
+    },
+    act: {
+      menu: 'Like or repost from another account',
+      title: 'Like or repost from another account',
+      note: "This does not switch the account you are viewing ({'@'}{handle}). Check the account before you press a button.",
+      none: 'No other accounts are signed in.',
+      likeAs: "Like as {'@'}{handle}",
+      repostAs: "Repost as {'@'}{handle}",
+      likedAs: "Liked as {'@'}{handle}",
+      unlikedAs: "Removed the like from {'@'}{handle}",
+      repostedAs: "Reposted as {'@'}{handle}",
+      unrepostedAs: "Removed the repost from {'@'}{handle}",
+      unavailable: "This account can't see this post (deleted, blocked, etc.).",
+      loadFailed: "Couldn't load",
+      retry: "Retry loading {'@'}{handle}",
     },
   },
 }

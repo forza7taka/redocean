@@ -554,6 +554,8 @@ const de: Messages = {
       starterPackOptOut: 'Aus der öffentlichen Ansicht von Startpaketen entfernen lassen (wenn du als Mitglied hinzugefügt wurdest)',
       composeAsAccount:
         'Im Beitragsfenster auswählen, mit welchem Konto gepostet wird (das angezeigte Konto wird nicht gewechselt; mindestens zwei angemeldete Konten nötig)',
+      actAsOtherAccount:
+        'Über das Beitragsmenü mit deinen anderen angemeldeten Konten liken oder reposten (das angezeigte Konto wird nicht gewechselt)',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -1126,6 +1128,21 @@ const de: Messages = {
         replyDisabled: 'Dieses Konto kann auf diesen Beitrag nicht antworten (der Autor schränkt Antworten ein).',
         quoteDisabled: 'Dieser Beitrag kann nicht zitiert werden (der Autor schränkt Zitate ein).',
       },
+    },
+    act: {
+      menu: 'Mit einem anderen Konto liken oder reposten',
+      title: 'Mit einem anderen Konto liken oder reposten',
+      note: "Das angezeigte Konto ({'@'}{handle}) wird nicht gewechselt. Prüfe das Konto, bevor du tippst.",
+      none: 'Es sind keine anderen Konten angemeldet.',
+      likeAs: "Gefällt mir als {'@'}{handle}",
+      repostAs: "Reposten als {'@'}{handle}",
+      likedAs: "Als {'@'}{handle} geliked",
+      unlikedAs: "Like von {'@'}{handle} entfernt",
+      repostedAs: "Als {'@'}{handle} repostet",
+      unrepostedAs: "Repost von {'@'}{handle} entfernt",
+      unavailable: 'Dieses Konto kann diesen Beitrag nicht sehen (gelöscht, blockiert usw.).',
+      loadFailed: 'Konnte nicht geladen werden',
+      retry: "Erneut versuchen für {'@'}{handle}",
     },
   },
 }
