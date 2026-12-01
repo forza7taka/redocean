@@ -175,6 +175,43 @@ async function patchSettings(page, fn) {
     check(errors.length === 0, 'PC: ページのエラーなし', errors)
   }
 
+  // 画像のない投稿ばかりの元: 自動の読み込みは数回で止まり、「さらに読み込む」で再開する (レビューの指摘 2)
+  {
+    const { page, errors } = await login(browser, { width: 1280 })
+    let calls = 0
+    await page.route('https://mock.pds.test/xrpc/app.bsky.feed.getTimeline**', (route) => {
+      calls++
+      const feed = Array.from({ length: 30 }, (_, i) => ({
+        post: {
+          uri: `at://did:plc:textonly/app.bsky.feed.post/3k${calls}x${i}`,
+          cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm',
+          author: { did: 'did:plc:textonly', handle: 'text.example.com' },
+          record: { $type: 'app.bsky.feed.post', text: 'text only', createdAt: new Date().toISOString() },
+          indexedAt: new Date(Date.now() - (calls * 30 + i) * 60e3).toISOString(),
+        },
+      }))
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ feed, cursor: `c${calls}` }) })
+    })
+    await page.goto(BASE + '/deck')
+    await page.waitForTimeout(1000)
+    await patchSettings(page, "s.deck[did] = [{ id: 'm1', type: 'media', width: 'medium' }]")
+    calls = 0
+    await page.getByRole('button', { name: '画像: Following を再読み込み' }).click()
+    await page.waitForTimeout(6000)
+    const pausedText = page.getByText('画像・動画のある投稿が続けて見つからないため、自動の読み込みを止めました')
+    check(await pausedText.isVisible(), '画像のない元: 自動の読み込みを止める', calls)
+    check(calls <= 4, '画像のない元: 取得し続けない', calls)
+    const before = calls
+    await page.waitForTimeout(3000)
+    check(calls === before, '画像のない元: 止めたあとは取得しない', [before, calls])
+    await page.locator('.deck-column').getByRole('button', { name: 'さらに読み込む' }).click()
+    await page.waitForTimeout(4000)
+    check(calls > before, '画像のない元: 「さらに読み込む」でまた読み込む', [before, calls])
+    await auditHere(page, '画像のない元の画像だけの列')
+    await page.screenshot({ path: `${OUT}/deck-types-pc-media-paused.png` })
+    check(errors.length === 0, '画像のない元: ページのエラーなし', errors)
+  }
+
   // スマートフォン: 1 列ずつ
   for (const width of [390, 320]) {
     const { page, errors } = await login(browser, { width, mobile: true })

@@ -858,6 +858,7 @@ const ko: Messages = {
       hidden: '모더레이션으로 숨겨진 미디어',
       count: '이미지 {n}개',
       video: '동영상',
+      paused: '이미지나 동영상이 있는 게시물이 한동안 없어 자동 불러오기를 멈췄어요',
     },
     notes: {
       title: '비공개 메모',

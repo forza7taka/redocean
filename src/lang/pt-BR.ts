@@ -864,6 +864,7 @@ const ptBr: Messages = {
       hidden: 'Mídia oculta pela moderação',
       count: '{n} imagens',
       video: 'Vídeo',
+      paused: 'O carregamento automático parou porque nenhum post com imagens ou vídeos foi encontrado',
     },
     notes: {
       title: 'Nota privada',

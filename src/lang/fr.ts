@@ -875,6 +875,7 @@ const fr: Messages = {
       hidden: 'Média masqué par la modération',
       count: '{n} images',
       video: 'Vidéo',
+      paused: 'Chargement automatique arrêté, car aucun post avec images ou vidéos n’a été trouvé depuis un moment',
     },
     notes: {
       title: 'Note privée',

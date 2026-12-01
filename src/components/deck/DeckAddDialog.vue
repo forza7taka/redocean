@@ -111,10 +111,19 @@ watch(
   },
 )
 watch([type, feed, actor, query, mediaSource], () => (error.value = ''))
+// 開いている間に機能をオフにしたら、選べなくなった種類から先頭に戻す
+watch(TYPES, (list) => {
+  if (!list.includes(type.value)) type.value = 'timeline'
+})
 
 function build(): DeckColumn | null {
   const base = { id: newColumnId(), width: 'medium' as const }
-  if (!deckTypeEnabled(type.value, settings.features)) return null
+  if (!deckTypeEnabled(type.value, settings.features)) {
+    // ダイアログを開いたまま機能をオフにした (別のタブなど)。先頭の種類に戻して知らせる
+    type.value = 'timeline'
+    error.value = t('deck.featureOff')
+    return null
+  }
   if (type.value === 'media') {
     if (mediaSource.value === 'timeline') return { ...base, type: 'media' }
     const src = buildSource()

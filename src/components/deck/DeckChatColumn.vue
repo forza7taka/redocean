@@ -112,7 +112,7 @@ function reload() {
 
 let mounted = false
 onMounted(async () => {
-  await loadMore()
+  if (!unavailable.value) await loadMore()
   mounted = true
 })
 // 会話から戻ってきたときは、最後のメッセージや未読数が変わっているので取り直す

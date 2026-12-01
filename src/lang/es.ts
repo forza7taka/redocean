@@ -877,6 +877,7 @@ const es: Messages = {
       hidden: 'Multimedia oculto por moderación',
       count: '{n} imágenes',
       video: 'Video',
+      paused: 'Se dejó de cargar automáticamente porque no se encontraron publicaciones con imágenes o vídeos',
     },
     notes: {
       title: 'Nota privada',

@@ -39,7 +39,8 @@ const body = ref<HTMLElement | null>(null)
 const { items, pending, loading, done, error, loadMore, showPending, remove, reset } = useFeed<FeedViewPost>(
   (cursor) => columnFetcher(useAgent(), props.column)(cursor),
   {
-    refreshInterval: 60_000,
+    // 画像だけの列はグリッドに新着ボタンがないため、定期の新着確認はしない (再読み込みのボタンで取り直す)
+    refreshInterval: props.column.type === 'media' ? 0 : 60_000,
     isAtTop: () => (body.value?.scrollTop ?? 0) < 120,
     scrollToTop: () => body.value?.scrollTo({ top: 0, behavior: 'smooth' }),
   },

@@ -861,6 +861,7 @@ const en: Messages = {
       hidden: 'Media hidden by moderation',
       count: '{n} images',
       video: 'Video',
+      paused: 'Stopped loading automatically because no posts with images or videos were found for a while',
     },
     notes: {
       title: 'Private note',

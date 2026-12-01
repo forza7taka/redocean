@@ -875,6 +875,7 @@ const de: Messages = {
       hidden: 'Medien durch Moderation ausgeblendet',
       count: '{n} Bilder',
       video: 'Video',
+      paused: 'Automatisches Laden gestoppt, weil eine Weile keine Beiträge mit Bildern oder Videos gefunden wurden',
     },
     notes: {
       title: 'Private Notiz',
