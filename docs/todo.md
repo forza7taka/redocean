@@ -132,6 +132,11 @@
 - [x] #167 スレッドの通し読み (作者の連投だけを 1 つの文章として読む) ([議事録 49](./minutes/49-repost-filter-thread-reader.md))
 - [x] #178 DM の返信 (返信先を吹き出しに引用で表示) ([議事録 50](./minutes/50-chat-reply-group.md))
 - [x] #205 グループチャットのメンバーと設定の管理 (一覧・追加・削除・名前の編集・ロックの解除) ([議事録 50](./minutes/50-chat-reply-group.md))
+- [x] #165 デッキの列の種類を増やす (いいね・ブックマーク・チャット・画像だけ) ([議事録 51](./minutes/51-deck-types-feed-filter.md))
+- [x] #172 ホーム・「すべて」タブの端末側の絞り込み (画像だけ・リンクだけ・たまに投稿する人だけ) ([議事録 51](./minutes/51-deck-types-feed-filter.md))
+- [x] #106 投稿画面でアカウントを選んで投稿する ([議事録 52](./minutes/52-multi-account.md))
+- [x] #177 別のアカウントでいいね・リポストする ([議事録 52](./minutes/52-multi-account.md))
+- [x] #103 複数アカウントの通知をまとめて見る (どのアカウント宛てか・アカウントごとの未読の数) ([議事録 52](./minutes/52-multi-account.md))
 
 ## 作業中
 
@@ -185,11 +190,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #101 プロフィールからスターターパックに追加・削除
   - 要望: #6104 (👍 15)
   - 実装メモ: app.bsky.graph.getStarterPacksWithMembership、listitem の作成 / 削除
-- [ ] #103 複数アカウントの通知をまとめて見る・どのアカウント宛か示す
-  - 要望: #5803 (👍 12)
-- [ ] #106 投稿画面でアカウントを切り替えて投稿
-  - 要望: #6708 (👍 8)、#5531 (👍 7)
-  - 実装メモ: 投稿処理をアカウントごとの agent で呼ぶ。返信・引用の制限は投稿するアカウントで取り直す
 - [ ] #110 リストの書き出し / 読み込み
   - 要望: #3085 (👍 6)
 - [ ] #111 自分がいいねした投稿の検索
@@ -237,8 +237,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 
 - [ ] #162 投稿の URL を貼り付けたら引用にする。出典: Bluesky Overhaul (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: getPosts で取得し app.bsky.embed.record
-- [ ] #165 デッキの列の種類を増やす: いいね・ブックマーク・チャット・画像だけ (ギャラリー表示)。出典: deck.blue (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: getActorLikes (自分だけ)・getBookmarks・listConvos。ギャラリーは #50 の抽出を流用
 - [ ] #166 予約リポスト。出典: deck.blue (予定) (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: #53 の予約の仕組みで app.bsky.feed.repost
 - [ ] #168 プロフィール画面から、その人の投稿を検索する入口。出典: Skeets (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
@@ -249,8 +247,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: 表示側で絞る
 - [ ] #171 通報の送り先 (購読中のラベラー) を選ぶ。出典: Skeets (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: createReport を atproto-proxy で。src/lib/labelers.ts の proxy を流用
-- [ ] #172 合成タイムライン・Home+ 型の絞り込み (画像だけ・たまに投稿する人など)。出典: TOKIMEKI (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: #66「すべて」タブを広げる。端末側で絞る
 - [ ] #173 定型文 (よく使う文を登録して投稿画面で入れる)。出典: Klearsky (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: 端末に保存。README のデータの保存先に足す
 - [ ] #174 タイムフィード (ある投稿の前後の時刻の投稿を読む)。出典: Klearsky (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
@@ -259,8 +255,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: plc.directory の /{did}/log/audit (公開データ)。CSP の connect-src に注意
 - [ ] #176 引用を剥がす (自分の投稿を引用した投稿から外す)。出典: TOKIMEKI (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: app.bsky.feed.postgate の detachedEmbeddingUris
-- [ ] #177 別のアカウントでいいね・リポストする。出典: TOKIMEKI・Skywalker (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: #106 と仕組みを合わせる
 - [ ] #179 グループチャットの招待リンク・参加リクエスト。出典: TOKIMEKI (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: chat.bsky.group.createJoinLink・requestJoin・approveJoinRequest など
 - [ ] #180 通知の受け取り条件 (誰から・種類) を Bluesky 側に保存する。出典: Klearsky (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
