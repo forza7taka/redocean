@@ -127,6 +127,11 @@
 - [x] #211 入力欄のフォーカスの枠がラベルに重なっていたのを修正 ([議事録 45](./minutes/45-s-tier.md))
 - [x] #212 アプリやタブを裏から戻したとき・投稿して戻ったときに新着を読み直す (これまでは 60 秒ごとの定期更新だけだった) ([議事録 45](./minutes/45-s-tier.md))
 - [x] #126 通知を種類で絞り込むタブ (すべて・返信と引用・メンション・フォロー・新着投稿) ([議事録 46](./minutes/46-notification-filter.md))
+- [x] #114 通知のまとめ表示 (同じ投稿へのいいね・リポストを 1 件に) とフォロー中の人だけの絞り込み ([議事録 47](./minutes/47-notification-group.md))
+- [x] #104 リスト・カスタムフィードでもリポスト・引用を隠す、人ごとにリポストを隠す ([議事録 48](./minutes/48-repost-filter-thread-reader.md))
+- [x] #167 スレッドの通し読み (作者の連投だけを 1 つの文章として読む) ([議事録 48](./minutes/48-repost-filter-thread-reader.md))
+- [x] #178 DM の返信 (返信先を吹き出しに引用で表示) ([議事録 49](./minutes/49-chat-reply-group.md))
+- [x] #205 グループチャットのメンバーと設定の管理 (一覧・追加・削除・名前の編集・ロックの解除) ([議事録 49](./minutes/49-chat-reply-group.md))
 
 ## 作業中
 
@@ -181,9 +186,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: app.bsky.graph.getStarterPacksWithMembership、listitem の作成 / 削除
 - [ ] #103 複数アカウントの通知をまとめて見る・どのアカウント宛か示す
   - 要望: #5803 (👍 12)
-- [ ] #104 リスト・カスタムフィードでもリポスト / 引用を隠す、アカウントごとにリポストを隠す
-  - 要望: #9721 (👍 9)、#900 (👍 5)、#11434 (👍 3)、#12031 (👍 1)、#6330 (👍 37 の一部)
-  - 実装メモ: 表示側で絞り込む。隠す相手はこの端末だけに保存 (公開の同期に入れない)
 - [ ] #106 投稿画面でアカウントを切り替えて投稿
   - 要望: #6708 (👍 8)、#5531 (👍 7)
   - 実装メモ: 投稿処理をアカウントごとの agent で呼ぶ。返信・引用の制限は投稿するアカウントで取り直す
@@ -195,8 +197,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #112 投稿を画像としてコピー
   - 要望: #11047 (👍 6)
   - 制約: cdn.bsky.app の画像を canvas に描くための CORS の許可は未確認
-- [ ] #114 通知のまとめ表示と絞り込み (同じ投稿へのいいね等を 1 件に、フォロー中の人だけ)
-  - 実装メモ: getGroupedNotifications は UNSTABLE のため、listNotifications を端末でまとめる
 - [ ] #115 要検討: ラベラーの購読上限 (20) の引き上げ (#5618: 64) — 上限がクライアント側か AppView 側かの確認が先
 - [ ] #116 要検討: ブックマークのフォルダ (#1527: 11) — app.bsky.bookmark にフォルダがないため、端末だけの保存になる
 - [ ] #117 要検討: おすすめに載らないよう申告 (app.bsky.actor.contentVisibilityDeclaration) — AppView が反映するか未確認
@@ -240,8 +240,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: getActorLikes (自分だけ)・getBookmarks・listConvos。ギャラリーは #50 の抽出を流用
 - [ ] #166 予約リポスト。出典: deck.blue (予定) (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: #53 の予約の仕組みで app.bsky.feed.repost
-- [ ] #167 スレッドの通し読み (作者の連投だけを 1 つの文章として読む)。出典: Skeets・Skywalker (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: getPostThread で作者の連続した返信をたどる
 - [ ] #168 プロフィール画面から、その人の投稿を検索する入口。出典: Skeets (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: searchPosts の author。#47 の詳細検索を流用
 - [ ] #169 低データモード (一覧で画像・動画を読み込まず、押したら読む)。出典: Skeets・Openvibe (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
@@ -262,8 +260,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: app.bsky.feed.postgate の detachedEmbeddingUris
 - [ ] #177 別のアカウントでいいね・リポストする。出典: TOKIMEKI・Skywalker (公式アプリ: なし) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: #106 と仕組みを合わせる
-- [ ] #178 DM の返信 (メッセージを指定して返信し、返信先を吹き出しに表示する)。出典: TOKIMEKI・公式の lexicon (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: chat.bsky.convo.sendMessage の replyTo。今は受け取った返信の返信先 (messageView.replyTo) も表示していない
 - [ ] #179 グループチャットの招待リンク・参加リクエスト。出典: TOKIMEKI (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: chat.bsky.group.createJoinLink・requestJoin・approveJoinRequest など
 - [ ] #180 通知の受け取り条件 (誰から・種類) を Bluesky 側に保存する。出典: Klearsky (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
@@ -308,8 +304,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: facet#link で可能だが、なりすましのリンクに使われるおそれ
 - [ ] #203 要検討: YouTube などの埋め込み再生。出典: Bluesky Overhaul (公式アプリ: あり (外部メディアの設定)) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: CSP の frame-src と Google への送信。既定はオフ
-- [ ] #205 グループチャットのメンバーと設定の管理 (メンバーの一覧・追加・削除、グループ名などの編集、ロックの解除)。出典: 公式の lexicon (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
-  - 実装メモ: chat.bsky.convo.getConvoMembers・chat.bsky.group.addMembers・removeMembers・editGroup・chat.bsky.convo.unlockConvo。今は作成とロック・退出だけ
 - [ ] #206 DM のリクエストの一覧を、グループへの参加リクエストも含めて出す。出典: 公式の lexicon (公式アプリ: あり) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: chat.bsky.convo.listConvoRequests (直接のリクエストと、自分が出したグループの参加リクエスト)。今は listConvos の status で分けているだけ
 - [ ] #207 DM をすべて既読にする。出典: 公式の lexicon (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
