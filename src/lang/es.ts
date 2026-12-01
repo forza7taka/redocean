@@ -565,6 +565,7 @@ const es: Messages = {
       chat: 'Mensajes',
       video: 'Video',
       moderation: 'Moderación',
+      spaces: 'Espacios (experimental)',
     },
     feature: {
       bookmarks: 'Guardados',
@@ -643,6 +644,12 @@ const es: Messages = {
         'Dar me gusta o republicar con tus otras cuentas con sesión iniciada desde el menú de la publicación (no cambia la cuenta que estás viendo)',
       allAccountNotifications:
         'Ver juntas las notificaciones de todas las cuentas con sesión iniciada ("Todas las cuentas" en la pantalla de notificaciones, con los no leídos de cada cuenta)',
+      spaceSync: 'Guardar los ajustes sincronizados en un lugar que solo tú puedes ver (un espacio)',
+      spaceDeviceSync:
+        'Sincronizar mediante un espacio los datos guardados solo en este dispositivo (dominios silenciados, notas, posición de lectura, etc.)',
+      privateBookmarks: 'Marcadores privados (con carpetas y notas, guardados en un espacio)',
+      closeFriends: 'Publicaciones solo para amigos cercanos (usa espacios)',
+      sharedGroups: 'Listas colaborativas y tablones solo con invitación (usa espacios)',
     },
     locale: 'Idioma de la interfaz',
     localeAuto: 'Usar el ajuste del dispositivo',
@@ -744,6 +751,17 @@ const es: Messages = {
     remove: 'Quitar {word}',
     until: 'hasta el {date}',
   },
+  space: {
+    noticeTitle: 'Función experimental. Puede dejar de funcionar',
+    notice:
+      'Usa los «espacios» de Bluesky (beta pública desde diciembre de 2026). Los cambios en la especificación o el soporte del servidor pueden hacer que deje de funcionar de repente o que los datos guardados no se puedan leer. No está cifrado: los operadores del servidor y las apps que permitas pueden leer el contenido.',
+    consentNeeded: 'Para usar espacios, debes volver a conceder el permiso en la pantalla de Bluesky.',
+    consentButton: 'Conceder permiso (ir a Bluesky)',
+    passwordNote:
+      'Si iniciaste sesión con una contraseña de aplicación, algunos servidores no permiten espacios. Si no funciona, vuelve a iniciar sesión con la pantalla de Bluesky (OAuth).',
+    unsupported: 'El servidor de esta cuenta no puede usar espacios (aún no los admite o dejó de hacerlo).',
+    scopeMissing: 'No hay permiso para usar espacios. Vuelve a conceder el permiso.',
+  },
   settingsSync: {
     title: 'Sincronización de ajustes',
     enable: 'Guardar los ajustes en tu cuenta de Bluesky y sincronizarlos con otros dispositivos',
@@ -768,6 +786,8 @@ const es: Messages = {
     import: 'Importar desde archivo',
     imported: 'Ajustes importados',
     importFailed: 'No se puede importar este archivo',
+    spaceHelp:
+      'Los ajustes se guardan en un lugar que solo tú y las apps que permitas pueden leer (un espacio). Una vez guardados, se eliminan los ajustes públicos que cualquiera podía ver.',
   },
   feedReading: {
     settingsTitle: 'Lectura de la cronología',

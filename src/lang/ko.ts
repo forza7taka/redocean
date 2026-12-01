@@ -553,6 +553,7 @@ const ko: Messages = {
       chat: '메시지',
       video: '동영상',
       moderation: '모더레이션',
+      spaces: '스페이스 (실험적)',
     },
     feature: {
       bookmarks: '북마크',
@@ -622,6 +623,11 @@ const ko: Messages = {
       composeAsAccount: '글쓰기 화면에서 게시할 계정 선택 (보고 있는 계정은 바꾸지 않습니다. 로그인한 계정이 2개 이상일 때)',
       actAsOtherAccount: '게시물 메뉴에서 로그인한 다른 계정으로 좋아요·재게시 (보고 있는 계정은 바꾸지 않습니다)',
       allAccountNotifications: "로그인한 모든 계정의 알림을 한꺼번에 보기 (알림 화면의 '모든 계정'. 계정별 읽지 않은 수도 표시)",
+      spaceSync: '동기화한 설정을 나만 볼 수 있는 곳(스페이스)에 저장',
+      spaceDeviceSync: '이 기기에만 있는 데이터(뮤트한 도메인, 메모, 읽은 위치 등)를 스페이스로 동기화',
+      privateBookmarks: '비공개 북마크 (폴더와 메모 포함, 스페이스에 저장)',
+      closeFriends: '친한 친구에게만 보이는 게시물 (스페이스 사용)',
+      sharedGroups: '함께 만드는 리스트와 초대제 게시판 (스페이스 사용)',
     },
     locale: '표시 언어',
     localeAuto: '기기 설정 사용',
@@ -722,6 +728,17 @@ const ko: Messages = {
     remove: '{word} 삭제',
     until: '{date}까지',
   },
+  space: {
+    noticeTitle: '실험적인 기능입니다. 사용할 수 없게 될 수 있습니다',
+    notice:
+      'Bluesky의 "스페이스"(2026년 12월 공개 베타)를 사용합니다. 사양 변경이나 서버 지원 상황에 따라 갑자기 사용할 수 없게 되거나 저장한 데이터를 읽을 수 없게 될 수 있습니다. 암호화가 아니므로 서버 운영자와 허용한 앱은 내용을 볼 수 있습니다.',
+    consentNeeded: '스페이스를 사용하려면 Bluesky 화면에서 권한을 다시 허용해야 합니다.',
+    consentButton: '권한 허용 (Bluesky로 이동)',
+    passwordNote:
+      '앱 비밀번호로 로그인한 경우 서버에 따라 스페이스를 사용할 수 없습니다. 사용할 수 없으면 Bluesky 화면에서 허용하는 방법(OAuth)으로 다시 로그인하세요.',
+    unsupported: '이 계정의 서버에서는 스페이스를 사용할 수 없습니다 (아직 지원하지 않거나 지원을 중단했습니다).',
+    scopeMissing: '스페이스를 사용할 권한이 없습니다. 권한을 다시 허용하세요.',
+  },
   settingsSync: {
     title: '설정 동기화',
     enable: 'Bluesky 계정에 설정을 저장하고 다른 기기와 동기화',
@@ -746,6 +763,7 @@ const ko: Messages = {
     import: '파일에서 가져오기',
     imported: '설정을 가져왔어요',
     importFailed: '이 파일은 가져올 수 없어요',
+    spaceHelp: '설정은 나와 허용한 앱만 읽을 수 있는 곳(스페이스)에 저장합니다. 저장되면 누구나 볼 수 있던 공개 설정은 삭제합니다.',
   },
   feedReading: {
     settingsTitle: '타임라인 읽기',

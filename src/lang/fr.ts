@@ -562,6 +562,7 @@ const fr: Messages = {
       chat: 'Messages',
       video: 'Vidéo',
       moderation: 'Modération',
+      spaces: 'Espaces (expérimental)',
     },
     feature: {
       bookmarks: 'Signets',
@@ -640,6 +641,12 @@ const fr: Messages = {
       actAsOtherAccount: 'Aimer ou republier avec vos autres comptes connectés depuis le menu du message (ne change pas le compte affiché)',
       allAccountNotifications:
         'Voir ensemble les notifications de tous les comptes connectés (« Tous les comptes » sur l’écran des notifications, avec les non lues par compte)',
+      spaceSync: 'Enregistrer les paramètres synchronisés dans un lieu visible par vous seul (un espace)',
+      spaceDeviceSync:
+        'Synchroniser via un espace les données gardées uniquement sur cet appareil (domaines masqués, notes, position de lecture, etc.)',
+      privateBookmarks: 'Signets privés (avec dossiers et notes, enregistrés dans un espace)',
+      closeFriends: 'Publications réservées aux amis proches (utilise les espaces)',
+      sharedGroups: 'Listes collaboratives et tableaux sur invitation (utilise les espaces)',
     },
     locale: 'Langue d’affichage',
     localeAuto: 'Utiliser le réglage de l’appareil',
@@ -740,6 +747,17 @@ const fr: Messages = {
     remove: 'Retirer {word}',
     until: 'jusqu’au {date}',
   },
+  space: {
+    noticeTitle: 'Fonction expérimentale. Elle peut cesser de fonctionner',
+    notice:
+      'Utilise les « espaces » de Bluesky (bêta publique depuis décembre 2026). Des changements de spécification ou de prise en charge par le serveur peuvent la faire cesser de fonctionner soudainement ou rendre les données enregistrées illisibles. Ce n’est pas chiffré : les opérateurs du serveur et les applications que vous autorisez peuvent lire le contenu.',
+    consentNeeded: 'Pour utiliser les espaces, vous devez accorder à nouveau l’autorisation sur l’écran de Bluesky.',
+    consentButton: 'Accorder l’autorisation (aller sur Bluesky)',
+    passwordNote:
+      'Si vous êtes connecté avec un mot de passe d’application, certains serveurs n’autorisent pas les espaces. Si cela ne fonctionne pas, reconnectez-vous via l’écran de Bluesky (OAuth).',
+    unsupported: 'Le serveur de ce compte ne peut pas utiliser les espaces (pas encore pris en charge, ou prise en charge retirée).',
+    scopeMissing: 'Pas d’autorisation pour les espaces. Veuillez accorder à nouveau l’autorisation.',
+  },
   settingsSync: {
     title: 'Synchronisation des paramètres',
     enable: 'Enregistrer les paramètres sur votre compte Bluesky et les synchroniser avec vos autres appareils',
@@ -765,6 +783,8 @@ const fr: Messages = {
     import: 'Importer un fichier',
     imported: 'Paramètres importés',
     importFailed: 'Impossible d’importer ce fichier',
+    spaceHelp:
+      'Les paramètres sont enregistrés dans un lieu que seuls vous et les applications autorisées pouvez lire (un espace). Une fois enregistrés, les paramètres publics visibles par tous sont supprimés.',
   },
   feedReading: {
     settingsTitle: 'Lecture du fil',

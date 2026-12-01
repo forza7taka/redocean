@@ -77,7 +77,10 @@ describe('機能のオン / オフ', () => {
     }
   })
 
-  it('既定ではすべての機能がオン', () => {
-    expect(Object.values(useSettingsStore().features).every(Boolean)).toBe(true)
+  it('既定では、スペースを使う試験的な機能 (#217〜#221) のほかはすべてオン', async () => {
+    const { SPACE_FEATURES } = await import('@/stores/settings')
+    for (const [key, value] of Object.entries(useSettingsStore().features)) {
+      expect(value, key).toBe(!(SPACE_FEATURES as readonly string[]).includes(key))
+    }
   })
 })

@@ -208,6 +208,18 @@ export const useSettingsStore = defineStore('settings', {
       actAsOtherAccount: true,
       /** ログイン中の全アカウントの通知をまとめて見る (通知の画面の「すべてのアカウント」。アカウントごとの未読の数も出す) */
       allAccountNotifications: true,
+      // ---- スペース (権限付きのデータ。試験的で、使えなくなることがある。#217〜#221) ----
+      // どれも既定はオフ。オンにすると、Bluesky の画面でスペースの権限に同意し直す必要がある
+      /** 設定の同期を、公開のレコードではなく自分だけのスペースに保存する (#217) */
+      spaceSync: false,
+      /** 端末だけのデータ (ミュートしたドメイン・メモ・既読位置など) をスペースで同期する (#218) */
+      spaceDeviceSync: false,
+      /** 非公開のブックマーク (フォルダ・メモ付き。自分だけのスペースに保存) (#219) */
+      privateBookmarks: false,
+      /** 親しい友だちだけに見せる投稿 (メンバー制のスペース) (#220) */
+      closeFriends: false,
+      /** 共同で作るリスト・招待制の掲示板 (メンバー制のスペース) (#221) */
+      sharedGroups: false,
     },
     /** ホームのタブに追加した検索語 (ハッシュタグは「#タグ」) */
     searchTabs: [] as string[],
@@ -361,4 +373,8 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
     keys: ['lists', 'labelers', 'timedMute', 'softMute', 'domainMute', 'ageAssurance', 'timedBlock', 'notificationBlock'],
   },
   { label: 'video', keys: ['rememberVideoVolume', 'videoAlt', 'videoUpload', 'videoDownload'] },
+  { label: 'spaces', keys: ['spaceSync', 'spaceDeviceSync', 'privateBookmarks', 'closeFriends', 'sharedGroups'] },
 ]
+
+/** スペースを使う機能 (#217〜#221)。どれかがオンなら、OAuth のログインでスペースの権限も求める */
+export const SPACE_FEATURES: readonly FeatureKey[] = ['spaceSync', 'spaceDeviceSync', 'privateBookmarks', 'closeFriends', 'sharedGroups']

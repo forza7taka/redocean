@@ -290,10 +290,34 @@ async function revokeOAuthQuietly(did: string) {
   }
 }
 
-/** Bluesky の画面で許可してもらう OAuth ログインを始める (このページから移動する) */
-export async function loginWithOAuth(handle: string, redirectAfter: string, locale: string): Promise<void> {
+/**
+ * Bluesky の画面で許可してもらう OAuth ログインを始める (このページから移動する)
+ * @param withSpaces スペースを使う機能の権限も求める (#217〜#221)
+ */
+export async function loginWithOAuth(handle: string, redirectAfter: string, locale: string, withSpaces = false): Promise<void> {
   const mod = await oauthModule()
-  return mod.startOAuthLogin(normalizeIdentifier(handle), redirectAfter, locale)
+  return mod.startOAuthLogin(normalizeIdentifier(handle), redirectAfter, locale, withSpaces)
+}
+
+/**
+ * スペースを使う権限の状態 (#217〜#221)。
+ * - granted: OAuth で同意済み
+ * - needsConsent: OAuth だが、スペースの権限に同意していない (同意し直しが要る)
+ * - password: アプリパスワードのログイン (権限は PDS 次第。使えなければ API がエラーを返す)
+ */
+export type SpaceConsent = 'granted' | 'needsConsent' | 'password'
+
+export async function spaceConsent(did: string): Promise<SpaceConsent> {
+  const agent = await agentFor(did)
+  if (agent instanceof AtpAgent) return 'password'
+  const mod = await oauthModule()
+  const { hasSpaceScopes } = await import('@/lib/space')
+  try {
+    const session = await mod.restoreOAuthSession(did)
+    return hasSpaceScopes(await mod.grantedOAuthScope(session)) ? 'granted' : 'needsConsent'
+  } catch {
+    return 'needsConsent'
+  }
 }
 
 /**

@@ -81,6 +81,7 @@ redocean は運営者のサーバを持たず、データは **Bluesky のサー
 | 下書き・ブックマーク | Bluesky のサーバ | 本人のみ (他の端末からも使える) |
 | DM | Bluesky のチャットサービス | 会話の参加者のみ |
 | 設定の同期 (オンにしたときのみ) | Bluesky (自分のアカウントの `org.forza7.redocean.settings`) | **公開** (API キーなど秘密は入れない) |
+| 設定の同期 (「スペースに保存」をオンにしたとき。試験的) | Bluesky (自分だけのスペース `org.forza7.redocean.personal` の `org.forza7.redocean.settings`。保存できたら公開のレコードは消す) | 本人と許可したアプリのみ (暗号化ではない。スペースは公開ベータで、使えなくなることがある) |
 | ログイン中のアカウント (DID・ハンドル) とトークン | この端末 (`redocean-accounts`。OAuth のトークンは IndexedDB) | 端末のみ |
 | アプリの設定 (表示・機能のオン / オフ・言語など) | この端末 (`redocean-settings`) | 端末のみ |
 | 翻訳の API キー (設定した場合) | この端末 (`redocean-settings`) | 端末のみ (同期・書き出しに含めない) |

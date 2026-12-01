@@ -11,7 +11,19 @@
       @update:model-value="onToggle"
     />
     <p class="text-body-small text-medium-emphasis mb-2">{{ $t('settingsSync.help') }}</p>
-    <v-alert type="info" variant="tonal" density="compact" class="mb-3">{{ $t('settingsSync.publicNotice') }}</v-alert>
+    <v-switch
+      v-model="settings.features.spaceSync"
+      :label="$t('settings.feature.spaceSync')"
+      color="primary"
+      inset
+      hide-details
+      :disabled="busy"
+    />
+    <template v-if="settings.features.spaceSync">
+      <p class="text-body-small mb-2">{{ $t('settingsSync.spaceHelp') }}</p>
+      <SpaceNotice :error="lastError ?? autoSyncError" />
+    </template>
+    <v-alert v-else type="info" variant="tonal" density="compact" class="mb-3">{{ $t('settingsSync.publicNotice') }}</v-alert>
 
     <template v-if="enabled">
       <p class="text-body-small mb-2">
@@ -73,9 +85,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import SpaceNotice from '@/components/space/SpaceNotice.vue'
 import { formatDate } from '@/lib/format'
 import { hasAgent } from '@/lib/agent'
-import { deleteRemote, exportSettingsFile, fetchRemote, importSettingsFile, pullRemote, pushRemote } from '@/lib/settingsSync'
+import {
+  autoSyncError,
+  deleteRemote,
+  exportSettingsFile,
+  fetchRemote,
+  importSettingsFile,
+  pullRemote,
+  pushRemote,
+} from '@/lib/settingsSync'
 import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
@@ -94,13 +115,17 @@ const busy = ref(false)
 const hasRemote = ref(false)
 const conflictOpen = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
+/** 直前の操作のエラー (スペースが使えない理由の表示に使う。#217) */
+const lastError = ref<unknown>(null)
 
 async function run(fn: () => Promise<unknown>, messageKey?: string) {
   busy.value = true
+  lastError.value = null
   try {
     await fn()
     if (messageKey) toast.success(t(messageKey))
   } catch (e) {
+    lastError.value = e
     catchError(e)
   } finally {
     busy.value = false

@@ -555,6 +555,7 @@ const ptBr: Messages = {
       chat: 'Mensagens',
       video: 'Vídeo',
       moderation: 'Moderação',
+      spaces: 'Espaços (experimental)',
     },
     feature: {
       bookmarks: 'Itens salvos',
@@ -629,6 +630,12 @@ const ptBr: Messages = {
       actAsOtherAccount: 'Curtir ou repostar com suas outras contas conectadas pelo menu do post (não troca a conta que você está vendo)',
       allAccountNotifications:
         'Ver juntas as notificações de todas as contas conectadas ("Todas as contas" na tela de notificações, com não lidas por conta)',
+      spaceSync: 'Salvar as configurações sincronizadas em um lugar que só você vê (um espaço)',
+      spaceDeviceSync:
+        'Sincronizar por um espaço os dados guardados só neste dispositivo (domínios silenciados, notas, posição de leitura etc.)',
+      privateBookmarks: 'Favoritos privados (com pastas e notas, salvos em um espaço)',
+      closeFriends: 'Posts só para amigos próximos (usa espaços)',
+      sharedGroups: 'Listas colaborativas e murais só para convidados (usa espaços)',
     },
     locale: 'Idioma de exibição',
     localeAuto: 'Usar a configuração do dispositivo',
@@ -729,6 +736,17 @@ const ptBr: Messages = {
     remove: 'Remover {word}',
     until: 'até {date}',
   },
+  space: {
+    noticeTitle: 'Recurso experimental. Pode deixar de funcionar',
+    notice:
+      'Usa os "espaços" do Bluesky (beta pública desde dezembro de 2026). Mudanças na especificação ou no suporte do servidor podem fazer com que pare de funcionar de repente ou que os dados salvos não possam ser lidos. Não é criptografado: os operadores do servidor e os apps que você permitir podem ler o conteúdo.',
+    consentNeeded: 'Para usar espaços, é preciso conceder a permissão novamente na tela do Bluesky.',
+    consentButton: 'Conceder permissão (ir ao Bluesky)',
+    passwordNote:
+      'Se você entrou com uma senha de app, alguns servidores não permitem espaços. Se não funcionar, entre novamente pela tela do Bluesky (OAuth).',
+    unsupported: 'O servidor desta conta não pode usar espaços (ainda não há suporte ou o suporte foi removido).',
+    scopeMissing: 'Sem permissão para usar espaços. Conceda a permissão novamente.',
+  },
   settingsSync: {
     title: 'Sincronização de configurações',
     enable: 'Salvar as configurações na sua conta do Bluesky e sincronizar com outros dispositivos',
@@ -753,6 +771,8 @@ const ptBr: Messages = {
     import: 'Importar de arquivo',
     imported: 'Configurações importadas',
     importFailed: 'Não é possível importar este arquivo',
+    spaceHelp:
+      'As configurações são salvas em um lugar que só você e os apps que você permitir podem ler (um espaço). Depois de salvas, as configurações públicas que qualquer pessoa podia ver são excluídas.',
   },
   feedReading: {
     settingsTitle: 'Leitura da linha do tempo',

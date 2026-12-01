@@ -555,6 +555,7 @@ const en: Messages = {
       chat: 'Messages',
       video: 'Video',
       moderation: 'Moderation',
+      spaces: 'Spaces (experimental)',
     },
     feature: {
       bookmarks: 'Bookmarks',
@@ -629,6 +630,11 @@ const en: Messages = {
         'Like or repost from your other signed-in accounts via the post menu (does not switch the account you are viewing)',
       allAccountNotifications:
         'See notifications from all signed-in accounts together ("All accounts" on the notifications screen, with unread counts per account)',
+      spaceSync: 'Save synced settings in a place only you can see (a space)',
+      spaceDeviceSync: 'Sync data kept only on this device (muted domains, notes, read position, etc.) through a space',
+      privateBookmarks: 'Private bookmarks (with folders and notes, saved in a space)',
+      closeFriends: 'Posts only close friends can see (uses spaces)',
+      sharedGroups: 'Collaborative lists and invite-only boards (uses spaces)',
     },
     locale: 'Display language',
     localeAuto: 'Use device setting',
@@ -729,6 +735,17 @@ const en: Messages = {
     remove: 'Remove {word}',
     until: 'until {date}',
   },
+  space: {
+    noticeTitle: 'Experimental feature. It may stop working',
+    notice:
+      'This uses Bluesky "spaces" (public beta since December 2026). Spec changes or server support may make it stop working suddenly, or make saved data unreadable. It is not encrypted: server operators and apps you allow can read the contents.',
+    consentNeeded: 'To use spaces, you need to grant the permission again on the Bluesky screen.',
+    consentButton: 'Grant permission (go to Bluesky)',
+    passwordNote:
+      'If you signed in with an app password, some servers do not allow spaces. If it does not work, sign in again with the Bluesky screen (OAuth).',
+    unsupported: "This account's server cannot use spaces (not supported yet, or support was removed).",
+    scopeMissing: 'No permission to use spaces. Please grant the permission again.',
+  },
   settingsSync: {
     title: 'Settings sync',
     enable: 'Save settings to your Bluesky account and sync with other devices',
@@ -753,6 +770,8 @@ const en: Messages = {
     import: 'Import from file',
     imported: 'Settings imported',
     importFailed: 'This file cannot be imported',
+    spaceHelp:
+      'Settings are saved in a place only you and apps you allow can read (a space). Once saved, the public settings that anyone could see are deleted.',
   },
   feedReading: {
     settingsTitle: 'Reading the timeline',

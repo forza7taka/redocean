@@ -563,6 +563,7 @@ const de: Messages = {
       chat: 'Nachrichten',
       video: 'Video',
       moderation: 'Moderation',
+      spaces: 'Spaces (experimentell)',
     },
     feature: {
       bookmarks: 'Lesezeichen',
@@ -639,6 +640,12 @@ const de: Messages = {
         'Über das Beitragsmenü mit deinen anderen angemeldeten Konten liken oder reposten (das angezeigte Konto wird nicht gewechselt)',
       allAccountNotifications:
         'Mitteilungen aller angemeldeten Konten gemeinsam ansehen („Alle Konten“ im Mitteilungsbildschirm, mit ungelesenen Mitteilungen je Konto)',
+      spaceSync: 'Synchronisierte Einstellungen an einem nur für dich sichtbaren Ort (Space) speichern',
+      spaceDeviceSync:
+        'Nur auf diesem Gerät gespeicherte Daten (stummgeschaltete Domains, Notizen, Leseposition usw.) über einen Space synchronisieren',
+      privateBookmarks: 'Private Lesezeichen (mit Ordnern und Notizen, in einem Space gespeichert)',
+      closeFriends: 'Beiträge nur für enge Freunde (verwendet Spaces)',
+      sharedGroups: 'Gemeinsame Listen und Pinnwände nur auf Einladung (verwendet Spaces)',
     },
     locale: 'Anzeigesprache',
     localeAuto: 'Geräteeinstellung verwenden',
@@ -740,6 +747,17 @@ const de: Messages = {
     remove: '{word} entfernen',
     until: 'bis {date}',
   },
+  space: {
+    noticeTitle: 'Experimentelle Funktion. Sie kann aufhören zu funktionieren',
+    notice:
+      'Verwendet die „Spaces“ von Bluesky (öffentliche Beta seit Dezember 2026). Änderungen der Spezifikation oder der Serverunterstützung können dazu führen, dass sie plötzlich nicht mehr funktioniert oder gespeicherte Daten nicht mehr lesbar sind. Nicht verschlüsselt: Serverbetreiber und von dir erlaubte Apps können den Inhalt lesen.',
+    consentNeeded: 'Um Spaces zu nutzen, musst du die Berechtigung auf der Bluesky-Seite erneut erteilen.',
+    consentButton: 'Berechtigung erteilen (zu Bluesky)',
+    passwordNote:
+      'Wenn du dich mit einem App-Passwort angemeldet hast, erlauben manche Server keine Spaces. Falls es nicht funktioniert, melde dich erneut über die Bluesky-Seite (OAuth) an.',
+    unsupported: 'Der Server dieses Kontos kann keine Spaces verwenden (noch nicht unterstützt oder nicht mehr unterstützt).',
+    scopeMissing: 'Keine Berechtigung für Spaces. Bitte erteile die Berechtigung erneut.',
+  },
   settingsSync: {
     title: 'Einstellungen synchronisieren',
     enable: 'Einstellungen in deinem Bluesky-Account speichern und mit anderen Geräten synchronisieren',
@@ -766,6 +784,8 @@ const de: Messages = {
     import: 'Aus Datei importieren',
     imported: 'Einstellungen importiert',
     importFailed: 'Diese Datei kann nicht importiert werden',
+    spaceHelp:
+      'Die Einstellungen werden an einem Ort gespeichert, den nur du und von dir erlaubte Apps lesen können (ein Space). Danach werden die öffentlichen Einstellungen, die jeder sehen konnte, gelöscht.',
   },
   feedReading: {
     settingsTitle: 'Timeline lesen',

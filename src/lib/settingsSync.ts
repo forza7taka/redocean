@@ -1,4 +1,4 @@
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { hasAgent, useAgent } from '@/lib/agent'
 import { asError } from '@/types'
@@ -7,13 +7,25 @@ import { isAppLocale } from '@/lang/locales'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
+import {
+  PERSONAL_COLLECTIONS,
+  deleteOwnSpaceRecord,
+  ensurePersonalSpace,
+  getOwnSpaceRecord,
+  personalSpaceRef,
+  putOwnSpaceRecord,
+} from '@/lib/space'
 
 /**
  * redocean の設定を Bluesky のアカウント (自分のリポジトリ) に保存するレコード。
  * 他の端末でログインしたときに読み込んで同じ設定にする。
  *
- * 注意: AT Protocol のレコードは公開される。翻訳の API キーや端末ごとの状態
- * (通知の許可・動画の音量など) は含めない。
+ * 保存先は 2 通り (#217):
+ * - 公開のレコード (従来): 自分の repo の org.forza7.redocean.settings / self。誰でも読める。
+ * - 自分だけのスペース (features.spaceSync がオン): 同じコレクション・rkey を、スペースの中に置く。
+ *   本人と許可したアプリだけが読める (暗号化ではない)。スペースに保存したら、公開のレコードは消す。
+ *
+ * どちらの場合も、翻訳の API キーや端末ごとの状態 (通知の許可・動画の音量など) は含めない。
  */
 export const SYNC_COLLECTION = 'org.forza7.redocean.settings'
 const RKEY = 'self'
@@ -101,8 +113,11 @@ export function applySyncedSettings(did: string, data: unknown): boolean {
   return true
 }
 
-/** サーバに保存した設定を取得する (なければ null) */
-export async function fetchRemote(did: string): Promise<SyncedSettings | null> {
+/** スペースに保存するか (#217) */
+export const usesSpace = () => useSettingsStore().features.spaceSync
+
+/** 公開のレコードを読む (なければ null) */
+async function fetchPublic(did: string): Promise<SyncedSettings | null> {
   try {
     const { data } = await useAgent().com.atproto.repo.getRecord({ repo: did, collection: SYNC_COLLECTION, rkey: RKEY })
     return data.value as unknown as SyncedSettings
@@ -113,24 +128,59 @@ export async function fetchRemote(did: string): Promise<SyncedSettings | null> {
   }
 }
 
+/** 公開のレコードを消す (なくてもよい) */
+async function deletePublic(did: string): Promise<void> {
+  try {
+    await useAgent().com.atproto.repo.deleteRecord({ repo: did, collection: SYNC_COLLECTION, rkey: RKEY })
+  } catch (e) {
+    if (asError(e).error !== 'RecordNotFound') throw e
+  }
+}
+
+/**
+ * サーバに保存した設定を取得する (なければ null)。
+ * スペースに保存する設定のときは、スペースになければ公開のレコード (移す前のもの) を読む。
+ */
+export async function fetchRemote(did: string): Promise<SyncedSettings | null> {
+  if (!usesSpace()) return fetchPublic(did)
+  const value = await getOwnSpaceRecord(useAgent(), did, personalSpaceRef(did), PERSONAL_COLLECTIONS.settings, RKEY)
+  if (value) return value as SyncedSettings
+  return fetchPublic(did)
+}
+
 export async function pushRemote(did: string): Promise<string> {
   const record = buildSyncedSettings(did)
-  await useAgent().com.atproto.repo.putRecord({
-    repo: did,
-    collection: SYNC_COLLECTION,
-    rkey: RKEY,
-    record: record as unknown as Record<string, unknown>,
-    // 独自のレコードなので lexicon による検証はしない
-    validate: false,
-  })
+  const agent = useAgent()
+  if (usesSpace()) {
+    const space = await ensurePersonalSpace(agent, did)
+    await putOwnSpaceRecord(agent, did, space, PERSONAL_COLLECTIONS.settings, RKEY, record as unknown as Record<string, unknown>)
+    // スペースに保存できたら、公開のレコードは消す (誰でも読める場所に残さない)
+    await deletePublic(did)
+  } else {
+    await agent.com.atproto.repo.putRecord({
+      repo: did,
+      collection: SYNC_COLLECTION,
+      rkey: RKEY,
+      record: record as unknown as Record<string, unknown>,
+      // 独自のレコードなので lexicon による検証はしない
+      validate: false,
+    })
+  }
   useSettingsStore().sync[did] = { enabled: true, syncedAt: record.updatedAt }
   lastSynced = snapshot(did)
   return record.updatedAt
 }
 
+/** サーバに保存した設定を消す (スペースに保存する設定のときは、スペースと公開のレコードの両方) */
 export async function deleteRemote(did: string): Promise<void> {
-  await useAgent().com.atproto.repo.deleteRecord({ repo: did, collection: SYNC_COLLECTION, rkey: RKEY })
+  if (usesSpace()) {
+    await deleteOwnSpaceRecord(useAgent(), did, personalSpaceRef(did), PERSONAL_COLLECTIONS.settings, RKEY)
+  }
+  await deletePublic(did)
 }
+
+/** 自動の同期で最後に起きたエラー (成功したら null)。設定の画面で、スペースが使えない理由を出すのに使う (#217) */
+export const autoSyncError = ref<unknown>(null)
 
 /** 最後にサーバと一致させた内容 (「DID + 同期する内容」)。これと同じなら保存しない */
 let lastSynced = ''
@@ -166,7 +216,9 @@ export function useSettingsSync() {
         const local = settings.sync[did]?.syncedAt ?? ''
         if (!remote) await pushRemote(did)
         else if (String(remote.updatedAt ?? '') > local) await pullRemote(did)
+        autoSyncError.value = null
       } catch (e) {
+        autoSyncError.value = e
         console.warn('Failed to sync settings', e)
       }
     },
@@ -186,7 +238,9 @@ export function useSettingsSync() {
       if (value.split('\n')[0] !== before.split('\n')[0]) return
       try {
         await pushRemote(did)
+        autoSyncError.value = null
       } catch (e) {
+        autoSyncError.value = e
         console.warn('Failed to save settings', e)
       }
     },
