@@ -254,6 +254,17 @@ describe('保存', () => {
     expect(server[INFO]![rA]).toMatchObject({ folder: folder.rkey, note: '別のタブのメモ' })
   })
 
+  it('メモだけ直しても、他の端末で作った (この画面の知らない) フォルダの割り当ては残す', async () => {
+    await lib.loadPrivateBookmarks(currentAgent!, ME)
+    const rA = await lib.bookmarkInfoRkey(POST_A)
+    server[INFO] = {
+      ...(server[INFO] ?? {}),
+      [rA]: { subject: POST_A, folder: 'otherdevice1', note: '古い', createdAt: 'c', updatedAt: 'u' },
+    }
+    await lib.saveBookmarkInfo(currentAgent!, ME, POST_A, { note: '新しい' })
+    expect(server[INFO]![rA]).toMatchObject({ folder: 'otherdevice1', note: '新しい' })
+  })
+
   it('応答が失われて失敗に見えたフォルダの作成を、同じ名前でやり直しても 1 つになる', async () => {
     await lib.loadPrivateBookmarks(currentAgent!, ME)
     const space = (

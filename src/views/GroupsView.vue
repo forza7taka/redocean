@@ -108,7 +108,7 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import SpaceNotice from '@/components/space/SpaceNotice.vue'
 import SpaceFeatureOff from '@/components/space/SpaceFeatureOff.vue'
 import { useAgent } from '@/lib/agent'
-import { createGroup, groupInfoProblem, listOwnGroups, loadGroupInfo } from '@/lib/group'
+import { GroupCleanedUpError, createGroup, groupInfoProblem, listOwnGroups, loadGroupInfo } from '@/lib/group'
 import type { GroupInfo, GroupKind } from '@/lib/group'
 import { GROUP_SPACE_TYPE } from '@/lib/space'
 import { listJoined } from '@/lib/spaceShare'
@@ -213,6 +213,7 @@ async function create() {
     toast.success(t('spaces.groups.created'))
     void router.push(groupRoute(ref.ref))
   } catch (e) {
+    if (e instanceof GroupCleanedUpError) createSkey = newTid()
     error.value = e
     catchError(e)
   } finally {

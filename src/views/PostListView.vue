@@ -143,8 +143,13 @@ const editorOpen = ref(false)
 const editingSubject = ref<string | null>(null)
 const saving = ref(false)
 
+/** 編集を開いたときのフォルダとメモ (保存では、これから変えた項目だけを送る) */
+let editingOpened: { folder?: string; note?: string } = {}
+
 function openEditor(subject: string) {
   if (saving.value) return
+  const info = did.value ? privateBookmarkState(did.value).infos[subject] : undefined
+  editingOpened = { folder: info?.folder, note: info?.note }
   editingSubject.value = subject
   editorOpen.value = true
 }
@@ -157,10 +162,9 @@ async function saveEditor(changes: { folder: string | null; note: string }) {
   saving.value = true
   try {
     // 開いたときから変えた項目だけを送る (変えていない項目は、サーバーの今の値を使う)
-    const prev = privateBookmarkState(owner).infos[subject]
     const diff: { folder?: string | null; note?: string } = {}
-    if ((changes.folder ?? undefined) !== prev?.folder) diff.folder = changes.folder
-    if (changes.note !== (prev?.note ?? '')) diff.note = changes.note
+    if ((changes.folder ?? undefined) !== editingOpened.folder) diff.folder = changes.folder
+    if (changes.note !== (editingOpened.note ?? '')) diff.note = changes.note
     await saveBookmarkInfo(useAgent(), owner, subject, diff)
     editorOpen.value = false
     toast.success(t('common.saved'))

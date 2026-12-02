@@ -359,11 +359,18 @@ export function saveBookmarkInfo(
       const raw = await getOwnSpaceRecord(agent, did, space, BOOKMARK_COLLECTION, rkey)
       const fromServer = raw === null ? null : parseBookmarkInfo(rkey, raw, rkey, new Set(st.folders.map((f) => f.rkey)))
       const prev = raw === null ? undefined : (fromServer ?? st.infos[subject])
-      const folder = changes.folder === undefined ? prev?.folder : (changes.folder ?? undefined)
       const note = changes.note === undefined ? prev?.note : normalizeBookmarkNote(changes.note)
       const next: BookmarkInfo = { subject, createdAt: prev?.createdAt ?? now, updatedAt: now }
-      // 無いフォルダ (別の画面で消した) は付けない
-      if (folder && st.folders.some((f) => f.rkey === folder)) next.folder = folder
+      if (changes.folder === undefined) {
+        // フォルダを変えていないときは、サーバーの値をそのまま残す (他の端末で作った、この画面の知らないフォルダでも。
+        // 再レビューの指摘)
+        const serverFolder = raw !== null && typeof raw === 'object' ? (raw as { folder?: unknown }).folder : undefined
+        const kept = isRecordKey(serverFolder) && serverFolder !== 'all' && serverFolder !== 'none' ? serverFolder : prev?.folder
+        if (kept) next.folder = kept
+      } else if (changes.folder && st.folders.some((f) => f.rkey === changes.folder)) {
+        // 新しく選んだフォルダは、あるものだけ付ける (別の画面で消したものは付けない)
+        next.folder = changes.folder
+      }
       if (note) next.note = note
       await writeInfo(agent, did, space, next, subject)
       if (next.folder || next.note) st.infos[subject] = next

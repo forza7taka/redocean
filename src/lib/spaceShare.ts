@@ -1,5 +1,7 @@
 import type { Agent } from '@atproto/api'
 import { resolvePds } from '@/lib/agent'
+import { fetchLimited } from '@/lib/limitedFetch'
+import type { LimitedResponse } from '@/lib/limitedFetch'
 import {
   CIRCLE_SPACE_TYPE,
   GROUP_SPACE_TYPE,
@@ -88,17 +90,14 @@ export const SPACE_FETCH_TIMEOUT_MS = 15_000
 export const MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 
 async function xrpcJson(url: URL, init: RequestInit): Promise<unknown> {
-  let res: Response
-  let text: string
+  let res: LimitedResponse
   try {
-    res = await fetch(url, { ...init, signal: AbortSignal.timeout(SPACE_FETCH_TIMEOUT_MS) })
-    const length = Number(res.headers.get('content-length'))
-    if (Number.isFinite(length) && length > MAX_RESPONSE_BYTES) throw new Error('Response too large')
-    text = await res.text()
+    // content-length のない応答も、読みながら数えて上限で打ち切る (再レビューの指摘)
+    res = await fetchLimited(url, init, { timeoutMs: SPACE_FETCH_TIMEOUT_MS, maxBytes: MAX_RESPONSE_BYTES })
   } catch (e) {
     throw new Error(`Network error: ${asError(e).message ?? String(e)}`, { cause: e })
   }
-  if (text.length > MAX_RESPONSE_BYTES) throw new Error('Response too large')
+  const text = res.text
   let parsed: unknown
   try {
     parsed = JSON.parse(text)

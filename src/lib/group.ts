@@ -66,6 +66,14 @@ export function parseGroupInfo(value: unknown): GroupInfo | null {
  * グループを作る。skey は呼び出し側で 1 回の作成ごとに決める
  * (通信の失敗のあとに送り直しても、グループが 2 つにならない)
  */
+/** グループを作る途中で失敗し、作ったスペースを片付けた (次の作成は新しい skey で) */
+export class GroupCleanedUpError extends Error {
+  constructor(cause: unknown) {
+    super(asError(cause).message ?? 'Failed to create group', { cause })
+    this.name = 'GroupCleanedUpError'
+  }
+}
+
 export async function createGroup(agent: Agent, did: string, skey: string, info: GroupInfo): Promise<SharedSpaceRef> {
   const problem = groupInfoProblem(info)
   if (problem) throw new Error(`Invalid group: ${problem}`)
@@ -85,8 +93,12 @@ export async function createGroup(agent: Agent, did: string, skey: string, info:
     })
   } catch (e) {
     // 名前のないグループを残さない (いじわるテストの指摘)。片付けにも失敗したら、一覧の画面から削除できる
-    await deleteSharedSpace(agent, ref.ref).catch(() => undefined)
-    throw e
+    const cleaned = await deleteSharedSpace(agent, ref.ref).then(
+      () => true,
+      () => false,
+    )
+    // 片付けたスペースの skey では作り直せない PDS があるかもしれないので、次は新しい skey で作らせる
+    throw cleaned ? new GroupCleanedUpError(e) : e
   }
   return ref
 }

@@ -37,7 +37,13 @@
         </v-alert>
         <p v-if="loading && !info" class="text-medium-emphasis">{{ $t('common.loading') }}</p>
         <!-- 作るのが途中で失敗した・形式が正しくないグループ (いじわるテストの指摘)。持ち主には下に削除を出す -->
-        <v-alert v-if="!loading && !loadFailed && !revoked && !info" type="warning" variant="tonal" density="compact" class="mb-2">
+        <v-alert
+          v-if="!loading && !loadFailed && !revoked && !redirecting && !info"
+          type="warning"
+          variant="tonal"
+          density="compact"
+          class="mb-2"
+        >
           {{ $t('spaces.groups.infoMissing') }}
         </v-alert>
       </div>
@@ -255,6 +261,8 @@ const items = vueRef<GroupListItem[]>([])
 const failed = vueRef(0)
 const loading = vueRef(false)
 const loadFailed = vueRef(false)
+/** 参加していないので参加の画面へ回しているところ (その間「読み込めません」を出さない) */
+const redirecting = vueRef(false)
 const revoked = vueRef(false)
 const isJoined = vueRef(false)
 const error = vueRef<unknown>(null)
@@ -290,13 +298,14 @@ async function load() {
   loadFailed.value = false
   const agent = useAgent()
   try {
-    const joinedList = space.authority === did ? [] : await listJoined(agent, did).catch(() => [])
+    // 参加の記録を読めなかったとき (一時的な通信の失敗など) は、参加の画面へ回さずに失敗として出す (再レビューの指摘)
+    const joinedList = space.authority === did ? [] : await listJoined(agent, did)
     if (!guard.isCurrent(token, accounts.activeDid)) return
     isJoined.value = joinedList.some((j) => j.ref === space.ref)
     // 持ち主でも参加済みでもないグループは読みに行かない (レビューの指摘: 読むと、持ち主の PDS に
     // delegation token = 自分の DID が伝わる)。リンクを開いただけで伝わらないよう、参加の画面で確かめてもらう
     if (space.authority !== did && !isJoined.value) {
-      loading.value = false
+      redirecting.value = true
       void router.replace({ name: 'spaceJoin', query: { ref: space.ref } })
       return
     }
