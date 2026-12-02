@@ -259,6 +259,12 @@ const ptBr: Messages = {
     logout: 'Sair',
     remove: 'Remover deste dispositivo',
     expired: 'Sua sessão expirou. Entre novamente.',
+    termsText:
+      'Ao usar os serviços do Bluesky, siga os {tos} e as {guidelines} do Bluesky. Se sua conta estiver em outro servidor, confira também os termos dele.',
+    termsTos: 'Termos de Serviço',
+    termsGuidelines: 'Diretrizes da Comunidade',
+    privacyText: 'Para saber como o redocean trata seus dados, veja a {privacy}.',
+    privacyLink: 'Política de Privacidade',
   },
   feeds: {
     tabs: 'Trocar feed',
@@ -962,6 +968,40 @@ const ptBr: Messages = {
       blockExpiry: 'Bloqueios temporários',
       softMutes: 'Silenciamentos suaves',
       deck: 'Colunas do deck',
+    },
+  },
+  spaceCleanup: {
+    confirm: 'Excluir',
+    deleted: 'Os dados do seu espaço foram excluídos',
+    partial: 'Não foi possível excluir {n} itens. Tente novamente.',
+    aborted: 'A exclusão foi interrompida porque a conta foi trocada',
+    otherDevices:
+      'Se a sincronização estiver ativada em outros dispositivos, desative-a neles também (caso contrário, esses dispositivos salvarão os dados novamente).',
+    deviceData: {
+      help: 'Os dados que a sincronização de dados do dispositivo salvou no seu espaço podem ser excluídos aqui.',
+      button: 'Excluir os dados do dispositivo salvos no seu espaço',
+      title: 'Excluir os dados do dispositivo salvos no seu espaço?',
+      text: 'Exclui os dados do dispositivo (domínios silenciados, notas privadas, posições de leitura etc.) salvos no espaço pessoal desta conta. Não é possível desfazer.',
+      kept: 'Os dados salvos neste dispositivo não são excluídos (apenas a cópia no espaço é excluída).',
+      turnOff:
+        'A sincronização de dados do dispositivo será desativada (caso contrário, a próxima sincronização salvaria os dados novamente).',
+    },
+    all: {
+      help: 'Os dados salvos no seu espaço pessoal podem ser excluídos de uma vez aqui.',
+      button: 'Excluir todos os dados do seu espaço pessoal',
+      title: 'Excluir todos os dados do seu espaço pessoal?',
+      text: 'Exclui os seguintes dados do espaço pessoal desta conta. Não é possível desfazer.',
+      items: {
+        settings:
+          'Configurações salvas no espaço pela sincronização de configurações (as configurações públicas não são excluídas; para elas, use "Excluir as configurações salvas no Bluesky")',
+        deviceData: 'Dados salvos pela sincronização de dados do dispositivo (os dados deste dispositivo são mantidos)',
+        bookmarks: 'Pastas e notas dos favoritos privados (os favoritos do Bluesky em si são mantidos)',
+        joinedSpace:
+          'Registros dos espaços em que você entrou (amigos próximos, grupos). Eles deixarão de aparecer nas suas listas; para vê-los de novo, entre novamente pelo link de convite',
+      },
+      kept: 'Publicações para amigos próximos e espaços de grupo dos quais você é dono não são excluídos (exclua-os nas próprias telas). Os dados salvos neste dispositivo também são mantidos.Os espaços em que você entrou só somem da sua lista: você continua membro e o que escreveu não é excluído (exclua em cada tela).',
+      turnOff:
+        'O salvamento das configurações no espaço e a sincronização de dados do dispositivo serão desativados (caso contrário, os dados seriam salvos novamente).',
     },
   },
   feedReading: {

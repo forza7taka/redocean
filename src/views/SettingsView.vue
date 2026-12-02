@@ -45,6 +45,11 @@
           hide-details
           inset
         />
+        <!-- 自分だけのスペースのデータをまとめて消す (#232)。機能をオフにしたあとでも消せるように、スイッチによらず出す -->
+        <div v-if="group.label === 'spaces' && accounts.isLoggedIn" class="mt-2">
+          <p class="text-body-small text-medium-emphasis mb-1">{{ $t('spaceCleanup.all.help') }}</p>
+          <SpaceDataDeleteButton scope="all" />
+        </div>
       </fieldset>
     </section>
 
@@ -194,6 +199,7 @@
 <script setup lang="ts">
 import SettingsSyncPanel from '@/components/settings/SettingsSyncPanel.vue'
 import DeviceSyncPanel from '@/components/settings/DeviceSyncPanel.vue'
+import SpaceDataDeleteButton from '@/components/settings/SpaceDataDeleteButton.vue'
 import FeedReadingSettings from '@/components/settings/FeedReadingSettings.vue'
 import AgeAssuranceSettings from '@/components/settings/AgeAssuranceSettings.vue'
 import { FEATURE_GROUPS, visibleFeatureGroups } from '@/stores/settings'

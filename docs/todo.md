@@ -149,6 +149,13 @@
 - [x] #224 通知 (スナックバー) が 320px の画面で左に切れる: Vuetify の最小幅 344px のままだったため、画面の幅に収まるようにした (#217・#218 を手元の PDS で確かめたときに見つけた。[議事録 57](./minutes/57-spaces-features.md))
 - [x] #225 tar の脆弱性 (GHSA-25mm-r35j-6hgm、high。UnpackSync が止まらない。12/1 公開): 修正版は tar 8 だけで、@capacitor/cli 8.6.3 は tar ^7 を要求する。ユーザーの判断で、overrides で tar 8.0.2 (公開から 3 日以上) を入れた。cap の展開 (extractTemplate) と npm run build:android (cap sync) が動くことを確かめた ([議事録 57](./minutes/57-spaces-features.md))
 - [x] #226 スペースを使う機能 (#217〜#221) の残した細かい点: 投稿欄のバイトの上限の表示と理由、文字の数え方 (書記素) をそろえる、メンバーを外している間の他の「外す」、書いた人が 200 人を超えたときの知らせ、全員分の読み込みの期限と打ち切り、設定のレコードに __proto__ があるとき・未来の updatedAt・手動の読み込みの理由の出し方、ログアウトでメモリの状態を消す、同意済みの判定をコレクション・manage まで ([議事録 57](./minutes/57-spaces-features.md))
+- [x] #227 Google Play 向けに、CI (main・workflow_dispatch) で署名前の AAB をビルドする (暫定の鍵では署名しない) ([議事録 58](./minutes/58-google-play.md))
+- [x] #228 本番用 (Play のアップロード用) の鍵で AAB に署名する準備: Variables ANDROID_UPLOAD_CERT_SHA256 とシークレットがあるときだけ動く、依存を動かさない sign ジョブ。手順は android/signing/README.md。暫定の鍵の APK の切り替え (#152) は鍵ができてから ([議事録 58](./minutes/58-google-play.md))
+- [x] #229 プライバシーポリシーの見直し: Android 版・通知・スペースの機能・設定の同期・外部への送信・データの削除・お問い合わせ ([議事録 58](./minutes/58-google-play.md))
+- [x] #230 Google Play の掲載情報 (日本語・英語、アプリ名は redocean、商標の注記) とデータ セーフティの回答 (「収集する・共有しない」) の下書き、公開までの手順の一覧 (docs/play-store/) ([議事録 58](./minutes/58-google-play.md))
+- [x] #231 ストア用のスクリーンショット (架空のデータ。スマートフォン・7 インチ・10 インチ × 日本語・英語。e2e/store-shots.cjs) ([議事録 58](./minutes/58-google-play.md))
+- [x] #232 自分だけのスペースのデータを消すボタン (端末のデータだけ / すべて。消す前に同期をオフにする。端末のデータと公開の設定は消さない) ([議事録 58](./minutes/58-google-play.md))
+- [x] #233 ログイン画面に、Bluesky の利用規約・コミュニティガイドラインと、プライバシーポリシーへのリンク (Google Play の UGC のポリシー) ([議事録 58](./minutes/58-google-play.md))
 
 ## 作業中
 

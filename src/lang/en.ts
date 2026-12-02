@@ -259,6 +259,12 @@ const en: Messages = {
     logout: 'Sign out',
     remove: 'Remove from this device',
     expired: 'Your session has expired. Please sign in again.',
+    termsText:
+      "When using Bluesky's services, follow Bluesky's {tos} and {guidelines}. If your account is on a server other than Bluesky's, also check that server's terms.",
+    termsTos: 'Terms of Service',
+    termsGuidelines: 'Community Guidelines',
+    privacyText: 'For how redocean handles your data, see the {privacy}.',
+    privacyLink: 'Privacy Policy',
   },
   feeds: {
     tabs: 'Switch feed',
@@ -960,6 +966,37 @@ const en: Messages = {
       blockExpiry: 'Timed blocks',
       softMutes: 'Soft mutes',
       deck: 'Deck columns',
+    },
+  },
+  spaceCleanup: {
+    confirm: 'Delete',
+    deleted: 'Deleted the data in your space',
+    partial: 'Could not delete {n} items. Please try again.',
+    aborted: 'Stopped deleting because the account was switched',
+    otherDevices: 'If sync is turned on on other devices, turn it off there too (otherwise those devices will save the data again).',
+    deviceData: {
+      help: 'Data saved to your space by device data sync can be deleted here.',
+      button: 'Delete device data saved in your space',
+      title: 'Delete device data saved in your space?',
+      text: "Deletes the device data (muted domains, private notes, read positions, etc.) saved in this account's personal space. This cannot be undone.",
+      kept: 'The data stored on this device is not deleted (only the copy in the space is deleted).',
+      turnOff: 'Device data sync will be turned off (otherwise the next sync would save the data again).',
+    },
+    all: {
+      help: 'Data saved in your personal space can be deleted all at once here.',
+      button: 'Delete all data in your personal space',
+      title: 'Delete all data in your personal space?',
+      text: "Deletes the following data from this account's personal space. This cannot be undone.",
+      items: {
+        settings:
+          'Settings saved to the space by settings sync (public settings are not deleted; use "Delete settings saved on Bluesky" for those)',
+        deviceData: 'Data saved by device data sync (the data on this device is kept)',
+        bookmarks: 'Folders and notes of private bookmarks (the Bluesky bookmarks themselves are kept)',
+        joinedSpace:
+          'Records of spaces you joined (close friends, groups). They will no longer appear in your lists; to show them again, join again from the invite link',
+      },
+      kept: 'Close-friends posts and group spaces you own are not deleted (delete them on their own screens). The data stored on this device is also kept.Spaces you joined only disappear from your list; you remain a member, and what you wrote there is not deleted (delete it on each screen).',
+      turnOff: 'Saving settings to the space and device data sync will be turned off (otherwise the data would be saved again).',
     },
   },
   feedReading: {
