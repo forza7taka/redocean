@@ -93,9 +93,11 @@ describe('スペースの権限', () => {
 
   it('他の人のスペースは redocean の種類に限る (すべての種類の権限は求めない)', () => {
     for (const s of SPACE_SCOPES) {
-      expect(s).toMatch(
-        new RegExp(`^space:(${[PERSONAL_SPACE_TYPE, CIRCLE_SPACE_TYPE, GROUP_SPACE_TYPE].join('|').replace(/\./g, '\\.')})\\?`),
-      )
+      const types = [PERSONAL_SPACE_TYPE, CIRCLE_SPACE_TYPE, GROUP_SPACE_TYPE]
+      expect(
+        types.some((t) => s.startsWith(`space:${t}?`)),
+        s,
+      ).toBe(true)
     }
   })
 
