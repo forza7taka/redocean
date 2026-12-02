@@ -122,9 +122,7 @@ describe('スペースの権限', () => {
 
   it('付与された権限 (authority が DID に置き換わり、順序が正規化されたもの) を見分ける (#226)', () => {
     // 手元の PDS の granted の形 (collection はアルファベット順、manage は複数)
-    expect(grantedLike(SPACE_SCOPES[0]!)).toMatch(
-      new RegExp(`^space:${PERSONAL_SPACE_TYPE.replace(/\./g, '\\.')}\\?authority=did:plc:me&collection=`),
-    )
+    expect(grantedLike(SPACE_SCOPES[0]!).startsWith(`space:${PERSONAL_SPACE_TYPE}?authority=did:plc:me&collection=`)).toBe(true)
     expect(hasSpaceScopes(grantedAll())).toBe(true)
     expect(hasSpaceScopes(grantedAll(), ME)).toBe(true)
     // 別のアカウントの DID に置き換わったもの (自分のスペースの権限ではない)
