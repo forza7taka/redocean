@@ -2,6 +2,7 @@
 
 - 作成日: 2026-12-02。Google の規則は 2026-12-02 に公式ページで確かめた (下の「確かめたページ」)。**Google の規則や Play Console の画面は変わることがある。申請前に Play Console の表示と公式のヘルプで確かめる。**
 - 「要確認」と書いたものは、公式ページを読めていないか、ページに直接の記述がなかったもの。
+- **Play Console の項目ごとの入力内容は [console-input.md](console-input.md) (#234)。**
 - 関係する文書: [listing.md](listing.md) (掲載情報)・[data-safety.md](data-safety.md) (データ セーフティ)・[../../android/signing/README.md](../../android/signing/README.md) (署名鍵)・プライバシーポリシー (https://redocean.forza7.org/privacypolicy、`src/views/PrivacyPolicyView.vue`)
 
 ## 1. 持ち主 (利用者) がやること
