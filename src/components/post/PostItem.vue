@@ -83,6 +83,8 @@
           @translate="doTranslate"
           @author-hidden="$emit('authorHidden', $event)"
         />
+        <!-- 投稿の下に足す表示 (非公開のブックマークのフォルダ・メモ #219 など) -->
+        <slot name="footer" />
       </div>
     </div>
   </article>

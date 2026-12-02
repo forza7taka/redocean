@@ -153,7 +153,7 @@ import { IS_ANDROID_APP } from '@/lib/platform'
 import { takeOAuthError } from '@/lib/bootstrap'
 import { activateAccount, signOutAccount } from '@/lib/session'
 import { useAccountsStore } from '@/stores/accounts'
-import { useSettingsStore } from '@/stores/settings'
+import { SPACE_FEATURES, useSettingsStore } from '@/stores/settings'
 import { useCatchError } from '@/common/catchError'
 import type { VForm } from 'vuetify/components'
 import { asError, isSignedIn } from '@/types'
@@ -192,7 +192,9 @@ async function submitOAuth() {
   try {
     // ブラウザ版は Bluesky の認可画面へ移動するため、ここには戻らない。
     // アプリ版は外部のブラウザで開き、戻ってきたら androidApp.ts がログインを完了する
-    await loginWithOAuth(oauthHandle.value, redirect, locale.value)
+    // スペースを使う機能がオンなら、スペースの権限も求める (#217〜#221)
+    const withSpaces = SPACE_FEATURES.some((k) => settings.features[k])
+    await loginWithOAuth(oauthHandle.value, redirect, locale.value, withSpaces)
     oauthBusy.value = false
   } catch (e) {
     oauthErrorText.value = t('login.oauthStartFailed', { message: asError(e).message ?? String(e) })

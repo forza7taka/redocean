@@ -1,5 +1,6 @@
 import type { OAuthClientMetadataInput } from '@atproto/oauth-client-browser'
 import { IS_ANDROID_APP } from '@/lib/platform'
+import { SPACE_SCOPES } from '@/lib/space'
 
 /**
  * OAuth ログインの設定 (軽い部分だけ。OAuth クライアント本体は lib/oauth.ts で遅延読み込みする)
@@ -14,6 +15,13 @@ export const PRODUCTION_ORIGIN = 'https://redocean.forza7.org'
  */
 export const OAUTH_SCOPE = 'atproto transition:generic transition:chat.bsky'
 
+/**
+ * スペースを使う機能 (#217〜#221) をオンにしたときに求める権限 (OAUTH_SCOPE + スペースの権限)。
+ * transition:generic ではスペースに触れないため、別に求める。
+ * ふだんのログインでは求めない (同意画面を重くしないため・スペースを知らない古い PDS でログインできなくならないため)。
+ */
+export const OAUTH_SCOPE_WITH_SPACES = [OAUTH_SCOPE, ...SPACE_SCOPES].join(' ')
+
 /** public/client-metadata.json と同じ内容 (テストで一致を確かめる) */
 export const CLIENT_METADATA: OAuthClientMetadataInput = {
   client_id: `${PRODUCTION_ORIGIN}/client-metadata.json`,
@@ -22,7 +30,8 @@ export const CLIENT_METADATA: OAuthClientMetadataInput = {
   logo_uri: `${PRODUCTION_ORIGIN}/img/icons/android-chrome-192x192.png`,
   policy_uri: `${PRODUCTION_ORIGIN}/privacypolicy`,
   redirect_uris: [`${PRODUCTION_ORIGIN}/`],
-  scope: OAUTH_SCOPE,
+  // 求めてよい権限の上限。実際に求める権限は startOAuthLogin で選ぶ
+  scope: OAUTH_SCOPE_WITH_SPACES,
   grant_types: ['authorization_code', 'refresh_token'],
   response_types: ['code'],
   token_endpoint_auth_method: 'none',

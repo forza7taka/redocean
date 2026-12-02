@@ -36,6 +36,24 @@ describe('settingsSync', () => {
     expect(other.prefsFor(DID).postLangs).toEqual(['ja', 'en'])
   })
 
+  it('スペースを使う機能のオン / オフは、公開の同期に入れず、取り込みもしない (#220・#221 を使っていることを公開しない)', () => {
+    const settings = useSettingsStore()
+    settings.features.closeFriends = true
+    settings.features.sharedGroups = true
+    settings.features.spaceSync = true
+    const data = buildSyncedSettings(DID)
+    for (const k of ['closeFriends', 'sharedGroups', 'spaceSync', 'spaceDeviceSync', 'privateBookmarks'])
+      expect(k in data.app.features, k).toBe(false)
+    expect(data.app.features.chat).toBe(true)
+
+    setActivePinia(createPinia())
+    const other = useSettingsStore()
+    applySyncedSettings(DID, { app: { features: { closeFriends: true, privateBookmarks: true, chat: false } } })
+    expect(other.features.closeFriends).toBe(false)
+    expect(other.features.privateBookmarks).toBe(false)
+    expect(other.features.chat).toBe(false)
+  })
+
   it('知らない項目や型の違う値は取り込まない', () => {
     const settings = useSettingsStore()
     applySyncedSettings(DID, {
@@ -77,7 +95,10 @@ describe('機能のオン / オフ', () => {
     }
   })
 
-  it('既定ではすべての機能がオン', () => {
-    expect(Object.values(useSettingsStore().features).every(Boolean)).toBe(true)
+  it('既定では、スペースを使う試験的な機能 (#217〜#221) のほかはすべてオン', async () => {
+    const { SPACE_FEATURES } = await import('@/stores/settings')
+    for (const [key, value] of Object.entries(useSettingsStore().features)) {
+      expect(value, key).toBe(!(SPACE_FEATURES as readonly string[]).includes(key))
+    }
   })
 })

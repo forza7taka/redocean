@@ -12,6 +12,7 @@ import {
   CLIENT_METADATA,
   HANDLE_RESOLVER,
   OAUTH_SCOPE,
+  OAUTH_SCOPE_WITH_SPACES,
   isLoopback,
   safeRedirectPath,
 } from '@/lib/oauth-env'
@@ -36,7 +37,7 @@ import { IS_ANDROID_APP } from '@/lib/platform'
  */
 function loopbackMetadata() {
   const redirect = `http://127.0.0.1:${window.location.port || '80'}/`
-  const clientId = `http://localhost?redirect_uri=${encodeURIComponent(redirect)}&scope=${encodeURIComponent(OAUTH_SCOPE)}`
+  const clientId = `http://localhost?redirect_uri=${encodeURIComponent(redirect)}&scope=${encodeURIComponent(OAUTH_SCOPE_WITH_SPACES)}`
   return atprotoLoopbackClientMetadata(clientId)
 }
 
@@ -65,11 +66,12 @@ export function getOAuthClient(): Promise<BrowserOAuthClient> {
 /**
  * Bluesky の認可画面へ移動する (戻ってきたら completeOAuthCallback で処理する)。
  * Android アプリ版は外部のブラウザで認可画面を開いて戻る (戻りは completeAppOAuthCallback で処理する)。
+ * @param withSpaces スペースを使う機能の権限も求める (#217〜#221)
  */
-export async function startOAuthLogin(handle: string, redirectAfter: string, locale: string): Promise<void> {
+export async function startOAuthLogin(handle: string, redirectAfter: string, locale: string, withSpaces = false): Promise<void> {
   const c = await getOAuthClient()
   const options = {
-    scope: OAUTH_SCOPE,
+    scope: withSpaces ? OAUTH_SCOPE_WITH_SPACES : OAUTH_SCOPE,
     // 戻ってきた後に開く画面 (アプリ内のパスのみ)
     state: safeRedirectPath(redirectAfter),
     ui_locales: locale,
@@ -107,6 +109,11 @@ export async function completeOAuthCallback(): Promise<{ session: OAuthSession; 
 export async function restoreOAuthSession(did: string): Promise<OAuthSession> {
   const c = await getOAuthClient()
   return c.restore(did)
+}
+
+/** OAuth のセッションに付与された権限 (空白区切り) */
+export async function grantedOAuthScope(session: OAuthSession): Promise<string> {
+  return (await session.getTokenInfo(false)).scope
 }
 
 export async function revokeOAuthSession(did: string): Promise<void> {

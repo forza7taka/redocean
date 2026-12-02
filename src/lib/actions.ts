@@ -1,5 +1,6 @@
 import { AtUri } from '@atproto/api'
 import { useAgent } from '@/lib/agent'
+import { forgetBookmarkInfo } from '@/lib/privateBookmarks'
 import type { AnyProfileView, GeneratorView, PostView } from '@/types'
 
 /** 通信中を表す viewer の仮の値 (連打時の二重リクエストを防ぐ) */
@@ -149,8 +150,11 @@ async function doToggleBlock(profile: AnyProfileView): Promise<void> {
   }
 }
 
-/** ブックマークの切り替え (app.bsky.bookmark) */
-export async function toggleBookmark(post: PostView): Promise<void> {
+/**
+ * ブックマークの切り替え (app.bsky.bookmark)。
+ * forgetPrivate: 外したときに、非公開のフォルダ・メモ (#219) も消す。消すのに失敗しても、公式の操作は成功として扱う
+ */
+export async function toggleBookmark(post: PostView, options: { forgetPrivate?: boolean } = {}): Promise<void> {
   const agent = useAgent()
   const viewer = viewerOf(post)
   const before = Boolean(viewer.bookmarked)
@@ -158,6 +162,8 @@ export async function toggleBookmark(post: PostView): Promise<void> {
   try {
     if (before) {
       await agent.app.bsky.bookmark.deleteBookmark({ uri: post.uri })
+      // 待たない (付加情報の削除が遅くても、ブックマークの操作は終わったものとする)
+      if (options.forgetPrivate && agent.did) void forgetBookmarkInfo(agent, agent.did, post.uri)
     } else {
       await agent.app.bsky.bookmark.createBookmark({ uri: post.uri, cid: post.cid })
     }

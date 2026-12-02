@@ -253,7 +253,7 @@ async function run(fn: () => Promise<unknown>) {
 function onBookmark() {
   run(async () => {
     const adding = !props.post.viewer?.bookmarked
-    await toggleBookmark(props.post)
+    await toggleBookmark(props.post, { forgetPrivate: settings.features.privateBookmarks })
     toast.success(t(adding ? 'post.bookmarked' : 'post.unbookmarked'))
   })
 }

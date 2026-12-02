@@ -4,6 +4,7 @@ import type { OAuthSession } from '@atproto/oauth-client-browser'
 import { useAccountsStore } from '@/stores/accounts'
 import { asError, isSignedIn } from '@/types'
 import { didDocumentUrl, pdsEndpointFromDidDoc } from '@/lib/identity'
+import { fetchLimited } from '@/lib/limitedFetch'
 
 // Bluesky 公式モデレーションラベラーを既定で有効にする (公式クライアントと同じ挙動)
 Agent.configure({ appLabelers: [BSKY_LABELER_DID] })
@@ -51,6 +52,9 @@ export function normalizeIdentifier(identifier: string): string {
   return identifier.trim().replace(/^@/, '')
 }
 
+/** ハンドル・DID document を引くときの時間切れと大きさの上限 (DID document は通常 数 KB) */
+const RESOLVE_LIMITS = { timeoutMs: 15_000, maxBytes: 256 * 1024 }
+
 /** DID -> PDS の URL (動画のアップロード・ダウンロードで何度も引くため、ページを開いている間だけ覚える) */
 const pdsCache = new Map<string, string>()
 
@@ -68,19 +72,26 @@ export async function resolvePds(identifier: string): Promise<string> {
     }
     const url = new URL('/xrpc/com.atproto.identity.resolveHandle', PUBLIC_APPVIEW)
     url.searchParams.set('handle', id)
-    const res = await fetch(url)
+    const res = await fetchLimited(url, {}, RESOLVE_LIMITS)
     if (!res.ok) {
       throw new Error(`Unable to resolve handle: ${id}`)
     }
-    did = ((await res.json()) as { did: string }).did
+    did = (JSON.parse(res.text) as { did: string }).did
   }
   const cached = pdsCache.get(did)
   if (cached) return cached
-  const res = await fetch(didDocumentUrl(did))
+  // did:web の取りに行く先は他人が決めたホストなので、応答を返さない・巨大な応答でも止まるようにする (再レビューの指摘)
+  const res = await fetchLimited(didDocumentUrl(did), {}, RESOLVE_LIMITS)
   if (!res.ok) {
     throw new Error(`Unable to resolve DID document: ${did}`)
   }
-  const pds = pdsEndpointFromDidDoc(await res.json(), did)
+  let doc: unknown
+  try {
+    doc = JSON.parse(res.text)
+  } catch {
+    throw new Error(`Unable to resolve DID document: ${did}`)
+  }
+  const pds = pdsEndpointFromDidDoc(doc, did)
   if (!pds) {
     throw new Error(`PDS not found for ${did}`)
   }
@@ -290,10 +301,34 @@ async function revokeOAuthQuietly(did: string) {
   }
 }
 
-/** Bluesky の画面で許可してもらう OAuth ログインを始める (このページから移動する) */
-export async function loginWithOAuth(handle: string, redirectAfter: string, locale: string): Promise<void> {
+/**
+ * Bluesky の画面で許可してもらう OAuth ログインを始める (このページから移動する)
+ * @param withSpaces スペースを使う機能の権限も求める (#217〜#221)
+ */
+export async function loginWithOAuth(handle: string, redirectAfter: string, locale: string, withSpaces = false): Promise<void> {
   const mod = await oauthModule()
-  return mod.startOAuthLogin(normalizeIdentifier(handle), redirectAfter, locale)
+  return mod.startOAuthLogin(normalizeIdentifier(handle), redirectAfter, locale, withSpaces)
+}
+
+/**
+ * スペースを使う権限の状態 (#217〜#221)。
+ * - granted: OAuth で同意済み
+ * - needsConsent: OAuth だが、スペースの権限に同意していない (同意し直しが要る)
+ * - password: アプリパスワードのログイン (権限は PDS 次第。使えなければ API がエラーを返す)
+ */
+export type SpaceConsent = 'granted' | 'needsConsent' | 'password'
+
+export async function spaceConsent(did: string): Promise<SpaceConsent> {
+  const agent = await agentFor(did)
+  if (agent instanceof AtpAgent) return 'password'
+  const mod = await oauthModule()
+  const { hasSpaceScopes } = await import('@/lib/space')
+  try {
+    const session = await mod.restoreOAuthSession(did)
+    return hasSpaceScopes(await mod.grantedOAuthScope(session)) ? 'granted' : 'needsConsent'
+  } catch {
+    return 'needsConsent'
+  }
 }
 
 /**

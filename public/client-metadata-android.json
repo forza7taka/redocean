@@ -7,7 +7,7 @@
   "redirect_uris": [
     "org.forza7.redocean:/callback"
   ],
-  "scope": "atproto transition:generic transition:chat.bsky",
+  "scope": "atproto transition:generic transition:chat.bsky space:org.forza7.redocean.personal?skey=self&collection=org.forza7.redocean.settings&collection=org.forza7.redocean.deviceData&collection=org.forza7.redocean.bookmark&collection=org.forza7.redocean.bookmarkFolder&collection=org.forza7.redocean.joinedSpace&manage=create&manage=delete space:org.forza7.redocean.circle?collection=org.forza7.redocean.circlePost&manage=create&manage=update&manage=delete space:org.forza7.redocean.circle?authority=*&collection=org.forza7.redocean.circlePost&action=read space:org.forza7.redocean.group?collection=org.forza7.redocean.groupInfo&collection=org.forza7.redocean.groupListItem&collection=org.forza7.redocean.groupNote&manage=create&manage=update&manage=delete space:org.forza7.redocean.group?authority=*&collection=org.forza7.redocean.groupInfo&collection=org.forza7.redocean.groupListItem&collection=org.forza7.redocean.groupNote",
   "grant_types": [
     "authorization_code",
     "refresh_token"

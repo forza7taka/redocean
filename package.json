@@ -23,7 +23,9 @@
   },
   "dependencies": {
     "@atproto/api": "^0.32.11",
+    "@atproto/crypto": "^0.5.9",
     "@atproto/oauth-client-browser": "^0.5.19",
+    "@atproto/space": "0.1.0",
     "@capacitor/android": "8.6.3",
     "@capacitor/app": "8.1.2",
     "@capacitor/browser": "8.0.5",
@@ -79,6 +81,9 @@
     },
     "editorconfig": {
       "minimatch": "^11.0.1"
+    },
+    "@capacitor/cli": {
+      "tar": "8.0.2"
     }
   }
 }

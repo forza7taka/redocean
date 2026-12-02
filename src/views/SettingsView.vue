@@ -51,6 +51,7 @@
     <section v-if="accounts.isLoggedIn" id="settings-sync" class="settings-section">
       <h2 class="section-title">{{ $t('settingsSync.title') }}</h2>
       <SettingsSyncPanel />
+      <DeviceSyncPanel />
     </section>
 
     <section class="settings-section">
@@ -192,6 +193,7 @@
 
 <script setup lang="ts">
 import SettingsSyncPanel from '@/components/settings/SettingsSyncPanel.vue'
+import DeviceSyncPanel from '@/components/settings/DeviceSyncPanel.vue'
 import FeedReadingSettings from '@/components/settings/FeedReadingSettings.vue'
 import AgeAssuranceSettings from '@/components/settings/AgeAssuranceSettings.vue'
 import { FEATURE_GROUPS, visibleFeatureGroups } from '@/stores/settings'

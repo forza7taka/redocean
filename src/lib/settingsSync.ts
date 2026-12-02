@@ -1,4 +1,4 @@
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { hasAgent, useAgent } from '@/lib/agent'
 import { asError } from '@/types'
@@ -6,14 +6,27 @@ import type { AppLocale, Handed, PushPrefs } from '@/types'
 import { isAppLocale } from '@/lang/locales'
 import { useAccountsStore } from '@/stores/accounts'
 import { useBskyStore } from '@/stores/bsky'
-import { useSettingsStore } from '@/stores/settings'
+import { SPACE_FEATURES, useSettingsStore } from '@/stores/settings'
+import {
+  PERSONAL_COLLECTIONS,
+  deleteOwnSpaceRecord,
+  ensurePersonalSpace,
+  getOwnSpaceRecord,
+  personalSpaceRef,
+  putOwnSpaceRecord,
+} from '@/lib/space'
 
 /**
  * redocean の設定を Bluesky のアカウント (自分のリポジトリ) に保存するレコード。
  * 他の端末でログインしたときに読み込んで同じ設定にする。
  *
- * 注意: AT Protocol のレコードは公開される。翻訳の API キーや端末ごとの状態
- * (通知の許可・動画の音量など) は含めない。
+ * 保存先は 2 通り (#217):
+ * - 公開のレコード (従来): 自分の repo の org.forza7.redocean.settings / self。誰でも読める。
+ * - 自分だけのスペース (features.spaceSync がオン): 同じコレクション・rkey を、スペースの中にも置く。
+ *   本人と許可したアプリだけが読める (暗号化ではない)。ユーザーの判断で、公開のレコードにも書き続ける
+ *   (スペースが使えなくなっても、公開の同期で引き継げるように)。
+ *
+ * どちらの場合も、翻訳の API キーや端末ごとの状態 (通知の許可・動画の音量など) は含めない。
  */
 export const SYNC_COLLECTION = 'org.forza7.redocean.settings'
 const RKEY = 'self'
@@ -54,7 +67,9 @@ export function buildSyncedSettings(did: string, updatedAt = new Date().toISOStr
       locale: settings.locale,
       translationTargetLang: settings.translation.targetLang,
       display: { ...settings.display },
-      features: { ...settings.features },
+      // スペースを使う機能 (#217〜#221) のオン / オフは入れない。公開のレコードから「親しい友だち」「グループ」を
+      // 使っていることが分からないように (レビューの指摘)。端末ごとに権限の同意も要るため、端末ごとに決める
+      features: Object.fromEntries(Object.entries(settings.features).filter(([k]) => !(SPACE_FEATURES as readonly string[]).includes(k))),
     },
     account: { color: prefs.color, postLangs: [...prefs.postLangs], push: push as Omit<PushPrefs, 'enable'> },
   }
@@ -82,7 +97,12 @@ export function applySyncedSettings(did: string, data: unknown): boolean {
       settings.translation.targetLang = app.translationTargetLang
     }
     pickBooleans(settings.display, app.display)
-    pickBooleans(settings.features, app.features)
+    // スペースを使う機能のオン / オフは取り込まない (端末ごとに決める。以前の版が保存したものも無視する)
+    if (isRecord(app.features)) {
+      const features = { ...app.features }
+      for (const k of SPACE_FEATURES) delete features[k]
+      pickBooleans(settings.features, features)
+    }
   }
   const account = data.account
   if (isRecord(account)) {
@@ -101,8 +121,11 @@ export function applySyncedSettings(did: string, data: unknown): boolean {
   return true
 }
 
-/** サーバに保存した設定を取得する (なければ null) */
-export async function fetchRemote(did: string): Promise<SyncedSettings | null> {
+/** スペースに保存するか (#217) */
+export const usesSpace = () => useSettingsStore().features.spaceSync
+
+/** 公開のレコードを読む (なければ null) */
+async function fetchPublic(did: string): Promise<SyncedSettings | null> {
   try {
     const { data } = await useAgent().com.atproto.repo.getRecord({ repo: did, collection: SYNC_COLLECTION, rkey: RKEY })
     return data.value as unknown as SyncedSettings
@@ -113,9 +136,48 @@ export async function fetchRemote(did: string): Promise<SyncedSettings | null> {
   }
 }
 
+/** 公開のレコードを消す (なくてもよい) */
+async function deletePublic(did: string): Promise<void> {
+  try {
+    await useAgent().com.atproto.repo.deleteRecord({ repo: did, collection: SYNC_COLLECTION, rkey: RKEY })
+  } catch (e) {
+    if (asError(e).error !== 'RecordNotFound') throw e
+  }
+}
+
+const updatedAtOf = (v: SyncedSettings | null) => (v && typeof v.updatedAt === 'string' ? v.updatedAt : '')
+
+/**
+ * サーバに保存した設定を取得する (なければ null)。
+ * スペースにも保存する設定のときは、スペースと公開のレコードのうち新しいほうを返す
+ * (スペースが使えない端末・公開だけに保存していた頃の端末で変えた設定も取り込む)。
+ */
+export async function fetchRemote(did: string): Promise<SyncedSettings | null> {
+  if (!usesSpace()) return fetchPublic(did)
+  const [spaceResult, inPublic] = await Promise.all([
+    (getOwnSpaceRecord(useAgent(), did, personalSpaceRef(did), PERSONAL_COLLECTIONS.settings, RKEY) as Promise<SyncedSettings | null>).then(
+      (value) => ({ ok: true as const, value }),
+      (error: unknown) => ({ ok: false as const, error }),
+    ),
+    fetchPublic(did),
+  ])
+  // スペースを読めなくても、公開のレコードは取り込む (公開にも保存し続けるのは、スペースが使えなくなっても
+  // 引き継げるようにするため。いじわるテストの指摘)。読めなかった理由は自動の同期のエラーとして画面に出す
+  if (!spaceResult.ok) {
+    autoSyncError.value = spaceResult.error
+    return inPublic
+  }
+  const inSpace = spaceResult.value
+  if (!inSpace) return inPublic
+  if (!inPublic) return inSpace
+  return updatedAtOf(inPublic) > updatedAtOf(inSpace) ? inPublic : inSpace
+}
+
 export async function pushRemote(did: string): Promise<string> {
   const record = buildSyncedSettings(did)
-  await useAgent().com.atproto.repo.putRecord({
+  const agent = useAgent()
+  // 公開のレコードには、スペースにも保存する設定のときも書く (ユーザーの判断。スペースが使えなくなっても引き継げる)
+  await agent.com.atproto.repo.putRecord({
     repo: did,
     collection: SYNC_COLLECTION,
     rkey: RKEY,
@@ -125,12 +187,24 @@ export async function pushRemote(did: string): Promise<string> {
   })
   useSettingsStore().sync[did] = { enabled: true, syncedAt: record.updatedAt }
   lastSynced = snapshot(did)
+  if (usesSpace()) {
+    // スペースに保存できなければ、理由の分かるエラーを投げる (公開のほうは保存済み)
+    const space = await ensurePersonalSpace(agent, did)
+    await putOwnSpaceRecord(agent, did, space, PERSONAL_COLLECTIONS.settings, RKEY, record as unknown as Record<string, unknown>)
+  }
   return record.updatedAt
 }
 
+/** サーバに保存した設定を消す (スペースに保存する設定のときは、スペースと公開のレコードの両方) */
 export async function deleteRemote(did: string): Promise<void> {
-  await useAgent().com.atproto.repo.deleteRecord({ repo: did, collection: SYNC_COLLECTION, rkey: RKEY })
+  if (usesSpace()) {
+    await deleteOwnSpaceRecord(useAgent(), did, personalSpaceRef(did), PERSONAL_COLLECTIONS.settings, RKEY)
+  }
+  await deletePublic(did)
 }
+
+/** 自動の同期で最後に起きたエラー (成功したら null)。設定の画面で、スペースが使えない理由を出すのに使う (#217) */
+export const autoSyncError = ref<unknown>(null)
 
 /** 最後にサーバと一致させた内容 (「DID + 同期する内容」)。これと同じなら保存しない */
 let lastSynced = ''
@@ -162,11 +236,14 @@ export function useSettingsSync() {
     async (did) => {
       if (!did || !enabledFor(did) || !hasAgent()) return
       try {
+        // 先に消しておく (fetchRemote がスペースを読めなかった理由をここに入れる)
+        autoSyncError.value = null
         const remote = await fetchRemote(did)
         const local = settings.sync[did]?.syncedAt ?? ''
         if (!remote) await pushRemote(did)
         else if (String(remote.updatedAt ?? '') > local) await pullRemote(did)
       } catch (e) {
+        autoSyncError.value = e
         console.warn('Failed to sync settings', e)
       }
     },
@@ -186,7 +263,9 @@ export function useSettingsSync() {
       if (value.split('\n')[0] !== before.split('\n')[0]) return
       try {
         await pushRemote(did)
+        autoSyncError.value = null
       } catch (e) {
+        autoSyncError.value = e
         console.warn('Failed to save settings', e)
       }
     },
