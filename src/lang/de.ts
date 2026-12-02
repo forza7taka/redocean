@@ -260,7 +260,8 @@ const de: Messages = {
     logout: 'Abmelden',
     remove: 'Von diesem Gerät entfernen',
     expired: 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.',
-    termsText: 'Mit der Anmeldung stimmst du den {tos} und den {guidelines} von Bluesky zu.',
+    termsText:
+      'Bei der Nutzung der Dienste von Bluesky gelten die {tos} und die {guidelines} von Bluesky. Liegt dein Konto auf einem anderen Server, prüfe auch dessen Bedingungen.',
     termsTos: 'Nutzungsbedingungen',
     termsGuidelines: 'Community-Richtlinien',
     privacyText: 'Wie redocean mit deinen Daten umgeht, steht in der {privacy}.',
@@ -1014,7 +1015,7 @@ const de: Messages = {
         joinedSpace:
           'Einträge der Spaces, denen du beigetreten bist (enge Freunde, Gruppen). Sie erscheinen nicht mehr in deinen Listen; um sie wieder anzuzeigen, tritt über den Einladungslink erneut bei',
       },
-      kept: 'Beiträge für enge Freunde und Gruppen-Spaces, deren Eigentümer du bist, werden nicht gelöscht (lösche sie auf den jeweiligen Seiten). Die auf diesem Gerät gespeicherten Daten bleiben ebenfalls erhalten.',
+      kept: 'Beiträge für enge Freunde und Gruppen-Spaces, deren Eigentümer du bist, werden nicht gelöscht (lösche sie auf den jeweiligen Seiten). Die auf diesem Gerät gespeicherten Daten bleiben ebenfalls erhalten.Beigetretene Spaces verschwinden nur aus deiner Liste: Du bleibst Mitglied, und deine Beiträge dort werden nicht gelöscht (lösche sie auf den jeweiligen Seiten).',
       turnOff:
         'Das Speichern der Einstellungen im Space und die Synchronisierung der Gerätedaten werden ausgeschaltet (sonst würden die Daten erneut gespeichert).',
     },

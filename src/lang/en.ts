@@ -259,7 +259,8 @@ const en: Messages = {
     logout: 'Sign out',
     remove: 'Remove from this device',
     expired: 'Your session has expired. Please sign in again.',
-    termsText: "By signing in, you agree to Bluesky's {tos} and {guidelines}.",
+    termsText:
+      "When using Bluesky's services, follow Bluesky's {tos} and {guidelines}. If your account is on a server other than Bluesky's, also check that server's terms.",
     termsTos: 'Terms of Service',
     termsGuidelines: 'Community Guidelines',
     privacyText: 'For how redocean handles your data, see the {privacy}.',
@@ -994,7 +995,7 @@ const en: Messages = {
         joinedSpace:
           'Records of spaces you joined (close friends, groups). They will no longer appear in your lists; to show them again, join again from the invite link',
       },
-      kept: 'Close-friends posts and group spaces you own are not deleted (delete them on their own screens). The data stored on this device is also kept.',
+      kept: 'Close-friends posts and group spaces you own are not deleted (delete them on their own screens). The data stored on this device is also kept.Spaces you joined only disappear from your list; you remain a member, and what you wrote there is not deleted (delete it on each screen).',
       turnOff: 'Saving settings to the space and device data sync will be turned off (otherwise the data would be saved again).',
     },
   },

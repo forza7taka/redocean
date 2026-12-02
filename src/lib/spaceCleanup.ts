@@ -111,14 +111,14 @@ export function deletePersonalSpaceData(did: string, scope: SpaceCleanupScope): 
     try {
       const settings = useSettingsStore()
       const bsky = useBskyStore()
-      if (!hasAgent() || bsky.userDid !== did) throw new SpaceCleanupAccountError()
+      if (!hasAgent() || bsky.userDid !== did || useAgent().did !== did) throw new SpaceCleanupAccountError()
       const agent = useAgent()
       // オンのままだと、次の同期でまた保存される
       settings.features.spaceDeviceSync = false
       if (scope === 'all') settings.features.spaceSync = false
       // 同期の途中なら、終わるのを待つ (オフにしたので、残りの保存は止まる)
       await waitForDeviceSync()
-      const isCurrent = () => hasAgent() && useAgent() === agent && bsky.userDid === did
+      const isCurrent = () => hasAgent() && useAgent() === agent && agent.did === did && bsky.userDid === did
       const result = await deletePersonalCollections(agent, did, CLEANUP_COLLECTIONS[scope], isCurrent)
       // もう一度オンにしたとき、初めての同期として扱う (この端末のデータを保存し直す)
       const store = useDeviceSyncStore()
@@ -128,8 +128,11 @@ export function deletePersonalSpaceData(did: string, scope: SpaceCleanupScope): 
       delete syncedAt[did]
       store.meta = meta
       store.syncedAt = syncedAt
-      deviceSyncError.value = null
-      deviceSyncTooLarge.value = []
+      // 途中で止めた (アカウントを切り替えた) ときは、切り替え先のアカウントの同期の表示を消さない
+      if (!result.aborted) {
+        deviceSyncError.value = null
+        deviceSyncTooLarge.value = []
+      }
       // 非公開のブックマークは画面を開いている間だけメモリに持つので、読み直させる
       if (scope === 'all') forgetPrivateBookmarks(did)
       return result

@@ -259,7 +259,8 @@ const ptBr: Messages = {
     logout: 'Sair',
     remove: 'Remover deste dispositivo',
     expired: 'Sua sessão expirou. Entre novamente.',
-    termsText: 'Ao entrar, você concorda com os {tos} e as {guidelines} do Bluesky.',
+    termsText:
+      'Ao usar os serviços do Bluesky, siga os {tos} e as {guidelines} do Bluesky. Se sua conta estiver em outro servidor, confira também os termos dele.',
     termsTos: 'Termos de Serviço',
     termsGuidelines: 'Diretrizes da Comunidade',
     privacyText: 'Para saber como o redocean trata seus dados, veja a {privacy}.',
@@ -998,7 +999,7 @@ const ptBr: Messages = {
         joinedSpace:
           'Registros dos espaços em que você entrou (amigos próximos, grupos). Eles deixarão de aparecer nas suas listas; para vê-los de novo, entre novamente pelo link de convite',
       },
-      kept: 'Publicações para amigos próximos e espaços de grupo dos quais você é dono não são excluídos (exclua-os nas próprias telas). Os dados salvos neste dispositivo também são mantidos.',
+      kept: 'Publicações para amigos próximos e espaços de grupo dos quais você é dono não são excluídos (exclua-os nas próprias telas). Os dados salvos neste dispositivo também são mantidos.Os espaços em que você entrou só somem da sua lista: você continua membro e o que escreveu não é excluído (exclua em cada tela).',
       turnOff:
         'O salvamento das configurações no espaço e a sincronização de dados do dispositivo serão desativados (caso contrário, os dados seriam salvos novamente).',
     },

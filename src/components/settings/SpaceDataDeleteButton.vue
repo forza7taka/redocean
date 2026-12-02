@@ -38,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SpaceNotice from '@/components/space/SpaceNotice.vue'
 import { SpaceUnavailableError } from '@/lib/space'
@@ -63,9 +63,20 @@ const open = ref(false)
 const lastError = ref<unknown>(null)
 const unavailable = computed(() => lastError.value instanceof SpaceUnavailableError)
 
+/** ダイアログを開いたときのアカウント (確かめたアカウントのデータだけを消す) */
+let openedFor: string | null = null
+watch(open, (value) => {
+  if (value) openedFor = did.value
+})
+// アカウントを切り替えたら、ダイアログを閉じ、前のアカウントのエラーの表示を消す
+watch(did, () => {
+  open.value = false
+  lastError.value = null
+})
+
 async function remove() {
   const d = did.value
-  if (!d || spaceCleanupBusy.value) return
+  if (!d || spaceCleanupBusy.value || d !== openedFor) return
   lastError.value = null
   try {
     const result = await deletePersonalSpaceData(d, props.scope)

@@ -259,7 +259,8 @@ const es: Messages = {
     logout: 'Cerrar sesión',
     remove: 'Quitar de este dispositivo',
     expired: 'Tu sesión ha caducado. Vuelve a iniciar sesión.',
-    termsText: 'Al iniciar sesión, aceptas los {tos} y las {guidelines} de Bluesky.',
+    termsText:
+      'Al usar los servicios de Bluesky, sigue los {tos} y las {guidelines} de Bluesky. Si tu cuenta está en otro servidor, consulta también sus condiciones.',
     termsTos: 'Términos del servicio',
     termsGuidelines: 'Normas de la comunidad',
     privacyText: 'Para saber cómo trata redocean tus datos, consulta la {privacy}.',
@@ -1015,7 +1016,7 @@ const es: Messages = {
         joinedSpace:
           'Los registros de los espacios a los que te uniste (amigos cercanos, grupos). Dejarán de aparecer en tus listas; para verlos de nuevo, vuelve a unirte desde el enlace de invitación',
       },
-      kept: 'No se eliminan las publicaciones para amigos cercanos ni los espacios de grupo de los que eres propietario (elimínalos en sus propias pantallas). Los datos guardados en este dispositivo también se conservan.',
+      kept: 'No se eliminan las publicaciones para amigos cercanos ni los espacios de grupo de los que eres propietario (elimínalos en sus propias pantallas). Los datos guardados en este dispositivo también se conservan.Los espacios a los que te uniste solo desaparecen de tu lista: sigues siendo miembro y lo que escribiste no se elimina (elimínalo en cada pantalla).',
       turnOff:
         'Se desactivarán el guardado de ajustes en el espacio y la sincronización de datos del dispositivo (de lo contrario, los datos se volverían a guardar).',
     },

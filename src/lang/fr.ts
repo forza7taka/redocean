@@ -259,7 +259,8 @@ const fr: Messages = {
     logout: 'Se déconnecter',
     remove: 'Retirer de cet appareil',
     expired: 'Votre session a expiré. Veuillez vous reconnecter.',
-    termsText: 'En vous connectant, vous acceptez les {tos} et les {guidelines} de Bluesky.',
+    termsText:
+      'Lorsque vous utilisez les services de Bluesky, respectez les {tos} et les {guidelines} de Bluesky. Si votre compte est sur un autre serveur, consultez aussi ses conditions.',
     termsTos: "Conditions d'utilisation",
     termsGuidelines: 'Règles de la communauté',
     privacyText: 'Pour savoir comment redocean traite vos données, consultez la {privacy}.',
@@ -1013,7 +1014,7 @@ const fr: Messages = {
         joinedSpace:
           "Les enregistrements des espaces que vous avez rejoints (amis proches, groupes). Ils n'apparaîtront plus dans vos listes ; pour les afficher à nouveau, rejoignez-les depuis le lien d'invitation",
       },
-      kept: 'Les publications pour amis proches et les espaces de groupe dont vous êtes propriétaire ne sont pas supprimés (supprimez-les depuis leurs propres écrans). Les données enregistrées sur cet appareil sont également conservées.',
+      kept: 'Les publications pour amis proches et les espaces de groupe dont vous êtes propriétaire ne sont pas supprimés (supprimez-les depuis leurs propres écrans). Les données enregistrées sur cet appareil sont également conservées.Les espaces rejoints disparaissent seulement de votre liste : vous restez membre et ce que vous y avez écrit n’est pas supprimé (supprimez-le depuis chaque écran).',
       turnOff:
         "L'enregistrement des paramètres dans l'espace et la synchronisation des données de l'appareil seront désactivés (sinon, les données seraient enregistrées à nouveau).",
     },
