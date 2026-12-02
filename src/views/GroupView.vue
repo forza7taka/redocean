@@ -29,6 +29,10 @@
             <v-btn size="small" variant="text" @click="load">{{ $t('common.retry') }}</v-btn>
           </template>
         </v-alert>
+        <!-- 書いた人が多すぎて、一部の人の分を読んでいない (#226) -->
+        <v-alert v-if="truncated" type="info" variant="tonal" density="compact" class="mb-2" role="status">
+          {{ $t('spaces.common.writersOmitted', { max: MAX_WRITERS }) }}
+        </v-alert>
         <v-alert v-if="loadFailed" type="error" variant="tonal" density="compact" class="mb-2">
           {{ $t('common.loadFailed') }}
           <template #append>
@@ -104,12 +108,15 @@
                 :label="$t('spaces.groups.noteLabel')"
                 density="compact"
                 variant="outlined"
-                :maxlength="MAX_LIST_NOTE_GRAPHEMES"
+                :counter="MAX_LIST_NOTE_GRAPHEMES"
+                persistent-counter
+                :counter-value="graphemeCount"
+                :error-messages="noteError"
                 autocomplete="off"
                 hide-details="auto"
                 :disabled="adding"
               />
-              <v-btn type="submit" variant="outlined" :loading="adding" :disabled="!addHandle.trim() || adding">
+              <v-btn type="submit" variant="outlined" :loading="adding" :disabled="!addHandle.trim() || adding || noteTooLong">
                 {{ $t('spaces.groups.addAccount') }}
               </v-btn>
             </form>
@@ -203,7 +210,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, ref as vueRef, useId, useTemplateRef, watch } from 'vue'
+import { computed, onActivated, onDeactivated, onUnmounted, ref as vueRef, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -216,10 +223,12 @@ import SpaceConfirmDialog from '@/components/space/SpaceConfirmDialog.vue'
 import SpaceMembers from '@/components/space/SpaceMembers.vue'
 import { useAgent } from '@/lib/agent'
 import {
+  MAX_LIST_NOTE_BYTES,
   MAX_LIST_NOTE_GRAPHEMES,
   addListItem,
   deleteNote,
   listItemRkey,
+  listNoteTooLong,
   loadBoard,
   loadGroupInfo,
   loadList,
@@ -229,8 +238,8 @@ import {
 } from '@/lib/group'
 import type { GroupInfo, GroupListItem, GroupNote, MergedListEntry } from '@/lib/group'
 import { GROUP_SPACE_TYPE } from '@/lib/space'
-import { deleteSharedSpace, isAccessRevoked, leaveSpace, listJoined, parseSharedRef } from '@/lib/spaceShare'
-import { createLoadGuard, newTid } from '@/lib/spaceContent'
+import { MAX_WRITERS, deleteSharedSpace, isAccessRevoked, leaveSpace, listJoined, parseSharedRef } from '@/lib/spaceShare'
+import { createLoadGuard, graphemeCount, newTid, textLength } from '@/lib/spaceContent'
 import { useSpaceProfiles } from '@/lib/useSpaceProfiles'
 import { paramString, profileRoute } from '@/lib/uri'
 import { useAccountsStore } from '@/stores/accounts'
@@ -259,6 +268,8 @@ const notes = vueRef<GroupNote[]>([])
 /** 全員の分のリストの項目 (まとめる前)。足す・外すときはここを変えてまとめ直す */
 const items = vueRef<GroupListItem[]>([])
 const failed = vueRef(0)
+/** 書いた人が多すぎて、一部の人の分を読んでいない */
+const truncated = vueRef(false)
 const loading = vueRef(false)
 const loadFailed = vueRef(false)
 /** 参加していないので参加の画面へ回しているところ (その間「読み込めません」を出さない) */
@@ -280,6 +291,20 @@ const deletingGroup = vueRef(false)
 const leaveOpen = vueRef(false)
 const leaving = vueRef(false)
 const guard = createLoadGuard()
+/** 読み込み中のものを打ち切る (アカウントの切り替え・画面を離れた・読み直したとき。#226) */
+let controller: AbortController | null = null
+function abortLoad() {
+  controller?.abort()
+  controller = null
+}
+// メモは保存・取り込みと同じく書記素 (とバイト) で数える。maxlength は UTF-16 で数えるので使わない (#226)
+const noteTooLong = computed(() => !!addNote.value.trim() && listNoteTooLong(addNote.value))
+const noteError = computed(() => {
+  if (!noteTooLong.value) return undefined
+  return textLength(addNote.value, MAX_LIST_NOTE_GRAPHEMES, MAX_LIST_NOTE_BYTES).over === 'bytes'
+    ? t('spaces.common.textTooManyBytes', { n: MAX_LIST_NOTE_BYTES })
+    : t('spaces.common.textTooLong', { n: MAX_LIST_NOTE_GRAPHEMES })
+})
 
 const isOwner = computed(() => !!space && space.authority === accounts.activeDid)
 const entries = computed<MergedListEntry[]>(() => mergeListItems(items.value, accounts.activeDid ?? ''))
@@ -293,13 +318,16 @@ const nameOf = (did: string) => profiles.value.get(did)?.displayName || profiles
 async function load() {
   const did = accounts.activeDid
   const token = guard.begin(did)
+  // 前の読み込みは打ち切る (結果は guard でも捨てるが、問い合わせ自体を止める)
+  abortLoad()
   if (!did || !space || !settings.features.sharedGroups) return
+  const { signal } = (controller = new AbortController())
   loading.value = true
   loadFailed.value = false
   const agent = useAgent()
   try {
     // 参加の記録を読めなかったとき (一時的な通信の失敗など) は、参加の画面へ回さずに失敗として出す (再レビューの指摘)
-    const joinedList = space.authority === did ? [] : await listJoined(agent, did)
+    const joinedList = space.authority === did ? [] : await listJoined(agent, did, signal)
     if (!guard.isCurrent(token, accounts.activeDid)) return
     isJoined.value = joinedList.some((j) => j.ref === space.ref)
     // 持ち主でも参加済みでもないグループは読みに行かない (レビューの指摘: 読むと、持ち主の PDS に
@@ -309,28 +337,31 @@ async function load() {
       void router.replace({ name: 'spaceJoin', query: { ref: space.ref } })
       return
     }
-    const groupInfo = await loadGroupInfo(agent, did, space)
+    const groupInfo = await loadGroupInfo(agent, did, space, signal)
     if (!guard.isCurrent(token, accounts.activeDid)) return
     info.value = groupInfo
     revoked.value = false
     if (groupInfo?.kind === 'board') {
-      const board = await loadBoard(agent, did, space)
+      const board = await loadBoard(agent, did, space, signal)
       if (!guard.isCurrent(token, accounts.activeDid)) return
       notes.value = board.notes
       failed.value = board.failed
+      truncated.value = board.truncated
       void loadProfiles([space.authority, ...board.notes.map((n) => n.author)])
     } else if (groupInfo?.kind === 'list') {
-      const list = await loadList(agent, did, space)
+      const list = await loadList(agent, did, space, signal)
       if (!guard.isCurrent(token, accounts.activeDid)) return
       items.value = list.items
       failed.value = list.failed
+      truncated.value = list.truncated
       void loadProfiles([space.authority, ...list.entries.flatMap((e) => [e.subject, ...e.addedBy])])
     } else {
       void loadProfiles([space.authority])
     }
     error.value = null
   } catch (e) {
-    if (!guard.isCurrent(token, accounts.activeDid)) return
+    // 打ち切った読み込みは、エラーとして出さない
+    if (signal.aborted || !guard.isCurrent(token, accounts.activeDid)) return
     if (isAccessRevoked(e)) revoked.value = true
     else loadFailed.value = true
     error.value = e
@@ -348,6 +379,7 @@ watch(
     notes.value = []
     items.value = []
     failed.value = 0
+    truncated.value = false
     revoked.value = false
     loading.value = false
     resetProfiles()
@@ -360,6 +392,13 @@ onActivated(() => {
   if (activatedOnce) void load()
   activatedOnce = true
 })
+// 画面を離れたら、読み込みを打ち切る (戻ってきたら読み直す)
+onDeactivated(() => {
+  abortLoad()
+  guard.invalidate()
+  loading.value = false
+})
+onUnmounted(abortLoad)
 
 /**
  * 失敗した送信の rkey (応答が失われて失敗に見えただけのとき、同じ本文を送り直しても 1 件になるように使い回す。

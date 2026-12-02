@@ -10,6 +10,8 @@ import {
   personalSpaceRef,
   putOwnSpaceRecord,
 } from '@/lib/space'
+import { cutGraphemes, graphemeCount } from '@/lib/spaceContent'
+import { onLogout } from '@/lib/logoutHooks'
 
 /**
  * 非公開のブックマークのフォルダとメモ (#219。features.privateBookmarks)。
@@ -27,9 +29,9 @@ import {
 export const BOOKMARK_COLLECTION = PERSONAL_COLLECTIONS.bookmark
 export const BOOKMARK_FOLDER_COLLECTION = PERSONAL_COLLECTIONS.bookmarkFolder
 
-/** フォルダ名の上限 (文字数。コードポイントで数える) */
+/** フォルダ名の上限 (見た目の文字数 = 書記素で数える。#226 でコードポイントからそろえた) */
 export const MAX_FOLDER_NAME = 50
-/** メモの上限 (文字数。自分用メモ #profileNotes と同じ) */
+/** メモの上限 (書記素で数える。#226) */
 export const MAX_BOOKMARK_NOTE = 1000
 /** フォルダの数の上限 */
 export const MAX_FOLDERS = 100
@@ -66,16 +68,28 @@ export function isPostUri(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 8192 && POST_URI.test(value)
 }
 
-const cut = (text: string, max: number) => [...text.trim()].slice(0, max).join('').trim()
+/**
+ * 前後の空白を除き、長すぎる分を書記素で切る (絵文字の途中で切らない)。
+ * 結合文字を大量に重ねたもの (1 書記素が巨大) に備えて、先にコードポイントでも大きめに切る
+ * (以前のコードポイントの上限より必ず多く残すので、既存のデータは削られない)
+ */
+const cut = (text: string, max: number) => cutGraphemes([...text.trim()].slice(0, max * 10).join(''), max).trim()
 
-/** 前後の空白を除き、長すぎる分を切る (改行は残す) */
+const folderNameSpaces = (text: string) => text.replace(/[\r\n\t]+/g, ' ')
+
+/** 前後の空白を除き、長すぎる分を切る (改行・タブは空白にする) */
 export function normalizeFolderName(text: string): string {
-  return cut(text.replace(/[\r\n\t]+/g, ' '), MAX_FOLDER_NAME)
+  return cut(folderNameSpaces(text), MAX_FOLDER_NAME)
 }
 
+/** 前後の空白を除き、長すぎる分を切る (改行は残す) */
 export function normalizeBookmarkNote(text: string): string {
   return cut(text, MAX_BOOKMARK_NOTE)
 }
+
+/** 画面のカウンターと判定に使う長さ (保存するときと同じ数え方) */
+export const folderNameLength = (text: string) => graphemeCount(folderNameSpaces(text).trim())
+export const bookmarkNoteLength = (text: string) => graphemeCount(text.trim())
 
 function isoOr(value: unknown, fallback: string): string {
   if (typeof value !== 'string' || value.length > 64) return fallback
@@ -169,6 +183,20 @@ export function privateBookmarkState(did: string): PrivateBookmarkState {
 export function resetPrivateBookmarks(): void {
   for (const k of Object.keys(states)) delete states[k]
   queues.clear()
+  failedFolder = null
+}
+
+/** ログアウトしたアカウントの分をメモリから消す (#226。同じ端末を続けて使う人に残さない) */
+export function forgetPrivateBookmarks(did: string): void {
+  delete states[did]
+  queues.delete(did)
+  if (failedFolder?.did === did) failedFolder = null
+}
+onLogout(forgetPrivateBookmarks)
+
+/** テスト用: 状態を持っているアカウント */
+export function privateBookmarkAccounts(): string[] {
+  return Object.keys(states)
 }
 
 /** アカウントごとに 1 本の列で順に実行する (前の処理が失敗しても次は動く) */

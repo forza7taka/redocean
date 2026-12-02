@@ -230,6 +230,12 @@ h3 {
   color: var(--color-primitive-red-800);
 }
 
+/* 文字数のカウンター: 上限を超えたとき (text-error) も、エラーの文言と同じ色・不透明にする (#226。既定の 0.8 では文字の色の差が足りない) */
+.v-counter.text-error {
+  color: var(--color-primitive-red-800) !important;
+  opacity: 1;
+}
+
 .v-label {
   opacity: 1;
   color: var(--dads-text-sub);

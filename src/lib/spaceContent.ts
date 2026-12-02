@@ -12,8 +12,43 @@ export const MAX_SPACE_TEXT_BYTES = 3000
 
 const encoder = new TextEncoder()
 
+/** 見た目の文字の数 (書記素。絵文字・結合文字も 1 文字)。上限の判定と画面のカウンターはこれでそろえる */
 export function graphemeCount(text: string): number {
   return new RichText({ text }).graphemeLength
+}
+
+/** UTF-8 のバイト数 */
+export function utf8Length(text: string): number {
+  return encoder.encode(text).length
+}
+
+const segmenter = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
+
+/** 先頭から max 書記素までに切る (絵文字・結合文字の途中で切らない。Intl.Segmenter が無ければコードポイントで切る) */
+export function cutGraphemes(text: string, max: number): string {
+  if (graphemeCount(text) <= max) return text
+  if (!segmenter) return [...text].slice(0, max).join('')
+  let out = ''
+  let n = 0
+  for (const { segment } of segmenter.segment(text)) {
+    if (n++ >= max) break
+    out += segment
+  }
+  return out
+}
+
+/** 入力欄の長さの状態。上限を超えたときは、書記素とバイトのどちらで超えたかを返す (画面の文言と数をそろえる) */
+export interface TextLength {
+  graphemes: number
+  bytes: number
+  /** 'bytes' はバイトの上限だけを超えた (絵文字などを多く入れたとき) */
+  over: 'graphemes' | 'bytes' | null
+}
+
+export function textLength(text: string, maxGraphemes = MAX_SPACE_TEXT_GRAPHEMES, maxBytes = MAX_SPACE_TEXT_BYTES): TextLength {
+  const graphemes = graphemeCount(text)
+  const bytes = utf8Length(text)
+  return { graphemes, bytes, over: graphemes > maxGraphemes ? 'graphemes' : bytes > maxBytes ? 'bytes' : null }
 }
 
 export type TextProblem = 'empty' | 'tooLong'

@@ -8,7 +8,15 @@ import {
   putOwnSpaceRecord,
   spaceRef,
 } from '@/lib/space'
-import { createSharedSpace, isAccessRevoked, listSharedRecords, ownSpaceExists, parseSharedRef } from '@/lib/spaceShare'
+import {
+  abortable,
+  createSharedSpace,
+  isAccessRevoked,
+  listSharedRecords,
+  ownSpaceExists,
+  parseSharedRef,
+  withDeadline,
+} from '@/lib/spaceShare'
 import type { JoinedSpace, SharedSpaceRef } from '@/lib/spaceShare'
 import { asObject, isRecordKey, newestFirst, readDate, readLangs, readText, textProblem } from '@/lib/spaceContent'
 import { asError } from '@/types'
@@ -100,34 +108,45 @@ export interface CircleFeed {
   ownExists: boolean
 }
 
-/** 自分の投稿と、参加した親しい友だちの投稿を新しい順に読む */
-export async function loadCircleFeed(agent: Agent, viewer: string, joined: JoinedSpace[]): Promise<CircleFeed> {
+/**
+ * 自分の投稿と、参加した親しい友だちの投稿を新しい順に読む。
+ * 全体に期限があり、過ぎたら読めた分だけ返す (残りは読めなかった人として数える)。
+ * signal で打ち切られたら AbortError を投げる (画面を離れた・アカウントを切り替えた・読み直したとき。#226)
+ */
+export async function loadCircleFeed(agent: Agent, viewer: string, joined: JoinedSpace[], signal?: AbortSignal): Promise<CircleFeed> {
   const own = circleRefOf(viewer)
   const circles = joined.filter((j) => j.type === CIRCLE_SPACE_TYPE && j.authority !== viewer).slice(0, MAX_JOINED_CIRCLES)
   let failed = 0
   const revoked: JoinedSpace[] = []
-  const ownExists = await ownSpaceExists(agent, own.ref)
-  const ownPosts = ownExists
-    ? (await listOwnSpaceRecords(agent, viewer, own.ref, CIRCLE_COLLECTIONS.post, MAX_FEED_POSTS)).map((r) =>
-        parseCirclePost(viewer, r.rkey, r.value),
-      )
-    : []
-  const others = await Promise.all(
-    circles.map(async (j) => {
-      const ref = parseSharedRef(j.ref)
-      if (!ref) return []
-      try {
-        // 親しい友だちのスペースに書くのは持ち主だけ
-        const rows = await listSharedRecords(agent, viewer, ref, ref.authority, CIRCLE_COLLECTIONS.post)
-        return rows.map((r) => parseCirclePost(ref.authority, r.rkey, r.value))
-      } catch (e) {
-        if (e instanceof SpaceUnavailableError && e.reason === 'scope') throw e
-        if (isAccessRevoked(e)) revoked.push(j)
-        else failed++
-        return []
-      }
-    }),
-  )
-  const posts = [...ownPosts, ...others.flat()].filter((p): p is CirclePost => p !== null)
-  return { posts: newestFirst(posts).slice(0, MAX_FEED_POSTS), failed, revoked, ownExists }
+  const deadline = withDeadline(signal)
+  try {
+    const ownExists = await abortable(ownSpaceExists(agent, own.ref), deadline.signal)
+    const ownPosts = ownExists
+      ? (await abortable(listOwnSpaceRecords(agent, viewer, own.ref, CIRCLE_COLLECTIONS.post, MAX_FEED_POSTS), deadline.signal)).map((r) =>
+          parseCirclePost(viewer, r.rkey, r.value),
+        )
+      : []
+    const others = await Promise.all(
+      circles.map(async (j) => {
+        const ref = parseSharedRef(j.ref)
+        if (!ref) return []
+        try {
+          // 親しい友だちのスペースに書くのは持ち主だけ
+          const rows = await listSharedRecords(agent, viewer, ref, ref.authority, CIRCLE_COLLECTIONS.post, deadline.signal)
+          return rows.map((r) => parseCirclePost(ref.authority, r.rkey, r.value))
+        } catch (e) {
+          if (signal?.aborted) throw e
+          if (e instanceof SpaceUnavailableError && e.reason === 'scope') throw e
+          if (isAccessRevoked(e)) revoked.push(j)
+          else failed++
+          return []
+        }
+      }),
+    )
+    signal?.throwIfAborted()
+    const posts = [...ownPosts, ...others.flat()].filter((p): p is CirclePost => p !== null)
+    return { posts: newestFirst(posts).slice(0, MAX_FEED_POSTS), failed, revoked, ownExists }
+  } finally {
+    deadline.done()
+  }
 }

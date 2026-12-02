@@ -21,7 +21,11 @@
     />
     <template v-if="settings.features.spaceSync">
       <p class="text-body-small mb-2">{{ $t('settingsSync.spaceHelp') }}</p>
-      <SpaceNotice :error="lastError ?? autoSyncError" />
+      <SpaceNotice :error="shownError" />
+      <!-- スペースの設定を読めなかった (形式が正しくない・通信の失敗など)。公開の設定は取り込んでいる (#226) -->
+      <v-alert v-if="readProblem" type="warning" variant="tonal" density="compact" class="mb-2" role="status">
+        {{ readProblem === 'unreadable' ? $t('settingsSync.spaceUnreadable') : $t('settingsSync.spaceReadFailed') }}
+      </v-alert>
     </template>
     <!-- スペースにも保存する設定のときも、公開の設定に保存し続ける (#217) -->
     <v-alert type="info" variant="tonal" density="compact" class="mb-3">{{ $t('settingsSync.publicNotice') }}</v-alert>
@@ -90,6 +94,8 @@ import SpaceNotice from '@/components/space/SpaceNotice.vue'
 import { formatDate } from '@/lib/format'
 import { hasAgent } from '@/lib/agent'
 import {
+  SpaceSettingsReadError,
+  SpaceSettingsUnreadableError,
   autoSyncError,
   deleteRemote,
   exportSettingsFile,
@@ -118,10 +124,24 @@ const conflictOpen = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 /** 直前の操作のエラー (スペースが使えない理由の表示に使う。#217) */
 const lastError = ref<unknown>(null)
+/** 直前の手動の操作で、スペースを読めなかった理由 (公開の設定は取り込めたとき。#226) */
+const lastSpaceError = ref<unknown>(null)
+/** この画面で手動の操作をしたか (したら、自動の同期のエラーではなく、その操作の結果を出す) */
+const manualDone = ref(false)
+const shownError = computed(() => lastError.value ?? (manualDone.value ? lastSpaceError.value : autoSyncError.value))
+/** SpaceNotice が出さない、スペースを読めなかった理由 */
+const readProblem = computed<'unreadable' | 'failed' | null>(() => {
+  const e = shownError.value
+  if (e instanceof SpaceSettingsUnreadableError) return 'unreadable'
+  if (e instanceof SpaceSettingsReadError) return 'failed'
+  return null
+})
 
 async function run(fn: () => Promise<unknown>, messageKey?: string) {
   busy.value = true
   lastError.value = null
+  lastSpaceError.value = null
+  manualDone.value = true
   try {
     await fn()
     if (messageKey) toast.success(t(messageKey))
@@ -134,7 +154,10 @@ async function run(fn: () => Promise<unknown>, messageKey?: string) {
 }
 
 const save = () => pushRemote(did.value!)
-const load = () => pullRemote(did.value!)
+const load = async () => {
+  const { spaceError } = await pullRemote(did.value!)
+  lastSpaceError.value = spaceError
+}
 
 /** 同期をオンにするとき、サーバに設定があればどちらを使うか選ぶ */
 function onToggle(value: boolean | null) {
@@ -145,7 +168,8 @@ function onToggle(value: boolean | null) {
     return
   }
   run(async () => {
-    const remote = await fetchRemote(d)
+    const { value: remote, spaceError } = await fetchRemote(d)
+    lastSpaceError.value = spaceError
     if (remote) conflictOpen.value = true
     else {
       await pushRemote(d)
@@ -183,7 +207,7 @@ async function onFile(e: Event) {
 onMounted(async () => {
   if (!did.value || !hasAgent()) return
   try {
-    hasRemote.value = Boolean(await fetchRemote(did.value))
+    hasRemote.value = Boolean((await fetchRemote(did.value)).value)
   } catch {
     // 確認できなくても設定画面は使える
   }

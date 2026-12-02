@@ -789,6 +789,9 @@ const en: Messages = {
       leave: 'Leave',
       textTooLong: 'Too long (up to {n} characters)',
       count: '{n} / {max}',
+      textTooManyBytes: 'Too long (up to {n} bytes; emoji and some characters use several bytes each)',
+      byteCount: '{n} / {max} bytes',
+      writersOmitted: 'So many people have written here that posts from more than {max} people are not shown.',
     },
     members: {
       handleLabel: 'Handle of the account to add',
@@ -908,6 +911,9 @@ const en: Messages = {
     },
   },
   settingsSync: {
+    spaceUnreadable:
+      'Could not read the settings saved in your space (the format is invalid). Your public settings were used. Use "Save now" to overwrite and fix it.',
+    spaceReadFailed: 'Could not read the settings saved in your space. Your public settings were used.',
     title: 'Settings sync',
     enable: 'Save settings to your Bluesky account and sync with other devices',
     help: 'Saves display and feature switches, account color, post languages and notification types. Devices signed in to the same account load them automatically.',

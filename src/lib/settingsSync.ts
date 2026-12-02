@@ -9,6 +9,7 @@ import { useBskyStore } from '@/stores/bsky'
 import { SPACE_FEATURES, useSettingsStore } from '@/stores/settings'
 import {
   PERSONAL_COLLECTIONS,
+  SpaceUnavailableError,
   deleteOwnSpaceRecord,
   ensurePersonalSpace,
   getOwnSpaceRecord,
@@ -145,15 +146,56 @@ async function deletePublic(did: string): Promise<void> {
   }
 }
 
-const updatedAtOf = (v: SyncedSettings | null) => (v && typeof v.updatedAt === 'string' ? v.updatedAt : '')
+/** これより先の updatedAt は信用しない (時計のずれを見込んで 1 日先まで。#226) */
+const MAX_FUTURE_MS = 24 * 60 * 60 * 1000
+
+/** 新しいほうを選ぶときの updatedAt (読めない・未来すぎるものは、いちばん古いものとして扱う) */
+export function trustedUpdatedAt(v: SyncedSettings | null, now: number = Date.now()): number {
+  const time = v && typeof v.updatedAt === 'string' ? Date.parse(v.updatedAt) : NaN
+  return Number.isFinite(time) && time <= now + MAX_FUTURE_MS ? time : -Infinity
+}
 
 /**
- * サーバに保存した設定を取得する (なければ null)。
+ * スペースのレコードを読めたが、形式が正しくない (SDK が解釈できない。例: キーに __proto__ がある)。
+ * 書けるのは本人と許可したアプリだけなので、上書きの保存で直せる (#226)
+ */
+export class SpaceSettingsUnreadableError extends Error {
+  constructor(options?: ErrorOptions) {
+    super('Space settings record is unreadable', options)
+    this.name = 'SpaceSettingsUnreadableError'
+  }
+}
+
+/** スペースの設定を、通信の失敗など (使えない理由・形式の誤り以外) で読めなかった */
+export class SpaceSettingsReadError extends Error {
+  constructor(options?: ErrorOptions) {
+    super('Failed to read space settings record', options)
+    this.name = 'SpaceSettingsReadError'
+  }
+}
+
+/** SDK が応答を解釈できなかった (XRPCError の InvalidResponse = 2) */
+function isUnreadableResponse(e: unknown): boolean {
+  return asError(e).status === 2
+}
+
+export interface RemoteSettings {
+  /** 取り込む設定 (なければ null) */
+  value: SyncedSettings | null
+  /**
+   * スペースを読めなかった理由 (読めたとき・スペースを使わないときは null)。
+   * 自動の同期では autoSyncError に、手動の操作ではその操作の結果として画面に出す (#226)
+   */
+  spaceError: unknown
+}
+
+/**
+ * サーバに保存した設定を取得する。
  * スペースにも保存する設定のときは、スペースと公開のレコードのうち新しいほうを返す
  * (スペースが使えない端末・公開だけに保存していた頃の端末で変えた設定も取り込む)。
  */
-export async function fetchRemote(did: string): Promise<SyncedSettings | null> {
-  if (!usesSpace()) return fetchPublic(did)
+export async function fetchRemote(did: string): Promise<RemoteSettings> {
+  if (!usesSpace()) return { value: await fetchPublic(did), spaceError: null }
   const [spaceResult, inPublic] = await Promise.all([
     (getOwnSpaceRecord(useAgent(), did, personalSpaceRef(did), PERSONAL_COLLECTIONS.settings, RKEY) as Promise<SyncedSettings | null>).then(
       (value) => ({ ok: true as const, value }),
@@ -162,15 +204,22 @@ export async function fetchRemote(did: string): Promise<SyncedSettings | null> {
     fetchPublic(did),
   ])
   // スペースを読めなくても、公開のレコードは取り込む (公開にも保存し続けるのは、スペースが使えなくなっても
-  // 引き継げるようにするため。いじわるテストの指摘)。読めなかった理由は自動の同期のエラーとして画面に出す
+  // 引き継げるようにするため。いじわるテストの指摘)。読めなかった理由は戻り値で返す
   if (!spaceResult.ok) {
-    autoSyncError.value = spaceResult.error
-    return inPublic
+    const e = spaceResult.error
+    const spaceError =
+      e instanceof SpaceUnavailableError
+        ? e
+        : isUnreadableResponse(e)
+          ? new SpaceSettingsUnreadableError({ cause: e })
+          : new SpaceSettingsReadError({ cause: e })
+    return { value: inPublic, spaceError }
   }
   const inSpace = spaceResult.value
-  if (!inSpace) return inPublic
-  if (!inPublic) return inSpace
-  return updatedAtOf(inPublic) > updatedAtOf(inSpace) ? inPublic : inSpace
+  if (!inSpace) return { value: inPublic, spaceError: null }
+  if (!inPublic) return { value: inSpace, spaceError: null }
+  // 未来すぎる updatedAt は信用しない (スペース側が未来の日付だと、公開の更新をずっと取り込まなくなるため)
+  return { value: trustedUpdatedAt(inPublic) > trustedUpdatedAt(inSpace) ? inPublic : inSpace, spaceError: null }
 }
 
 export async function pushRemote(did: string): Promise<string> {
@@ -210,14 +259,19 @@ export const autoSyncError = ref<unknown>(null)
 let lastSynced = ''
 const snapshot = (did: string) => `${did}\n${JSON.stringify(buildSyncedSettings(did, ''))}`
 
-/** サーバの設定を読み込んで反映する */
-export async function pullRemote(did: string): Promise<boolean> {
-  const remote = await fetchRemote(did)
-  if (!remote) return false
+/** サーバの設定を読み込んで反映する (fetched には読み込み済みの結果を渡せる)。スペースを読めなかった理由も返す */
+export async function pullRemote(did: string, fetched?: RemoteSettings): Promise<{ loaded: boolean; spaceError: unknown }> {
+  const { value: remote, spaceError } = fetched ?? (await fetchRemote(did))
+  if (!remote) return { loaded: false, spaceError }
   applySyncedSettings(did, remote)
   lastSynced = snapshot(did)
-  useSettingsStore().sync[did] = { enabled: true, syncedAt: typeof remote.updatedAt === 'string' ? remote.updatedAt : null }
-  return true
+  // 未来すぎる日付は記録しない (以後の正しい更新を取り込めなくなるため。レビューの指摘)
+  const trusted = trustedUpdatedAt(remote)
+  useSettingsStore().sync[did] = {
+    enabled: true,
+    syncedAt: trusted === -Infinity ? new Date().toISOString() : (remote.updatedAt as string),
+  }
+  return { loaded: true, spaceError }
 }
 
 /**
@@ -236,12 +290,21 @@ export function useSettingsSync() {
     async (did) => {
       if (!did || !enabledFor(did) || !hasAgent()) return
       try {
-        // 先に消しておく (fetchRemote がスペースを読めなかった理由をここに入れる)
-        autoSyncError.value = null
-        const remote = await fetchRemote(did)
+        const fetched = await fetchRemote(did)
+        // 読んでいる間に別のアカウントに切り替えたら、その結果は使わない (別のアカウントの画面に理由を出さない)
+        if (bsky.userDid !== did) return
+        // スペースを読めなかった理由は、自動の同期のエラーとして画面に出す (公開のレコードの取り込みは続ける)
+        autoSyncError.value = fetched.spaceError
+        const remote = fetched.value
         const local = settings.sync[did]?.syncedAt ?? ''
-        if (!remote) await pushRemote(did)
-        else if (String(remote.updatedAt ?? '') > local) await pullRemote(did)
+        if (!remote) {
+          // どちらにもない (またはスペースのレコードが壊れていて公開にもない) ときは、今の設定で上書きして直す。
+          // スペースを読めなかっただけ (通信の失敗・使えない) のときは、スペースの新しい設定を上書きしないように保存しない
+          if (!fetched.spaceError || fetched.spaceError instanceof SpaceSettingsUnreadableError) {
+            await pushRemote(did)
+            autoSyncError.value = null
+          }
+        } else if (trustedUpdatedAt(remote) > (Date.parse(local) || -Infinity)) await pullRemote(did, fetched)
       } catch (e) {
         autoSyncError.value = e
         console.warn('Failed to sync settings', e)

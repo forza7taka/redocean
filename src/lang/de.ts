@@ -803,6 +803,9 @@ const de: Messages = {
       leave: 'Verlassen',
       textTooLong: 'Zu lang (bis zu {n} Zeichen)',
       count: '{n} / {max}',
+      textTooManyBytes: 'Zu lang (bis zu {n} Byte; Emojis und manche Zeichen belegen mehrere Byte)',
+      byteCount: '{n} / {max} Byte',
+      writersOmitted: 'Hier haben so viele Personen geschrieben, dass Beiträge von mehr als {max} Personen nicht angezeigt werden.',
     },
     members: {
       handleLabel: 'Handle des hinzuzufügenden Kontos',
@@ -923,6 +926,10 @@ const de: Messages = {
     },
   },
   settingsSync: {
+    spaceUnreadable:
+      'Die in deinem Space gespeicherten Einstellungen konnten nicht gelesen werden (ungültiges Format). Es wurden die öffentlichen Einstellungen verwendet. Mit „Jetzt speichern“ überschreibst und behebst du es.',
+    spaceReadFailed:
+      'Die in deinem Space gespeicherten Einstellungen konnten nicht gelesen werden. Es wurden die öffentlichen Einstellungen verwendet.',
     title: 'Einstellungen synchronisieren',
     enable: 'Einstellungen in deinem Bluesky-Account speichern und mit anderen Geräten synchronisieren',
     help: 'Speichert Anzeige- und Funktionsschalter, Account-Farbe, Beitragssprachen und Mitteilungsarten. Geräte, die mit demselben Account angemeldet sind, laden sie automatisch.',

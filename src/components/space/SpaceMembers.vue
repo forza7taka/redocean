@@ -64,6 +64,7 @@
           size="small"
           variant="text"
           :loading="removing === m.did"
+          :disabled="removing !== null && removing !== m.did"
           :aria-label="$t('spaces.members.remove', { handle: handleText(m.did) })"
           @click="askRemove(m.did)"
         />
@@ -238,6 +239,8 @@ async function add() {
 }
 
 function askRemove(did: string) {
+  // 外している間は、別の人を外させない (他のボタンも押せなくしている。いじわるテストの指摘)
+  if (removing.value) return
   confirmDid.value = did
   confirmOpen.value = true
 }

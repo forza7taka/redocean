@@ -791,6 +791,9 @@ const ptBr: Messages = {
       leave: 'Sair',
       textTooLong: 'Muito longo (até {n} caracteres)',
       count: '{n} / {max}',
+      textTooManyBytes: 'Muito longo (até {n} bytes; emojis e alguns caracteres usam vários bytes)',
+      byteCount: '{n} / {max} bytes',
+      writersOmitted: 'Muitas pessoas escreveram aqui, então o conteúdo de mais de {max} pessoas não é exibido.',
     },
     members: {
       handleLabel: 'Identificador da conta a adicionar',
@@ -909,6 +912,9 @@ const ptBr: Messages = {
     },
   },
   settingsSync: {
+    spaceUnreadable:
+      'Não foi possível ler as configurações salvas no seu espaço (formato inválido). As configurações públicas foram usadas. Use "Salvar agora" para sobrescrever e corrigir.',
+    spaceReadFailed: 'Não foi possível ler as configurações salvas no seu espaço. As configurações públicas foram usadas.',
     title: 'Sincronização de configurações',
     enable: 'Salvar as configurações na sua conta do Bluesky e sincronizar com outros dispositivos',
     help: 'Salva as opções de exibição e de recursos, a cor da conta, os idiomas dos posts e os tipos de notificação. Dispositivos conectados à mesma conta as carregam automaticamente.',

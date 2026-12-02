@@ -239,3 +239,37 @@ describe('いじわるテストで見つけた境界 (#220・#221)', () => {
     expect(parseSharedRef(`at:space/did:plc:x/${GROUP_SPACE_TYPE}/a.b`)).not.toBe(null)
   })
 })
+
+describe('文字の数え方 (#226)', () => {
+  it('textLength: バイトの上限だけを超えたときは bytes を返す (画面の文言と数をそろえる)', async () => {
+    const { textLength, MAX_SPACE_TEXT_BYTES, MAX_SPACE_TEXT_GRAPHEMES } = await import('@/lib/spaceContent')
+    const family = '👨‍👩‍👧'
+    const len = textLength(family.repeat(200))
+    expect(len.graphemes).toBe(200)
+    expect(len.bytes).toBeGreaterThan(MAX_SPACE_TEXT_BYTES)
+    expect(len.over).toBe('bytes')
+    expect(textLength('a'.repeat(MAX_SPACE_TEXT_GRAPHEMES + 1)).over).toBe('graphemes')
+    expect(textLength('a'.repeat(MAX_SPACE_TEXT_GRAPHEMES)).over).toBe(null)
+    // 書記素とバイトの両方を超えたときは文字数で知らせる
+    expect(textLength(family.repeat(301)).over).toBe('graphemes')
+  })
+
+  it('cutGraphemes: 書記素の境目で切る', async () => {
+    const { cutGraphemes, graphemeCount } = await import('@/lib/spaceContent')
+    expect(cutGraphemes('👨‍👩‍👧abc', 2)).toBe('👨‍👩‍👧a')
+    expect(cutGraphemes('abc', 5)).toBe('abc')
+    expect(graphemeCount(cutGraphemes('😀'.repeat(150), 100))).toBe(100)
+  })
+
+  it('リストのメモ: 画面の判定と取り込みの判定が同じ数え方 (書記素とバイト)', async () => {
+    const { listNoteTooLong, MAX_LIST_NOTE_GRAPHEMES } = await import('@/lib/group')
+    const ok = '👍'.repeat(MAX_LIST_NOTE_GRAPHEMES)
+    // UTF-16 では 100 を超えるが、書記素では 100 (以前の maxlength では入れられなかった)
+    expect(ok.length).toBeGreaterThan(MAX_LIST_NOTE_GRAPHEMES)
+    expect(listNoteTooLong(ok)).toBe(false)
+    expect(parseGroupListItem(A, B, { subject: B, note: ok, createdAt: NOW })?.note).toBe(ok)
+    const tooLong = ok + '👍'
+    expect(listNoteTooLong(tooLong)).toBe(true)
+    expect(parseGroupListItem(A, B, { subject: B, note: tooLong, createdAt: NOW })).toBe(null)
+  })
+})
