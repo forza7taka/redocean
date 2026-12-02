@@ -7,7 +7,7 @@
       color="primary"
       inset
       hide-details
-      :disabled="deviceSyncBusy"
+      :disabled="deviceSyncBusy || spaceCleanupBusy"
     />
     <template v-if="settings.features.spaceDeviceSync">
       <p class="text-body-small mb-1">{{ $t('deviceSync.help') }}</p>
@@ -24,6 +24,9 @@
         {{ $t('deviceSync.syncNow') }}
       </v-btn>
     </template>
+    <!-- 同期をオフにしたあとでも消せるように、スイッチの状態によらず出す (#232) -->
+    <p class="text-body-small text-medium-emphasis mb-1">{{ $t('spaceCleanup.deviceData.help') }}</p>
+    <SpaceDataDeleteButton scope="deviceData" class="mb-3" />
   </div>
 </template>
 
@@ -31,8 +34,10 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SpaceNotice from '@/components/space/SpaceNotice.vue'
+import SpaceDataDeleteButton from '@/components/settings/SpaceDataDeleteButton.vue'
 import { formatDate } from '@/lib/format'
 import { deviceSyncBusy, deviceSyncError, deviceSyncTooLarge, syncActiveAccount } from '@/lib/deviceSync'
+import { spaceCleanupBusy } from '@/lib/spaceCleanup'
 import { useAccountsStore } from '@/stores/accounts'
 import { useDeviceSyncStore } from '@/stores/deviceSync'
 import { useSettingsStore } from '@/stores/settings'

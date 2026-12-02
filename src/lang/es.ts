@@ -259,6 +259,11 @@ const es: Messages = {
     logout: 'Cerrar sesión',
     remove: 'Quitar de este dispositivo',
     expired: 'Tu sesión ha caducado. Vuelve a iniciar sesión.',
+    termsText: 'Al iniciar sesión, aceptas los {tos} y las {guidelines} de Bluesky.',
+    termsTos: 'Términos del servicio',
+    termsGuidelines: 'Normas de la comunidad',
+    privacyText: 'Para saber cómo trata redocean tus datos, consulta la {privacy}.',
+    privacyLink: 'Política de privacidad',
   },
   feeds: {
     tabs: 'Cambiar de feed',
@@ -979,6 +984,40 @@ const es: Messages = {
       blockExpiry: 'Bloqueos temporales',
       softMutes: 'Silencios suaves',
       deck: 'Columnas del deck',
+    },
+  },
+  spaceCleanup: {
+    confirm: 'Eliminar',
+    deleted: 'Se eliminaron los datos de tu espacio',
+    partial: 'No se pudieron eliminar {n} elementos. Inténtalo de nuevo.',
+    aborted: 'Se detuvo la eliminación porque se cambió de cuenta',
+    otherDevices:
+      'Si la sincronización está activada en otros dispositivos, desactívala también allí (de lo contrario, esos dispositivos volverán a guardar los datos).',
+    deviceData: {
+      help: 'Aquí puedes eliminar los datos que la sincronización de datos del dispositivo guardó en tu espacio.',
+      button: 'Eliminar los datos del dispositivo guardados en tu espacio',
+      title: '¿Eliminar los datos del dispositivo guardados en tu espacio?',
+      text: 'Elimina los datos del dispositivo (dominios silenciados, notas privadas, posiciones de lectura, etc.) guardados en el espacio personal de esta cuenta. No se puede deshacer.',
+      kept: 'Los datos guardados en este dispositivo no se eliminan (solo se elimina la copia del espacio).',
+      turnOff:
+        'La sincronización de datos del dispositivo se desactivará (de lo contrario, la siguiente sincronización volvería a guardar los datos).',
+    },
+    all: {
+      help: 'Aquí puedes eliminar de una vez los datos guardados en tu espacio personal.',
+      button: 'Eliminar todos los datos de tu espacio personal',
+      title: '¿Eliminar todos los datos de tu espacio personal?',
+      text: 'Elimina los siguientes datos del espacio personal de esta cuenta. No se puede deshacer.',
+      items: {
+        settings:
+          'Los ajustes guardados en el espacio por la sincronización de ajustes (los ajustes públicos no se eliminan; para ellos usa "Eliminar los ajustes guardados en Bluesky")',
+        deviceData: 'Los datos guardados por la sincronización de datos del dispositivo (los datos de este dispositivo se conservan)',
+        bookmarks: 'Las carpetas y notas de los marcadores privados (los marcadores de Bluesky se conservan)',
+        joinedSpace:
+          'Los registros de los espacios a los que te uniste (amigos cercanos, grupos). Dejarán de aparecer en tus listas; para verlos de nuevo, vuelve a unirte desde el enlace de invitación',
+      },
+      kept: 'No se eliminan las publicaciones para amigos cercanos ni los espacios de grupo de los que eres propietario (elimínalos en sus propias pantallas). Los datos guardados en este dispositivo también se conservan.',
+      turnOff:
+        'Se desactivarán el guardado de ajustes en el espacio y la sincronización de datos del dispositivo (de lo contrario, los datos se volverían a guardar).',
     },
   },
   feedReading: {

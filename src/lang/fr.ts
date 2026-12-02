@@ -259,6 +259,11 @@ const fr: Messages = {
     logout: 'Se déconnecter',
     remove: 'Retirer de cet appareil',
     expired: 'Votre session a expiré. Veuillez vous reconnecter.',
+    termsText: 'En vous connectant, vous acceptez les {tos} et les {guidelines} de Bluesky.',
+    termsTos: "Conditions d'utilisation",
+    termsGuidelines: 'Règles de la communauté',
+    privacyText: 'Pour savoir comment redocean traite vos données, consultez la {privacy}.',
+    privacyLink: 'Politique de confidentialité',
   },
   feeds: {
     tabs: 'Changer de fil',
@@ -976,6 +981,41 @@ const fr: Messages = {
       blockExpiry: 'Blocages temporaires',
       softMutes: 'Masquages légers',
       deck: 'Colonnes du deck',
+    },
+  },
+  spaceCleanup: {
+    confirm: 'Supprimer',
+    deleted: 'Les données de votre espace ont été supprimées',
+    partial: 'Impossible de supprimer {n} éléments. Veuillez réessayer.',
+    aborted: 'La suppression a été interrompue car le compte a changé',
+    otherDevices:
+      "Si la synchronisation est activée sur d'autres appareils, désactivez-la aussi sur ces appareils (sinon, ils enregistreront à nouveau les données).",
+    deviceData: {
+      help: "Les données enregistrées dans votre espace par la synchronisation des données de l'appareil peuvent être supprimées ici.",
+      button: "Supprimer les données de l'appareil enregistrées dans votre espace",
+      title: "Supprimer les données de l'appareil enregistrées dans votre espace ?",
+      text: "Supprime les données de l'appareil (domaines masqués, notes privées, positions de lecture, etc.) enregistrées dans l'espace personnel de ce compte. Cette action est irréversible.",
+      kept: "Les données enregistrées sur cet appareil ne sont pas supprimées (seule la copie dans l'espace est supprimée).",
+      turnOff:
+        "La synchronisation des données de l'appareil sera désactivée (sinon, la prochaine synchronisation enregistrerait à nouveau les données).",
+    },
+    all: {
+      help: 'Les données enregistrées dans votre espace personnel peuvent être supprimées en une fois ici.',
+      button: 'Supprimer toutes les données de votre espace personnel',
+      title: 'Supprimer toutes les données de votre espace personnel ?',
+      text: "Supprime les données suivantes de l'espace personnel de ce compte. Cette action est irréversible.",
+      items: {
+        settings:
+          "Les paramètres enregistrés dans l'espace par la synchronisation des paramètres (les paramètres publics ne sont pas supprimés ; pour ceux-ci, utilisez « Supprimer les paramètres enregistrés sur Bluesky »)",
+        deviceData:
+          "Les données enregistrées par la synchronisation des données de l'appareil (les données de cet appareil sont conservées)",
+        bookmarks: 'Les dossiers et notes des signets privés (les signets Bluesky eux-mêmes sont conservés)',
+        joinedSpace:
+          "Les enregistrements des espaces que vous avez rejoints (amis proches, groupes). Ils n'apparaîtront plus dans vos listes ; pour les afficher à nouveau, rejoignez-les depuis le lien d'invitation",
+      },
+      kept: 'Les publications pour amis proches et les espaces de groupe dont vous êtes propriétaire ne sont pas supprimés (supprimez-les depuis leurs propres écrans). Les données enregistrées sur cet appareil sont également conservées.',
+      turnOff:
+        "L'enregistrement des paramètres dans l'espace et la synchronisation des données de l'appareil seront désactivés (sinon, les données seraient enregistrées à nouveau).",
     },
   },
   feedReading: {

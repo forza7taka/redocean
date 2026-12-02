@@ -260,6 +260,11 @@ const de: Messages = {
     logout: 'Abmelden',
     remove: 'Von diesem Gerät entfernen',
     expired: 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.',
+    termsText: 'Mit der Anmeldung stimmst du den {tos} und den {guidelines} von Bluesky zu.',
+    termsTos: 'Nutzungsbedingungen',
+    termsGuidelines: 'Community-Richtlinien',
+    privacyText: 'Wie redocean mit deinen Daten umgeht, steht in der {privacy}.',
+    privacyLink: 'Datenschutzerklärung',
   },
   feeds: {
     tabs: 'Feed wechseln',
@@ -978,6 +983,40 @@ const de: Messages = {
       blockExpiry: 'Befristete Blockierungen',
       softMutes: 'Sanfte Stummschaltungen',
       deck: 'Deck-Spalten',
+    },
+  },
+  spaceCleanup: {
+    confirm: 'Löschen',
+    deleted: 'Die Daten in deinem Space wurden gelöscht',
+    partial: '{n} Einträge konnten nicht gelöscht werden. Bitte versuche es erneut.',
+    aborted: 'Das Löschen wurde abgebrochen, weil das Konto gewechselt wurde',
+    otherDevices:
+      'Wenn die Synchronisierung auf anderen Geräten eingeschaltet ist, schalte sie dort ebenfalls aus (sonst speichern diese Geräte die Daten erneut).',
+    deviceData: {
+      help: 'Daten, die die Synchronisierung der Gerätedaten in deinem Space gespeichert hat, kannst du hier löschen.',
+      button: 'Im Space gespeicherte Gerätedaten löschen',
+      title: 'Im Space gespeicherte Gerätedaten löschen?',
+      text: 'Löscht die Gerätedaten (stummgeschaltete Domains, private Notizen, Lesepositionen usw.), die im persönlichen Space dieses Kontos gespeichert sind. Dies kann nicht rückgängig gemacht werden.',
+      kept: 'Die auf diesem Gerät gespeicherten Daten werden nicht gelöscht (nur die Kopie im Space).',
+      turnOff:
+        'Die Synchronisierung der Gerätedaten wird ausgeschaltet (sonst würde die nächste Synchronisierung die Daten erneut speichern).',
+    },
+    all: {
+      help: 'Daten in deinem persönlichen Space kannst du hier auf einmal löschen.',
+      button: 'Alle Daten im persönlichen Space löschen',
+      title: 'Alle Daten im persönlichen Space löschen?',
+      text: 'Löscht die folgenden Daten aus dem persönlichen Space dieses Kontos. Dies kann nicht rückgängig gemacht werden.',
+      items: {
+        settings:
+          'Von der Einstellungssynchronisierung im Space gespeicherte Einstellungen (öffentliche Einstellungen werden nicht gelöscht; dafür „Auf Bluesky gespeicherte Einstellungen löschen“ verwenden)',
+        deviceData: 'Von der Synchronisierung der Gerätedaten gespeicherte Daten (die Daten auf diesem Gerät bleiben erhalten)',
+        bookmarks: 'Ordner und Notizen privater Lesezeichen (die Bluesky-Lesezeichen selbst bleiben erhalten)',
+        joinedSpace:
+          'Einträge der Spaces, denen du beigetreten bist (enge Freunde, Gruppen). Sie erscheinen nicht mehr in deinen Listen; um sie wieder anzuzeigen, tritt über den Einladungslink erneut bei',
+      },
+      kept: 'Beiträge für enge Freunde und Gruppen-Spaces, deren Eigentümer du bist, werden nicht gelöscht (lösche sie auf den jeweiligen Seiten). Die auf diesem Gerät gespeicherten Daten bleiben ebenfalls erhalten.',
+      turnOff:
+        'Das Speichern der Einstellungen im Space und die Synchronisierung der Gerätedaten werden ausgeschaltet (sonst würden die Daten erneut gespeichert).',
     },
   },
   feedReading: {

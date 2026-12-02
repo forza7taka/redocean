@@ -59,6 +59,23 @@
     <section class="pa-4" :aria-labelledby="`${uid}-add`">
       <h2 :id="`${uid}-add`" class="section-title">{{ accounts.accounts.length ? $t('login.addAccount') : $t('login.signIn') }}</h2>
 
+      <!-- ログインの前に、Bluesky の規約への同意と redocean のプライバシーポリシーを示す (#233。Google Play の UGC のポリシー) -->
+      <div class="login-terms text-body-small mb-4">
+        <i18n-t keypath="login.termsText" tag="p" class="mb-1">
+          <template #tos>
+            <a :href="BLUESKY_TOS_URL" target="_blank" rel="noopener noreferrer">{{ $t('login.termsTos') }}</a>
+          </template>
+          <template #guidelines>
+            <a :href="BLUESKY_GUIDELINES_URL" target="_blank" rel="noopener noreferrer">{{ $t('login.termsGuidelines') }}</a>
+          </template>
+        </i18n-t>
+        <i18n-t keypath="login.privacyText" tag="p">
+          <template #privacy>
+            <router-link :to="{ name: 'privacypolicy' }">{{ $t('login.privacyLink') }}</router-link>
+          </template>
+        </i18n-t>
+      </div>
+
       <!-- OAuth: パスワードを redocean に入力せず、Bluesky の画面で許可する (推奨) -->
       <v-form v-if="oauthEnabled" class="mb-6" @submit.prevent="submitOAuth">
         <h3 class="text-body-large font-weight-bold mb-1">{{ $t('login.oauthTitle') }}</h3>
@@ -147,6 +164,7 @@ import { computed, ref, useId } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/common/PageHeader.vue'
+import { BLUESKY_GUIDELINES_URL, BLUESKY_TOS_URL } from '@/lib/legalLinks'
 import { login, loginWithOAuth } from '@/lib/agent'
 import { oauthAvailable, safeRedirectPath } from '@/lib/oauth-env'
 import { IS_ANDROID_APP } from '@/lib/platform'

@@ -574,6 +574,11 @@ export async function syncActiveAccount(): Promise<void> {
   return running
 }
 
+/** 同期中なら、終わるまで待つ (同期のエラーは deviceSyncError に入るので、ここでは投げない) */
+export async function waitForDeviceSync(): Promise<void> {
+  while (running) await running.catch(() => undefined)
+}
+
 async function runOnce(): Promise<void> {
   const accounts = useAccountsStore()
   const bsky = useBskyStore()
