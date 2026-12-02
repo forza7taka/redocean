@@ -803,6 +803,9 @@ const fr: Messages = {
       leave: 'Quitter',
       textTooLong: 'Trop long (jusqu’à {n} caractères)',
       count: '{n} / {max}',
+      textTooManyBytes: 'Trop long (jusqu’à {n} octets ; les émojis et certains caractères utilisent plusieurs octets)',
+      byteCount: '{n} / {max} octets',
+      writersOmitted: 'Tant de personnes ont écrit ici que le contenu de plus de {max} personnes n’est pas affiché.',
     },
     members: {
       handleLabel: 'Pseudo du compte à ajouter',
@@ -922,6 +925,9 @@ const fr: Messages = {
     },
   },
   settingsSync: {
+    spaceUnreadable:
+      'Impossible de lire les réglages enregistrés dans votre espace (format invalide). Les réglages publics ont été utilisés. Utilisez « Enregistrer maintenant » pour les écraser et corriger le problème.',
+    spaceReadFailed: 'Impossible de lire les réglages enregistrés dans votre espace. Les réglages publics ont été utilisés.',
     title: 'Synchronisation des paramètres',
     enable: 'Enregistrer les paramètres sur votre compte Bluesky et les synchroniser avec vos autres appareils',
     help: 'Enregistre les réglages d’affichage et de fonctionnalités, la couleur du compte, les langues de publication et les types de notifications. Les appareils connectés au même compte les chargent automatiquement.',

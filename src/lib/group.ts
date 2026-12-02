@@ -12,6 +12,7 @@ import {
   readOptionalText,
   readText,
   textProblem,
+  utf8Length,
 } from '@/lib/spaceContent'
 import { asError } from '@/types'
 
@@ -104,8 +105,8 @@ export async function createGroup(agent: Agent, did: string, skey: string, info:
 }
 
 /** グループの名前・説明・種類を読む (持ち主の分) */
-export async function loadGroupInfo(agent: Agent, viewer: string, ref: SharedSpaceRef): Promise<GroupInfo | null> {
-  const rows = await listSharedRecords(agent, viewer, ref, ref.authority, GROUP_COLLECTIONS.info)
+export async function loadGroupInfo(agent: Agent, viewer: string, ref: SharedSpaceRef, signal?: AbortSignal): Promise<GroupInfo | null> {
+  const rows = await listSharedRecords(agent, viewer, ref, ref.authority, GROUP_COLLECTIONS.info, signal)
   const row = rows.find((r) => r.rkey === GROUP_INFO_RKEY)
   return row ? parseGroupInfo(row.value) : null
 }
@@ -149,10 +150,16 @@ export function parseGroupNote(author: string, rkey: unknown, value: unknown): G
 
 export const MAX_BOARD_NOTES = 1000
 
-export async function loadBoard(agent: Agent, viewer: string, ref: SharedSpaceRef): Promise<{ notes: GroupNote[]; failed: number }> {
-  const { records, failed } = await listAllSharedRecords(agent, viewer, ref, GROUP_COLLECTIONS.note)
+/** truncated: 書いた人が多すぎて、一部の人の分を読んでいない (画面に出す) */
+export async function loadBoard(
+  agent: Agent,
+  viewer: string,
+  ref: SharedSpaceRef,
+  signal?: AbortSignal,
+): Promise<{ notes: GroupNote[]; failed: number; truncated: boolean }> {
+  const { records, failed, truncated } = await listAllSharedRecords(agent, viewer, ref, GROUP_COLLECTIONS.note, signal)
   const notes = records.map((r) => parseGroupNote(r.repo, r.rkey, r.value)).filter((n): n is GroupNote => n !== null)
-  return { notes: newestFirst(notes).slice(0, MAX_BOARD_NOTES), failed }
+  return { notes: newestFirst(notes).slice(0, MAX_BOARD_NOTES), failed, truncated }
 }
 
 /** 掲示板に書く。rkey は 1 回の送信ごとに呼び出し側で決める */
@@ -236,13 +243,14 @@ export async function loadList(
   agent: Agent,
   viewer: string,
   ref: SharedSpaceRef,
-): Promise<{ items: GroupListItem[]; entries: MergedListEntry[]; failed: number }> {
-  const { records, failed } = await listAllSharedRecords(agent, viewer, ref, GROUP_COLLECTIONS.listItem)
+  signal?: AbortSignal,
+): Promise<{ items: GroupListItem[]; entries: MergedListEntry[]; failed: number; truncated: boolean }> {
+  const { records, failed, truncated } = await listAllSharedRecords(agent, viewer, ref, GROUP_COLLECTIONS.listItem, signal)
   const items = records
     .map((r) => parseGroupListItem(r.repo, r.rkey, r.value))
     .filter((i): i is GroupListItem => i !== null)
     .slice(0, MAX_LIST_ITEMS)
-  return { items, entries: mergeListItems(items, viewer), failed }
+  return { items, entries: mergeListItems(items, viewer), failed, truncated }
 }
 
 export async function addListItem(
@@ -255,12 +263,15 @@ export async function addListItem(
 ): Promise<GroupListItem> {
   if (!isDid(subject)) throw new Error('Invalid subject')
   const n = note?.trim() ? note : undefined
-  if (n && (graphemeCount(n) > MAX_LIST_NOTE_GRAPHEMES || new TextEncoder().encode(n).length > MAX_LIST_NOTE_BYTES)) {
-    throw new Error('Invalid note: tooLong')
-  }
+  if (n && listNoteTooLong(n)) throw new Error('Invalid note: tooLong')
   const record = { subject, createdAt: new Date().toISOString(), ...(n ? { note: n } : {}) }
   await putOwnSpaceRecord(agent, did, ref.ref, GROUP_COLLECTIONS.listItem, rkey, record)
   return { author: did, rkey, ...record }
+}
+
+/** リストのメモが長すぎるか (書記素とバイトで数える。画面の判定と取り込みの判定をそろえる。#226) */
+export function listNoteTooLong(note: string): boolean {
+  return graphemeCount(note) > MAX_LIST_NOTE_GRAPHEMES || utf8Length(note) > MAX_LIST_NOTE_BYTES
 }
 
 export async function removeListItem(agent: Agent, did: string, ref: SharedSpaceRef, rkey: string): Promise<void> {

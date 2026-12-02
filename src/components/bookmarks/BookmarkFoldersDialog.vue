@@ -11,6 +11,7 @@
             v-model="newName"
             :label="$t('bookmarks.private.newFolder')"
             :counter="MAX_FOLDER_NAME"
+            :counter-value="folderNameLength"
             :rules="[nameRule]"
             :disabled="busy || full"
             :hint="full ? $t('bookmarks.private.tooMany', { n: MAX_FOLDERS }) : undefined"
@@ -38,6 +39,7 @@
                 v-model="editName"
                 :label="$t('bookmarks.private.renameField')"
                 :counter="MAX_FOLDER_NAME"
+                :counter-value="folderNameLength"
                 :rules="[nameRule]"
                 :disabled="busy"
                 variant="outlined"
@@ -102,6 +104,7 @@ import {
   MAX_FOLDER_NAME,
   createFolder,
   deleteFolder,
+  folderNameLength,
   normalizeFolderName,
   renameFolder,
 } from '@/lib/privateBookmarks'
@@ -140,7 +143,8 @@ watch(
   },
 )
 
-const tooLong = (name: string) => [...name.trim()].length > MAX_FOLDER_NAME
+// 保存するときと同じく、見た目の文字 (書記素) で数える (#226)
+const tooLong = (name: string) => folderNameLength(name) > MAX_FOLDER_NAME
 const validName = (name: string) => normalizeFolderName(name).length > 0 && !tooLong(name)
 const nameRule = (v: string) => !tooLong(v ?? '') || t('common.tooLong')
 

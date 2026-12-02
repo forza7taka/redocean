@@ -1,6 +1,8 @@
 import type { Agent } from '@atproto/api'
 import { resolvePds } from '@/lib/agent'
 import { fetchLimited } from '@/lib/limitedFetch'
+import { onLogout } from '@/lib/logoutHooks'
+import { cutGraphemes } from '@/lib/spaceContent'
 import type { LimitedResponse } from '@/lib/limitedFetch'
 import {
   CIRCLE_SPACE_TYPE,
@@ -72,6 +74,62 @@ const CREDENTIAL_TTL_MS = 9 * 60 * 1000
  */
 const keypairs = new Map<string, Promise<import('@atproto/crypto').P256Keypair>>()
 
+/** ログアウトしたアカウントの credential と鍵をメモリから消す (#226) */
+export function forgetSharedState(did: string): void {
+  keypairs.delete(did)
+  for (const key of [...credentials.keys()]) if (key.startsWith(`${did}\n`)) credentials.delete(key)
+}
+onLogout(forgetSharedState)
+
+/** テスト用: いま覚えている credential と鍵のアカウント */
+export function sharedStateAccounts(): string[] {
+  return [...new Set([...keypairs.keys(), ...[...credentials.keys()].map((k) => k.split('\n')[0]!)])]
+}
+
+// ---- 打ち切り (#226) ----
+
+/**
+ * 打ち切り (画面を離れた・アカウントを切り替えた・読み直した) のエラー。画面は自分の signal.aborted を見て、
+ * エラーとして出さない。全体の期限切れは TimeoutError (読めなかった人として数える)
+ */
+function abortError(signal: AbortSignal): unknown {
+  return signal.reason ?? new DOMException('Aborted', 'AbortError')
+}
+
+/**
+ * 待っている処理を、signal で打ち切られたら待たずに投げる (処理そのものは止まらない)。
+ * credential のように他の読み込みと共有するもの・SDK の呼び出しに使う
+ */
+export function abortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise
+  if (signal.aborted) return Promise.reject(abortError(signal))
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(abortError(signal))
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(
+      (v) => {
+        signal.removeEventListener('abort', onAbort)
+        resolve(v)
+      },
+      (e: unknown) => {
+        signal.removeEventListener('abort', onAbort)
+        reject(e)
+      },
+    )
+  })
+}
+
+/** 全員分の読み込み全体の期限 (1 回の問い合わせの 15 秒とは別。書いた人が多くても、いつまでも続けない) */
+export const READ_ALL_TIMEOUT_MS = 60_000
+
+/** 全体の期限つきの signal (呼び出し元の打ち切りか、期限で止まる)。終わったら done() でタイマーを止める */
+export function withDeadline(signal: AbortSignal | undefined, ms: number = READ_ALL_TIMEOUT_MS) {
+  const deadline = new AbortController()
+  const timer = setTimeout(() => deadline.abort(new DOMException('Deadline exceeded', 'TimeoutError')), ms)
+  const combined = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal
+  return { signal: combined, done: () => clearTimeout(timer) }
+}
+
 const loadSpaceLib = () => import('@atproto/space')
 
 function keypair(viewer: string) {
@@ -95,6 +153,8 @@ async function xrpcJson(url: URL, init: RequestInit): Promise<unknown> {
     // content-length のない応答も、読みながら数えて上限で打ち切る (再レビューの指摘)
     res = await fetchLimited(url, init, { timeoutMs: SPACE_FETCH_TIMEOUT_MS, maxBytes: MAX_RESPONSE_BYTES })
   } catch (e) {
+    // 呼び出し元の打ち切りは、そのまま投げる (読めなかった人として数えない)
+    if (init.signal?.aborted) throw abortError(init.signal)
     throw new Error(`Network error: ${asError(e).message ?? String(e)}`, { cause: e })
   }
   const text = res.text
@@ -113,11 +173,15 @@ async function xrpcJson(url: URL, init: RequestInit): Promise<unknown> {
 }
 
 /** スペースの credential を得る (この端末・このアカウント・このスペースごとに覚えておく) */
-async function credentialFor(agent: Agent, viewer: string, ref: SharedSpaceRef): Promise<Credential> {
+async function credentialFor(agent: Agent, viewer: string, ref: SharedSpaceRef, signal?: AbortSignal): Promise<Credential> {
   const key = `${viewer}\n${ref.ref}`
   const cached = credentials.get(key)
   if (cached) {
-    const c = await cached.catch(() => null)
+    // 共有している取得は止めずに、待つのだけやめる (同じ credential を待つ別の読み込みを巻き込まない)
+    const c = await abortable(cached, signal).catch((e: unknown) => {
+      if (signal?.aborted) throw e
+      return null
+    })
     if (c && c.expiresAt > Date.now()) return c
   }
   const pending = (async () => {
@@ -133,8 +197,10 @@ async function credentialFor(agent: Agent, viewer: string, ref: SharedSpaceRef):
     return { token: body.credential, expiresAt: Date.now() + CREDENTIAL_TTL_MS, keypair: kp }
   })()
   credentials.set(key, pending)
-  pending.catch(() => credentials.delete(key))
-  return pending
+  pending.catch(() => {
+    if (credentials.get(key) === pending) credentials.delete(key)
+  })
+  return abortable(pending, signal)
 }
 
 /** credential と署名をつけて、スペースの API (読み取り) を呼ぶ */
@@ -144,6 +210,7 @@ async function signedQuery(
   nsid: string,
   params: Record<string, string | undefined>,
   audience: string,
+  signal?: AbortSignal,
 ): Promise<unknown> {
   const { createSpaceSigHeaders } = await loadSpaceLib()
   const authorization = `Atproto-Space-Credential ${cred.token}`
@@ -154,7 +221,7 @@ async function signedQuery(
   })
   const url = new URL(`/xrpc/${nsid}`, host)
   for (const [k, v] of Object.entries(params)) if (v !== undefined) url.searchParams.set(k, v)
-  return xrpcJson(url, { headers })
+  return xrpcJson(url, { headers, signal })
 }
 
 /** 招待されたスペースから外された・スペースが消された (credential を断られた) */
@@ -185,12 +252,17 @@ export async function listSharedRecords(
   ref: SharedSpaceRef,
   repo: string,
   collection: string,
+  signal?: AbortSignal,
 ): Promise<SharedRecord[]> {
+  signal?.throwIfAborted()
   if (repo === viewer) {
-    return (await listOwnSpaceRecords(agent, viewer, ref.ref, collection, MAX_RECORDS_PER_REPO)).map((r) => ({ repo, ...r }))
+    return (await abortable(listOwnSpaceRecords(agent, viewer, ref.ref, collection, MAX_RECORDS_PER_REPO), signal)).map((r) => ({
+      repo,
+      ...r,
+    }))
   }
-  const cred = await credentialFor(agent, viewer, ref)
-  const host = await resolvePds(repo)
+  const cred = await credentialFor(agent, viewer, ref, signal)
+  const host = await abortable(resolvePds(repo), signal)
   const out: SharedRecord[] = []
   let cursor: string | undefined
   let pages = 0
@@ -203,6 +275,7 @@ export async function listSharedRecords(
       'com.atproto.space.listRecords',
       { space: ref.ref, repo, collection, limit: '100', cursor },
       repo,
+      signal,
     )) as { records?: { rkey?: unknown; value?: unknown }[]; cursor?: unknown }
     const records = Array.isArray(data.records) ? data.records.slice(0, 100) : []
     received += records.length
@@ -215,50 +288,97 @@ export async function listSharedRecords(
   return out.slice(0, MAX_RECORDS_PER_REPO)
 }
 
-const MAX_WRITERS = 200
+/** 読みに行く「書いた人」の上限 (持ち主と自分は別に必ず読む) */
+export const MAX_WRITERS = 200
 
-/** スペースに書いたことのある人 (書いた人の集合) を持ち主の PDS から得る */
-export async function listWriters(agent: Agent, viewer: string, ref: SharedSpaceRef): Promise<string[]> {
-  const cred = await credentialFor(agent, viewer, ref)
-  const host = await resolvePds(ref.authority)
-  const data = (await signedQuery(cred, host, 'com.atproto.space.listWriters', { space: ref.ref, limit: '1000' }, ref.authority)) as {
-    repos?: { $type?: unknown; repo?: unknown }[]
-  }
-  const repos = Array.isArray(data.repos) ? data.repos : []
-  return repos
-    .filter((r) => r.$type !== 'com.atproto.space.defs#repoRemoved' && typeof r.repo === 'string' && r.repo.startsWith('did:'))
-    .map((r) => r.repo as string)
-    .slice(0, MAX_WRITERS)
+export interface Writers {
+  writers: string[]
+  /** 上限を超えたので読まない人がいる (持ち主の PDS がまだ続きを持っているときも含む) */
+  truncated: boolean
 }
 
-/** スペースの全員の分のコレクションを読む (読めなかった人は飛ばし、件数を返す) */
+/** スペースに書いたことのある人 (書いた人の集合) を持ち主の PDS から得る */
+export async function listWriters(agent: Agent, viewer: string, ref: SharedSpaceRef, signal?: AbortSignal): Promise<Writers> {
+  const cred = await credentialFor(agent, viewer, ref, signal)
+  const host = await abortable(resolvePds(ref.authority), signal)
+  const data = (await signedQuery(
+    cred,
+    host,
+    'com.atproto.space.listWriters',
+    { space: ref.ref, limit: '1000' },
+    ref.authority,
+    signal,
+  )) as {
+    repos?: { $type?: unknown; repo?: unknown }[]
+    cursor?: unknown
+  }
+  const repos = Array.isArray(data.repos) ? data.repos : []
+  const all = [
+    ...new Set(
+      repos
+        .filter((r) => r.$type !== 'com.atproto.space.defs#repoRemoved' && typeof r.repo === 'string' && r.repo.startsWith('did:'))
+        .map((r) => r.repo as string),
+    ),
+  ]
+  // 切ったことを呼び出し元に返す (黙って一部を出さないことにしない。いじわるテストの指摘)
+  const more = typeof data.cursor === 'string' && data.cursor !== '' && repos.length > 0
+  return { writers: all.slice(0, MAX_WRITERS), truncated: all.length > MAX_WRITERS || more }
+}
+
+export interface AllSharedRecords {
+  records: SharedRecord[]
+  /** 読めなかった人の数 (全体の期限までに読めなかった人も含む) */
+  failed: number
+  /** 書いた人が多すぎて、読まなかった人がいる */
+  truncated: boolean
+}
+
+/**
+ * スペースの全員の分のコレクションを読む (読めなかった人は飛ばし、件数を返す)。
+ * 全体に期限 (READ_ALL_TIMEOUT_MS) があり、過ぎたら読めた分だけ返す (残りは読めなかった人として数える)。
+ * signal で打ち切られたら AbortError を投げる (画面を離れた・アカウントを切り替えた・読み直したとき)。
+ */
 export async function listAllSharedRecords(
   agent: Agent,
   viewer: string,
   ref: SharedSpaceRef,
   collection: string,
-): Promise<{ records: SharedRecord[]; failed: number }> {
-  const writers = new Set(await listWriters(agent, viewer, ref))
-  writers.add(ref.authority)
-  // 自分の分は自分の PDS から直接読む (書いた直後で、書いた人の集合にまだ入っていなくても出す)
-  writers.add(viewer)
-  let failed = 0
-  const queue = [...writers]
-  const results: SharedRecord[][] = []
-  // 同時に問い合わせる数を絞る (書いた人が多いスペースで、一度に大量の問い合わせを出さない)
-  const worker = async () => {
-    for (let repo = queue.shift(); repo; repo = queue.shift()) {
-      results.push(
-        await listSharedRecords(agent, viewer, ref, repo, collection).catch((e) => {
-          if (e instanceof SpaceUnavailableError && e.reason === 'scope') throw e
+  signal?: AbortSignal,
+): Promise<AllSharedRecords> {
+  const deadline = withDeadline(signal)
+  try {
+    const listed = await listWriters(agent, viewer, ref, deadline.signal)
+    const writers = new Set(listed.writers)
+    writers.add(ref.authority)
+    // 自分の分は自分の PDS から直接読む (書いた直後で、書いた人の集合にまだ入っていなくても出す)
+    writers.add(viewer)
+    let failed = 0
+    const queue = [...writers]
+    const results: SharedRecord[][] = []
+    // 同時に問い合わせる数を絞る (書いた人が多いスペースで、一度に大量の問い合わせを出さない)
+    const worker = async () => {
+      for (let repo = queue.shift(); repo; repo = queue.shift()) {
+        if (deadline.signal.aborted) {
+          if (signal?.aborted) return
           failed++
-          return [] as SharedRecord[]
-        }),
-      )
+          continue
+        }
+        results.push(
+          await listSharedRecords(agent, viewer, ref, repo, collection, deadline.signal).catch((e) => {
+            if (signal?.aborted) throw abortError(signal)
+            if (e instanceof SpaceUnavailableError && e.reason === 'scope') throw e
+            failed++
+            return [] as SharedRecord[]
+          }),
+        )
+      }
     }
+    await Promise.all(Array.from({ length: Math.min(READ_CONCURRENCY, queue.length) }, worker))
+    if (signal?.aborted) throw abortError(signal)
+    return { records: results.flat(), failed, truncated: listed.truncated }
+  } finally {
+    deadline.done()
   }
-  await Promise.all(Array.from({ length: Math.min(READ_CONCURRENCY, queue.length) }, worker))
-  return { records: results.flat(), failed }
 }
 
 // ---- 持ち主の操作 ----
@@ -365,12 +485,13 @@ export async function joinedRkey(ref: string): Promise<string> {
   return out.slice(0, 32)
 }
 
+/** 自分用の表示名の上限 (書記素で数える。#226) */
 const MAX_LABEL = 100
 
 /** 自分だけのスペースから、参加したスペースを読む (形の正しいものだけ) */
-export async function listJoined(agent: Agent, did: string): Promise<JoinedSpace[]> {
-  const space = await ensurePersonalSpace(agent, did)
-  const rows = await listOwnSpaceRecords(agent, did, space, PERSONAL_COLLECTIONS.joinedSpace, 500)
+export async function listJoined(agent: Agent, did: string, signal?: AbortSignal): Promise<JoinedSpace[]> {
+  const space = await abortable(ensurePersonalSpace(agent, did), signal)
+  const rows = await abortable(listOwnSpaceRecords(agent, did, space, PERSONAL_COLLECTIONS.joinedSpace, 500), signal)
   const out: JoinedSpace[] = []
   for (const row of rows) {
     const v = row.value as Record<string, unknown> | null
@@ -381,7 +502,10 @@ export async function listJoined(agent: Agent, did: string): Promise<JoinedSpace
       type: parsed.type,
       authority: parsed.authority,
       joinedAt: typeof v?.joinedAt === 'string' ? v.joinedAt : '',
-      label: typeof v?.label === 'string' ? v.label.slice(0, MAX_LABEL) : undefined,
+      label:
+        typeof v?.label === 'string'
+          ? cutGraphemes([...v.label.slice(0, MAX_LABEL * 40)].slice(0, MAX_LABEL * 10).join(''), MAX_LABEL)
+          : undefined,
     })
   }
   return out
@@ -392,7 +516,7 @@ export async function joinSpace(agent: Agent, did: string, ref: SharedSpaceRef, 
   await putOwnSpaceRecord(agent, did, space, PERSONAL_COLLECTIONS.joinedSpace, await joinedRkey(ref.ref), {
     space: ref.ref,
     joinedAt: new Date().toISOString(),
-    ...(label ? { label: label.slice(0, MAX_LABEL) } : {}),
+    ...(label ? { label: cutGraphemes([...label.slice(0, MAX_LABEL * 40)].slice(0, MAX_LABEL * 10).join(''), MAX_LABEL) } : {}),
   })
 }
 

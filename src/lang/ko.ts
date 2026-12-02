@@ -782,6 +782,9 @@ const ko: Messages = {
       leave: '나가기',
       textTooLong: '너무 깁니다 ({n}자까지)',
       count: '{n} / {max}',
+      textTooManyBytes: '너무 깁니다 ({n}바이트까지. 이모지 등은 한 글자에 여러 바이트를 씁니다)',
+      byteCount: '{n} / {max}바이트',
+      writersOmitted: '작성한 사람이 많아 {max}명을 넘는 사람의 글은 표시하지 않습니다.',
     },
     members: {
       handleLabel: '추가할 계정의 핸들',
@@ -900,6 +903,9 @@ const ko: Messages = {
     },
   },
   settingsSync: {
+    spaceUnreadable:
+      '스페이스에 저장한 설정을 읽지 못했습니다 (형식이 올바르지 않습니다). 공개 설정을 사용했습니다. "지금 저장"으로 덮어쓰면 고쳐집니다.',
+    spaceReadFailed: '스페이스에 저장한 설정을 읽지 못했습니다. 공개 설정을 사용했습니다.',
     title: '설정 동기화',
     enable: 'Bluesky 계정에 설정을 저장하고 다른 기기와 동기화',
     help: '표시·기능 설정, 계정 색상, 게시물 언어, 알림 종류를 저장해요. 같은 계정으로 로그인한 기기에서 자동으로 불러와요.',

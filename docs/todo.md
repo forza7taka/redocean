@@ -148,6 +148,7 @@
 - [x] #221 共同で作るリスト・招待制の掲示板 (試験的、既定はオフ): グループ (`org.forza7.redocean.group`) を作り (名前・説明・種類を `groupInfo` / `self`、持ち主だけが書く)、メンバー (読む・書く) を管理。掲示板はメンバーがそれぞれ自分の PDS の `groupNote` に書き、全員の分を新しい順に。共同のリストはそれぞれ `groupListItem` (subject は DID) を足し、同じ人は 1 つにまとめる。メニューの「グループ」(/groups) に自分のもの・参加したもの、グループの削除 (持ち主)・抜ける (参加の記録を消すだけ) ([議事録 57](./minutes/57-spaces-features.md))
 - [x] #224 通知 (スナックバー) が 320px の画面で左に切れる: Vuetify の最小幅 344px のままだったため、画面の幅に収まるようにした (#217・#218 を手元の PDS で確かめたときに見つけた。[議事録 57](./minutes/57-spaces-features.md))
 - [x] #225 tar の脆弱性 (GHSA-25mm-r35j-6hgm、high。UnpackSync が止まらない。12/1 公開): 修正版は tar 8 だけで、@capacitor/cli 8.6.3 は tar ^7 を要求する。ユーザーの判断で、overrides で tar 8.0.2 (公開から 3 日以上) を入れた。cap の展開 (extractTemplate) と npm run build:android (cap sync) が動くことを確かめた ([議事録 57](./minutes/57-spaces-features.md))
+- [x] #226 スペースを使う機能 (#217〜#221) の残した細かい点: 投稿欄のバイトの上限の表示と理由、文字の数え方 (書記素) をそろえる、メンバーを外している間の他の「外す」、書いた人が 200 人を超えたときの知らせ、全員分の読み込みの期限と打ち切り、設定のレコードに __proto__ があるとき・未来の updatedAt・手動の読み込みの理由の出し方、ログアウトでメモリの状態を消す、同意済みの判定をコレクション・manage まで ([議事録 57](./minutes/57-spaces-features.md))
 
 ## 作業中
 

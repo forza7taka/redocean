@@ -115,7 +115,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, onActivated, onDeactivated, onUnmounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -164,20 +164,29 @@ const deleteTarget = ref<CirclePost | null>(null)
 const leaveOpen = ref(false)
 const leaveTarget = ref<JoinedSpace | null>(null)
 const guard = createLoadGuard()
+/** 読み込み中のものを打ち切る (アカウントの切り替え・画面を離れた・読み直したとき。#226) */
+let controller: AbortController | null = null
+function abortLoad() {
+  controller?.abort()
+  controller = null
+}
 
 const activeJoined = computed(() => joined.value.filter((j) => !revoked.value.some((r) => r.ref === j.ref)))
 
 async function load() {
   const did = accounts.activeDid
   const token = guard.begin(did)
+  // 前の読み込みは打ち切る (結果は guard でも捨てるが、問い合わせ自体を止める)
+  abortLoad()
   if (!did || !settings.features.closeFriends) return
+  const { signal } = (controller = new AbortController())
   loading.value = true
   loadFailed.value = false
   try {
     const agent = useAgent()
-    const all = (await listJoined(agent, did)).filter((j) => j.type === CIRCLE_SPACE_TYPE)
+    const all = (await listJoined(agent, did, signal)).filter((j) => j.type === CIRCLE_SPACE_TYPE)
     if (!guard.isCurrent(token, accounts.activeDid)) return
-    const feed = await loadCircleFeed(agent, did, all)
+    const feed = await loadCircleFeed(agent, did, all, signal)
     if (!guard.isCurrent(token, accounts.activeDid)) return
     joined.value = all
     posts.value = feed.posts
@@ -186,7 +195,8 @@ async function load() {
     error.value = null
     void loadProfiles([did, ...all.map((j) => j.authority), ...feed.posts.map((p) => p.author)])
   } catch (e) {
-    if (!guard.isCurrent(token, accounts.activeDid)) return
+    // 打ち切った読み込みは、エラーとして出さない
+    if (signal.aborted || !guard.isCurrent(token, accounts.activeDid)) return
     loadFailed.value = true
     error.value = e
   } finally {
@@ -214,6 +224,13 @@ onActivated(() => {
   if (activatedOnce) void load()
   activatedOnce = true
 })
+// 画面を離れたら、読み込みを打ち切る (戻ってきたら読み直す)
+onDeactivated(() => {
+  abortLoad()
+  guard.invalidate()
+  loading.value = false
+})
+onUnmounted(abortLoad)
 
 /**
  * 失敗した送信の rkey (応答が失われて失敗に見えただけのとき、同じ本文を送り直しても 1 件になるように使い回す。

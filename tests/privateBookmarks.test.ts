@@ -415,3 +415,50 @@ describe('使えないとき', () => {
     expect(lib.privateBookmarkState('did:plc:other').infos[POST_A]).toBeUndefined()
   })
 })
+
+describe('文字の数え方 (#226)', () => {
+  it('フォルダ名・メモは見た目の文字 (書記素) で数え、絵文字の途中で切らない', () => {
+    const family = '👨‍👩‍👧‍👦'
+    // 書記素で 50 文字なら、コードポイントでは 50 を超えても切らない (以前はコードポイントで切っていた)
+    const name = family.repeat(lib.MAX_FOLDER_NAME)
+    expect(lib.normalizeFolderName(name)).toBe(name)
+    expect(lib.folderNameLength(name)).toBe(lib.MAX_FOLDER_NAME)
+    // 超えた分は書記素の境目で切る
+    const cut = lib.normalizeFolderName(family.repeat(lib.MAX_FOLDER_NAME + 3))
+    expect(cut).toBe(name)
+    // 改行は空白にしてから数える
+    expect(lib.folderNameLength(' a\nb ')).toBe(3)
+    const note = 'が'.normalize('NFD').repeat(lib.MAX_BOOKMARK_NOTE + 1)
+    expect(lib.bookmarkNoteLength(note)).toBe(lib.MAX_BOOKMARK_NOTE + 1)
+    expect(lib.normalizeBookmarkNote(note)).toBe('が'.normalize('NFD').repeat(lib.MAX_BOOKMARK_NOTE))
+  })
+
+  it('取り込み: 以前の上限 (コードポイント) に収まっていた名前・メモは削らない', async () => {
+    const oldMax = 'あ😀'.repeat(lib.MAX_FOLDER_NAME / 2)
+    expect([...oldMax].length).toBe(lib.MAX_FOLDER_NAME)
+    expect(lib.parseFolder('abc', { name: oldMax, createdAt: '2026-12-01T00:00:00Z' })?.name).toBe(oldMax)
+    const oldNote = '😀'.repeat(lib.MAX_BOOKMARK_NOTE)
+    const rkey = await lib.bookmarkInfoRkey(POST_A)
+    expect(lib.parseBookmarkInfo(rkey, { subject: POST_A, note: oldNote }, rkey, new Set())?.note).toBe(oldNote)
+  })
+
+  it('結合文字を大量に重ねた名前も、大きくなりすぎない', () => {
+    const zalgo = 'a' + '́'.repeat(100_000)
+    expect(lib.normalizeFolderName(zalgo).length).toBeLessThanOrEqual(lib.MAX_FOLDER_NAME * 10)
+  })
+})
+
+describe('ログアウト (#226)', () => {
+  it('ログアウトしたアカウントの状態をメモリから消す (他のアカウントは残す)', async () => {
+    const { runLogoutHooks } = await import('@/lib/logoutHooks')
+    await lib.loadPrivateBookmarks(currentAgent!, ME)
+    await lib.saveBookmarkInfo(currentAgent!, ME, POST_A, { note: 'alice' })
+    lib.privateBookmarkState('did:plc:other')
+    expect(lib.privateBookmarkAccounts().sort()).toEqual(['did:plc:alice', 'did:plc:other'])
+    runLogoutHooks(ME)
+    expect(lib.privateBookmarkAccounts()).toEqual(['did:plc:other'])
+    // 次に開いたときは空から読み直す
+    expect(lib.privateBookmarkState(ME).loaded).toBe(false)
+    expect(lib.privateBookmarkState(ME).infos).toEqual({})
+  })
+})

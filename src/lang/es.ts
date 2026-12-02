@@ -807,6 +807,9 @@ const es: Messages = {
       leave: 'Salir',
       textTooLong: 'Demasiado largo (hasta {n} caracteres)',
       count: '{n} / {max}',
+      textTooManyBytes: 'Demasiado largo (hasta {n} bytes; los emojis y algunos caracteres ocupan varios bytes)',
+      byteCount: '{n} / {max} bytes',
+      writersOmitted: 'Han escrito tantas personas que no se muestra lo de más de {max} personas.',
     },
     members: {
       handleLabel: 'Usuario de la cuenta que quieres añadir',
@@ -926,6 +929,9 @@ const es: Messages = {
     },
   },
   settingsSync: {
+    spaceUnreadable:
+      'No se pudieron leer los ajustes guardados en tu espacio (el formato no es válido). Se usaron los ajustes públicos. Usa «Guardar ahora» para sobrescribirlos y corregirlo.',
+    spaceReadFailed: 'No se pudieron leer los ajustes guardados en tu espacio. Se usaron los ajustes públicos.',
     title: 'Sincronización de ajustes',
     enable: 'Guardar los ajustes en tu cuenta de Bluesky y sincronizarlos con otros dispositivos',
     help: 'Guarda los interruptores de visualización y funciones, el color de la cuenta, los idiomas de publicación y los tipos de notificación. Los dispositivos con la misma cuenta los cargan automáticamente.',

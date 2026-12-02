@@ -5,6 +5,7 @@ import { useAccountsStore } from '@/stores/accounts'
 import { asError, isSignedIn } from '@/types'
 import { didDocumentUrl, pdsEndpointFromDidDoc } from '@/lib/identity'
 import { fetchLimited } from '@/lib/limitedFetch'
+import { runLogoutHooks } from '@/lib/logoutHooks'
 
 // Bluesky 公式モデレーションラベラーを既定で有効にする (公式クライアントと同じ挙動)
 Agent.configure({ appLabelers: [BSKY_LABELER_DID] })
@@ -39,6 +40,7 @@ function createAgent(service: string, knownDid?: string): AtpAgent {
       } else if (event === 'expired' || event === 'create-failed') {
         if (did) {
           accounts.clearSession(did)
+          runLogoutHooks(did)
           if (agents.get(did) === agent) agents.delete(did)
         }
       }
@@ -200,6 +202,8 @@ export async function logout(did: string): Promise<void> {
   if (account?.oauth || !(agent instanceof AtpAgent)) await revokeOAuthQuietly(did)
   agents.delete(did)
   accounts.clearSession(did)
+  // メモリに持っている、そのアカウントのスペースの状態 (非公開のブックマーク・credential・鍵) を消す (#226)
+  runLogoutHooks(did)
   if (accounts.activeDid === did) {
     accounts.setActive(accounts.accounts.find(isSignedIn)?.did ?? null)
   }
@@ -263,6 +267,7 @@ async function oauthModule() {
     mod.onOAuthSessionDeleted((did) => {
       agents.delete(did)
       useAccountsStore().clearSession(did)
+      runLogoutHooks(did)
     })
   }
   return mod
@@ -284,7 +289,10 @@ function resumeOAuth(did: string): Promise<Agent> {
       } catch (e) {
         // セッションが失効・取り消しされた場合だけログアウト扱いにする。
         // オフラインやサーバの一時的な不調ではログイン状態を残し、次の遷移で再試行する。
-        if (mod.isOAuthSessionGone(e)) useAccountsStore().clearSession(did)
+        if (mod.isOAuthSessionGone(e)) {
+          useAccountsStore().clearSession(did)
+          runLogoutHooks(did)
+        }
         throw e
       }
     })().finally(() => resuming.delete(did))
@@ -325,7 +333,7 @@ export async function spaceConsent(did: string): Promise<SpaceConsent> {
   const { hasSpaceScopes } = await import('@/lib/space')
   try {
     const session = await mod.restoreOAuthSession(did)
-    return hasSpaceScopes(await mod.grantedOAuthScope(session)) ? 'granted' : 'needsConsent'
+    return hasSpaceScopes(await mod.grantedOAuthScope(session), did) ? 'granted' : 'needsConsent'
   } catch {
     return 'needsConsent'
   }

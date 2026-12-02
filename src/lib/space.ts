@@ -83,14 +83,77 @@ export const SPACE_SCOPES: readonly string[] = [
   ])}`,
 ]
 
-/** 付与された権限 (空白区切り) に、redocean のスペースの権限がそろっているか */
-export function hasSpaceScopes(granted: string | null | undefined): boolean {
+interface SpaceScope {
+  type: string
+  params: Map<string, string[]>
+}
+
+/** space: の権限を、種類と引数 (同じ名前は複数) に分ける。space: でなければ null */
+export function parseSpaceScope(token: string): SpaceScope | null {
+  const m = /^space:([^?]+)(?:\?(.*))?$/.exec(token)
+  if (!m) return null
+  const params = new Map<string, string[]>()
+  for (const part of (m[2] ?? '').split('&')) {
+    if (!part) continue
+    const i = part.indexOf('=')
+    let key = i < 0 ? part : part.slice(0, i)
+    let value = i < 0 ? '' : part.slice(i + 1)
+    try {
+      key = decodeURIComponent(key)
+      value = decodeURIComponent(value)
+    } catch {
+      return null
+    }
+    params.set(key, [...(params.get(key) ?? []), value])
+  }
+  return { type: m[1]!, params }
+}
+
+/**
+ * 付与された権限 1 つが、求めた権限 1 つを満たすか。
+ * - authority: 求めたものが省略 (自分のスペース) なら、付与は省略・self・自分の DID (did を渡したとき。渡さなければ DID の形)。
+ *   求めたものが * なら、付与も *。
+ * - skey: 求めたものがあれば、付与も同じ (付与が省略ならすべての skey)。
+ * - collection・action: 求めたものがすべて付与に含まれる (付与が省略ならすべて)。
+ * - manage: 求めたものがすべて付与に含まれる (manage は省略なら何も許されない)。
+ */
+function scopeCovers(granted: SpaceScope, wanted: SpaceScope, did?: string): boolean {
+  if (granted.type !== wanted.type) return false
+  const g = (k: string) => granted.params.get(k)
+  const w = (k: string) => wanted.params.get(k) ?? []
+  const wantAuthority = w('authority')[0]
+  const gotAuthority = g('authority')?.[0]
+  if (wantAuthority === undefined || wantAuthority === 'self') {
+    if (gotAuthority !== undefined && gotAuthority !== 'self') {
+      if (did ? gotAuthority !== did : !gotAuthority.startsWith('did:')) return false
+    }
+  } else if (gotAuthority !== wantAuthority) return false
+  const subset = (key: string, missingMeansAll: boolean) => {
+    const got = g(key)
+    if (!got) return missingMeansAll || w(key).length === 0
+    // 求めた側が省略しているとき: 省略が「すべて」の意味の引数 (skey・collection・action) は、
+    // 付与側も省略か * でなければ満たさない (付与側が絞られているのに同意済みと誤らない。レビューの指摘)
+    if (w(key).length === 0) return !missingMeansAll || got.includes('*')
+    return got.includes('*') || w(key).every((v) => got.includes(v))
+  }
+  return subset('skey', true) && subset('collection', true) && subset('action', true) && subset('manage', false)
+}
+
+/**
+ * 付与された権限 (空白区切り) に、redocean のスペースの権限 (SPACE_SCOPES) がすべてそろっているか。
+ * 付与された権限は authority (self) が DID に置き換わり、引数の順序も正規化されるため、文字列ではなく中身で比べる
+ * (コレクション・manage まで確かめる。あとでコレクションを足したとき、古い同意を同意済みとしないように。#226)
+ */
+export function hasSpaceScopes(granted: string | null | undefined, did?: string): boolean {
   if (!granted) return false
-  const tokens = granted.split(/\s+/)
-  // 付与された権限は authority=self が DID に置き換わり、引数の順序も正規化されるため、種類ごとに確かめる
-  return [PERSONAL_SPACE_TYPE, CIRCLE_SPACE_TYPE, GROUP_SPACE_TYPE].every((type) =>
-    tokens.some((t) => t === `space:${type}` || t.startsWith(`space:${type}?`)),
-  )
+  const tokens = granted
+    .split(/\s+/)
+    .map(parseSpaceScope)
+    .filter((t): t is SpaceScope => t !== null)
+  return SPACE_SCOPES.every((scope) => {
+    const wanted = parseSpaceScope(scope)!
+    return tokens.some((t) => scopeCovers(t, wanted, did))
+  })
 }
 
 /** スペースの参照 (at:space/<持ち主の DID>/<種類>/<skey>) */

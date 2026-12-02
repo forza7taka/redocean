@@ -19,6 +19,7 @@
           v-model="note"
           :label="$t('bookmarks.private.noteLabel')"
           :counter="MAX_BOOKMARK_NOTE"
+          :counter-value="bookmarkNoteLength"
           :rules="[noteRule]"
           :disabled="saving"
           variant="outlined"
@@ -39,7 +40,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MAX_BOOKMARK_NOTE } from '@/lib/privateBookmarks'
+import { MAX_BOOKMARK_NOTE, bookmarkNoteLength } from '@/lib/privateBookmarks'
 import { SpaceUnavailableError } from '@/lib/space'
 import type { BookmarkFolder, BookmarkInfo } from '@/lib/privateBookmarks'
 
@@ -76,7 +77,8 @@ const folderOptions = computed(() => [
   ...props.folders.map((f) => ({ title: f.name, value: f.rkey })),
 ])
 const unavailable = computed(() => (props.error instanceof SpaceUnavailableError ? props.error.reason : null))
-const tooLong = computed(() => [...note.value.trim()].length > MAX_BOOKMARK_NOTE)
+// 保存するときと同じく、見た目の文字 (書記素) で数える (#226)
+const tooLong = computed(() => bookmarkNoteLength(note.value) > MAX_BOOKMARK_NOTE)
 const noteRule = () => !tooLong.value || t('common.tooLong')
 
 function close(open: boolean) {

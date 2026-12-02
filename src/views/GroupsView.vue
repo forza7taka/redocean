@@ -67,7 +67,10 @@
               :label="$t('spaces.groups.name')"
               variant="outlined"
               density="comfortable"
-              :error-messages="problem === 'nameEmpty' || problem === 'nameTooLong' ? $t(`spaces.groups.problem.${problem}`) : undefined"
+              :counter="MAX_GROUP_NAME_GRAPHEMES"
+              persistent-counter
+              :counter-value="graphemeCount"
+              :error-messages="nameError"
               :disabled="creating"
               autocomplete="off"
             />
@@ -78,7 +81,10 @@
               density="comfortable"
               rows="2"
               auto-grow
-              :error-messages="problem === 'descriptionTooLong' ? $t('spaces.groups.problem.descriptionTooLong') : undefined"
+              :counter="MAX_GROUP_DESCRIPTION_GRAPHEMES"
+              persistent-counter
+              :counter-value="graphemeCount"
+              :error-messages="descriptionError"
               :disabled="creating"
             />
             <v-radio-group v-model="form.kind" :label="$t('spaces.groups.kindLabel')" :disabled="creating" hide-details>
@@ -108,7 +114,18 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import SpaceNotice from '@/components/space/SpaceNotice.vue'
 import SpaceFeatureOff from '@/components/space/SpaceFeatureOff.vue'
 import { useAgent } from '@/lib/agent'
-import { GroupCleanedUpError, createGroup, groupInfoProblem, listOwnGroups, loadGroupInfo } from '@/lib/group'
+import {
+  GroupCleanedUpError,
+  MAX_GROUP_DESCRIPTION_BYTES,
+  MAX_GROUP_DESCRIPTION_GRAPHEMES,
+  MAX_GROUP_NAME_BYTES,
+  MAX_GROUP_NAME_GRAPHEMES,
+  createGroup,
+  groupInfoProblem,
+  listOwnGroups,
+  loadGroupInfo,
+} from '@/lib/group'
+import { graphemeCount, textLength } from '@/lib/spaceContent'
 import type { GroupInfo, GroupKind } from '@/lib/group'
 import { GROUP_SPACE_TYPE } from '@/lib/space'
 import { listJoined } from '@/lib/spaceShare'
@@ -144,6 +161,20 @@ const form = reactive({ name: '', description: '', kind: 'board' as GroupKind })
 /** 作成ごとの skey (送り直しても 2 つ作らない) */
 let createSkey = ''
 const problem = computed(() => (form.name ? groupInfoProblem(form) : null))
+// 文字数 (書記素) とカウンターをそろえ、バイトの上限で長すぎるときはバイトで出す (#226)
+const nameError = computed(() => {
+  if (problem.value === 'nameEmpty') return t('spaces.groups.problem.nameEmpty')
+  if (problem.value !== 'nameTooLong') return undefined
+  return textLength(form.name, MAX_GROUP_NAME_GRAPHEMES, MAX_GROUP_NAME_BYTES).over === 'bytes'
+    ? t('spaces.common.textTooManyBytes', { n: MAX_GROUP_NAME_BYTES })
+    : t('spaces.groups.problem.nameTooLong')
+})
+const descriptionError = computed(() => {
+  if (!form.description) return undefined
+  const over = textLength(form.description, MAX_GROUP_DESCRIPTION_GRAPHEMES, MAX_GROUP_DESCRIPTION_BYTES).over
+  if (over === 'bytes') return t('spaces.common.textTooManyBytes', { n: MAX_GROUP_DESCRIPTION_BYTES })
+  return over ? t('spaces.groups.problem.descriptionTooLong') : undefined
+})
 
 const groupRoute = (ref: string) => ({ name: 'group', query: { ref } })
 const kindIcon = (kind?: GroupKind) => (kind === 'list' ? 'mdi-format-list-bulleted' : 'mdi-forum-outline')
