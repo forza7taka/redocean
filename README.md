@@ -153,6 +153,7 @@ cd android && ./gradlew assembleRelease # リリース用 APK (デバッグ不�
   - 暫定の鍵は公開しているので、その鍵で署名した偽の APK でも上書きできてしまいます。APK はこのリポジトリのリリースからだけ入れてください。また、暫定の鍵の間は、端末に触れられる人なら同じ鍵のデバッグ用ビルドで上書きしてアプリのデータを読めます。正式リリースのときに本番用の鍵に替えます (そのときは入れ直しが必要です。TODO #152)。
 - `main` に入るたびに、リリース用ビルドの APK を [GitHub のリリース](https://github.com/forza7taka/redocean/releases) にプレリリース (`v<版>`) として出します。
   - 容量を使いすぎないよう、自動で作ったプレリリースは新しいものから 5 件だけ残し、古いものはタグごと消します。Actions の成果物の APK は 7 日で消えます。
+- main へのプッシュと手動実行 (workflow_dispatch) では、Google Play 用の AAB も作ります (署名前の `redocean-<版>-unsigned.aab`。Play にはそのまま出せません)。アップロード用の鍵を登録すると、専用のジョブで署名した `redocean-<版>.aab` もできます。手順は [android/signing/README.md](android/signing/README.md)。
 - ログインは「Bluesky でログイン」(OAuth) とアプリパスワードの両方が使えます。OAuth は外部のブラウザで Bluesky にログインして許可し、`org.forza7.redocean:/callback` でアプリに戻ります (client_id は `public/client-metadata-android.json`)。
 - 通知は Android の通知で知らせます。アプリを開いている間 (またはバックグラウンドで動いている間) に確認した新しい通知だけで、アプリを終了しているときは届きません。
 - 正式リリースのときは、本番用の鍵をリポジトリに入れず、GitHub の Environment「android-release」(main だけに制限) のシークレットに置き、依存を動かさない専用のジョブで署名する形に戻します (手順は [android/signing/README.md](android/signing/README.md)、TODO #150・#152)。

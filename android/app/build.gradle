@@ -5,6 +5,10 @@ apply plugin: 'com.android.application'
 def packageVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
 def appVersionName = System.getenv('REDOCEAN_VERSION') ?: packageVersion
 def appVersionCode = (System.getenv('REDOCEAN_VERSION_CODE') ?: '1') as Integer
+// -PredoceanUnsignedRelease を付けると、リリース用ビルドを署名せずに作る (TODO #227)。
+// CI の bundleRelease (Google Play 用の AAB) だけで使う。公開の暫定の鍵で署名した AAB を作らないため
+// (Play のアップロード用の鍵にしてはいけない)。署名は CI の sign ジョブで本番用 (アップロード用) の鍵で行う (#228)
+def unsignedRelease = project.hasProperty('redoceanUnsignedRelease')
 
 android {
     namespace = "org.forza7.redocean"
@@ -45,7 +49,7 @@ android {
         release {
             // デバッグ不可。ただし暫定の鍵は公開で、同じ鍵のデバッグ用ビルドで上書きできるため、
             // 端末に触れられる人ならデータを読める。デバッグ不可で守れるのは本番用の鍵に替えてから (#152)
-            signingConfig signingConfigs.provisional
+            signingConfig = unsignedRelease ? null : signingConfigs.provisional
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
