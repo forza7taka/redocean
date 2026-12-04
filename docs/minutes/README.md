@@ -62,3 +62,4 @@
 | 57 | 2026-12-02 | [スペースを使う機能 (試験的)](./57-spaces-features.md) | #217〜#221 |
 | 58 | 2026-12-02 | [Google Play での公開の準備](./58-google-play.md) | #227〜#231 |
 | 59 | 2026-12-03 | [Play Console に入れる内容](./59-play-console-input.md) | #234 |
+| 60 | 2026-12-05 | [週次の要望調査と、投稿用リンクでの引用](./60-weekly-requests-intent-quote.md) | #235〜#241 |
