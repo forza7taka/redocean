@@ -157,6 +157,7 @@
 - [x] #232 自分だけのスペースのデータを消すボタン (端末のデータだけ / すべて。消す前に同期をオフにする。端末のデータと公開の設定は消さない) ([議事録 58](./minutes/58-google-play.md))
 - [x] #233 ログイン画面に、Bluesky の利用規約・コミュニティガイドラインと、プライバシーポリシーへのリンク (Google Play の UGC のポリシー) ([議事録 58](./minutes/58-google-play.md))
 - [x] #234 Play Console に入れる内容の入力表 (アプリのコンテンツ・ストアの設定・掲載情報・クローズド テスト。審査用のログインの英文・レーティングと対象年齢の考え方) と、フィーチャー グラフィック・ストア用のアイコン (docs/play-store/console-input.md・graphics/) ([議事録 59](./minutes/59-play-console-input.md))
+- [x] #237 投稿用リンク `/intent/compose?at-uri=at://…` で、その投稿を引用した投稿画面を開く (公式アプリ PR #12399 に合わせる。読めない・引用が禁止・ブロック・通信の失敗のときは引用を外して理由を知らせる。設定は既存の「外部サイトから開くリンク」) ([議事録 60](./minutes/60-weekly-requests-intent-quote.md))
 
 ## 作業中
 
@@ -330,6 +331,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #210 要検討: チャットの利用状況の表示と、チャットのデータの書き出し・削除。出典: 公式の lexicon (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: chat.bsky.actor.getStatus・exportAccountData・deleteAccount。削除は戻せないので確認の画面が要る
 - [ ] #213 設定の保存がタブ間で同期しない: 2 つのタブで同時に変えると、あとから保存したタブの内容だけが残る (いじわるテストで、ドメインのミュートを 2 つのタブで足すと片方が消えた)。storage イベントで取り込むなどを検討 ([議事録 45](./minutes/45-s-tier.md))
+- [ ] #242 引用・返信の投稿画面で、投稿するアカウントを、作者にブロックされている (またはブロックしている) アカウントに替えても警告が出ず、送信できてしまう (引用が禁止の場合は警告が出る)。`targetProblem` (src/lib/multiAccount.ts) がブロックを見ていない。#237 のいじわるテストで見つけた。前からある挙動 ([議事録 60](./minutes/60-weekly-requests-intent-quote.md))
 - [-] #204 見送り: ほかのクライアントにあるが、サーバーが要る・公開 API ではできない・Bluesky の範囲外のもの。投票、非公開リスト・クラウドブックマーク、サーバーでの AI の ALT、テーマストア・フィードビルダー (SkyFeed・TOKIMEKI)、株価の表示、Lightning の Zap、複数 SNS の統合 (Openvibe)、RSS の購読、Blacksky の限定公開投稿、Flashes の独自機能 (ストーリーズ・場所・ポートフォリオ)、他人のいいね一覧 (API が本人だけ)、自分をブロックした人 (逆引きできない)、音楽リンクの変換、投稿日時の任意指定 (並び順を乱す)、投稿の編集 (#59・#120) ([議事録 44](./minutes/44-other-clients.md))
 
 2026-12-05 の週次の要望調査から ([議事録 60](./minutes/60-weekly-requests-intent-quote.md))。
@@ -344,10 +346,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 他クライアント: 公式あり (ベータ)。ほかは未確認
   - 実装メモ: tools.ozone.inbox.* (listReports・getActionedSubject・appealActionedSubject・getAccountStatus ほか。0.32.11 で確認)。PDS の代理 (atproto-proxy) で Bluesky のモデレーションサービスへ送る形とみられる
   - 制約: OAuth の権限 (transition:generic) で呼べるか、PDS が代理を許すかは、本物のサーバーでしか確かめられない。ベータのため仕様が変わりうる
-- [ ] #237 投稿用リンク `/intent/compose?at-uri=at://…` で、その投稿を引用した投稿画面を開く
-  - 要望: 公式アプリ PR #12399 (2026-11-24。ほかの Atmosphere のアプリから引用で共有するため)
-  - 他クライアント: 公式あり。ほかは未確認
-  - 実装メモ: 投稿の at-uri だけを受け付け、getPosts で確かめてから引用の投稿画面へ。読めない・引用が禁止・どちらかがブロックのときは引用を外し、理由を知らせる (公式と同じ)
 - [ ] #238 要検討: 新しい投稿検索 API (app.bsky.feed.searchPostsV2) で、除外条件 (作者・メンション・ドメイン・タグ・言語)・全期間・フォロー中の人だけ・件数の目安を使う
   - 要望: lexicon のみ (0.32.11 で確認。利用者の要望は見つけていない)。#47 の詳細検索を広げる
   - 制約: AppView に載っているか未確認 (認証なしでは 403)。ログインして確かめてから

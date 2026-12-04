@@ -1317,6 +1317,12 @@ const ptBr: Messages = {
     intentInvalid: 'O identificador neste link não é válido',
     intentNotFound: 'Conta não encontrada',
     intentDisabled: 'Os links de outros sites estão desativados nas configurações',
+    intentQuoteLoading: 'Verificando a publicação a ser citada',
+    intentQuoteNotFound: 'A publicação a ser citada não foi encontrada, então a citação foi removida',
+    intentQuoteDisabled: 'O autor não permite citações, então a citação foi removida',
+    intentQuoteBlocked: 'A citação foi removida porque você bloqueia o autor ou é bloqueado por ele',
+    intentQuoteFailed:
+      'Não foi possível carregar a publicação a ser citada, então a citação foi removida. Abra o link novamente mais tarde',
     viewProfile: 'Ver perfil',
     toHome: 'Ir para o início',
   },
