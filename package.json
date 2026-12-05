@@ -46,7 +46,7 @@
     "vuetify": "^4.3.5"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.3",
+    "@capacitor/cli": "9.0.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
     "@vitejs/plugin-vue": "^6.0.11",
