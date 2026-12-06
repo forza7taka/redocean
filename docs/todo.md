@@ -157,6 +157,7 @@
 - [x] #232 自分だけのスペースのデータを消すボタン (端末のデータだけ / すべて。消す前に同期をオフにする。端末のデータと公開の設定は消さない) ([議事録 58](./minutes/58-google-play.md))
 - [x] #233 ログイン画面に、Bluesky の利用規約・コミュニティガイドラインと、プライバシーポリシーへのリンク (Google Play の UGC のポリシー) ([議事録 58](./minutes/58-google-play.md))
 - [x] #234 Play Console に入れる内容の入力表 (アプリのコンテンツ・ストアの設定・掲載情報・クローズド テスト。審査用のログインの英文・レーティングと対象年齢の考え方) と、フィーチャー グラフィック・ストア用のアイコン (docs/play-store/console-input.md・graphics/) ([議事録 59](./minutes/59-play-console-input.md))
+- [x] #235 セキュリティ事故の報告の決まり (forza7taka/audit の log/ に書いて push する) と、見回りで止めてはいけない TODO の [要確認] の印を CLAUDE.md に書く ([議事録 60](./minutes/60-incident-report-rule.md))
 
 ## 作業中
 
