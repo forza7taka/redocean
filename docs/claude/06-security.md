@@ -43,3 +43,7 @@
 - **Google Play (TODO #227・#228)**: Play アプリ署名を使う (配布用の鍵は Google が持ち、手元で作るのはアップロード用の鍵)。アップロード用の鍵は Environment「android-release」(main だけに制限) のシークレット `ANDROID_UPLOAD_*` に置き、android.yml の sign ジョブで AAB に署名する。sign ジョブはリポジトリの Variables の `ANDROID_UPLOAD_CERT_SHA256` があるときだけ動き (なければスキップ)、署名した証明書がその値と一致するかを確かめる。
 - **正式リリースのとき (TODO #152)**: 本番用の鍵を作り、リポジトリに入れず、Environment「android-release」(main だけに制限) のシークレットに置く。署名は、チェックアウトも npm・Gradle も動かさない専用のジョブ (android.yml の sign ジョブ。APK にも署名できるようにしてある) で行う。鍵は一時ファイル (umask 077) に書き出して必ず消し、パスワードはコマンドラインに出さない。署名したら、証明書とデバッグ不可を確かめてからリリースする。切り替え方は android/signing/README.md。
 - 残る危険: 署名する中身は npm・Gradle の依存が動くジョブで作るので、依存が乗っ取られると悪意のある APK が署名されうる。依存の固定、`npm run audit`、Gradle wrapper の検証で抑える。
+
+## 事故が起きたとき
+
+- セキュリティ事故を起こした・見つけたときの報告は、CLAUDE.md の「必ず守ること」の手順 (議事録 60) に従う。秘密の値は書かず、公開の場所には書かない。
