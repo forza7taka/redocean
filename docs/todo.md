@@ -160,7 +160,7 @@
 - [x] #235 セキュリティ事故の報告の決まり (forza7taka/audit の log/ に書いて push する) と、見回りで止めてはいけない TODO の [要確認] の印を CLAUDE.md に書く ([議事録 60](./minutes/60-incident-report-rule.md))
 - [x] #236 セキュリティ事故の報告先を forza7taka/audit (アーカイブ済み) から forza7taka/manager (非公開) に書き換える ([議事録 60](./minutes/60-incident-report-rule.md))
 - [x] #238 Android のパッケージ名 (applicationId) を org.forza7.redocean から jp.forza7.app.redocean に変える (Play Console に上げる前。ユーザーの判断)。OAuth の戻り先のスキーム・レコードの名前・Java のパッケージ (namespace) は変えない ([議事録 62](./minutes/62-package-name.md))
-- [x] #237 (ユーザー側。2026-12-10 にユーザーが済んだと報告) **Google Play Console のアップロード鍵を、新しい redocean の鍵 (証明書 CN=redocean、SHA-256 `C3:CF:0A:…:CB:71:28`。2026-12-09 に登録し直したもの) にする。** 済むまで、毎回の報告の最後に知らせる (ユーザー 2026-12-09)。
+- [x] #237 (ユーザー側。2026-12-10 にユーザーが済んだと報告) **Google Play Console のアップロード鍵を、新しい redocean の鍵 (証明書 CN=redocean、SHA-256 `C3:CF:0A:…:CB:71:28`。2026-12-09 に登録し直したもの) にする。** 済むまで、毎回の報告の最後に知らせていた (ユーザー 2026-12-09)。
   - Play Console にまだ AAB を上げていなければ: 最初のアップロードを、新しい鍵で署名した AAB (証明書が CN=redocean・`C3:CF:0A:…` のもの。2026-12-09 に v0.2.0.93 で確かめた) にする。最初に上げた鍵がアップロード鍵になる。
   - 前の鍵 (`48:50:2A:…:A6:53`) や、取り違えた別の鍵の AAB (v0.2.0.92) を上げていたら: Play Console の「アプリの完全性 → アプリの署名」で、アップロード鍵のリセットを申請する (新しい鍵の証明書 `upload_certificate.pem` を添える。手順は android/signing/README.md の「鍵をなくしたとき・漏れたとき」)。リセットが承認されるまで、新しい鍵の AAB は Play に受け付けられない。
   - 済んだので、毎回の報告で知らせる決まり (CLAUDE.md) は消した ([議事録 61](./minutes/61-stop-provisional-key.md))
