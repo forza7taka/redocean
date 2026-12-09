@@ -16,7 +16,7 @@
 
 ### アップロード用の鍵
 
-- [ ] 本番用 (Play のアップロード用) の鍵を作り、GitHub の Environment「android-release」(main だけ) のシークレットに登録する。手順は [android/signing/README.md](../../android/signing/README.md) (#150)。
+- [x] (2026-12-09 済み。#152・#237) 本番用 (Play のアップロード用) の鍵を作り、GitHub の Environment「android-release」(main だけ) のシークレットに登録する。手順は [android/signing/README.md](../../android/signing/README.md) (#150)。
   - Play アプリ署名 (Google が配布用の鍵を持つ) を使う。手元の鍵は「アップロード鍵」になり、なくしても Play Console から再設定を頼める (要確認)。それでも鍵とパスワードは安全な場所に保管する。
   - 暫定の鍵は 2026-12 にやめた (#152)。GitHub の APK も同じアップロード用の鍵で署名する。
 
