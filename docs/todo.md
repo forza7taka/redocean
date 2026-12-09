@@ -159,6 +159,7 @@
 - [x] #234 Play Console に入れる内容の入力表 (アプリのコンテンツ・ストアの設定・掲載情報・クローズド テスト。審査用のログインの英文・レーティングと対象年齢の考え方) と、フィーチャー グラフィック・ストア用のアイコン (docs/play-store/console-input.md・graphics/) ([議事録 59](./minutes/59-play-console-input.md))
 - [x] #235 セキュリティ事故の報告の決まり (forza7taka/audit の log/ に書いて push する) と、見回りで止めてはいけない TODO の [要確認] の印を CLAUDE.md に書く ([議事録 60](./minutes/60-incident-report-rule.md))
 - [x] #236 セキュリティ事故の報告先を forza7taka/audit (アーカイブ済み) から forza7taka/manager (非公開) に書き換える ([議事録 60](./minutes/60-incident-report-rule.md))
+- [x] #238 Android のパッケージ名 (applicationId) を org.forza7.redocean から jp.forza7.app.redocean に変える (Play Console に上げる前。ユーザーの判断)。OAuth の戻り先のスキーム・レコードの名前・Java のパッケージ (namespace) は変えない ([議事録 62](./minutes/62-package-name.md))
 
 ## 作業中
 

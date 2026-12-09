@@ -13,7 +13,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| パッケージ名 | `org.forza7.redocean` (android/app/build.gradle の applicationId) |
+| パッケージ名 | `jp.forza7.app.redocean` (android/app/build.gradle の applicationId。議事録 62。OAuth の戻り先のスキームとレコードの名前は `org.forza7.redocean` のまま) |
 | アプリ / ゲーム | アプリ |
 | 無料 / 有料 | 無料 (アプリ内課金なし) |
 | 広告 | なし (「広告を含む」: いいえ) |
