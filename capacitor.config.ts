@@ -5,7 +5,8 @@ import type { CapacitorConfig } from '@capacitor/cli'
  * dist-android/ を Android の WebView に入れる。ブラウザ版のビルド (dist/) とデプロイには影響しない。
  */
 const config: CapacitorConfig = {
-  appId: 'org.forza7.redocean',
+  // Android の applicationId と同じ (議事録 62)。OAuth の戻り先のスキームは org.forza7.redocean のまま (oauth-env.ts)
+  appId: 'jp.forza7.app.redocean',
   appName: 'redocean',
   webDir: 'dist-android',
   android: {
