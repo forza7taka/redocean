@@ -6,6 +6,8 @@ name: Deploy static content to Pages
 on:
   push:
     branches: ['main']
+    # 文書だけの変更では動かさない (ユーザー 2026-12-10。議事録 63)
+    paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
 
 permissions:
