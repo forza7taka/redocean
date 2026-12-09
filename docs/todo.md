@@ -167,10 +167,10 @@
 
 ## 未着手
 
-- [ ] #150 (ユーザー側。正式リリースのとき) Android の本番用の署名鍵を作り、GitHub の Environment「android-release」(Deployment branches は main だけ) を作って、シークレット 4 つ (`ANDROID_KEYSTORE_BASE64`・`ANDROID_KEYSTORE_PASSWORD`・`ANDROID_KEY_ALIAS`・`ANDROID_KEY_PASSWORD`) を登録する。任意で Variables に `ANDROID_CERT_SHA256`。手順は android/signing/README.md。鍵とパスワードはなくさないよう保管する。いまは暫定の鍵で署名している (#151) ([議事録 32](./minutes/32-android-app.md))
-- [ ] #152 正式リリースのとき、暫定の鍵 (#151) をやめる: 本番用の鍵 (#150) で、依存を動かさない専用のジョブで署名する形に戻す (コミット c2d7c9a の android.yml)。PR の APK は本番用の鍵で署名しない。暫定の鍵は公開なので本番に使わない。利用者は一度入れ直しになる。戻すものの一覧は android/signing/README.md ([議事録 32](./minutes/32-android-app.md))
+- [-] #150 GitHub の APK 用に別の本番用の鍵を作る — 見送り: ユーザーの判断で、APK もアップロード用の鍵で署名する (#152、[議事録 61](./minutes/61-stop-provisional-key.md))
+- [x] #152 暫定の鍵 (#151) をやめる: リポジトリから provisional.jks を消し、APK と AAB を Google Play のアップロード用の鍵で、依存を動かさない sign ジョブで署名する (ユーザーの判断で、APK 用の別の鍵 #150 は作らない)。署名した証明書の照合 (Variables の ANDROID_UPLOAD_CERT_SHA256) をやめる。PR は署名しない。利用者は一度入れ直し ([議事録 61](./minutes/61-stop-provisional-key.md))
 - [ ] #142 要検討: iPhone 版 (Capacitor の iOS。Android 版と同じソース)。ビルドには Mac と Xcode が必要 (このコンテナでは不可。GitHub Actions の macOS 環境ならビルドとシミュレータのテストはできる)。配布には Apple Developer Program (年 99 ドル) と App Store の審査、署名の証明書 (ユーザー側で作成・保管) が必要。通知はアプリを開いている間に限られる。Apple Developer に登録するか決まってから進める ([議事録 32](./minutes/32-android-app.md))
-- [ ] #141 (暫定の鍵の指紋は assetlinks.json に入れない。本番用の鍵 #150・#152 のあと) Android アプリ版の OAuth の戻り先を App Links (https://redocean.forza7.org/ 配下) にする。独自スキームと違い、ほかのアプリが横取り・なりすましできない。AT Protocol の仕様でネイティブアプリの https の戻り先は使える (client_id と同じオリジン)。リリース用の署名鍵 (ユーザー側で作成・保管) ができてから、`.well-known/assetlinks.json` に指紋を置く ([議事録 34](./minutes/34-android-oauth-notifications.md))
+- [ ] #141 (以前の暫定の鍵の指紋は assetlinks.json に入れない。Play のアプリ署名鍵とアップロード用の鍵の指紋を入れる) Android アプリ版の OAuth の戻り先を App Links (https://redocean.forza7.org/ 配下) にする。独自スキームと違い、ほかのアプリが横取り・なりすましできない。AT Protocol の仕様でネイティブアプリの https の戻り先は使える (client_id と同じオリジン)。リリース用の署名鍵 (ユーザー側で作成・保管) ができてから、`.well-known/assetlinks.json` に指紋を置く ([議事録 34](./minutes/34-android-oauth-notifications.md))
 - [ ] #123 翻訳の自信がない訳語をネイティブスピーカーに確認してもらう (詳細は [議事録 27](./minutes/27-i18n.md) の「確認できていないこと・制限」)
   - 韓国語: 「話題」(인기) を公式の Discover に合わせるか、モデレーションのラベル名 (선정적・자극적인 미디어・비성적 노출)、「弱いミュート」(소프트 뮤트)、通知の「님이 …」の組み立て
   - ドイツ語: 「いいねを取り消す」(Gefällt mir nicht mehr) の長さ、「弱いミュート」(Sanftes Stummschalten)、通知 (Mitteilungen)・ホーム (Startseite) が公式と同じか

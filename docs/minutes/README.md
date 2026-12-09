@@ -63,3 +63,4 @@
 | 58 | 2026-12-02 | [Google Play での公開の準備](./58-google-play.md) | #227〜#231 |
 | 59 | 2026-12-03 | [Play Console に入れる内容](./59-play-console-input.md) | #234 |
 | 60 | 2026-12-06 | [セキュリティ事故の報告の決まり](./60-incident-report-rule.md) | #235 |
+| 61 | 2026-12-09 | [暫定の署名鍵をやめる](./61-stop-provisional-key.md) | #152・#150 |
