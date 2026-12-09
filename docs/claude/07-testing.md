@@ -61,7 +61,7 @@ npx vite --host 127.0.0.1 --port 5173          # 本番ビルドは CSP (connect
 - `.github/workflows/e2e.yml`: PR (main 向け) と main へのプッシュで、`npm run check` と `npm run e2e`、CSP を効かせた `node e2e/csp.cjs` を実行する。
   - ほかの E2E は axe-core を差し込むため CSP を無視している (`login()` の `bypassCSP`)。CSP の確認は `e2e/csp.cjs` だけで行う。
   - スクリーンショットは artifact。
-- `.github/workflows/android.yml`: PR と main へのプッシュで、Robolectric のテストとリリース用 APK (暫定の鍵で署名) のビルド。main と workflow_dispatch では署名前の AAB も作り、署名がないこととデバッグ不可を確かめる (#227)。
+- `.github/workflows/android.yml`: PR と main へのプッシュで、Robolectric のテストと、署名前のリリース用 APK のビルド (デバッグ不可を確かめる)。main と workflow_dispatch では署名前の AAB も作り、sign ジョブがアップロード用の鍵で APK と AAB に署名する (#152)。
 - `.github/workflows/static.yml`: main へのプッシュでビルドとデプロイ。E2E は条件にしない。
 
 ## 確認の限界 (報告時に明記する)

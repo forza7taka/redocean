@@ -143,20 +143,17 @@ npm run e2e            # モック PDS の E2E (先にビルドし、vite previe
 
 ```sh
 npm run build:android   # 型チェック → dist-android/ にビルド → android/ に取り込む (Service Worker は使わない)
-cd android && ./gradlew assembleRelease # リリース用 APK (デバッグ不可。Android SDK と JDK 21 が必要。assembleDebug はデバッグ用)
-# 正式リリースまでは、どちらも暫定の鍵で署名されるので、入れてあるアプリを上書きできる
+cd android && ./gradlew assembleRelease # 署名前のリリース用 APK (デバッグ不可。Android SDK と JDK 21 が必要。assembleDebug はデバッグ用)
 ```
 
-- `.github/workflows/android.yml` が APK を作り、ワークフローの実行ページの「Artifacts」に置きます (zip ではなく APK のまま)。main は `redocean-<版>.apk`、PR は `redocean-pr<番号>-<版>.apk` (動作確認用で、利用者向けではありません)。fork からの PR の APK は置きません。
+- `.github/workflows/android.yml` が APK と AAB を作ります。main へのプッシュと main での手動実行 (workflow_dispatch) では、署名のジョブが Google Play のアップロード用の鍵で署名した `redocean-<版>.apk`・`redocean-<版>.aab` を、ワークフローの実行ページの「Artifacts」に置きます (zip ではなくそのまま)。PR ではビルドの確認だけで、APK は置きません。
   - 版は `package.json` の version に GitHub Actions の実行番号を付けたもの (例: `0.2.0.57`)。アプリの versionName と「redocean について」の画面にも同じ版が出ます。versionCode は実行番号です。
-  - 正式リリースまでは、PR も `main` も**リリース用ビルド** (デバッグ不可) を、リポジトリに置いた**暫定の鍵** (`android/signing/provisional.jks`) で署名します。同じ鍵なので、versionCode (実行番号) が新しいものなら上書きで更新できます (以前の版から移るときだけ、一度削除してから入れてください)。
-  - 暫定の鍵は公開しているので、その鍵で署名した偽の APK でも上書きできてしまいます。APK はこのリポジトリのリリースからだけ入れてください。また、暫定の鍵の間は、端末に触れられる人なら同じ鍵のデバッグ用ビルドで上書きしてアプリのデータを読めます。正式リリースのときに本番用の鍵に替えます (そのときは入れ直しが必要です。TODO #152)。
-- `main` に入るたびに、リリース用ビルドの APK を [GitHub のリリース](https://github.com/forza7taka/redocean/releases) にプレリリース (`v<版>`) として出します。
+  - 署名の鍵はリポジトリに置かず、GitHub の Environment のシークレットにだけ置きます。2026-12 に、それまでの暫定の鍵 (公開) から替えたので、それより前の版を入れている場合は一度削除してから入れてください (TODO #152)。Google Play から入れたアプリとは署名が違うので、上書きでは行き来できません。
+- `main` に入るたびに、署名した APK と AAB を [GitHub のリリース](https://github.com/forza7taka/redocean/releases) にプレリリース (`v<版>`) として出します。
   - 容量を使いすぎないよう、自動で作ったプレリリースは新しいものから 5 件だけ残し、古いものはタグごと消します。Actions の成果物の APK は 7 日で消えます。
-- main へのプッシュと手動実行 (workflow_dispatch) では、Google Play 用の AAB も作ります (署名前の `redocean-<版>-unsigned.aab`。Play にはそのまま出せません)。アップロード用の鍵を登録すると、専用のジョブで署名した `redocean-<版>.aab` もできます。手順は [android/signing/README.md](android/signing/README.md)。
+- 署名のしくみと鍵の登録のしかたは [android/signing/README.md](android/signing/README.md)。
 - ログインは「Bluesky でログイン」(OAuth) とアプリパスワードの両方が使えます。OAuth は外部のブラウザで Bluesky にログインして許可し、`org.forza7.redocean:/callback` でアプリに戻ります (client_id は `public/client-metadata-android.json`)。
 - 通知は Android の通知で知らせます。アプリを開いている間 (またはバックグラウンドで動いている間) に確認した新しい通知だけで、アプリを終了しているときは届きません。
-- 正式リリースのときは、本番用の鍵をリポジトリに入れず、GitHub の Environment「android-release」(main だけに制限) のシークレットに置き、依存を動かさない専用のジョブで署名する形に戻します (手順は [android/signing/README.md](android/signing/README.md)、TODO #150・#152)。
 
 ### 環境変数
 

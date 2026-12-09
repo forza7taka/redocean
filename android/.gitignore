@@ -58,8 +58,6 @@ captures/
 *.keystore
 *.p12
 *.pfx
-# 暫定の署名鍵 (公開。正式リリースまで。android/signing/README.md)
-!signing/provisional.jks
 keystore.properties
 google-services.json
 
