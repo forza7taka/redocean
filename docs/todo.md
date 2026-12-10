@@ -165,6 +165,7 @@
   - 前の鍵 (`48:50:2A:…:A6:53`) や、取り違えた別の鍵の AAB (v0.2.0.92) を上げていたら: Play Console の「アプリの完全性 → アプリの署名」で、アップロード鍵のリセットを申請する (新しい鍵の証明書 `upload_certificate.pem` を添える。手順は android/signing/README.md の「鍵をなくしたとき・漏れたとき」)。リセットが承認されるまで、新しい鍵の AAB は Play に受け付けられない。
   - 済んだので、毎回の報告で知らせる決まり (CLAUDE.md) は消した ([議事録 61](./minutes/61-stop-provisional-key.md))
 - [x] #214 gitleaks の指摘: 2023 年のコミット (1bac889) に翻訳用の Google Cloud API キーが残っていた。`.gitleaksignore` で除外した。キーの削除はユーザーが Google Cloud のコンソールで済ませた (2026-12-10) ([議事録 47](./minutes/47-gitleaks-old-key.md))
+- [x] #239 文書 (docs/・*.md) だけの変更では、Android のビルドとサイトのデプロイを動かさない (paths-ignore。ユーザーの判断)。セキュリティと check は毎回動かす ([議事録 63](./minutes/63-skip-ci-for-docs.md))
 
 ## 作業中
 
