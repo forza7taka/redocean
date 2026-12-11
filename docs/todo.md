@@ -380,7 +380,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 他クライアント: 公式あり。ほかは未確認
   - 実装メモ: ブラウザは navigator.share、使えなければ今のリンクのコピー (#72) にする。#112 (画像としてコピー) とメニューをそろえる
   - 制約: Android の WebView で navigator.share が使えない場合は @capacitor/share の追加が要る (未確認)
-- [ ] #251 記事リンクカードに、推薦の数・推薦したフォロー中の人・出版物の購読者数を出す (#113 を広げる)
+- [ ] #251 保留 (ユーザーの判断 2026-12-12。週次の作業では選ばない): 記事リンクカードに、推薦の数・推薦したフォロー中の人・出版物の購読者数を出す (#113 を広げる)
   - 要望: lexicon のみ (app.bsky.embed.external#viewArticle の likeCount・viewer.knownLikers・knownLikerCount、出版物の subscriptionCount・knownSubscriberCount。@atproto/api 0.32.7 で追加、0.32.11 で確認)。利用者の要望は見つけていない
   - 他クライアント: deck.blue が standard.site のプレビューに対応 (告知による。数を出すかは未確認)
   - 制約: AppView が値を入れて返すかは未確認。記事を推薦する操作 (site.standard.graph.recommend) は SDK にないので含めない
