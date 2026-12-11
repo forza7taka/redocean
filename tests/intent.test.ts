@@ -24,14 +24,14 @@ describe('intent', () => {
     expect(Array.from(composeIntentText({ text: '😀'.repeat(5000) }))).toHaveLength(INTENT_TEXT_MAX_LENGTH)
   })
 
-  it('引用する投稿の at-uri を取り出す (#237)', () => {
+  it('引用する投稿の at-uri を取り出す (#243)', () => {
     const uri = 'at://did:plc:abc123/app.bsky.feed.post/3kabc'
     expect(composeIntentQuoteUri({ 'at-uri': uri })).toBe(uri)
     expect(composeIntentQuoteUri({ 'at-uri': [uri, 'x'] })).toBe(uri)
     expect(composeIntentQuoteUri({ 'at-uri': ' ' + uri + ' ' })).toBe(uri)
   })
 
-  it('投稿の at-uri でなければ無視する (#237)', () => {
+  it('投稿の at-uri でなければ無視する (#243)', () => {
     expect(composeIntentQuoteUri({})).toBe(null)
     expect(composeIntentQuoteUri({ 'at-uri': '' })).toBe(null)
     expect(composeIntentQuoteUri({ 'at-uri': 'at://did:plc:abc123/app.bsky.feed.like/3kabc' })).toBe(null)
@@ -47,7 +47,7 @@ describe('intent', () => {
     expect(composeIntentQuoteUri({ 'at-uri': 'at://did:plc:abc123/app.bsky.feed.post/../../x' })).toBe(null)
   })
 
-  it('引用できない理由を返す (#237)', () => {
+  it('引用できない理由を返す (#243)', () => {
     const post = (p: { blocking?: string; blockedBy?: boolean; embeddingDisabled?: boolean }) =>
       ({
         author: { did: 'did:plc:a', handle: 'a.test', viewer: { blocking: p.blocking, blockedBy: p.blockedBy } },

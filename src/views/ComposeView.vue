@@ -547,7 +547,7 @@ const textareaId = useId()
 
 const mode = route.name === 'reply' ? 'reply' : route.name === 'quote' ? 'quote' : 'post'
 // 外部サイトからのリンク (/intent/compose?text=…) で開いたときは本文を入れておく (送信は利用者が行う)。
-// at-uri があるリンクは引用の投稿画面に移るので、引用でも本文を受け取る (#237)
+// at-uri があるリンクは引用の投稿画面に移るので、引用でも本文を受け取る (#243)
 const text = ref(mode !== 'reply' && settings.features.intentLinks ? composeIntentText(route.query) : '')
 interface DraftImage {
   file: File

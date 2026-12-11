@@ -56,7 +56,7 @@ import type { PostView, ProfileViewDetailed } from '@/types'
  * 外部サイトから開くリンク。
  * - /intent/follow?handle=… : 相手のプロフィールを表示し、確認してからフォローする (自動ではフォローしない)
  * - /intent/compose?text=… : 本文を入れた投稿画面へ移る
- * - /intent/compose?at-uri=at://… : その投稿を確かめてから、引用の投稿画面へ移る (#237)。
+ * - /intent/compose?at-uri=at://… : その投稿を確かめてから、引用の投稿画面へ移る (#243)。
  *   読めない・引用が禁止・どちらかがブロックしているときは、引用を外して理由を知らせる (公式アプリと同じ)
  */
 const route = useRoute()

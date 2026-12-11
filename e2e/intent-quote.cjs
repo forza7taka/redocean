@@ -1,4 +1,4 @@
-// #237 投稿用リンク /intent/compose?at-uri=at://… で、その投稿を引用した投稿画面を開く
+// #243 投稿用リンク /intent/compose?at-uri=at://… で、その投稿を引用した投稿画面を開く
 // 使い方: npm run build && npx vite preview --host 127.0.0.1 --port 4173 & node e2e/intent-quote.cjs
 const { chromium } = require('playwright')
 const { lexicons } = require('@atproto/api')
