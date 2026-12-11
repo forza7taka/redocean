@@ -2,7 +2,7 @@
 
 - 作成日: 2026-12-02。Google のヘルプ「データ セーフティ セクションに情報を記入する」(https://support.google.com/googleplay/android-developer/answer/10787469) を同じ日に読んで書いた。
 - 質問の言い回し・選択肢は Play Console の表示と違うことがある。**申請前に Play Console の表示で確かめる。**
-- この下書きは Android アプリ版 (`org.forza7.redocean`) が対象。ブラウザ版の Google Analytics はストアのアプリに含まれないので対象外 (アプリ版では使っていない。根拠は下)。
+- この下書きは Android アプリ版 (`jp.forza7.app.redocean`) が対象。ブラウザ版の Google Analytics はストアのアプリに含まれないので対象外 (アプリ版では使っていない。根拠は下)。
 
 ## 前提 (アプリの作り)
 

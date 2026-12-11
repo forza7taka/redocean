@@ -157,19 +157,28 @@
 - [x] #232 自分だけのスペースのデータを消すボタン (端末のデータだけ / すべて。消す前に同期をオフにする。端末のデータと公開の設定は消さない) ([議事録 58](./minutes/58-google-play.md))
 - [x] #233 ログイン画面に、Bluesky の利用規約・コミュニティガイドラインと、プライバシーポリシーへのリンク (Google Play の UGC のポリシー) ([議事録 58](./minutes/58-google-play.md))
 - [x] #234 Play Console に入れる内容の入力表 (アプリのコンテンツ・ストアの設定・掲載情報・クローズド テスト。審査用のログインの英文・レーティングと対象年齢の考え方) と、フィーチャー グラフィック・ストア用のアイコン (docs/play-store/console-input.md・graphics/) ([議事録 59](./minutes/59-play-console-input.md))
+- [x] #235 セキュリティ事故の報告の決まり (forza7taka/audit の log/ に書いて push する) と、見回りで止めてはいけない TODO の [要確認] の印を CLAUDE.md に書く ([議事録 60](./minutes/60-incident-report-rule.md))
+- [x] #236 セキュリティ事故の報告先を forza7taka/audit (アーカイブ済み) から forza7taka/manager (非公開) に書き換える ([議事録 60](./minutes/60-incident-report-rule.md))
+- [x] #238 Android のパッケージ名 (applicationId) を org.forza7.redocean から jp.forza7.app.redocean に変える (Play Console に上げる前。ユーザーの判断)。OAuth の戻り先のスキーム・レコードの名前・Java のパッケージ (namespace) は変えない ([議事録 62](./minutes/62-package-name.md))
+- [x] #237 (ユーザー側。2026-12-10 にユーザーが済んだと報告) **Google Play Console のアップロード鍵を、新しい redocean の鍵 (証明書 CN=redocean、SHA-256 `C3:CF:0A:…:CB:71:28`。2026-12-09 に登録し直したもの) にする。** 済むまで、毎回の報告の最後に知らせていた (ユーザー 2026-12-09)。
+  - Play Console にまだ AAB を上げていなければ: 最初のアップロードを、新しい鍵で署名した AAB (証明書が CN=redocean・`C3:CF:0A:…` のもの。2026-12-09 に v0.2.0.93 で確かめた) にする。最初に上げた鍵がアップロード鍵になる。
+  - 前の鍵 (`48:50:2A:…:A6:53`) や、取り違えた別の鍵の AAB (v0.2.0.92) を上げていたら: Play Console の「アプリの完全性 → アプリの署名」で、アップロード鍵のリセットを申請する (新しい鍵の証明書 `upload_certificate.pem` を添える。手順は android/signing/README.md の「鍵をなくしたとき・漏れたとき」)。リセットが承認されるまで、新しい鍵の AAB は Play に受け付けられない。
+  - 済んだので、毎回の報告で知らせる決まり (CLAUDE.md) は消した ([議事録 61](./minutes/61-stop-provisional-key.md))
+- [x] #214 gitleaks の指摘: 2023 年のコミット (1bac889) に翻訳用の Google Cloud API キーが残っていた。`.gitleaksignore` で除外した。キーの削除はユーザーが Google Cloud のコンソールで済ませた (2026-12-10) ([議事録 47](./minutes/47-gitleaks-old-key.md))
+- [x] #239 文書 (docs/・*.md) だけの変更では、Android のビルドとサイトのデプロイを動かさない (paths-ignore。ユーザーの判断)。セキュリティと check は毎回動かす ([議事録 63](./minutes/63-skip-ci-for-docs.md))
+- [x] #240 app.forza7.jp に載せる redocean のページの元は app.forza7.jp の content/redocean/ (ユーザー 2026-12-11)。docs/policy/README.md に直し方を書いた
 - [x] #243 投稿用リンク `/intent/compose?at-uri=at://…` で、その投稿を引用した投稿画面を開く (公式アプリ PR #12399 に合わせる。読めない・引用が禁止・ブロック・通信の失敗のときは引用を外して理由を知らせる。設定は既存の「外部サイトから開くリンク」) ([議事録 64](./minutes/64-weekly-requests-intent-quote.md))
 
 ## 作業中
 
-- [~] #214 gitleaks の指摘: 2023 年のコミット (1bac889) に翻訳用の Google Cloud API キーが残っていた。`.gitleaksignore` で除外した。キーの削除・再発行はユーザー側 (Google Cloud のコンソール) で、済んだら完了にする ([議事録 47](./minutes/47-gitleaks-old-key.md))
 - [~] #12 実アカウントでの動作確認 — 確認項目を docs/real-account-check.md にまとめた。実アカウントでの確認待ち (OAuth の戻りの処理を含む)
 
 ## 未着手
 
-- [ ] #150 (ユーザー側。正式リリースのとき) Android の本番用の署名鍵を作り、GitHub の Environment「android-release」(Deployment branches は main だけ) を作って、シークレット 4 つ (`ANDROID_KEYSTORE_BASE64`・`ANDROID_KEYSTORE_PASSWORD`・`ANDROID_KEY_ALIAS`・`ANDROID_KEY_PASSWORD`) を登録する。任意で Variables に `ANDROID_CERT_SHA256`。手順は android/signing/README.md。鍵とパスワードはなくさないよう保管する。いまは暫定の鍵で署名している (#151) ([議事録 32](./minutes/32-android-app.md))
-- [ ] #152 正式リリースのとき、暫定の鍵 (#151) をやめる: 本番用の鍵 (#150) で、依存を動かさない専用のジョブで署名する形に戻す (コミット c2d7c9a の android.yml)。PR の APK は本番用の鍵で署名しない。暫定の鍵は公開なので本番に使わない。利用者は一度入れ直しになる。戻すものの一覧は android/signing/README.md ([議事録 32](./minutes/32-android-app.md))
+- [-] #150 GitHub の APK 用に別の本番用の鍵を作る — 見送り: ユーザーの判断で、APK もアップロード用の鍵で署名する (#152、[議事録 61](./minutes/61-stop-provisional-key.md))
+- [x] #152 暫定の鍵 (#151) をやめる: リポジトリから provisional.jks を消し、APK と AAB を Google Play のアップロード用の鍵で、依存を動かさない sign ジョブで署名する (ユーザーの判断で、APK 用の別の鍵 #150 は作らない)。署名した証明書の照合 (Variables の ANDROID_UPLOAD_CERT_SHA256) をやめる。PR は署名しない。利用者は一度入れ直し ([議事録 61](./minutes/61-stop-provisional-key.md))
 - [ ] #142 要検討: iPhone 版 (Capacitor の iOS。Android 版と同じソース)。ビルドには Mac と Xcode が必要 (このコンテナでは不可。GitHub Actions の macOS 環境ならビルドとシミュレータのテストはできる)。配布には Apple Developer Program (年 99 ドル) と App Store の審査、署名の証明書 (ユーザー側で作成・保管) が必要。通知はアプリを開いている間に限られる。Apple Developer に登録するか決まってから進める ([議事録 32](./minutes/32-android-app.md))
-- [ ] #141 (暫定の鍵の指紋は assetlinks.json に入れない。本番用の鍵 #150・#152 のあと) Android アプリ版の OAuth の戻り先を App Links (https://redocean.forza7.org/ 配下) にする。独自スキームと違い、ほかのアプリが横取り・なりすましできない。AT Protocol の仕様でネイティブアプリの https の戻り先は使える (client_id と同じオリジン)。リリース用の署名鍵 (ユーザー側で作成・保管) ができてから、`.well-known/assetlinks.json` に指紋を置く ([議事録 34](./minutes/34-android-oauth-notifications.md))
+- [ ] #141 (以前の暫定の鍵の指紋は assetlinks.json に入れない。Play のアプリ署名鍵とアップロード用の鍵の指紋を入れる) Android アプリ版の OAuth の戻り先を App Links (https://redocean.forza7.org/ 配下) にする。独自スキームと違い、ほかのアプリが横取り・なりすましできない。AT Protocol の仕様でネイティブアプリの https の戻り先は使える (client_id と同じオリジン)。リリース用の署名鍵 (ユーザー側で作成・保管) ができてから、`.well-known/assetlinks.json` に指紋を置く ([議事録 34](./minutes/34-android-oauth-notifications.md))
 - [ ] #123 翻訳の自信がない訳語をネイティブスピーカーに確認してもらう (詳細は [議事録 27](./minutes/27-i18n.md) の「確認できていないこと・制限」)
   - 韓国語: 「話題」(인기) を公式の Discover に合わせるか、モデレーションのラベル名 (선정적・자극적인 미디어・비성적 노출)、「弱いミュート」(소프트 뮤트)、通知の「님이 …」の組み立て
   - ドイツ語: 「いいねを取り消す」(Gefällt mir nicht mehr) の長さ、「弱いミュート」(Sanftes Stummschalten)、通知 (Mitteilungen)・ホーム (Startseite) が公式と同じか

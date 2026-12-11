@@ -59,6 +59,7 @@
 - `.github/workflows/static.yml`
   - build ジョブ: lint → format:check → test → build → Pages 用 artifact の作成
   - deploy ジョブ: Pages へ公開
+  - 文書 (docs/・*.md) だけの変更では動かない (#239)。そのときはデプロイの見張りも要らない。
 - 見張るときは、Actions の実行結果と公開サイト (https://redocean.forza7.org/) の両方を確認する。
   - 公開サイトは、ビルドに含まれるバージョンや変更点で確かめる。
 - 失敗したら原因を調べて直し、議事録に残す (例: 議事録 10・15)。

@@ -7,7 +7,8 @@ import manifest from '../android/app/src/main/AndroidManifest.xml?raw'
 
 describe('Android アプリ版 (Capacitor)', () => {
   it('ブラウザ版のビルド (dist/) とは別のフォルダを取り込む', () => {
-    expect(config.appId).toBe('org.forza7.redocean')
+    // パッケージ名は jp.forza7.app.redocean (議事録 62)。OAuth の戻り先のスキームは org.forza7.redocean のまま
+    expect(config.appId).toBe('jp.forza7.app.redocean')
     expect(config.webDir).toBe('dist-android')
     expect(config.android?.allowMixedContent).toBe(false)
   })
