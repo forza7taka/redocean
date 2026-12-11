@@ -234,6 +234,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #118 要検討: 自分の投稿の閲覧数の表示 / 非表示 (#12479: 4) — SDK 0.32.11 の app.bsky.feed.defs#postView にも viewCount はない (2026-12-05 に確認。議事録 64)。公式の lexicon に入るまで待つ。公式アプリが v1.138 でベータ提供を始めた (自分の投稿のみ。GIGAZINE 2026-11-20。議事録 28)
 - [ ] #119 要検討: プロフィールのリンクを開く前に行き先を示す (#12155: 5) — redocean は URL をそのまま表示しているため必要か検討
 - [ ] #120 再検討: 投稿の編集 (#59) — app.bsky.feed.getPostVersions と postView の editedAt が lexicon に加わった。AppView が編集を反映する可能性
+  - 2026-12-12 追記: @atproto/api 0.33.0 (2026-12-03) で getPostVersions と postView・viewRecord の editedAt が SDK に入った (redocean は 0.32.11 で未対応)。他人の投稿の「編集済み」と履歴の表示は、SDK を 0.33 に上げれば作れる。編集の条件 (5 分以内・1 回など) は非公式の記事だけで未確認 ([議事録 65](./minutes/65-weekly-requests.md))
 
 2026-11-28 の週次の要望調査から (議事録 28)。
 - 公式アプリの新機能 (GIGAZINE の記事) と、2026-10 以降に立った social-app の issue から。他クライアントの状況は未確認 (触っていない)。
@@ -354,18 +355,46 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 要望: 公式ブログ (2026-10-30 ベータ) https://bsky.social/about/blog/10-30-2026-moderation-inbox 、その後も公式アプリで拡充 (PR #12472・#12267・#12595・#12597)
   - 他クライアント: 公式あり (ベータ)。ほかは未確認
   - 実装メモ: tools.ozone.inbox.* (listReports・getActionedSubject・appealActionedSubject・getAccountStatus ほか。0.32.11 で確認)。PDS の代理 (atproto-proxy) で Bluesky のモデレーションサービスへ送る形とみられる
-  - 制約: OAuth の権限 (transition:generic) で呼べるか、PDS が代理を許すかは、本物のサーバーでしか確かめられない。ベータのため仕様が変わりうる
+  - 制約: OAuth の権限 (transition:generic) で呼べるか、PDS が代理を許すかは、本物のサーバーでしか確かめられない。ベータのため仕様が変わりうる。0.33.1 で appealedAction・resolutionAction が加わった (議事録 65)
 - [ ] #244 要検討: 新しい投稿検索 API (app.bsky.feed.searchPostsV2) で、除外条件 (作者・メンション・ドメイン・タグ・言語)・全期間・フォロー中の人だけ・件数の目安を使う
   - 要望: lexicon のみ (0.32.11 で確認。利用者の要望は見つけていない)。#47 の詳細検索を広げる
   - 制約: AppView に載っているか未確認 (認証なしでは 403)。ログインして確かめてから
 - [ ] #245 要検討: Atmosphere のアプリの一覧 (おすすめアプリのカード)
   - 要望: 公式アプリ PR #12503・#12596 (2026-12-02〜03)。API は app.bsky.unspecced.getAtmosphereApps
-  - 制約: 認証なしでは「Atmosphere Explore is not enabled」が返る。unspecced で変わりやすい。#182 とは別物 (アプリの紹介)
+  - 制約: 認証なしでは「Atmosphere Explore is not enabled」が返る。unspecced で変わりやすい。#182 とは別物 (アプリの紹介)。0.33.3 で category: 'featured' が加わり、getAtmosphereTimeline は消えた (議事録 65)
 
 - [ ] #246 引用した投稿に、スレッドの何番目か (n/m) を出す
   - 要望: lexicon のみ (app.bsky.embed.record#viewRecord の opThreadPostIndex / opThreadPostCount。0.32.11 で確認)
   - 他クライアント: 未確認
   - 制約: AppView が値を入れて返すかは未確認。#195 (連番) と合わせる
+
+2026-12-12 の週次の要望調査から ([議事録 65](./minutes/65-weekly-requests.md))。
+- 2026-12-04 以降の social-app の issue (7 件、👍 は 0) と、記事・公式の投稿・@atproto/api の変更履歴から。他クライアントは未確認 (触っていない)。
+
+- [ ] #249 ハッシュタグのメニューに「このタグで投稿」「タグをコピー」を足す (投稿画面を、本文に #タグ を入れた状態で開く)
+  - 要望: social-app #12635 (2026-12、公式で対応済み)。公式アプリ v1.139.1 で、ハッシュタグの長押しからそのタグで投稿できるようになった (GIGAZINE 2026-12-11 https://gigazine.net/news/20261211-bluesky-as-image/ 。日本の担当者が「ユーザーの要望で入れた」)
+  - 他クライアント: 公式あり。ほかは未確認
+  - 実装メモ: 今はタグを押すと検索へ移るだけ (RichTextView.vue・PostItem.vue)。投稿画面へ本文を渡す仕組みは #243 の intent と同じものを使える。端末だけで作れる
+- [ ] #250 投稿を他のアプリで共有する (OS の共有シート)
+  - 要望: 公式アカウントの投稿 (2026-11-19) https://bsky.app/profile/bsky.app/post/3n2opitysuc2j (モバイルで矢印から他のアプリへ直接送る)
+  - 他クライアント: 公式あり。ほかは未確認
+  - 実装メモ: ブラウザは navigator.share、使えなければ今のリンクのコピー (#72) にする。#112 (画像としてコピー) とメニューをそろえる
+  - 制約: Android の WebView で navigator.share が使えない場合は @capacitor/share の追加が要る (未確認)
+- [ ] #251 記事リンクカードに、推薦の数・推薦したフォロー中の人・出版物の購読者数を出す (#113 を広げる)
+  - 要望: lexicon のみ (app.bsky.embed.external#viewArticle の likeCount・viewer.knownLikers・knownLikerCount、出版物の subscriptionCount・knownSubscriberCount。@atproto/api 0.32.7 で追加、0.32.11 で確認)。利用者の要望は見つけていない
+  - 他クライアント: deck.blue が standard.site のプレビューに対応 (告知による。数を出すかは未確認)
+  - 制約: AppView が値を入れて返すかは未確認。記事を推薦する操作 (site.standard.graph.recommend) は SDK にないので含めない
+- [ ] #252 要検討: プロフィールのリンクのラベル (自分のリンクに自己ラベルを付ける・ラベルの付いたリンクを開く前に注意を出す)
+  - 要望: lexicon のみ (app.bsky.actor.link の labels・profileLinkView.labels。0.33.3 で確認)
+  - 制約: SDK を 0.33 に上げるのが先。AppView が付けるラベルの種類は未確認。#93・#119 と合わせる
+- [ ] #253 複数アカウントのタイムラインをまとめて見る (ログインしている各アカウントのフォロー中を時刻順にまぜる)
+  - 要望: Skyscraper 1.8.3 の版の履歴「Unified timeline across accounts」(App Store https://apps.apple.com/us/app/skyscraper-for-bluesky/id6754198379 。2026-11-15 の写しで確認)
+  - 他クライアント: Skyscraper (ストアの説明による)
+  - 実装メモ: 各アカウントの getTimeline を取り、indexedAt でまぜる。同じ投稿は 1 つにまとめ、どのアカウントで見えたかを出す。#103 (通知をまとめて見る) の作りに合わせる
+  - 制約: アカウントの数だけ通信が増える。続きの読み込み (cursor) がアカウントごとになる
+- [ ] #254 要検討: 複数のアカウントで同時に投稿する
+  - 要望: Skyscraper 1.8.3「Cross-Post to several accounts at once」(同上)
+  - 制約: 途中で一部だけ失敗したときの扱い (#127 と同じ考え方)。同じ内容を複数のアカウントで出すとスパムに見えるおそれ (Bluesky のコミュニティガイドライン)。#106 を広げる形
 
 ## 見送り (サーバ・プロトコル側の対応待ち)
 
