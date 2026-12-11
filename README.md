@@ -121,7 +121,7 @@ Bluesky 以外に送るもの:
 
 ## 開発
 
-Node.js 20.19 以上が必要です。
+Node.js 24 以上が必要です (Capacitor 9 の条件。#241)。
 
 ```sh
 npm ci

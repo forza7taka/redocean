@@ -19,17 +19,17 @@
     "audit": "node scripts/audit-check.mjs"
   },
   "engines": {
-    "node": ">=20.19"
+    "node": ">=24"
   },
   "dependencies": {
     "@atproto/api": "^0.32.11",
     "@atproto/crypto": "^0.5.9",
     "@atproto/oauth-client-browser": "^0.5.20",
     "@atproto/space": "0.1.0",
-    "@capacitor/android": "8.6.3",
-    "@capacitor/app": "8.1.2",
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
     "@capacitor/browser": "9.0.2",
-    "@capacitor/core": "9.0.0",
+    "@capacitor/core": "9.2.0",
     "@capacitor/local-notifications": "9.0.0",
     "@digital-go-jp/design-tokens": "^2.1.0",
     "@fontsource-variable/noto-sans-jp": "^5.3.1",
@@ -46,7 +46,7 @@
     "vuetify": "^4.3.6"
   },
   "devDependencies": {
-    "@capacitor/cli": "9.0.0",
+    "@capacitor/cli": "9.2.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
     "@vitejs/plugin-vue": "^6.1.1",
@@ -81,9 +81,6 @@
     },
     "editorconfig": {
       "minimatch": "^11.0.1"
-    },
-    "@capacitor/cli": {
-      "tar": "8.0.2"
     }
   }
 }

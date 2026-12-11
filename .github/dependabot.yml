@@ -5,11 +5,17 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Capacitor は全部の版をそろえないと npm ci が通らないので、1 本の PR にまとめる (#241。議事録 64)
+      capacitor:
+        patterns: ['@capacitor/*']
       minor-and-patch:
         update-types: [minor, patch]
     ignore:
       # TypeScript 7 は typescript-eslint (peer: <6.1) と vue-tsc が未対応のため、対応するまでメジャー更新を見送る (TODO #87)
       - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # Capacitor のメジャー更新は npx cap migrate (Android のプロジェクトの移行) が要るので、手で行う (#241)
+      - dependency-name: '@capacitor/*'
         update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /

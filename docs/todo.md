@@ -167,6 +167,7 @@
 - [x] #214 gitleaks の指摘: 2023 年のコミット (1bac889) に翻訳用の Google Cloud API キーが残っていた。`.gitleaksignore` で除外した。キーの削除はユーザーが Google Cloud のコンソールで済ませた (2026-12-10) ([議事録 47](./minutes/47-gitleaks-old-key.md))
 - [x] #239 文書 (docs/・*.md) だけの変更では、Android のビルドとサイトのデプロイを動かさない (paths-ignore。ユーザーの判断)。セキュリティと check は毎回動かす ([議事録 63](./minutes/63-skip-ci-for-docs.md))
 - [x] #240 app.forza7.jp に載せる redocean のページの元は app.forza7.jp の content/redocean/ (ユーザー 2026-12-11)。docs/policy/README.md に直し方を書いた
+- [x] #241 Capacitor を 9 にそろえる (Dependabot で一部だけ 9 になり main の CI が止まった)。AGP 9・Gradle 9・minSdk 26・SDK 37・Node 24。R8 はオフのまま ([議事録 64](./minutes/64-capacitor-9.md))
 - [x] #243 投稿用リンク `/intent/compose?at-uri=at://…` で、その投稿を引用した投稿画面を開く (公式アプリ PR #12399 に合わせる。読めない・引用が禁止・ブロック・通信の失敗のときは引用を外して理由を知らせる。設定は既存の「外部サイトから開くリンク」) ([議事録 64](./minutes/64-weekly-requests-intent-quote.md))
 
 ## 作業中
