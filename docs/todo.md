@@ -167,6 +167,7 @@
 - [x] #214 gitleaks の指摘: 2023 年のコミット (1bac889) に翻訳用の Google Cloud API キーが残っていた。`.gitleaksignore` で除外した。キーの削除はユーザーが Google Cloud のコンソールで済ませた (2026-12-10) ([議事録 47](./minutes/47-gitleaks-old-key.md))
 - [x] #239 文書 (docs/・*.md) だけの変更では、Android のビルドとサイトのデプロイを動かさない (paths-ignore。ユーザーの判断)。セキュリティと check は毎回動かす ([議事録 63](./minutes/63-skip-ci-for-docs.md))
 - [x] #240 app.forza7.jp に載せる redocean のページの元は app.forza7.jp の content/redocean/ (ユーザー 2026-12-11)。docs/policy/README.md に直し方を書いた
+- [x] #243 投稿用リンク `/intent/compose?at-uri=at://…` で、その投稿を引用した投稿画面を開く (公式アプリ PR #12399 に合わせる。読めない・引用が禁止・ブロック・通信の失敗のときは引用を外して理由を知らせる。設定は既存の「外部サイトから開くリンク」) ([議事録 64](./minutes/64-weekly-requests-intent-quote.md))
 
 ## 作業中
 
@@ -222,17 +223,18 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #110 リストの書き出し / 読み込み
   - 要望: #3085 (👍 6)
 - [ ] #111 自分がいいねした投稿の検索
-  - 要望: #7971 (👍 6)
+  - 要望: #7971 (👍 6)、#12544 (👍 0。画像・動画・返信・引用での絞り込みも。議事録 64)
   - 制約: サーバ側に検索がないため、全件を取得して端末で絞り込む (件数が多いと重い)
 - [ ] #112 投稿を画像としてコピー
-  - 要望: #11047 (👍 6)
+  - 要望: #11047 (👍 6)。公式アプリが「投稿を画像として共有」を実装した (social-app PR #12493、2026-12-02。議事録 64)
   - 制約: cdn.bsky.app の画像を canvas に描くための CORS の許可は未確認
 - [ ] #115 要検討: ラベラーの購読上限 (20) の引き上げ (#5618: 64) — 上限がクライアント側か AppView 側かの確認が先
 - [ ] #116 要検討: ブックマークのフォルダ (#1527: 11) — app.bsky.bookmark にフォルダがないため、端末だけの保存になる
 - [ ] #117 要検討: おすすめに載らないよう申告 (app.bsky.actor.contentVisibilityDeclaration) — AppView が反映するか未確認
-- [ ] #118 要検討: 自分の投稿の閲覧数の表示 / 非表示 (#12479: 4) — lexicon の postView に viewCount があるが SDK 0.32.9 は未対応。公式アプリが v1.138 でベータ提供を始めた (自分の投稿のみ。GIGAZINE 2026-11-20。議事録 28)
+- [ ] #118 要検討: 自分の投稿の閲覧数の表示 / 非表示 (#12479: 4) — SDK 0.32.11 の app.bsky.feed.defs#postView にも viewCount はない (2026-12-05 に確認。議事録 64)。公式の lexicon に入るまで待つ。公式アプリが v1.138 でベータ提供を始めた (自分の投稿のみ。GIGAZINE 2026-11-20。議事録 28)
 - [ ] #119 要検討: プロフィールのリンクを開く前に行き先を示す (#12155: 5) — redocean は URL をそのまま表示しているため必要か検討
 - [ ] #120 再検討: 投稿の編集 (#59) — app.bsky.feed.getPostVersions と postView の editedAt が lexicon に加わった。AppView が編集を反映する可能性
+  - 2026-12-12 追記: @atproto/api 0.33.0 (2026-12-03) で getPostVersions と postView・viewRecord の editedAt が SDK に入った (redocean は 0.32.11 で未対応)。他人の投稿の「編集済み」と履歴の表示は、SDK を 0.33 に上げれば作れる。編集の条件 (5 分以内・1 回など) は非公式の記事だけで未確認 ([議事録 65](./minutes/65-weekly-requests.md))
 
 2026-11-28 の週次の要望調査から (議事録 28)。
 - 公式アプリの新機能 (GIGAZINE の記事) と、2026-10 以降に立った social-app の issue から。他クライアントの状況は未確認 (触っていない)。
@@ -339,7 +341,60 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #210 要検討: チャットの利用状況の表示と、チャットのデータの書き出し・削除。出典: 公式の lexicon (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: chat.bsky.actor.getStatus・exportAccountData・deleteAccount。削除は戻せないので確認の画面が要る
 - [ ] #213 設定の保存がタブ間で同期しない: 2 つのタブで同時に変えると、あとから保存したタブの内容だけが残る (いじわるテストで、ドメインのミュートを 2 つのタブで足すと片方が消えた)。storage イベントで取り込むなどを検討 ([議事録 45](./minutes/45-s-tier.md))
+- [ ] #248 引用・返信の投稿画面で、投稿するアカウントを、作者にブロックされている (またはブロックしている) アカウントに替えても警告が出ず、送信できてしまう (引用が禁止の場合は警告が出る)。`targetProblem` (src/lib/multiAccount.ts) がブロックを見ていない。#243 のいじわるテストで見つけた。前からある挙動 ([議事録 64](./minutes/64-weekly-requests-intent-quote.md))
 - [-] #204 見送り: ほかのクライアントにあるが、サーバーが要る・公開 API ではできない・Bluesky の範囲外のもの。投票、非公開リスト・クラウドブックマーク、サーバーでの AI の ALT、テーマストア・フィードビルダー (SkyFeed・TOKIMEKI)、株価の表示、Lightning の Zap、複数 SNS の統合 (Openvibe)、RSS の購読、Blacksky の限定公開投稿、Flashes の独自機能 (ストーリーズ・場所・ポートフォリオ)、他人のいいね一覧 (API が本人だけ)、自分をブロックした人 (逆引きできない)、音楽リンクの変換、投稿日時の任意指定 (並び順を乱す)、投稿の編集 (#59・#120) ([議事録 44](./minutes/44-other-clients.md))
+
+2026-12-05 の週次の要望調査から ([議事録 64](./minutes/64-weekly-requests-intent-quote.md))。
+- 2026-11-20 以降の social-app の issue (👍 は最大 4) と、同じ期間にマージされた公式アプリの PR から。他クライアントは未確認 (触っていない)。
+
+- [ ] #241 投稿を DM で送る (投稿のメニューから会話を選び、投稿を埋め込んだメッセージを送る。グループも名前で探す)
+  - 要望: 公式アプリ PR #12469 (2026-12-02。「Send post to…」でグループを名前で探す)
+  - 他クライアント: 公式あり。ほかは未確認
+  - 実装メモ: chat.bsky.convo.sendMessage の message.embed に app.bsky.embed.record (0.32.11 で確認)。送り先は listConvos から選び、名前の絞り込みは端末で。`buildMessageInput` (src/lib/chat.ts) に embed を足す。設定の項目が要る
+- [ ] #242 要検討: モデレーションの受信箱 (自分の通報の結果・アカウントへの措置・異議申し立て・アカウントの状態)
+  - 要望: 公式ブログ (2026-10-30 ベータ) https://bsky.social/about/blog/10-30-2026-moderation-inbox 、その後も公式アプリで拡充 (PR #12472・#12267・#12595・#12597)
+  - 他クライアント: 公式あり (ベータ)。ほかは未確認
+  - 実装メモ: tools.ozone.inbox.* (listReports・getActionedSubject・appealActionedSubject・getAccountStatus ほか。0.32.11 で確認)。PDS の代理 (atproto-proxy) で Bluesky のモデレーションサービスへ送る形とみられる
+  - 制約: OAuth の権限 (transition:generic) で呼べるか、PDS が代理を許すかは、本物のサーバーでしか確かめられない。ベータのため仕様が変わりうる。0.33.1 で appealedAction・resolutionAction が加わった (議事録 65)
+- [ ] #244 要検討: 新しい投稿検索 API (app.bsky.feed.searchPostsV2) で、除外条件 (作者・メンション・ドメイン・タグ・言語)・全期間・フォロー中の人だけ・件数の目安を使う
+  - 要望: lexicon のみ (0.32.11 で確認。利用者の要望は見つけていない)。#47 の詳細検索を広げる
+  - 制約: AppView に載っているか未確認 (認証なしでは 403)。ログインして確かめてから
+- [ ] #245 要検討: Atmosphere のアプリの一覧 (おすすめアプリのカード)
+  - 要望: 公式アプリ PR #12503・#12596 (2026-12-02〜03)。API は app.bsky.unspecced.getAtmosphereApps
+  - 制約: 認証なしでは「Atmosphere Explore is not enabled」が返る。unspecced で変わりやすい。#182 とは別物 (アプリの紹介)。0.33.3 で category: 'featured' が加わり、getAtmosphereTimeline は消えた (議事録 65)
+
+- [ ] #246 引用した投稿に、スレッドの何番目か (n/m) を出す
+  - 要望: lexicon のみ (app.bsky.embed.record#viewRecord の opThreadPostIndex / opThreadPostCount。0.32.11 で確認)
+  - 他クライアント: 未確認
+  - 制約: AppView が値を入れて返すかは未確認。#195 (連番) と合わせる
+
+2026-12-12 の週次の要望調査から ([議事録 65](./minutes/65-weekly-requests.md))。
+- 2026-12-04 以降の social-app の issue (7 件、👍 は 0) と、記事・公式の投稿・@atproto/api の変更履歴から。他クライアントは未確認 (触っていない)。
+
+- [ ] #249 ハッシュタグのメニューに「このタグで投稿」「タグをコピー」を足す (投稿画面を、本文に #タグ を入れた状態で開く)
+  - 要望: social-app #12635 (2026-12、公式で対応済み)。公式アプリ v1.139.1 で、ハッシュタグの長押しからそのタグで投稿できるようになった (GIGAZINE 2026-12-11 https://gigazine.net/news/20261211-bluesky-as-image/ 。日本の担当者が「ユーザーの要望で入れた」)
+  - 他クライアント: 公式あり。ほかは未確認
+  - 実装メモ: 今はタグを押すと検索へ移るだけ (RichTextView.vue・PostItem.vue)。投稿画面へ本文を渡す仕組みは #243 の intent と同じものを使える。端末だけで作れる
+- [ ] #250 投稿を他のアプリで共有する (OS の共有シート)
+  - 要望: 公式アカウントの投稿 (2026-11-19) https://bsky.app/profile/bsky.app/post/3n2opitysuc2j (モバイルで矢印から他のアプリへ直接送る)
+  - 他クライアント: 公式あり。ほかは未確認
+  - 実装メモ: ブラウザは navigator.share、使えなければ今のリンクのコピー (#72) にする。#112 (画像としてコピー) とメニューをそろえる
+  - 制約: Android の WebView で navigator.share が使えない場合は @capacitor/share の追加が要る (未確認)
+- [ ] #251 保留 (ユーザーの判断 2026-12-12。週次の作業では選ばない): 記事リンクカードに、推薦の数・推薦したフォロー中の人・出版物の購読者数を出す (#113 を広げる)
+  - 要望: lexicon のみ (app.bsky.embed.external#viewArticle の likeCount・viewer.knownLikers・knownLikerCount、出版物の subscriptionCount・knownSubscriberCount。@atproto/api 0.32.7 で追加、0.32.11 で確認)。利用者の要望は見つけていない
+  - 他クライアント: deck.blue が standard.site のプレビューに対応 (告知による。数を出すかは未確認)
+  - 制約: AppView が値を入れて返すかは未確認。記事を推薦する操作 (site.standard.graph.recommend) は SDK にないので含めない
+- [ ] #252 要検討: プロフィールのリンクのラベル (自分のリンクに自己ラベルを付ける・ラベルの付いたリンクを開く前に注意を出す)
+  - 要望: lexicon のみ (app.bsky.actor.link の labels・profileLinkView.labels。0.33.3 で確認)
+  - 制約: SDK を 0.33 に上げるのが先。AppView が付けるラベルの種類は未確認。#93・#119 と合わせる
+- [ ] #253 複数アカウントのタイムラインをまとめて見る (ログインしている各アカウントのフォロー中を時刻順にまぜる)
+  - 要望: Skyscraper 1.8.3 の版の履歴「Unified timeline across accounts」(App Store https://apps.apple.com/us/app/skyscraper-for-bluesky/id6754198379 。2026-11-15 の写しで確認)
+  - 他クライアント: Skyscraper (ストアの説明による)
+  - 実装メモ: 各アカウントの getTimeline を取り、indexedAt でまぜる。同じ投稿は 1 つにまとめ、どのアカウントで見えたかを出す。#103 (通知をまとめて見る) の作りに合わせる
+  - 制約: アカウントの数だけ通信が増える。続きの読み込み (cursor) がアカウントごとになる
+- [ ] #254 要検討: 複数のアカウントで同時に投稿する
+  - 要望: Skyscraper 1.8.3「Cross-Post to several accounts at once」(同上)
+  - 制約: 途中で一部だけ失敗したときの扱い (#127 と同じ考え方)。同じ内容を複数のアカウントで出すとスパムに見えるおそれ (Bluesky のコミュニティガイドライン)。#106 を広げる形
 
 ## 見送り (サーバ・プロトコル側の対応待ち)
 
@@ -362,4 +417,5 @@ Bluesky 側に仕組みができたら着手する (議事録 17。括弧内は 
 - [-] #122 独自ドメインへのハンドル転送 (#5904: 99)・音声の投稿 (#5869: 46)・リスト / フィードの RSS (#6192: 20 ほか)・トレンドの地域切り替え (#7942: 22)・60fps の動画 (#8356: 22)・rel="me" の相互確認 (#6918: 14)・自分宛ての DM (#4414: 10) — サーバ・プロトコル側の対応が必要 (議事録 26)
 - [-] #133 フォロー解除した人をおすすめに出さない (#12335: 0)・「興味」の否定 (#12169: 0)・スレッドの購読 (#12342: 0) — おすすめや通知はサーバ側の処理のため (議事録 28)
 - [-] #62 ネタバレ / CW 付きの本文 (#5840: 52) — 独自の記法では他のクライアントで隠れない。公式の仕組み待ち
+- [-] #247 複数の投稿を引用する (#12550: 0) — app.bsky.embed.record は 1 件しか持てない。lexicon の変更待ち (議事録 64)
 

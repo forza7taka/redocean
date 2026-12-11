@@ -1333,6 +1333,12 @@ const de: Messages = {
     intentInvalid: 'Das Handle in diesem Link ist ungültig',
     intentNotFound: 'Account nicht gefunden',
     intentDisabled: 'Links von anderen Websites sind in den Einstellungen deaktiviert',
+    intentQuoteLoading: 'Der zu zitierende Beitrag wird geprüft',
+    intentQuoteNotFound: 'Der zu zitierende Beitrag wurde nicht gefunden, daher wurde das Zitat entfernt',
+    intentQuoteDisabled: 'Der Autor erlaubt keine Zitate, daher wurde das Zitat entfernt',
+    intentQuoteBlocked: 'Das Zitat wurde entfernt, weil du den Autor blockierst oder von ihm blockiert wirst',
+    intentQuoteFailed:
+      'Der zu zitierende Beitrag konnte nicht geladen werden, daher wurde das Zitat entfernt. Öffne den Link später erneut',
     viewProfile: 'Profil ansehen',
     toHome: 'Zur Startseite',
   },
