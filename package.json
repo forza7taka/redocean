@@ -30,7 +30,7 @@
     "@capacitor/app": "8.1.2",
     "@capacitor/browser": "8.0.5",
     "@capacitor/core": "9.0.0",
-    "@capacitor/local-notifications": "8.3.1",
+    "@capacitor/local-notifications": "9.0.0",
     "@digital-go-jp/design-tokens": "^2.1.0",
     "@fontsource-variable/noto-sans-jp": "^5.3.1",
     "@mdi/font": "^7.4.47",
