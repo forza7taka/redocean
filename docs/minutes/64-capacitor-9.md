@@ -30,3 +30,11 @@
 
 - 手元で `build:android`・Robolectric のテスト・リリース用の APK と AAB のビルドが通った。APK は minSdk 26・targetSdk 37、パッケージ名 jp.forza7.app.redocean。
 - 実機 (edge-to-edge の表示・OAuth の戻り・通知・ブラウザの起動) では確かめていない。
+
+## セキュリティレビュー (reviewer)
+
+- 高はなし。gradle-wrapper.jar と配布物の SHA-256 は公式の値と一致。マニフェスト (exported・バックアップ・独自スキーム)・WebView の設定は変わっていない。CI の成果物のパスも AGP 9 と合っている。
+- 中 (直した): Dependabot が Capacitor をパッケージごとの PR に分けるので、同じ事故がまた起きうる。`@capacitor/*` を 1 本の PR にまとめ、メジャー更新は Dependabot に出させず手で行う (cap migrate が要るため)。
+- 低 (直した): targetSdk を明示した (書かないと compileSdk を上げるだけで黙って上がる)。cli 9 は自分で tar ^8.0.2 を求めるので、tar の固定 (overrides) を消した。
+- 低 (残した): edge-to-edge の見た目 (上下の帯の色・キーボード・横向きの切り欠き) は実機で確かめる。Robolectric に edge-to-edge のテストはない。
+- 手元の Windows では `npm run audit` (scripts/audit-check.mjs) が npm を起動できずに落ちる (CI の Linux では動く)。`npm audit` を直接実行し、high は除外済みの zod だけであることを確かめた。

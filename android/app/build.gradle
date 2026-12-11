@@ -24,6 +24,8 @@ android {
         // OAuth の戻り先のスキーム (org.forza7.redocean:/callback) とレコードの名前 (org.forza7.redocean.*) は別で、変えない
         applicationId "jp.forza7.app.redocean"
         minSdkVersion rootProject.ext.minSdkVersion
+        // targetSdk は明示する (書かないと AGP 9 は compileSdk に合わせ、compileSdk を上げるだけで黙って上がる。#241)
+        targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode
         versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
