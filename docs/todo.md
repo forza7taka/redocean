@@ -166,6 +166,7 @@
   - 済んだので、毎回の報告で知らせる決まり (CLAUDE.md) は消した ([議事録 61](./minutes/61-stop-provisional-key.md))
 - [x] #214 gitleaks の指摘: 2023 年のコミット (1bac889) に翻訳用の Google Cloud API キーが残っていた。`.gitleaksignore` で除外した。キーの削除はユーザーが Google Cloud のコンソールで済ませた (2026-12-10) ([議事録 47](./minutes/47-gitleaks-old-key.md))
 - [x] #239 文書 (docs/・*.md) だけの変更では、Android のビルドとサイトのデプロイを動かさない (paths-ignore。ユーザーの判断)。セキュリティと check は毎回動かす ([議事録 63](./minutes/63-skip-ci-for-docs.md))
+- [x] #240 app.forza7.jp に載せる redocean のページの元は app.forza7.jp の content/redocean/ (ユーザー 2026-12-11)。docs/policy/README.md に直し方を書いた
 
 ## 作業中
 
