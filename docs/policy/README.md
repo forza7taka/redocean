@@ -5,6 +5,7 @@
 | ページ | 元 | 公開先 |
 |---|---|---|
 | Android アプリ版のトップ・プライバシーポリシー・利用規約 (ja / en) | `content/redocean/android/` | https://app.forza7.jp/redocean/android/ |
+| 児童の性的虐待と搾取 (CSAE) に対する基準 (ja / en。Google Play の児童の安全の基準。#255) | `content/redocean/android/child-safety.*.html` | https://app.forza7.jp/redocean/android/child-safety |
 | ブラウザ版のプライバシーポリシー・利用規約 (ja / en) | `content/redocean/web/` | https://app.forza7.jp/redocean/web/ |
 | アプリ名・アイコン・色・ナビ | `content/redocean/app.json` | (各ページの共通部分) |
 
