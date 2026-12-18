@@ -283,6 +283,12 @@ const fr: Messages = {
     remove: 'Retirer',
     types: { timeline: 'Fil d’actu', feed: 'Fil personnalisé', list: 'Liste' },
   },
+  hashtag: {
+    search: 'Rechercher les posts avec ce hashtag',
+    post: 'Publier avec ce hashtag',
+    copy: 'Copier le hashtag',
+    menu: 'Menu pour {tag}',
+  },
   post: {
     actions: 'Actions du post',
     reply: 'Répondre',
@@ -676,6 +682,8 @@ const fr: Messages = {
       actAsOtherAccount: 'Aimer ou republier avec vos autres comptes connectés depuis le menu du message (ne change pas le compte affiché)',
       allAccountNotifications:
         'Voir ensemble les notifications de tous les comptes connectés (« Tous les comptes » sur l’écran des notifications, avec les non lues par compte)',
+      hashtagMenu:
+        'Menu à la sélection d’un hashtag dans un post (rechercher les posts avec ce hashtag, publier avec ce hashtag, copier le hashtag)',
       spaceSync:
         'Enregistrer aussi les paramètres synchronisés dans un lieu visible par vous seul (un espace). Ils restent aussi enregistrés publiquement',
       spaceDeviceSync:

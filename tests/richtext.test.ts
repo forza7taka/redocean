@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import RichTextView from '@/components/post/RichTextView.vue'
@@ -10,6 +10,11 @@ function facet(text: string, part: string, feature: { $type: string; uri: string
   const start = encoder.encode(text.slice(0, text.indexOf(part))).length
   return { index: { byteStart: start, byteEnd: start + encoder.encode(part).length }, features: [feature] }
 }
+
+// ハッシュタグのメニュー (#249) は Vuetify の部品を使うため、差し替える
+vi.mock('@/components/post/HashtagMenu.vue', () => ({
+  default: { props: ['tag', 'text'], template: '<button class="hashtag-menu" :data-tag="tag">{{ text }}</button>' },
+}))
 
 const RouterLinkStub = { props: ['to'], template: '<a class="router-link"><slot /></a>' }
 
@@ -51,5 +56,26 @@ describe('RichTextView', () => {
     const plain = mount(RichTextView, opts)
     expect(plain.find('pre').exists()).toBe(false)
     expect(plain.text()).toBe(text)
+  })
+  it('ハッシュタグはメニューを出す。設定がオフ・正しくないタグは、これまでどおり検索へのリンク (#249)', () => {
+    const text = '今日の #ブルスコ と #a\u202eb と #cute'
+    const tagFacet = (part: string, tag: string): AppBskyRichtextFacet.Main => {
+      const f = facet(text, part, { $type: 'app.bsky.richtext.facet#tag', uri: '' })
+      return { ...f, features: [{ $type: 'app.bsky.richtext.facet#tag', tag }] }
+    }
+    // 見えている文字 (#cute) と違うタグ (scam) の facet はメニューにしない
+    const facets = [tagFacet('#ブルスコ', 'ブルスコ'), tagFacet('#a\u202eb', 'a\u202eb'), tagFacet('#cute', 'scam')]
+    const global = { stubs: { RouterLink: RouterLinkStub } }
+    const on = mount(RichTextView, { props: { text, facets }, global })
+    const menus = on.findAll('.hashtag-menu')
+    expect(menus).toHaveLength(1)
+    expect(menus[0].attributes('data-tag')).toBe('ブルスコ')
+    expect(on.findAll('.router-link')).toHaveLength(2)
+    expect(on.text()).toBe(text)
+
+    useSettingsStore().features.hashtagMenu = false
+    const off = mount(RichTextView, { props: { text, facets }, global })
+    expect(off.findAll('.hashtag-menu')).toHaveLength(0)
+    expect(off.findAll('.router-link')).toHaveLength(3)
   })
 })
