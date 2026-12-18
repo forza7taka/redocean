@@ -170,6 +170,7 @@
 - [x] #241 Capacitor を 9 にそろえる (Dependabot で一部だけ 9 になり main の CI が止まった)。AGP 9・Gradle 9・minSdk 26・SDK 37・Node 24。R8 はオフのまま ([議事録 64](./minutes/64-capacitor-9.md))
 - [x] #243 投稿用リンク `/intent/compose?at-uri=at://…` で、その投稿を引用した投稿画面を開く (公式アプリ PR #12399 に合わせる。読めない・引用が禁止・ブロック・通信の失敗のときは引用を外して理由を知らせる。設定は既存の「外部サイトから開くリンク」) ([議事録 64](./minutes/64-weekly-requests-intent-quote.md))
 - [x] #255 Google Play の「児童の性的虐待と搾取 (CSAE) に対する基準」のページを app.forza7.jp に出す (https://app.forza7.jp/redocean/android/child-safety 。元は app.forza7.jp の content/redocean/android/child-safety.*.html) ([議事録 66](./minutes/66-csae-standards.md))
+- [x] #249 本文のハッシュタグのメニュー (このタグの投稿を検索・このタグで投稿・タグをコピー)。公式アプリ v1.139.1 (social-app #12635) に合わせる。見えている文字と facet のタグが違うもの・公式 SDK がタグと見なさない形は、これまでどおり検索へのリンク。「このタグで投稿」のタグは履歴の state で渡し、外部のリンクからは入らない。設定「ハッシュタグのメニュー」でオフにできる ([議事録 67](./minutes/67-weekly-requests-hashtag-menu.md))
 
 ## 作業中
 
@@ -234,9 +235,11 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #116 要検討: ブックマークのフォルダ (#1527: 11) — app.bsky.bookmark にフォルダがないため、端末だけの保存になる
 - [ ] #117 要検討: おすすめに載らないよう申告 (app.bsky.actor.contentVisibilityDeclaration) — AppView が反映するか未確認
 - [ ] #118 要検討: 自分の投稿の閲覧数の表示 / 非表示 (#12479: 4) — SDK 0.32.11 の app.bsky.feed.defs#postView にも viewCount はない (2026-12-05 に確認。議事録 64)。公式の lexicon に入るまで待つ。公式アプリが v1.138 でベータ提供を始めた (自分の投稿のみ。GIGAZINE 2026-11-20。議事録 28)
+  - 2026-12-19 追記: @atproto/api 0.34.2 (2026-12-17) にもまだ viewCount はない。公式アプリは閲覧数の説明 (ヒント) を足した (social-app PR #12741) ([議事録 67](./minutes/67-weekly-requests-hashtag-menu.md))
 - [ ] #119 要検討: プロフィールのリンクを開く前に行き先を示す (#12155: 5) — redocean は URL をそのまま表示しているため必要か検討
 - [ ] #120 再検討: 投稿の編集 (#59) — app.bsky.feed.getPostVersions と postView の editedAt が lexicon に加わった。AppView が編集を反映する可能性
   - 2026-12-12 追記: @atproto/api 0.33.0 (2026-12-03) で getPostVersions と postView・viewRecord の editedAt が SDK に入った (redocean は 0.32.11 で未対応)。他人の投稿の「編集済み」と履歴の表示は、SDK を 0.33 に上げれば作れる。編集の条件 (5 分以内・1 回など) は非公式の記事だけで未確認 ([議事録 65](./minutes/65-weekly-requests.md))
+  - 2026-12-19 追記: 公式が 2026-12-15 に編集をベータ公開した (設定の「ベータ機能」で選んだ人だけ。投稿から 5 分以内・本文だけ・履歴は公開。Android Headlines 2026-12-16 https://www.androidheadlines.com/2026/12/bluesky-edit-button-beta-rules.html )。公式アプリは編集の機能の出し分け (gate) を外す変更 (PR #12759。題名から)・編集後の版を返信先に出す (PR #12719) を入れた。AppView が「正しい編集」と認める条件は lexicon に書かれておらず (getPostVersions の説明は「AppView が受け入れた版だけ」)、記事だけでは決められないので、書き込み (編集する側) は引き続き要検討。表示する側は #256 に分けた ([議事録 67](./minutes/67-weekly-requests-hashtag-menu.md))
 
 2026-11-28 の週次の要望調査から (議事録 28)。
 - 公式アプリの新機能 (GIGAZINE の記事) と、2026-10 以降に立った social-app の issue から。他クライアントの状況は未確認 (触っていない)。
@@ -373,10 +376,6 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 2026-12-12 の週次の要望調査から ([議事録 65](./minutes/65-weekly-requests.md))。
 - 2026-12-04 以降の social-app の issue (7 件、👍 は 0) と、記事・公式の投稿・@atproto/api の変更履歴から。他クライアントは未確認 (触っていない)。
 
-- [ ] #249 ハッシュタグのメニューに「このタグで投稿」「タグをコピー」を足す (投稿画面を、本文に #タグ を入れた状態で開く)
-  - 要望: social-app #12635 (2026-12、公式で対応済み)。公式アプリ v1.139.1 で、ハッシュタグの長押しからそのタグで投稿できるようになった (GIGAZINE 2026-12-11 https://gigazine.net/news/20261211-bluesky-as-image/ 。日本の担当者が「ユーザーの要望で入れた」)
-  - 他クライアント: 公式あり。ほかは未確認
-  - 実装メモ: 今はタグを押すと検索へ移るだけ (RichTextView.vue・PostItem.vue)。投稿画面へ本文を渡す仕組みは #243 の intent と同じものを使える。端末だけで作れる
 - [ ] #250 投稿を他のアプリで共有する (OS の共有シート)
   - 要望: 公式アカウントの投稿 (2026-11-19) https://bsky.app/profile/bsky.app/post/3n2opitysuc2j (モバイルで矢印から他のアプリへ直接送る)
   - 他クライアント: 公式あり。ほかは未確認
@@ -398,6 +397,20 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 要望: Skyscraper 1.8.3「Cross-Post to several accounts at once」(同上)
   - 制約: 途中で一部だけ失敗したときの扱い (#127 と同じ考え方)。同じ内容を複数のアカウントで出すとスパムに見えるおそれ (Bluesky のコミュニティガイドライン)。#106 を広げる形
 
+2026-12-19 の週次の要望調査から ([議事録 67](./minutes/67-weekly-requests-hashtag-menu.md))。
+- 2026-12-11 以降の social-app の issue (6 件、👍 は 0) とマージ済みの PR (46 件)、記事、@atproto/api の変更履歴 (0.33.3 → 0.34.2) から。他クライアントは未確認 (触っていない)。
+
+- [ ] #256 投稿の「編集済み」の表示と、編集の履歴を見る (#120 から分離。表示する側だけ)
+  - 要望: 公式が 2026-12-15 に編集をベータ公開 (Android Headlines 2026-12-16 https://www.androidheadlines.com/2026/12/bluesky-edit-button-beta-rules.html)。公式アプリ PR #12719 (返信先に編集後の版を出す)・#12688 (モデレーションの受信箱に編集を出す)
+  - 他クライアント: 公式あり。ほかは未確認
+  - 実装メモ: postView・viewRecord の editedAt があれば「編集済み」を出し、押すと app.bsky.feed.getPostVersions で版の一覧 (新しい順。各版の本文と日時) を出す。設定の項目が要る
+  - 制約: SDK を 0.33 以上に上げるのが先 (Dependabot PR #172 に 0.33.3 が入っている。0.34.0 は fetchHandler の型が変わる破壊的変更あり。redocean の src は fetchHandler を使っていない)。モック PDS は公開 AppView の中継なので、編集された投稿があれば確かめられる
+- [ ] #257 書きかけの投稿があるとき、投稿画面を離れる前に確かめる (タブを閉じる・再読み込み・画面の移動)
+  - 要望: social-app #12675 (2026-12-12、👍 0。Web で書きかけのままタブを閉じると消える)
+  - 他クライアント: 未確認
+  - 実装メモ: ComposeView.vue に onBeforeRouteLeave と beforeunload。本文・画像・動画・スレッドの続きのどれかがあり、送信していないときだけ。下書きに保存した直後・送信後は出さない。設定の項目が要る
+  - 制約: beforeunload の文言はブラウザが決める (変えられない)。Android アプリ版の戻るボタンでの扱いは確かめが要る
+
 ## 見送り (サーバ・プロトコル側の対応待ち)
 
 - [-] #99 ダークモード・アクセント色の変更 (#5181: 21) — ユーザーの判断でやらない (2026-11-28)
@@ -415,6 +428,7 @@ Bluesky 側に仕組みができたら着手する (議事録 17。括弧内は 
 - [-] #58 鍵アカウント・フォロー承認制 (#1155: 85、#6791: 16) — 投稿が公開リポジトリに置かれるため、プロトコルに仕組みがない
 - [-] #59 投稿の編集・投稿後の ALT 追加 (#673: 106、#659: 44) — レコードは書き換えられるが AppView が反映しない
 - [-] #60 コミュニティノート・投票 (#5783: 53、#1098: 29) — 公式の lexicon と集計の仕組みがない
+  - 2026-12-19 追記: 公式アプリに投票を付ける変更が入り始めた (social-app PR #12651・#12717・#12737・#12691・#12657。2026-12-11〜18)。@atproto/api 0.34.2 には投票の lexicon がまだないので、SDK に入るまで待つ ([議事録 67](./minutes/67-weekly-requests-hashtag-menu.md))
 - [-] #61 DM のエンドツーエンド暗号化・DM での画像送信 (#6601: 24、#5276) — チャット API が未対応
 - [-] #122 独自ドメインへのハンドル転送 (#5904: 99)・音声の投稿 (#5869: 46)・リスト / フィードの RSS (#6192: 20 ほか)・トレンドの地域切り替え (#7942: 22)・60fps の動画 (#8356: 22)・rel="me" の相互確認 (#6918: 14)・自分宛ての DM (#4414: 10) — サーバ・プロトコル側の対応が必要 (議事録 26)
 - [-] #133 フォロー解除した人をおすすめに出さない (#12335: 0)・「興味」の否定 (#12169: 0)・スレッドの購読 (#12342: 0) — おすすめや通知はサーバ側の処理のため (議事録 28)

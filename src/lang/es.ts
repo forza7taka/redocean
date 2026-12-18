@@ -283,6 +283,12 @@ const es: Messages = {
     remove: 'Quitar',
     types: { timeline: 'Cronología', feed: 'Feed personalizado', list: 'Lista' },
   },
+  hashtag: {
+    search: 'Buscar publicaciones con esta etiqueta',
+    post: 'Publicar con esta etiqueta',
+    copy: 'Copiar etiqueta',
+    menu: 'Menú de {tag}',
+  },
   post: {
     actions: 'Acciones de la publicación',
     reply: 'Responder',
@@ -679,6 +685,8 @@ const es: Messages = {
         'Dar me gusta o republicar con tus otras cuentas con sesión iniciada desde el menú de la publicación (no cambia la cuenta que estás viendo)',
       allAccountNotifications:
         'Ver juntas las notificaciones de todas las cuentas con sesión iniciada ("Todas las cuentas" en la pantalla de notificaciones, con los no leídos de cada cuenta)',
+      hashtagMenu:
+        'Menú al seleccionar una etiqueta en una publicación (buscar publicaciones con esta etiqueta, publicar con esta etiqueta, copiar la etiqueta)',
       spaceSync:
         'Guardar también los ajustes sincronizados en un lugar que solo tú puedes ver (un espacio). Se siguen guardando también en público',
       spaceDeviceSync:

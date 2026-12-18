@@ -284,6 +284,12 @@ const de: Messages = {
     remove: 'Entfernen',
     types: { timeline: 'Timeline', feed: 'Eigener Feed', list: 'Liste' },
   },
+  hashtag: {
+    search: 'Beiträge mit diesem Hashtag suchen',
+    post: 'Mit diesem Hashtag posten',
+    copy: 'Hashtag kopieren',
+    menu: 'Menü für {tag}',
+  },
   post: {
     actions: 'Beitragsaktionen',
     reply: 'Antworten',
@@ -675,6 +681,8 @@ const de: Messages = {
         'Über das Beitragsmenü mit deinen anderen angemeldeten Konten liken oder reposten (das angezeigte Konto wird nicht gewechselt)',
       allAccountNotifications:
         'Mitteilungen aller angemeldeten Konten gemeinsam ansehen („Alle Konten“ im Mitteilungsbildschirm, mit ungelesenen Mitteilungen je Konto)',
+      hashtagMenu:
+        'Menü beim Auswählen eines Hashtags in einem Beitrag (Beiträge mit diesem Hashtag suchen, mit diesem Hashtag posten, Hashtag kopieren)',
       spaceSync:
         'Synchronisierte Einstellungen zusätzlich an einem nur für dich sichtbaren Ort (Space) speichern. Sie werden weiterhin auch öffentlich gespeichert',
       spaceDeviceSync:

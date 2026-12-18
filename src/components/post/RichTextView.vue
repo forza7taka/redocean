@@ -3,6 +3,7 @@
     <template v-for="(seg, i) in segments" :key="i">
       <a v-if="seg.kind === 'link'" :href="seg.href" target="_blank" rel="noopener noreferrer nofollow ugc">{{ seg.text }}</a>
       <router-link v-else-if="seg.kind === 'mention'" :to="profileRoute(seg.did)">{{ seg.text }}</router-link>
+      <HashtagMenu v-else-if="seg.kind === 'tag' && seg.menuTag" :tag="seg.menuTag" :text="seg.text" />
       <router-link v-else-if="seg.kind === 'tag'" :to="{ name: 'search', query: { q: `#${seg.tag}` } }">{{ seg.text }}</router-link>
       <code v-else-if="seg.kind === 'inline'" class="rich-text__code">{{ seg.text }}</code>
       <CodeBlock v-else-if="seg.kind === 'block'" :code="seg.code" :lang="seg.lang" />
@@ -16,15 +17,18 @@ import { computed } from 'vue'
 import { RichText } from '@atproto/api'
 import type { AppBskyRichtextFacet } from '@atproto/api'
 import CodeBlock from './CodeBlock.vue'
+import HashtagMenu from './HashtagMenu.vue'
 import { profileRoute, safeHttpUrl } from '@/lib/uri'
 import { mayContainCode, splitCode } from '@/lib/codeBlocks'
+import { menuTagOf } from '@/lib/hashtag'
 import { useSettingsStore } from '@/stores/settings'
 
 type Segment =
   | { kind: 'text'; text: string }
   | { kind: 'link'; text: string; href: string }
   | { kind: 'mention'; text: string; did: string }
-  | { kind: 'tag'; text: string; tag: string }
+  /** menuTag: ハッシュタグのメニューを出すときの、確かめたタグ (#249)。出さないときは null */
+  | { kind: 'tag'; text: string; tag: string; menuTag: string | null }
   | { kind: 'inline'; text: string }
   | { kind: 'block'; code: string; lang: string }
 
@@ -39,6 +43,8 @@ const settings = useSettingsStore()
 const facetSegments = computed<Segment[]>(() => {
   const rt = new RichText({ text: props.text ?? '', facets: props.facets })
   const out: Segment[] = []
+  // ハッシュタグのメニュー (#249)。オフのときは、これまでどおりタグの検索へ移るだけ
+  const tagMenuOn = settings.features.hashtagMenu
   for (const seg of rt.segments()) {
     const href = seg.link ? safeHttpUrl(seg.link.uri) : null
     if (seg.link && href) {
@@ -46,7 +52,7 @@ const facetSegments = computed<Segment[]>(() => {
     } else if (seg.mention) {
       out.push({ kind: 'mention', text: seg.text, did: seg.mention.did })
     } else if (seg.tag) {
-      out.push({ kind: 'tag', text: seg.text, tag: seg.tag.tag })
+      out.push({ kind: 'tag', text: seg.text, tag: seg.tag.tag, menuTag: tagMenuOn ? menuTagOf(seg.text, seg.tag.tag) : null })
     } else {
       out.push({ kind: 'text', text: seg.text })
     }

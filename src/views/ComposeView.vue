@@ -524,6 +524,7 @@ import { notifyPosted } from '@/lib/feedSignals'
 import { asError, isSignedIn } from '@/types'
 import { useToast } from '@/common/toast'
 import { paramString } from '@/lib/uri'
+import { composeTagText } from '@/lib/hashtag'
 import { composeIntentText } from '@/lib/intent'
 import { recordOf } from '@/lib/post'
 import type { PostRecord } from '@/lib/post'
@@ -548,7 +549,12 @@ const textareaId = useId()
 const mode = route.name === 'reply' ? 'reply' : route.name === 'quote' ? 'quote' : 'post'
 // 外部サイトからのリンク (/intent/compose?text=…) で開いたときは本文を入れておく (送信は利用者が行う)。
 // at-uri があるリンクは引用の投稿画面に移るので、引用でも本文を受け取る (#243)
-const text = ref(mode !== 'reply' && settings.features.intentLinks ? composeIntentText(route.query) : '')
+// ハッシュタグのメニューの「このタグで投稿」では、本文に #タグ を入れておく (#249)。
+// タグは履歴の state で受け取る (アプリの中からだけ。外部のリンクからは入らない)
+const text = ref(
+  (mode === 'post' && settings.features.hashtagMenu ? composeTagText(window.history.state) : '') ||
+    (mode !== 'reply' && settings.features.intentLinks ? composeIntentText(route.query) : ''),
+)
 interface DraftImage {
   file: File
   url: string

@@ -208,6 +208,8 @@ export const useSettingsStore = defineStore('settings', {
       actAsOtherAccount: true,
       /** ログイン中の全アカウントの通知をまとめて見る (通知の画面の「すべてのアカウント」。アカウントごとの未読の数も出す) */
       allAccountNotifications: true,
+      /** 本文のハッシュタグを押したときのメニュー (このタグの投稿を検索・このタグで投稿・タグをコピー)。オフでは検索へ移るだけ (#249) */
+      hashtagMenu: true,
       // ---- スペース (権限付きのデータ。試験的で、使えなくなることがある。#217〜#221) ----
       // どれも既定はオフ。オンにすると、Bluesky の画面でスペースの権限に同意し直す必要がある
       /** 設定の同期を、自分だけのスペースにも保存する (公開のレコードにも保存し続ける。ユーザーの判断。#217) */
@@ -350,6 +352,7 @@ export const FEATURE_GROUPS: { label: string; keys: FeatureKey[] }[] = [
       'threadReader',
       'feedFilter',
       'allAccountNotifications',
+      'hashtagMenu',
     ],
   },
   {

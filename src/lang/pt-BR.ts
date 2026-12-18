@@ -283,6 +283,12 @@ const ptBr: Messages = {
     remove: 'Remover',
     types: { timeline: 'Linha do tempo', feed: 'Feed personalizado', list: 'Lista' },
   },
+  hashtag: {
+    search: 'Buscar posts com esta hashtag',
+    post: 'Postar com esta hashtag',
+    copy: 'Copiar hashtag',
+    menu: 'Menu de {tag}',
+  },
   post: {
     actions: 'Ações do post',
     reply: 'Responder',
@@ -665,6 +671,7 @@ const ptBr: Messages = {
       actAsOtherAccount: 'Curtir ou repostar com suas outras contas conectadas pelo menu do post (não troca a conta que você está vendo)',
       allAccountNotifications:
         'Ver juntas as notificações de todas as contas conectadas ("Todas as contas" na tela de notificações, com não lidas por conta)',
+      hashtagMenu: 'Menu ao selecionar uma hashtag em um post (buscar posts com esta hashtag, postar com esta hashtag, copiar a hashtag)',
       spaceSync:
         'Salvar também as configurações sincronizadas em um lugar que só você vê (um espaço). Elas continuam sendo salvas publicamente também',
       spaceDeviceSync:
