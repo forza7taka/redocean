@@ -1,4 +1,4 @@
-# 週次の要望調査 (2026-12-26)
+# 週次の要望調査 (2026-12-26) と、開発用の依存の脆弱性
 
 - 日付: 2026-12-26
 - 議題番号: 68
@@ -34,9 +34,23 @@
 4. Dependabot PR #174 のマージのあと、#256 「編集済み」の表示
 5. #260 フィードの n/m (軽いが、AppView が値を返すかを先に確かめる)
 
+**開発用の依存の脆弱性 → TODO #263**
+
+- 要望の記録を #173 に積んだあと、CI の npm audit が失敗した。2026-12 に出た domutils の advisory (GHSA-42h4-gpjh-8xhf・GHSA-67qx-9g9r-35qr。high。<=4.0.2) による。main も同じ依存なので、どの PR でも落ちる。
+- domutils は devDependencies の postcss-html@2.0.1 (stylelint が .vue の style を読むため) → htmlparser2@9.1.0 → domutils@3.2.2 からだけ入る。本番のバンドル (dist) には入らない。検査するのは自分たちのソースだけなので、実際の影響は lint が遅くなる程度とみられる。postcss-html の最新も htmlparser2 ^9.1.0 のままで、上げて直す方法はない。
+- 検討
+  - scripts/audit-check.mjs の除外に足す: 修正版があるのに除外するのは決まり (修正版がないものだけ除外) に合わない。
+  - overrides で domutils を上げる: 修正版 4.1.2 がある。範囲を htmlparser2 の下だけに絞れる。→ こちらにした。
+- 決定: package.json の overrides に `"htmlparser2": { "domutils": "^4.1.2" }`。lock は CI と同じ npm 11 で作り直した (手元の npm 10 では関係のない "dev" の印が大量に変わったため)。
+- domutils 4 は domhandler 6 を使い、htmlparser2 9 は domhandler 5 のままで混在する。postcss-html が使うのは htmlparser2 の Parser だけで、domhandler・domutils を通らないので、今は問題ない (レビューで確かめた)。ただし依存を上げたときに style を抜き出せなくなると lint が黙って通るので、わざと違反を入れた .vue を stylelint が見つけることを確かめるテスト (tests/stylelintVue.test.ts) を足した。
+- 外す条件: postcss-html か htmlparser2 (9 系) が domutils 4.1.2 以上を使うようになったら、override を外す。
+- セキュリティのレビュー (reviewer): 高・中の指摘なし。低 2 件 (混在が postcss-html の今の作りに頼っている・外す条件の記録) は、上のテストとこの記録で対応した。新しく入ったパッケージは registry.npmjs.org のもので、integrity が npm の値と一致し、install のスクリプトはない。
+- 事故の記録: 決まりでは重大な脆弱性の指摘は統括マネージャーのリポジトリ (forza7taka/manager) に書くが、この実行は forza7taka/redocean にしか触れないため書けなかった。ユーザーへの報告にだけ書いた。開発用の依存で、本番には入らない。
+
 **確認**
 
-- 文書だけの変更 (docs/todo.md・議事録・索引)。`npm run check` を通してからコミットした。
+- 文書 (docs/todo.md・議事録・索引) と、#263 の依存の変更・テスト。`npm run check` (ユニットテスト 618 件) と `npm run audit` を通してからコミットした。
+- #263 は Node 24 の環境での `npm ci` を手元では試していない (CI で確かめる)。
 - 確かめられなかった範囲
   - social-app の PR #12721 などの本文 (トピックをレコードのどこに書くか) は、取得の上限で読めなかった。eurosky-social-app の PR #379 も同じ。
   - Reddit・5ちゃんねる・Qiita・Zenn・はてな・Bluesky 上の投稿では、12-19 以降の該当が見つからなかった (Bluesky の投稿の検索は認証なしでは使えない)。

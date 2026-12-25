@@ -171,6 +171,7 @@
 - [x] #243 投稿用リンク `/intent/compose?at-uri=at://…` で、その投稿を引用した投稿画面を開く (公式アプリ PR #12399 に合わせる。読めない・引用が禁止・ブロック・通信の失敗のときは引用を外して理由を知らせる。設定は既存の「外部サイトから開くリンク」) ([議事録 64](./minutes/64-weekly-requests-intent-quote.md))
 - [x] #255 Google Play の「児童の性的虐待と搾取 (CSAE) に対する基準」のページを app.forza7.jp に出す (https://app.forza7.jp/redocean/android/child-safety 。元は app.forza7.jp の content/redocean/android/child-safety.*.html) ([議事録 66](./minutes/66-csae-standards.md))
 - [x] #249 本文のハッシュタグのメニュー (このタグの投稿を検索・このタグで投稿・タグをコピー)。公式アプリ v1.139.1 (social-app #12635) に合わせる。見えている文字と facet のタグが違うもの・公式 SDK がタグと見なさない形は、これまでどおり検索へのリンク。「このタグで投稿」のタグは履歴の state で渡し、外部のリンクからは入らない。設定「ハッシュタグのメニュー」でオフにできる ([議事録 67](./minutes/67-weekly-requests-hashtag-menu.md))
+- [x] #263 開発用の依存 domutils の脆弱性 (GHSA-42h4-gpjh-8xhf・GHSA-67qx-9g9r-35qr、high。postcss-html → htmlparser2 → domutils 3.2.2) を、package.json の overrides (htmlparser2 の下の domutils を ^4.1.2) で直す。本番のバンドルには入らない。.vue の style を stylelint が検査していることを見張るテスト (tests/stylelintVue.test.ts) を足した。postcss-html か htmlparser2 が domutils 4.1.2 以上に対応したら override を外す ([議事録 68](./minutes/68-weekly-requests.md))
 
 ## 作業中
 
