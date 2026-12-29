@@ -282,6 +282,12 @@ const ko: Messages = {
     remove: '삭제',
     types: { timeline: '타임라인', feed: '맞춤 피드', list: '리스트' },
   },
+  hashtag: {
+    search: '이 태그로 게시물 검색',
+    post: '이 태그로 게시',
+    copy: '태그 복사',
+    menu: '{tag} 메뉴',
+  },
   post: {
     actions: '게시물 작업',
     reply: '답글',
@@ -658,6 +664,7 @@ const ko: Messages = {
       composeAsAccount: '글쓰기 화면에서 게시할 계정 선택 (보고 있는 계정은 바꾸지 않습니다. 로그인한 계정이 2개 이상일 때)',
       actAsOtherAccount: '게시물 메뉴에서 로그인한 다른 계정으로 좋아요·재게시 (보고 있는 계정은 바꾸지 않습니다)',
       allAccountNotifications: "로그인한 모든 계정의 알림을 한꺼번에 보기 (알림 화면의 '모든 계정'. 계정별 읽지 않은 수도 표시)",
+      hashtagMenu: '게시물의 해시태그를 눌렀을 때 메뉴 (이 태그로 게시물 검색, 이 태그로 게시, 태그 복사)',
       spaceSync: '동기화한 설정을 나만 볼 수 있는 곳(스페이스)에도 저장 (공개 설정에도 계속 저장합니다)',
       spaceDeviceSync: '이 기기에만 있는 데이터(뮤트한 도메인, 메모, 읽은 위치 등)를 스페이스로 동기화',
       privateBookmarks: '비공개 북마크 (폴더와 메모 포함, 스페이스에 저장)',

@@ -283,6 +283,12 @@ const en: Messages = {
     remove: 'Remove',
     types: { timeline: 'Timeline', feed: 'Custom feed', list: 'List' },
   },
+  hashtag: {
+    search: 'Search posts with this tag',
+    post: 'Post with this tag',
+    copy: 'Copy tag',
+    menu: 'Menu for {tag}',
+  },
   post: {
     actions: 'Post actions',
     reply: 'Reply',
@@ -665,6 +671,7 @@ const en: Messages = {
         'Like or repost from your other signed-in accounts via the post menu (does not switch the account you are viewing)',
       allAccountNotifications:
         'See notifications from all signed-in accounts together ("All accounts" on the notifications screen, with unread counts per account)',
+      hashtagMenu: 'Menu when you select a hashtag in a post (search posts with this tag, post with this tag, copy the tag)',
       spaceSync: 'Also save synced settings in a place only you can see (a space). They are still saved publicly too',
       spaceDeviceSync: 'Sync data kept only on this device (muted domains, notes, read position, etc.) through a space',
       privateBookmarks: 'Private bookmarks (with folders and notes, saved in a space)',
