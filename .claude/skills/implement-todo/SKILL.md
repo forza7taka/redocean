@@ -47,7 +47,7 @@ CLAUDE.md と docs/claude/ の各章の決まりに従う。迷ったら章を�
 ## 5. 記録と出荷
 
 - `record-work` スキルで、TODO・議事録・README を更新する。
-- `ship` スキルで、コミット → プッシュ → PR を行う。
+- `ship` スキルで、コミット → GitLab へプッシュ → MR を行う。
 
 ## 6. 報告 (日本語)
 

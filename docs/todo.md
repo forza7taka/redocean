@@ -172,6 +172,7 @@
 - [x] #255 Google Play の「児童の性的虐待と搾取 (CSAE) に対する基準」のページを app.forza7.jp に出す (https://app.forza7.jp/redocean/android/child-safety 。元は app.forza7.jp の content/redocean/android/child-safety.*.html) ([議事録 66](./minutes/66-csae-standards.md))
 - [x] #249 本文のハッシュタグのメニュー (このタグの投稿を検索・このタグで投稿・タグをコピー)。公式アプリ v1.139.1 (social-app #12635) に合わせる。見えている文字と facet のタグが違うもの・公式 SDK がタグと見なさない形は、これまでどおり検索へのリンク。「このタグで投稿」のタグは履歴の state で渡し、外部のリンクからは入らない。設定「ハッシュタグのメニュー」でオフにできる ([議事録 67](./minutes/67-weekly-requests-hashtag-menu.md))
 - [x] #263 開発用の依存 domutils の脆弱性 (GHSA-42h4-gpjh-8xhf・GHSA-67qx-9g9r-35qr、high。postcss-html → htmlparser2 → domutils 3.2.2) を、package.json の overrides (htmlparser2 の下の domutils を ^4.1.2) で直す。本番のバンドルには入らない。.vue の style を stylelint が検査していることを見張るテスト (tests/stylelintVue.test.ts) を足した。postcss-html か htmlparser2 が domutils 4.1.2 以上に対応したら override を外す ([議事録 68](./minutes/68-weekly-requests.md))
+- [x] #264 元のリポジトリを GitLab にした流れに、CLAUDE.md・docs/claude・スキル・README を合わせる (PR → MR、GitHub は `main` の同期とサイト公開)。議事録 69
 
 ## 作業中
 
@@ -439,6 +440,16 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 他クライアント: 未確認
   - 実装メモ: Android の app restrictions (RestrictionsManager) を読む Capacitor のネイティブ部分が要る。値が true なら成人向けを隠し、設定のスイッチを固定する。アカウントの設定 (adultContentEnabled) は書き換えない
   - 制約: ネイティブのコードが増える。確かめるには端末の管理者 (device owner) の環境が要る。需要は公式アプリ向けの 1 件だけ
+- [ ] #265 GitLab CI (`.gitlab-ci.yml`) に、check・E2E (`e2e.yml`)・npm audit と gitleaks (`security.yml`) を移す
+  - 実装メモ: GitLab Runner が要る (有無は未確認)。動くのを確かめてから `e2e.yml` と、`security.yml` の audit・gitleaks を外す。CodeQL と `android.yml`・`static.yml` は GitHub に残す
+  - 制約: 移すまで、MR の時点で動く CI がない。手元のチェックで補う
+- [ ] #266 [要確認] GitLab から GitHub への push ミラー (保護ブランチだけ) を設定する — ユーザーの作業
+  - 実装メモ: GitLab の Settings → Repository → Mirroring repositories で、方向を Push、「Mirror only protected branches」と「**Keep divergent refs**」の両方を、作成時にオンにする (後者がオフだと、GitHub の `main` の強制上書きや、GitHub にだけあるリリースのタグの削除が起きうる)
+  - トークン: GitHub の fine-grained PAT。redocean だけに絞り、権限は Contents と Workflows の書き込みだけ、有効期限を付ける。値はチャットやリポジトリに書かない。漏れたら失効して再発行する
+  - GitLab の `main`: 直接プッシュと force push を禁止し、マージできる人を絞る
+  - 最初の同期の前: GitLab でマージしたコミットの作者・コミッターのメールと本文に、内部のホスト名や出したくないメールが入っていないか `git log --format=fuller` で確かめる
+  - 最初の同期のあと: GitHub のタグとリリースが残っているか確かめる
+  - 制約: GitHub の `main` は保護されている。ミラーのプッシュが拒否されないか、最初の同期で確かめる。拒否されても force push は許可しない
 
 ## 見送り (サーバ・プロトコル側の対応待ち)
 
