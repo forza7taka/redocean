@@ -1,13 +1,16 @@
 # redocean — Claude 向けガイド
 
 Bluesky (AT Protocol) の Web クライアント。Vue 3 + TypeScript (strict) + Vuetify 4 + Pinia。公開サイトは https://redocean.forza7.org/
-(`main` へのプッシュで GitHub Pages にデプロイ)。
+(GitHub の `main` に同期されると GitHub Pages にデプロイ)。
+
+元のリポジトリは **GitLab** (`origin`、LAN 内)。**GitHub** (`github`、公開) は `main` の同期とサイト公開 (`static.yml`) に使う。
+GitHub では PR の作成もマージもしない。例外として残すもの (Android の署名とリリース・移行中の CI・外部からの報告の窓口) は 01 章。
 
 このファイルは要点だけをまとめる。詳細は章ごとのファイルを読む。
 
 | 章 | 内容 |
 |---|---|
-| [docs/claude/01-workflow.md](docs/claude/01-workflow.md) | 作業の流れ (TODO・議事録・チェック・コミット・PR・デプロイ確認) |
+| [docs/claude/01-workflow.md](docs/claude/01-workflow.md) | 作業の流れ (TODO・議事録・チェック・コミット・MR・同期とデプロイの確認) |
 | [docs/claude/02-architecture.md](docs/claude/02-architecture.md) | 構成・ディレクトリ・実装の決まりごと |
 | [docs/claude/03-bluesky.md](docs/claude/03-bluesky.md) | Bluesky / AT Protocol の仕様と SDK の使い方 |
 | [docs/claude/04-features-and-settings.md](docs/claude/04-features-and-settings.md) | 基本機能と任意機能、設定・設定の同期 |
@@ -19,13 +22,15 @@ Bluesky (AT Protocol) の Web クライアント。Vue 3 + TypeScript (strict) +
 
 - **コミット前に `npm run check`** (lint・書式・テスト・型チェック・ビルド。CI と同じ)。通らないものはコミットしない。
   - コマンドをつなぐときは `if npm run check; then git commit ...; fi` の形にし、失敗してもコミットが進まないようにする。
-- **PR を出す前に、変更のセキュリティレビューを必ず行う** (`reviewer` エージェントにセキュリティの観点で依頼する。06 章)。
-  指摘 (高・中) は直してから出す。**直す前にコミット・プッシュしない** (開いている PR にそのまま加わるため)。依存を変えたら `npm run audit` も実行する。
+- **MR (GitLab のマージリクエスト) を出す前に、変更のセキュリティレビューを必ず行う** (`reviewer` エージェントにセキュリティの観点で依頼する。06 章)。
+  指摘 (高・中) は直してから出す。**直す前にコミット・プッシュしない** (開いている MR にそのまま加わるため)。依存を変えたら `npm run audit` も実行する。
   - 過去にこれを怠り、デプロイが失敗した (議事録 15)。
 - **基本機能以外の機能は、設定でオン / オフできるようにする**。`settings.features` に追加し、`FEATURE_GROUPS` と文言 (ja / en) も足す。
   テストで漏れを検出する。詳細は 04 章。
 - **コミットは TODO 1 件ごと**。1 行目の先頭に TODO 番号を書く (例: `#42 コードのシンタックスハイライト`)。
-  - **PR は複数の TODO をまとめて出してよい** (コミットは TODO ごとに分けたまま)。ブランチは作業ブランチ 1 本だけ。
+  - **MR は複数の TODO をまとめて出してよい** (コミットは TODO ごとに分けたまま)。ブランチは作業ブランチ 1 本だけ。
+- **作業ブランチは GitLab (`origin`) にだけプッシュし、GitHub には出さない。** MR のマージはユーザーが GitLab で行う。
+  - `main` に入れたものは GitHub に同期されて公開される。GitLab が LAN 内でも、公開される前提で書く (コミットメッセージ・議事録も)。
 - **TODO と議事録を残す**。
   - TODO は `docs/todo.md`。通し番号で、振り直さない。
   - 議事録は `docs/minutes/NN-*.md`。議題ごとに 1 ファイルで、`docs/minutes/README.md` の索引にも追加する。
@@ -71,7 +76,7 @@ npm run audit      # 依存の脆弱性チェック (high 以上で失敗。既�
 | `implement-todo` | TODO の機能を実装する (計画 → 実装 → 設定 → 確認 → 記録 → 出荷) |
 | `verify-ui` | 画面の動作確認 (モック PDS の E2E・axe・スクリーンショット) |
 | `record-work` | TODO・議事録・README の更新 |
-| `ship` | チェック → コミット → プッシュ → PR → デプロイの見張り |
+| `ship` | チェック → コミット → プッシュ → MR → 同期とデプロイの見張り |
 | `research-requests` | 機能要望を調べて TODO に入れる |
 
 | エージェント | 役割 |

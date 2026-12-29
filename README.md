@@ -147,10 +147,10 @@ npm run build:android   # 型チェック → dist-android/ にビルド → and
 cd android && ./gradlew assembleRelease # 署名前のリリース用 APK (デバッグ不可。Android SDK と JDK 21 が必要。assembleDebug はデバッグ用)
 ```
 
-- `.github/workflows/android.yml` が APK と AAB を作ります。main へのプッシュと main での手動実行 (workflow_dispatch) では、署名のジョブが Google Play のアップロード用の鍵で署名した `redocean-<版>.apk`・`redocean-<版>.aab` を、ワークフローの実行ページの「Artifacts」に置きます (zip ではなくそのまま)。PR ではビルドの確認だけで、APK は置きません。
+- `.github/workflows/android.yml` が APK と AAB を作ります。GitHub の main への同期と main での手動実行 (workflow_dispatch) では、署名のジョブが Google Play のアップロード用の鍵で署名した `redocean-<版>.apk`・`redocean-<版>.aab` を、ワークフローの実行ページの「Artifacts」に置きます (zip ではなくそのまま)。GitHub の PR ではビルドの確認だけで、APK は置きません。
   - 版は `package.json` の version に GitHub Actions の実行番号を付けたもの (例: `0.2.0.57`)。アプリの versionName と「redocean について」の画面にも同じ版が出ます。versionCode は実行番号です。
   - 署名の鍵はリポジトリに置かず、GitHub の Environment のシークレットにだけ置きます。2026-12 に、それまでの暫定の鍵 (公開) から替えたので、それより前の版を入れている場合は一度削除してから入れてください (TODO #152)。Google Play から入れたアプリとは署名が違うので、上書きでは行き来できません。
-- `main` に入るたびに、署名した APK と AAB を [GitHub のリリース](https://github.com/forza7taka/redocean/releases) にプレリリース (`v<版>`) として出します。
+- GitHub の `main` に同期されるたびに、署名した APK と AAB を [GitHub のリリース](https://github.com/forza7taka/redocean/releases) にプレリリース (`v<版>`) として出します。
   - 容量を使いすぎないよう、自動で作ったプレリリースは新しいものから 5 件だけ残し、古いものはタグごと消します。Actions の成果物の APK は 7 日で消えます。
 - 署名のしくみと鍵の登録のしかたは [android/signing/README.md](android/signing/README.md)。
 - ログインは「Bluesky でログイン」(OAuth) とアプリパスワードの両方が使えます。OAuth は外部のブラウザで Bluesky にログインして許可し、`org.forza7.redocean:/callback` でアプリに戻ります (client_id は `public/client-metadata-android.json`)。
@@ -164,9 +164,10 @@ cd android && ./gradlew assembleRelease # 署名前のリリース用 APK (デ�
 
 ### デプロイ
 
-`main` ブランチへのプッシュで GitHub Actions（`.github/workflows/static.yml`）が
+開発の元のリポジトリは GitLab（非公開のネットワーク内）で、GitHub には `main` を同期しています。
+GitHub の `main` に同期されると、GitHub Actions（`.github/workflows/static.yml`）が
 lint・書式チェック・テスト・ビルドを行い、GitHub Pages に公開します。
-PR と `main` へのプッシュでは、`.github/workflows/e2e.yml` がチェックとモック PDS の E2E を実行します。
+同期のあとと GitHub の PR では、`.github/workflows/e2e.yml` がチェックとモック PDS の E2E を実行します。
 
 - リポジトリの Settings → Pages で、公開元（Source）を **GitHub Actions** にしてください。
 - 環境変数は同名のリポジトリシークレット（`GA_TRACKING_ID`）から渡します。

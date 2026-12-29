@@ -19,26 +19,29 @@
   - Vue のテンプレートで `v-html` を使わない。
 - **秘密情報**: API キー・トークンをコミットしない。CI のシークレットはビルド時の環境変数としてのみ渡す。
 - 依存の脆弱性で修正できないものは、影響を評価して TODO の見送り欄に記録する (例: #13 zod)。
-- 脆弱性の報告先は GitHub の Security Advisories。
+- 脆弱性の報告先は GitHub の Security Advisories (外部の人は LAN 内の GitLab に届かないため、GitHub に残す)。
 
 ## 必ず行うチェック
 
-- **CI (`.github/workflows/security.yml`)**: PR・main へのプッシュ・毎週月曜に実行する。
+- **CI (`.github/workflows/security.yml`)**: GitHub で、main への同期のあと・GitHub の PR (Dependabot など)・毎週月曜に実行する。
+  - GitLab CI に移すまでの間 (#265)、MR の時点では動かない。MR の前に手元で `npm run audit` と、全コミットの秘密情報の確認をする (範囲とやり方は 01 章の「コミット・MR」)。
   - `npm audit` (`npm run audit`): 重大度 high 以上で失敗する。
     - 修正できない既知の指摘は、`scripts/audit-check.mjs` の `ALLOWED` に理由と TODO 番号を書いて除外する (例: zod、#13)。
   - gitleaks: 秘密情報 (API キー・トークンなど) がコミットに入っていないか、履歴全体を調べる。
-  - CodeQL (`security-extended`): JavaScript / TypeScript の静的解析。結果は GitHub の Security タブに出る。
-- **PR を出す前のセキュリティレビュー**: `reviewer` エージェントに、セキュリティの観点に絞ってレビューを依頼する。
+  - CodeQL (`security-extended`): JavaScript / TypeScript の静的解析。結果は GitHub の Security タブに出る。GitHub の機能なので、移行後も GitHub に残す。
+- **Dependabot**: PR は GitHub でマージしない。変更を作業ブランチに取り込み、MR で出す。
+- **MR を出す前のセキュリティレビュー**: `reviewer` エージェントに、セキュリティの観点に絞ってレビューを依頼する。
   - 観点: XSS (v-html・外部データ・URL のスキーム)、外部データ・ファイルの解析での DoS、他人のレコードを書き換えないか、公開の同期や localStorage に載せてよいか、複数アカウントでの取り違え、破壊的な操作の確認。
-  - 指摘 (高・中) は直してから PR を出す。直さないものは理由を議事録に書く。
+  - 指摘 (高・中) は直してから MR を出す。直さないものは理由を議事録に書く。
 
 ## Android アプリの署名鍵 (#152)
 
 - 署名鍵はリポジトリに置かない。Google Play のアップロード用の鍵ひとつで、Play 用の AAB と GitHub のリリースの APK の両方に署名する (ユーザーの判断。議事録 61)。以前の暫定の鍵 (公開) は 2026-12 にやめ、リポジトリから消した。その鍵の指紋を App Links の `assetlinks.json` に入れない。
 - 鍵は Environment「android-release」(main だけに制限) のシークレット `ANDROID_UPLOAD_*` に置き、android.yml の sign ジョブで署名する。sign ジョブはチェックアウトも npm・Gradle も動かさない。鍵は一時ファイル (umask 077) に書き出して必ず消し、パスワードはコマンドラインに出さない。
 - 署名した証明書の照合はしない (ユーザーの判断)。デバッグ不可であること、署名前の AAB に既に署名が入っていないことは確かめる。
-- PR では署名しない (署名前のビルドとデバッグ不可の確認だけで、成果物は置かない)。
+- 署名とリリースは、GitHub の `main` に同期されたあとに GitHub Actions で行う (GitLab には鍵を置かない)。GitHub の PR (Dependabot) では署名しない (署名前のビルドとデバッグ不可の確認だけで、成果物は置かない)。
 - Play から入れたアプリ (Google の鍵) と GitHub の APK (アップロード用の鍵) は上書きで行き来できない。アップロード用の鍵をリセットすると、GitHub の APK の利用者は入れ直しになる。
+- 残る危険: GitLab のミラー用のトークンは GitHub の `main` とワークフローに書けるので、GitLab のサーバーやマージできるアカウントが乗っ取られると、公開サイトの改ざんや署名鍵の持ち出しにつながる。トークンの権限と期限を絞り、GitLab の `main` は直接プッシュと force push を禁止し、マージできる人を絞る (#266)。
 - 残る危険: 署名する中身は npm・Gradle の依存が動くジョブで作るので、依存が乗っ取られると悪意のある APK が署名されうる。依存の固定、`npm run audit`、Gradle wrapper の検証で抑える。
 
 ## 事故が起きたとき

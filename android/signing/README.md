@@ -17,9 +17,11 @@ Google Play では **Play アプリ署名** を使います。
 
 ## CI の動き
 
+元のリポジトリは GitLab ですが、署名とリリースは GitHub Actions で行います (鍵が GitHub の Environment にあり、versionCode が Actions の実行番号のため)。下の「main へのプッシュ」は、GitLab の main が GitHub に同期されたときのことです。
+
 | とき | APK | AAB |
 |---|---|---|
-| PR | 署名前のものをビルドし、デバッグ不可を確かめるだけ (成果物は置かない) | 作らない |
+| GitHub の PR (Dependabot) | 署名前のものをビルドし、デバッグ不可を確かめるだけ (成果物は置かない) | 作らない |
 | main へのプッシュ・workflow_dispatch (main) | sign ジョブが署名した `redocean-<版>.apk` を成果物に置く (7 日) | sign ジョブが署名した `redocean-<版>.aab` を成果物に置く (7 日) |
 | main へのプッシュ | 上に加えて、リリース (プレリリース) に付ける | 同じ |
 
@@ -31,7 +33,7 @@ Google Play では **Play アプリ署名** を使います。
 
 ## 鍵とパスワードの扱い (必ず守ること)
 
-- 鍵ファイル (`.jks`) とパスワードは、**リポジトリ・Issue・PR・チャット (Claude などの AI も含む) に書かない・貼らない**。スクリーンショットにも写さない。
+- 鍵ファイル (`.jks`) とパスワードは、**リポジトリ・Issue・MR・PR・チャット (Claude などの AI も含む) に書かない・貼らない**。スクリーンショットにも写さない。
   - `.gitignore` で `*.jks`・`*.keystore` は除外していますが、鍵ファイルはリポジトリのフォルダの外で作り、外に置いてください。
 - 置き場所は GitHub の **Environment「android-release」のシークレットだけ** (リポジトリのシークレットには置かない。全ブランチのジョブから読めてしまうため)。
 - 手元の控えは、パスワードマネージャーや、ネットにつながない保存先 (暗号化した USB メモリなど) に、鍵ファイルとパスワードを一緒に保管する。
@@ -51,7 +53,7 @@ Google Play では **Play アプリ署名** を使います。
    - `ANDROID_UPLOAD_KEYSTORE_BASE64`: 鍵ファイルを base64 にした文字列。ファイルに保存せず、そのまま登録する (下の「鍵の Base64 を登録し直す」)。
    - `ANDROID_UPLOAD_KEYSTORE_PASSWORD`・`ANDROID_UPLOAD_KEY_PASSWORD` (PKCS12 なら同じ値): `gh secret set ANDROID_UPLOAD_KEYSTORE_PASSWORD --env android-release --repo forza7taka/redocean` のように実行すると、値を聞かれる
    - `ANDROID_UPLOAD_KEY_ALIAS`: 上の例では `upload`
-4. main にプッシュするか、Actions → Android → Run workflow (main) で動かし、成果物 (またはリリース) の `redocean-<版>.apk`・`redocean-<版>.aab` を受け取る。
+4. GitLab の main を GitHub に同期するか、GitHub の Actions → Android → Run workflow (main) で動かし、成果物 (またはリリース) の `redocean-<版>.apk`・`redocean-<版>.aab` を受け取る。
 
 ### 鍵の Base64 を登録し直す
 
