@@ -174,6 +174,7 @@
 - [x] #263 開発用の依存 domutils の脆弱性 (GHSA-42h4-gpjh-8xhf・GHSA-67qx-9g9r-35qr、high。postcss-html → htmlparser2 → domutils 3.2.2) を、package.json の overrides (htmlparser2 の下の domutils を ^4.1.2) で直す。本番のバンドルには入らない。.vue の style を stylelint が検査していることを見張るテスト (tests/stylelintVue.test.ts) を足した。postcss-html か htmlparser2 が domutils 4.1.2 以上に対応したら override を外す ([議事録 68](./minutes/68-weekly-requests.md))
 - [x] #264 元のリポジトリを GitLab にした流れに、CLAUDE.md・docs/claude・スキル・README を合わせる (PR → MR、GitHub は `main` の同期とサイト公開)。議事録 69
 - [x] #267 ふだんの Android のビルドを GitLab にし、GitHub の `android.yml` は手動だけの予備にする。鍵は両方同じ (2026-12-29 に作り直し)、Play のアプリ署名鍵も同じ鍵にする。versionCode は時刻から決める ([議事録 70](./minutes/70-android-build-gitlab.md))
+- [x] #269 開発用の依存 tar の脆弱性 (GHSA-q6pp-gp3x-fc7h・GHSA-qxp6-2fh7-hvwj、high。@capacitor/cli → tar 8.0.2) を、package-lock.json の更新 (8.2.3) で直す。公開サイトには入らない ([議事録 71](./minutes/71-tar-audit.md))
 
 ## 作業中
 
