@@ -58,7 +58,7 @@ npx vite --host 127.0.0.1 --port 5173          # 本番ビルドは CSP (connect
 
 ## CI
 
-CI は GitHub Actions で、GitLab の `main` が GitHub に同期されたあとに動く。GitLab の MR では動かない (GitLab CI への移行は #265)。
+CI は GitHub Actions で、GitLab の `main` が GitHub に同期されたあとに動く (Android は例外。下の android.yml)。GitLab の MR では動かない (GitLab CI への移行は #265)。
 そのため、MR の前に手元で `npm run check`・`npm run e2e`・`node e2e/csp.cjs`・`npm run audit` を通す (文書だけの変更での省き方と、秘密情報の確認は 01 章の「コミット・MR」)。
 Android に関わる変更では、Robolectric のテストも手元で通す (Android SDK がない環境では、確かめていないことを MR に書く)。
 下の「PR」は GitHub の PR (Dependabot や外部の人のもの) のこと。GitHub ではマージしない。
@@ -66,9 +66,9 @@ Android に関わる変更では、Robolectric のテストも手元で通す (A
 - `.github/workflows/e2e.yml`: PR (main 向け) と main へのプッシュで、`npm run check` と `npm run e2e`、CSP を効かせた `node e2e/csp.cjs` を実行する。
   - ほかの E2E は axe-core を差し込むため CSP を無視している (`login()` の `bypassCSP`)。CSP の確認は `e2e/csp.cjs` だけで行う。
   - スクリーンショットは artifact。
-- `.github/workflows/android.yml`: PR と main へのプッシュで、Robolectric のテストと、署名前のリリース用 APK のビルド (デバッグ不可を確かめる)。main と workflow_dispatch では署名前の AAB も作り、sign ジョブがアップロード用の鍵で APK と AAB に署名する (#152)。
+- `.github/workflows/android.yml`: 手動 (workflow_dispatch) だけの予備 (#267)。Robolectric のテスト、署名前の APK と AAB のビルド (デバッグ不可を確かめる)。main で動かすと、sign ジョブが署名し、リリースに出す。ふだんの Android のビルドは GitLab で行う。
 - `.github/workflows/static.yml`: main へのプッシュ (同期) でビルドとデプロイ。E2E は条件にしない。
-- android.yml と static.yml は、文書 (docs/・*.md) だけの変更では動かない (paths-ignore。#239)。security.yml と e2e.yml (check) は毎回動く。
+- static.yml は、文書 (docs/・*.md) だけの変更では動かない (paths-ignore。#239)。security.yml と e2e.yml (check) は毎回動く。
 
 ## 確認の限界 (報告時に明記する)
 

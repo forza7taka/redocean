@@ -147,12 +147,13 @@ npm run build:android   # 型チェック → dist-android/ にビルド → and
 cd android && ./gradlew assembleRelease # 署名前のリリース用 APK (デバッグ不可。Android SDK と JDK 21 が必要。assembleDebug はデバッグ用)
 ```
 
-- `.github/workflows/android.yml` が APK と AAB を作ります。GitHub の main への同期と main での手動実行 (workflow_dispatch) では、署名のジョブが Google Play のアップロード用の鍵で署名した `redocean-<版>.apk`・`redocean-<版>.aab` を、ワークフローの実行ページの「Artifacts」に置きます (zip ではなくそのまま)。GitHub の PR ではビルドの確認だけで、APK は置きません。
-  - 版は `package.json` の version に GitHub Actions の実行番号を付けたもの (例: `0.2.0.57`)。アプリの versionName と「redocean について」の画面にも同じ版が出ます。versionCode は実行番号です。
-  - 署名の鍵はリポジトリに置かず、GitHub の Environment のシークレットにだけ置きます。2026-12 に、それまでの暫定の鍵 (公開) から替えたので、それより前の版を入れている場合は一度削除してから入れてください (TODO #152)。Google Play から入れたアプリとは署名が違うので、上書きでは行き来できません。
-- GitHub の `main` に同期されるたびに、署名した APK と AAB を [GitHub のリリース](https://github.com/forza7taka/redocean/releases) にプレリリース (`v<版>`) として出します。
+- ふだんの APK と AAB は GitLab で作ります。GitHub の `.github/workflows/android.yml` は予備で、手動 (workflow_dispatch) でだけ動きます。main で動かすと、署名した `redocean-<版>.apk`・`redocean-<版>.aab` を、ワークフローの実行ページの「Artifacts」に置きます (zip ではなくそのまま)。
+  - 版は `package.json` の version に、時刻から決めた番号 (2026-12-01 0:00 UTC からの 5 分ごとの数) を付けたもの (例: `0.2.0.8200`)。GitLab と GitHub のどちらで作っても増えます (同じ 5 分の間は同じ番号)。アプリの versionName と「redocean について」の画面にも同じ版が出ます。versionCode はこの番号です。
+  - 署名の鍵はリポジトリに置きません。GitLab と GitHub で同じ鍵を使い、Google Play のアプリ署名鍵も同じ鍵にします。2026-12-29 に鍵を作り直したので、`v0.2.0.127` までの版を入れている場合は一度削除してから入れてください。
+- GitHub の main で動かしたときは、署名した APK と AAB を [GitHub のリリース](https://github.com/forza7taka/redocean/releases) にプレリリース (`v<版>`) として出します。予備のビルドを動かしたときだけ更新されます。
   - 容量を使いすぎないよう、自動で作ったプレリリースは新しいものから 5 件だけ残し、古いものはタグごと消します。Actions の成果物の APK は 7 日で消えます。
-- 署名のしくみと鍵の登録のしかたは [android/signing/README.md](android/signing/README.md)。
+- APK・AAB の配布先は、GitLab・GitHub のリリース・Google Play (公開の準備中) の 3 つです。
+- 署名のしくみと鍵の扱いは [android/signing/README.md](android/signing/README.md)。
 - ログインは「Bluesky でログイン」(OAuth) とアプリパスワードの両方が使えます。OAuth は外部のブラウザで Bluesky にログインして許可し、`org.forza7.redocean:/callback` でアプリに戻ります (client_id は `public/client-metadata-android.json`)。
 - 通知は Android の通知で知らせます。アプリを開いている間 (またはバックグラウンドで動いている間) に確認した新しい通知だけで、アプリを終了しているときは届きません。
 

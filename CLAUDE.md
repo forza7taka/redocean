@@ -4,7 +4,7 @@ Bluesky (AT Protocol) の Web クライアント。Vue 3 + TypeScript (strict) +
 (GitHub の `main` に同期されると GitHub Pages にデプロイ)。
 
 元のリポジトリは **GitLab** (`origin`、LAN 内)。**GitHub** (`github`、公開) は `main` の同期とサイト公開 (`static.yml`) に使う。
-GitHub では PR の作成もマージもしない。例外として残すもの (Android の署名とリリース・移行中の CI・外部からの報告の窓口) は 01 章。
+GitHub では PR の作成もマージもしない。例外として残すもの (手動だけの予備の Android のビルド・移行中の CI・外部からの報告の窓口) は 01 章。
 
 このファイルは要点だけをまとめる。詳細は章ごとのファイルを読む。
 
@@ -43,7 +43,7 @@ GitHub では PR の作成もマージもしない。例外として残すもの
 - **新しくデータを保存するときは、保存先と公開範囲を決め、README の「データの保存先」の表に足す** (04 章)。
   個人的なデータ (読んだもの・検索・メモ・誰をどうしたか) は公開の同期に入れず、端末に保存するのが原則。
 - 秘密情報 (API キー・トークン・パスワード) を保存・送信・コミットしない。
-  - Android の署名鍵 (アップロード用の鍵) はコミットしない。GitHub の Environment「android-release」のシークレットにだけ置く (android/signing/README.md)。以前の暫定の鍵の例外は 2026-12 にやめた (#152)。
+  - Android の署名鍵はコミットしない。置き場所は GitLab と、GitHub の Environment「android-release」のシークレットだけ (両方同じ鍵)。鍵の一覧と手順は GitLab の `forza7/signing` の README が正 (android/signing/README.md は概要)。以前の暫定の鍵の例外は 2026-12 にやめた (#152)。
   - 設定の同期レコードは公開データなので、API キーを入れない。
 - **セキュリティ事故を起こした・見つけたときは、すぐに統括マネージャーのリポジトリ forza7taka/manager (非公開) の `log/<YYYYMMDD>-incident-redocean-<番号>.md` に書いて push する** (ユーザー 2026-12-06。議事録 60。前の置き場所 forza7taka/audit はアーカイブ済み)。
   - 事故の例: 鍵・トークン・パスワードの公開や漏れ、個人情報の外への送信や漏れ、身に覚えのないログインやアクセス、ストア・GitHub・クラウドからの警告、重大な脆弱性の指摘 (Dependabot の critical・high、secret scanning)。

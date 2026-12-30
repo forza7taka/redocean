@@ -173,6 +173,7 @@
 - [x] #249 本文のハッシュタグのメニュー (このタグの投稿を検索・このタグで投稿・タグをコピー)。公式アプリ v1.139.1 (social-app #12635) に合わせる。見えている文字と facet のタグが違うもの・公式 SDK がタグと見なさない形は、これまでどおり検索へのリンク。「このタグで投稿」のタグは履歴の state で渡し、外部のリンクからは入らない。設定「ハッシュタグのメニュー」でオフにできる ([議事録 67](./minutes/67-weekly-requests-hashtag-menu.md))
 - [x] #263 開発用の依存 domutils の脆弱性 (GHSA-42h4-gpjh-8xhf・GHSA-67qx-9g9r-35qr、high。postcss-html → htmlparser2 → domutils 3.2.2) を、package.json の overrides (htmlparser2 の下の domutils を ^4.1.2) で直す。本番のバンドルには入らない。.vue の style を stylelint が検査していることを見張るテスト (tests/stylelintVue.test.ts) を足した。postcss-html か htmlparser2 が domutils 4.1.2 以上に対応したら override を外す ([議事録 68](./minutes/68-weekly-requests.md))
 - [x] #264 元のリポジトリを GitLab にした流れに、CLAUDE.md・docs/claude・スキル・README を合わせる (PR → MR、GitHub は `main` の同期とサイト公開)。議事録 69
+- [x] #267 ふだんの Android のビルドを GitLab にし、GitHub の `android.yml` は手動だけの予備にする。鍵は両方同じ (2026-12-29 に作り直し)、Play のアプリ署名鍵も同じ鍵にする。versionCode は時刻から決める ([議事録 70](./minutes/70-android-build-gitlab.md))
 
 ## 作業中
 
@@ -183,7 +184,7 @@
 - [-] #150 GitHub の APK 用に別の本番用の鍵を作る — 見送り: ユーザーの判断で、APK もアップロード用の鍵で署名する (#152、[議事録 61](./minutes/61-stop-provisional-key.md))
 - [x] #152 暫定の鍵 (#151) をやめる: リポジトリから provisional.jks を消し、APK と AAB を Google Play のアップロード用の鍵で、依存を動かさない sign ジョブで署名する (ユーザーの判断で、APK 用の別の鍵 #150 は作らない)。署名した証明書の照合 (Variables の ANDROID_UPLOAD_CERT_SHA256) をやめる。PR は署名しない。利用者は一度入れ直し ([議事録 61](./minutes/61-stop-provisional-key.md))
 - [ ] #142 要検討: iPhone 版 (Capacitor の iOS。Android 版と同じソース)。ビルドには Mac と Xcode が必要 (このコンテナでは不可。GitHub Actions の macOS 環境ならビルドとシミュレータのテストはできる)。配布には Apple Developer Program (年 99 ドル) と App Store の審査、署名の証明書 (ユーザー側で作成・保管) が必要。通知はアプリを開いている間に限られる。Apple Developer に登録するか決まってから進める ([議事録 32](./minutes/32-android-app.md))
-- [ ] #141 (以前の暫定の鍵の指紋は assetlinks.json に入れない。Play のアプリ署名鍵とアップロード用の鍵の指紋を入れる) Android アプリ版の OAuth の戻り先を App Links (https://redocean.forza7.org/ 配下) にする。独自スキームと違い、ほかのアプリが横取り・なりすましできない。AT Protocol の仕様でネイティブアプリの https の戻り先は使える (client_id と同じオリジン)。リリース用の署名鍵 (ユーザー側で作成・保管) ができてから、`.well-known/assetlinks.json` に指紋を置く ([議事録 34](./minutes/34-android-oauth-notifications.md))
+- [ ] #141 (assetlinks.json には 2026-12-29 に作り直した鍵の指紋を入れる。Play のアプリ署名鍵も同じ鍵。以前の鍵の指紋は入れない) Android アプリ版の OAuth の戻り先を App Links (https://redocean.forza7.org/ 配下) にする。独自スキームと違い、ほかのアプリが横取り・なりすましできない。AT Protocol の仕様でネイティブアプリの https の戻り先は使える (client_id と同じオリジン)。リリース用の署名鍵 (ユーザー側で作成・保管) ができてから、`.well-known/assetlinks.json` に指紋を置く ([議事録 34](./minutes/34-android-oauth-notifications.md))
 - [ ] #123 翻訳の自信がない訳語をネイティブスピーカーに確認してもらう (詳細は [議事録 27](./minutes/27-i18n.md) の「確認できていないこと・制限」)
   - 韓国語: 「話題」(인기) を公式の Discover に合わせるか、モデレーションのラベル名 (선정적・자극적인 미디어・비성적 노출)、「弱いミュート」(소프트 뮤트)、通知の「님이 …」の組み立て
   - ドイツ語: 「いいねを取り消す」(Gefällt mir nicht mehr) の長さ、「弱いミュート」(Sanftes Stummschalten)、通知 (Mitteilungen)・ホーム (Startseite) が公式と同じか
@@ -441,7 +442,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: Android の app restrictions (RestrictionsManager) を読む Capacitor のネイティブ部分が要る。値が true なら成人向けを隠し、設定のスイッチを固定する。アカウントの設定 (adultContentEnabled) は書き換えない
   - 制約: ネイティブのコードが増える。確かめるには端末の管理者 (device owner) の環境が要る。需要は公式アプリ向けの 1 件だけ
 - [ ] #265 GitLab CI (`.gitlab-ci.yml`) に、check・E2E (`e2e.yml`)・npm audit と gitleaks (`security.yml`) を移す
-  - 実装メモ: GitLab Runner が要る (有無は未確認)。動くのを確かめてから `e2e.yml` と、`security.yml` の audit・gitleaks を外す。CodeQL と `android.yml`・`static.yml` は GitHub に残す
+  - 実装メモ: GitLab Runner が要る (有無は未確認)。動くのを確かめてから `e2e.yml` と、`security.yml` の audit・gitleaks を外す。CodeQL・`static.yml` と、手動だけの予備の `android.yml` は GitHub に残す
   - 制約: 移すまで、MR の時点で動く CI がない。手元のチェックで補う
 - [ ] #266 [要確認] GitLab から GitHub への push ミラー (保護ブランチだけ) を設定する — ユーザーの作業
   - 実装メモ: GitLab の Settings → Repository → Mirroring repositories で、方向を Push、「Mirror only protected branches」と「**Keep divergent refs**」の両方を、作成時にオンにする (後者がオフだと、GitHub の `main` の強制上書きや、GitHub にだけあるリリースのタグの削除が起きうる)
@@ -450,6 +451,9 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 最初の同期の前: GitLab でマージしたコミットの作者・コミッターのメールと本文に、内部のホスト名や出したくないメールが入っていないか `git log --format=fuller` で確かめる
   - 最初の同期のあと: GitHub のタグとリリースが残っているか確かめる
   - 制約: GitHub の `main` は保護されている。ミラーのプッシュが拒否されないか、最初の同期で確かめる。拒否されても force push は許可しない
+- [ ] #268 ふだんの Android の版を、GitLab・GitHub のリリース・Google Play の 3 つに配る (ユーザー 2026-12-30。#267 から分離)
+  - 実装メモ: GitLab で組んで署名した同じ APK・AAB を 3 つに出すと、版と中身がそろう。GitHub のリリースへ GitLab から送るには、GitHub のトークン (redocean だけ・Contents の書き込み) が要る。できるまでは、GitHub の予備のビルドを手で動かして出す
+  - 制約: GitLab は LAN 内なので、外部の人は GitHub か Google Play から入れる。Google Play は公開の準備中で、登録済みの鍵の確認が先 (docs/play-store/checklist.md の「署名の鍵」)
 
 ## 見送り (サーバ・プロトコル側の対応待ち)
 

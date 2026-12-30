@@ -128,8 +128,8 @@ Optional features (e.g. deck view, scheduled posts) can be turned on or off in S
 - トラック: 「クローズド テスト - Alpha」を使う。国・地域: 日本 (テスターがいる国を足す)。
 - テスター: メールアドレスの一覧か Google グループ。**12 人以上が 14 日間続けて**参加している必要がある (新しい個人のアカウント)。参加の URL をテスターに送る。
 - フィードバックの送り先 (テスターに見える): `https://github.com/forza7taka/redocean/issues` か、公開してよいメールアドレス。
-- リリース: GitHub Actions の main のビルド (または手動実行) の成果物 `redocean-<版>.aab` (署名済み。`-unsigned` ではないほう) を上げる。
-  - 初回は「Play アプリ署名」を有効にする (Google が配布用の鍵を作る。既定のまま)。アップロード鍵は、上げた AAB の証明書 (SHA-256 `48:50:2A:…:A6:53`) として登録される。
+- リリース: GitLab のビルドの `redocean-<版>.aab` (署名済み。`-unsigned` ではないほう) を上げる。GitLab で組めないときは、GitHub の予備のビルド (手動) のものを使う。
+  - 初回は「Play アプリ署名」で、Google が作る鍵ではなく、署名に使っているのと同じ鍵をアプリ署名鍵にする (手順と鍵の指紋は GitLab の `forza7/signing` の README)。上げた AAB の証明書がその指紋と同じか確かめる。前の鍵を登録済みのときは [checklist.md](checklist.md) の「署名の鍵」。
   - リリース名: 既定 (版の名前) のままでよい。
   - リリースノート (ja-JP / en-US):
 
@@ -151,9 +151,9 @@ First test release. Please try signing in, timelines, posting, notification aler
 
 ## 6. 関連して決めておくこと
 
-- **GitHub のリリースの APK の利用者**: APK はアップロード用の鍵で署名している (#152)。Play 版は Google の配布用の鍵なので、上書きでは入らない (アンインストールして入れ直し。端末のデータは消える)。
-- **Android のデベロッパー認証** (Google、2026 年 9 月から一部の国、2027 年に全世界): Play の外で配る APK も、パッケージ名と署名の鍵を Play Console (または Android Developer Console) に登録しないと、認証済みの端末で普通に入れられなくなる。Play で公開すると Play 版は自動で登録される。GitHub の APK を続けるなら、その鍵 (アップロード用の鍵) も登録が要る (要確認: 同じパッケージ名で鍵が 2 つのときの扱い)。
-- **App Links (#141)**: Play アプリ署名を使うので、assetlinks.json には Play Console の「アプリの完全性 → アプリの署名」に出る配布用の鍵の SHA-256 を入れる。
+- **GitHub のリリースの APK の利用者**: 2026-12-29 に作り直した鍵で署名した APK は、Play 版と署名が一致する。`v0.2.0.127` までの版は前の鍵なので、上書きでは入らない (アンインストールして入れ直し。端末のデータは消える)。
+- **Android のデベロッパー認証** (Google、2026 年 9 月から一部の国、2027 年に全世界): Play の外で配る APK も、パッケージ名と署名の鍵を Play Console (または Android Developer Console) に登録しないと、認証済みの端末で普通に入れられなくなる。Play で公開すると Play 版は自動で登録される。APK の鍵も Play 版と同じなので、鍵が 2 つになる問題はない見込み (要確認)。
+- **App Links (#141)**: Play のアプリ署名鍵も APK の鍵も同じなので、assetlinks.json にはその鍵の SHA-256 を入れる (Play Console の「アプリの完全性 → アプリの署名」に出る値と一致するか確かめる)。
 
 ## 確かめたページ (2026-12-03)
 

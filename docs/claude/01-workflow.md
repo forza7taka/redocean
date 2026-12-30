@@ -14,7 +14,7 @@
 - GitLab の IP アドレス・ホスト名・MR の URL は、コミットメッセージ・議事録など公開されるものに書かない (MR は `!番号` で書く)。
 - `origin` の push 先に GitHub を足さない (レビュー前の作業ブランチが公開されるため)。
 - GitHub に例外として残すもの
-  - `android.yml`: Android の署名とリリース。署名鍵が GitHub の Environment にあり、versionCode が Actions の実行番号のため。
+  - `android.yml`: Android のビルド・署名・リリースの予備。手動 (workflow_dispatch) だけで動かす。ふだんの Android のビルドは GitLab で行う (#267)。
   - `security.yml`・`e2e.yml`: GitLab CI に移すまで (#265)。
   - Issues と Security Advisories: 外部の人の報告の窓口 (GitLab には外から届かない)。
   - Dependabot: 知らせとして使う。PR は GitHub でマージせず、変更を作業ブランチに取り込んで MR で出す。外部の人の PR も同じ (中身をレビューしてから取り込む)。
@@ -86,7 +86,7 @@
   - deploy ジョブ: Pages へ公開
   - 文書 (docs/・*.md) だけの変更では動かない (#239)。そのときはデプロイの見張りも要らない。
 - 見張るときは、GitLab と GitHub の `main` が同じコミットか、GitHub Actions の実行結果、公開サイト (https://redocean.forza7.org/) の順に確認する。
-  - `security.yml`・`e2e.yml`・`android.yml` も同期のあとに動くので、失敗していないか見る。
+  - `security.yml`・`e2e.yml` も同期のあとに動くので、失敗していないか見る。`android.yml` は同期では動かない。
   - 公開サイトは、ビルドに含まれるバージョンや変更点で確かめる。
 - 失敗したら原因を調べて直し、議事録に残す (例: 議事録 10・15)。
 

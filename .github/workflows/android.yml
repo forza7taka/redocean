@@ -1,26 +1,19 @@
 # Android アプリ版 (Capacitor) の APK と、Google Play 用の AAB をビルドする。ブラウザ版のデプロイ (static.yml) とは独立している。
-# (版は package.json の version と実行番号。例: 0.2.0.57)。
+# (版は package.json の version と、時刻から決めた番号。例: 0.2.0.8200)。
+# ふだんは GitLab で組み、GitHub では手動 (workflow_dispatch) だけの予備にする (#267。議事録 70)。
 #
 # 署名 (#152。暫定の鍵はやめた):
 # - apk ジョブは、署名前のリリース用ビルド (デバッグ不可) の APK と AAB を作る。リポジトリに署名鍵は置かない。
-#   PR ではビルドとデバッグ不可の確認だけをし、成果物は置かない。
-# - main へのプッシュと workflow_dispatch では、sign ジョブが Environment「android-release」(main だけ) の
-#   シークレット ANDROID_UPLOAD_* の鍵 (Google Play のアップロード用の鍵) で、APK と AAB の両方に署名する。
+# - sign ジョブが Environment「android-release」(main だけ) の
+#   シークレット ANDROID_UPLOAD_* の鍵 (GitLab と同じ鍵。Google Play のアプリ署名鍵とも同じ) で、APK と AAB の両方に署名する。
 #   sign ジョブはチェックアウトせず、npm・Gradle などリポジトリのコードや依存を動かさない。
 #   署名した証明書の照合はしない (ユーザーの判断。議事録 61)。
-# - main へのプッシュでは、署名した APK と AAB をリリース (プレリリース) に出す。
+# - main での実行では、署名した APK と AAB をリリース (プレリリース) に出す。
 #   APK は redocean-<版>.apk のまま (zip ではなく) ダウンロードできる。
 name: Android
 
+# ふだんは GitLab で組む。GitHub は予備で、手で動かす時だけ組む(ユーザー 2026-12-29)。鍵と番号の決め方は GitLab と同じ
 on:
-  pull_request:
-    branches: ['main']
-    # 文書だけの変更では動かさない (ユーザー 2026-12-10。議事録 63)
-    paths-ignore: ['docs/**', '**.md']
-  push:
-    branches: ['main']
-    # 文書だけの変更では動かさない (ユーザー 2026-12-10。議事録 63)
-    paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
 
 permissions:
@@ -28,7 +21,7 @@ permissions:
 
 concurrency:
   group: android-${{ github.ref }}
-  # 取り消すのは PR のときだけ (main では、入ったコミットごとにリリースを作るため取り消さない)
+  # 動いている実行は取り消さない (リリースの途中で止めないため)
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -38,7 +31,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       version: ${{ steps.version.outputs.version }}
-      # 署名前の APK と AAB を作って成果物に置いたか (main へのプッシュと workflow_dispatch)
+      # 署名前の APK と AAB を作って成果物に置いたか (PR 以外)
       aab: ${{ steps.aab.outputs.aab }}
     steps:
       - uses: actions/checkout@v7
@@ -54,15 +47,19 @@ jobs:
       # コミットされた gradle-wrapper.jar が Gradle 公式のものか確かめる
       - uses: gradle/actions/wrapper-validation@v6
       - run: npm ci
-      # 版: package.json の version に GitHub Actions の実行番号を付ける (例: 0.2.0.57)。versionCode は実行番号
+      # 版: package.json の version に、時刻から決めた番号を付ける (例: 0.2.0.8200)。versionCode はその番号
       - name: Set version
         id: version
         run: |
           # package.json の version は x.y.z の形だけ受け付ける (改行などで GITHUB_ENV に別の値を書き込ませない)
           version=$(node -p "const v = require('./package.json').version; if (!/^\\d+\\.\\d+\\.\\d+$/.test(v)) throw new Error('bad version: ' + v); v")
-          echo "REDOCEAN_VERSION=${version}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
-          echo "REDOCEAN_VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
-          echo "version=${version}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          # 番号は、GitLab と GitHub のどちらで組んでも増えるように時刻から決める (2026-12-01 からの 5 分ごとの数)。GitLab では GitLab が同じ決め方で入れた値を使う
+          if [ -n "${GITLAB_CI:-}" ]; then n=$GITHUB_RUN_NUMBER; else n=$(( ($(date +%s) - 1796083200) / 300 )); fi
+          # 正の整数だけ受け付ける (空だと versionCode が 1 になり、改行があると GITHUB_ENV に別の値を書き込めるため)
+          case "$n" in '' | 0* | *[!0-9]*) echo "::error::版の番号が不正です"; exit 1 ;; esac
+          echo "REDOCEAN_VERSION=${version}.${n}" >> "$GITHUB_ENV"
+          echo "REDOCEAN_VERSION_CODE=${n}" >> "$GITHUB_ENV"
+          echo "version=${version}.${n}" >> "$GITHUB_OUTPUT"
       # 型チェック → アプリ用のビルド (dist-android/) → Android プロジェクトへの取り込み
       - run: npm run build:android
       # Robolectric で、起動・読み込み先・外部リンク・バックアップの設定を確かめる (エミュレータは不要)
@@ -85,7 +82,7 @@ jobs:
             exit 1
           fi
           echo "APK_FILE=${file}" >> "$GITHUB_ENV"
-      # Google Play 用の AAB (#227)。署名前のものを作る。PR では作らない
+      # Google Play 用の AAB (#227)。署名前のものを作る
       - name: Build AAB (unsigned)
         id: aab
         if: github.event_name != 'pull_request'
@@ -110,7 +107,7 @@ jobs:
           echo "AAB_FILE=${file}" >> "$GITHUB_ENV"
           echo "aab=true" >> "$GITHUB_OUTPUT"
       # .apk・.aab のまま置く (archive: false のときは、ファイル名がそのまま成果物の名前になる)。
-      # 署名前なので、このままでは端末に入れられず Play にも出せない (sign ジョブで署名したものを出す)。PR では置かない
+      # 署名前なので、このままでは端末に入れられず Play にも出せない (sign ジョブで署名したものを出す)
       - if: steps.aab.outputs.aab == 'true'
         uses: actions/upload-artifact@v7
         with:
@@ -126,7 +123,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # アップロード用の鍵で APK と AAB に署名する (#228・#152)。main へのプッシュと、main での workflow_dispatch のときだけ。
+  # APK と AAB に署名する (#228・#152・#267)。main で動かしたときだけ。
   # 鍵は Environment「android-release」(Deployment branches は main だけ) のシークレットにあり、このジョブにだけ渡る。
   # シークレットが足りないときは失敗する (署名していないものはリリースに出さない)。
   # チェックアウトせず、npm・Gradle・キャッシュを使わない (リポジトリのコードや依存に鍵を渡さない)。
@@ -182,7 +179,7 @@ jobs:
         id: sign
         shell: bash
         env:
-          # アップロード用の鍵 (Google Play はアプリ署名を使い、配布用の鍵は Google が持つ)。GitHub で配る APK も同じ鍵で署名する
+          # GitLab と同じ鍵 (2026-12-29 に作り直したもの)。Google Play のアップロード用の鍵とアプリ署名鍵も同じ鍵
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
@@ -247,14 +244,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # main に入るたびに、sign ジョブで署名した APK と AAB を GitHub のリリース (プレリリース) に出す。
+  # main で動かしたとき、sign ジョブで署名した APK と AAB を GitHub のリリース (プレリリース) に出す。
   # 書き込み権限 (contents: write) はこのジョブだけに与え、このジョブではリポジトリのコードを動かさない
-  # (チェックアウトせず、sign ジョブの成果物を受け取ってリリースに付けるだけ)。PR では動かない。
+  # (チェックアウトせず、sign ジョブの成果物を受け取ってリリースに付けるだけ)。main 以外では動かない。
   # sign ジョブが成功したときだけ動く (署名前のものは出さない)。
   release:
     needs: [apk, sign]
     if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' &&
       needs.sign.result == 'success' && needs.sign.outputs.signed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -287,8 +284,7 @@ jobs:
           redocean の Android 版 ${VERSION} (コミット ${GITHUB_SHA})。
 
           **プレリリース (動作確認用) です。**
-          - 2026-12 に署名の鍵を替えました。それより前の版 (暫定の鍵で署名したもの) を入れている場合は、一度削除してから入れてください。以後は上書きで更新できます。
-          - Google Play から入れたアプリとは署名が違うので、上書きでは行き来できません。
+          - 2026-12-29 に署名の鍵を作り直しました。v0.2.0.127 までの版を入れている場合は、一度削除してから入れてください。以後は上書きで更新できます。
           - APK はこのページ (このリポジトリのリリース) からだけ入れてください。
           - 自動更新や更新の通知はありません。
           - インストールには「提供元不明のアプリ」の許可が必要です。
@@ -297,10 +293,10 @@ jobs:
           SHA-256: \`${sha256}\`
           NOTES
           if gh release view "v${VERSION}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            # 差し替えてよいのは、同じコミットの再実行のときだけ (ワークフローを作り直して版が重なったときは止める)
+            # 差し替えてよいのは、同じコミットの再実行のときだけ (同じ 5 分の間に別のコミットで組んで版が重なったときは止める)
             tagged=$(gh api "repos/${GITHUB_REPOSITORY}/commits/v${VERSION}" --jq .sha)
             if [ "$tagged" != "$GITHUB_SHA" ]; then
-              echo "v${VERSION} は別のコミット (${tagged}) を指しています。package.json の version を上げてください。" >&2
+              echo "v${VERSION} は別のコミット (${tagged}) を指しています。5 分以上空けて、Run workflow で動かし直してください。" >&2
               exit 1
             fi
             gh release upload "v${VERSION}" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
@@ -308,7 +304,7 @@ jobs:
             gh release create "v${VERSION}" "${files[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
               --prerelease --title "redocean ${VERSION} (Android・動作確認用)" --notes-file notes.md
           fi
-      # 容量を使いすぎないよう、自動で作ったプレリリース (v<x.y.z.実行番号>) は新しいものから 5 件だけ残し、
+      # 容量を使いすぎないよう、自動で作ったプレリリース (v<x.y.z.番号>) は新しいものから 5 件だけ残し、
       # 古いものはタグごと消す。手で作った正式なリリースや、ほかの形のタグには触れない
       - name: Delete old pre-releases
         shell: bash # -eo pipefail: 一覧の取得に失敗したら止める

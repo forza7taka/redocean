@@ -9,8 +9,8 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 def robolectricVersion = rootProject.ext.robolectricVersion
 def androidxTestCoreVersion = rootProject.ext.androidxTestCoreVersion
 
-// アプリの版。package.json の version に、CI では GitHub Actions の実行番号を付ける (例: 0.2.0.57)。
-// versionCode は実行番号 (更新のたびに増える)。手元のビルドは package.json の version と 1。
+// アプリの版。package.json の version に、CI では時刻から決めた番号を付ける (例: 0.2.0.8200)。
+// versionCode はその番号 (GitLab と GitHub のどちらで組んでも増える)。手元のビルドは package.json の version と 1。
 def packageVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
 def appVersionName = System.getenv('REDOCEAN_VERSION') ?: packageVersion
 def appVersionCode = (System.getenv('REDOCEAN_VERSION_CODE') ?: '1') as Integer
@@ -42,7 +42,7 @@ android {
         }
     }
     // 署名鍵はリポジトリに置かない (TODO #152)。リリース用ビルドは署名前のもの (app-release-unsigned.apk・app-release.aab) になり、
-    // CI の sign ジョブがアップロード用の鍵 (GitHub の Environment のシークレット) で署名する。
+    // CI の sign ジョブが署名する (鍵は android/signing/README.md)。
     // デバッグ用ビルドは、Android SDK の手元のデバッグ用の鍵で署名される (端末ごとに違う。リリースの APK は上書きできない)
     buildTypes {
         release {

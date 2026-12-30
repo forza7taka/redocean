@@ -77,8 +77,8 @@ description: redocean の変更を出荷する手順。npm run check、コミッ
   ```
 
   - 違うままなら、ミラーが止まっているか未設定 (#266)。ユーザーに確かめてから `git fetch origin main && git push github origin/main:main` で送る。拒否されても force push はしない。
-- 同じになったら、GitHub Actions の実行を確認する (`static.yml` のほか、`security.yml`・`e2e.yml`・`android.yml` の失敗も見る)。
+- 同じになったら、GitHub Actions の実行を確認する (`static.yml` のほか、`security.yml`・`e2e.yml` の失敗も見る)。
   - `gh api "repos/forza7taka/redocean/actions/runs?head_sha=<main の SHA>"`
-  - 文書だけの変更では `static.yml` と `android.yml` は動かない。
+  - 文書だけの変更では `static.yml` は動かない。`android.yml` は手動だけの予備で、同期では動かない。
 - build と deploy の両ジョブの成功を確認したら、公開サイト https://redocean.forza7.org/ の反映を確かめる。
 - 失敗したらログを読んで原因を直し、議事録に残す。
