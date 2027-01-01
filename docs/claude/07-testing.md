@@ -67,7 +67,7 @@ Android に関わる変更では、Robolectric のテストも手元で通す (A
   - ほかの E2E は axe-core を差し込むため CSP を無視している (`login()` の `bypassCSP`)。CSP の確認は `e2e/csp.cjs` だけで行う。
   - スクリーンショットは artifact。
 - `.github/workflows/android.yml`: 手動 (workflow_dispatch) だけの予備 (#267)。Robolectric のテスト、署名前の APK と AAB のビルド (デバッグ不可を確かめる)。main で動かすと、sign ジョブが署名し、リリースに出す。ふだんの Android のビルドは GitLab で行う。
-- `.gitlab-ci.yml` (`.gitlab/ci/store-release.yml`): GitLab で、`vX.Y.Z` のタグのときだけ動く。Google Play の内部テストに出す (#270。docs/store-release.md)。
+- `.gitlab-ci.yml` (`.gitlab/ci/store-release.yml`): 今は読まれず、動かない。Google Play への提出は共通の CI に移す準備中で、そのあと消す (#276。docs/store-release.md)。
 - `.github/workflows/ios.yml`: `vX.Y.Z` のタグの同期で TestFlight に出す。手動では、鍵を使わずシミュレーターで起動して画面を撮る。iOS のコードを変えたら、`main` に入ったあとこれで確かめる。
 - `.github/workflows/ios-appstore.yml`: 手動だけ。App Store の審査に出す。
 - `.github/workflows/static.yml`: main へのプッシュ (同期) でビルドとデプロイ。E2E は条件にしない。

@@ -1,14 +1,20 @@
 # ストアへの提出
 
+**Android の提出は準備中です (#276)。終わるまで `vX.Y.Z` のタグを付けないでください** (同じタグで動く iOS の提出も待ちます)。
+
 `vX.Y.Z` のタグを GitLab に付けると、Android 版は GitLab CI から Google Play の内部テストへ、iOS 版は GitHub に同期されたあと GitHub Actions から TestFlight へ出ます (TODO #270、議事録 72)。本番への公開は、どちらも手で動かしたときだけです。
 
 | きっかけ | 起きること | 定義 |
 |---|---|---|
 | 文書以外の `main` への push | 今までどおり、GitLab で APK・AAB を作る (`vX.Y.Z.番号` のタグ) | このリポジトリの外 (GitLab の今の仕組み) |
-| `vX.Y.Z` のタグ | Android 版を Google Play の**内部テスト**へ | `.gitlab-ci.yml`、`.gitlab/ci/store-release.yml` |
+| `vX.Y.Z` のタグ | Android 版を Google Play の**内部テスト**へ | 共通の CI (準備中。#276) |
 | 同じタグが GitHub に同期 | iOS 版を **TestFlight** へ | `.github/workflows/ios.yml` |
-| GitLab で `play:production` を手で動かす | 内部テストの版を Google Play の本番へ | `.gitlab/ci/store-release.yml` |
+| GitLab で本番のジョブを手で動かす | 内部テストの版を Google Play の本番へ | 共通の CI (準備中。#276) |
 | GitHub で「iOS (App Store)」を手で動かし、承認する | TestFlight の版を App Store の審査へ (通っても自動では公開しない) | `.github/workflows/ios-appstore.yml` |
+
+> 提出の定義は、ふだんのビルドと同じ「共通の CI」(このリポジトリの外) に移します。
+> このリポジトリの `.gitlab-ci.yml` と `.gitlab/ci/store-release.yml` は、GitLab の設定で読まれておらず、動きません。変数の名前も `fastlane/Fastfile` と合わなくなりました。共通の CI に入ったら消します。
+> それまで、Protected tags に `v*` も足さないでください。
 
 ストアに送る処理は fastlane (`fastlane/Fastfile`)。版は `Gemfile.lock` で固定しています。
 
@@ -20,6 +26,8 @@
 
 ## 出し方
 
+(Android の準備 (#276) が終わってから)
+
 1. `main` に入っていて、GitHub に同期されていることを確かめる。
 2. `main` のコミットにタグを付けて、GitLab にだけ送る: `git tag v0.3.0 origin/main && git push origin v0.3.0`
    - `main` にないコミットのタグ、保護されていないタグでは、途中で止まる。
@@ -27,7 +35,7 @@
 3. GitLab のパイプラインと、GitHub の Actions → iOS を見る。iOS の実行の Summary に、版と番号が出る。
 4. 内部テストと TestFlight で、実機で確かめる。
 5. 本番に出すとき
-   - Android: GitLab のパイプラインで `play:production` を動かす。
+   - Android: GitLab のパイプラインで、本番のジョブを動かす。
    - iOS: App Store Connect で新しい版を作り、「このバージョンの新機能」とスクリーンショットを入れ、公開方法で**「このバージョンを手動でリリースする」を選ぶ** (選んでいないと提出を止める)。GitHub の Actions → iOS (App Store) → Run workflow で、`main` を選び、版と番号を入れて動かし、承認する。審査を通ったら App Store Connect で「リリース」を押す。
 
 タグを付ける前に iOS のビルドだけ試すときは、Actions → iOS → Run workflow。鍵を使わず、シミュレーターで起動して画面を撮ります。
@@ -38,20 +46,20 @@
 
 ### GitLab (Settings → CI/CD → Variables)
 
-先に、**今のビルドで使っている鍵 (グループの変数も) の Environment scope を確かめます。** `*` のままなら、今の署名ジョブの environment だけに絞ってください。Protected tags に `v*` を足すと、Protected の変数は `vX.Y.Z` のパイプラインにも渡るようになり、`*` のままでは npm・Gradle を動かすジョブに鍵が渡ります。絞れないうちは `v*` を保護しないでください (その間、提出は途中で止まります)。
+署名鍵は、今のビルドで登録済みのものを使います。新しく登録しません。Google Play の鍵は、共通の CI に提出の定義が入ってから登録します。
 
-どれも「Protected」にし、値を出さない設定 (Masked。File 型などでできないものは除く) にして、Environment scope を必ず絞ります (`*` のままだと、npm・Gradle を動かすジョブに渡るので、`play:build` がわざと失敗します)。
+どれも「Protected」にし、Environment scope を必ず絞ります。鍵は「Masked」にもします。
 
 | 変数 | 型 | Environment scope | 中身 |
 |---|---|---|---|
-| `ANDROID_UPLOAD_KEYSTORE_BASE64` | Variable | `play-signing` | 今の署名鍵 (`.jks`) を base64 にしたもの |
-| `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | Variable | `play-signing` | そのパスワード |
-| `ANDROID_UPLOAD_KEY_ALIAS` | Variable | `play-signing` | 鍵の名前 |
-| `ANDROID_UPLOAD_KEY_PASSWORD` | Variable | `play-signing` | 鍵のパスワード |
-| `PLAY_SERVICE_ACCOUNT_JSON` | **File** | `play-internal` と `play-production` に 1 つずつ | Google Play のサービスアカウントの JSON。**2 つは別のサービスアカウントにする** (下の「Google Play」4) |
-| `PLAY_RELEASE_STATUS` | Variable | `play-internal` | ふだんは作らない。アプリが一度も公開されておらず「draft だけ」と断られたときに `draft` |
+| `PLAY_SERVICE_ACCOUNT_JSON_BASE64` | Variable | `play/internal` (本番に出すと決めたら `play/production` にも、別のもの) | Google Play のサービスアカウントの JSON を、`base64 -w0` で 1 行にしたもの (改行があると Masked にできない。Masked にできないときは登録しない)。**2 つは別のサービスアカウントにする** (下の「Google Play」4) |
+| `PLAY_RELEASE_STATUS` | Variable | `play/internal` | ふだんは作らない。アプリが一度も公開されておらず「draft だけ」と断られたときに `draft` |
 
-`play:build` の検査が見つけられるのは、上の表の名前の鍵だけです。鍵そのものの扱いは GitLab の `forza7/signing` の README が正です。
+fastlane には、共通の CI がこの 2 つと `STORE_VERSION` (X.Y.Z)・`STORE_VERSION_CODE` (番号)・`STORE_AAB` (署名した AAB の絶対パス) を渡します。
+
+**`v*` を Protected tags に足すのは、提出すると決めて、署名鍵の渡し方を `forza7/signing` の手順で確かめてから (#272)。**
+
+鍵そのものの扱いは GitLab の `forza7/signing` の README が正です。
 
 ### GitHub (Settings → Environments)
 
@@ -87,25 +95,14 @@
 
 ### GitLab と GitHub
 
-1. GitLab の Protected tags に `v*` を足す。**先に**、今のビルドで `vX.Y.Z.番号` のタグを付けているトークンやユーザーが「Allowed to create」に入ることを確かめる (入らないと今の仕組みが止まる)。
-2. GitLab の CI/CD の設定で「CI/CD configuration file」を別の場所にしている場合、このリポジトリの `.gitlab-ci.yml` は読まれない。その定義から `include` する:
-
-   ```yaml
-   include:
-     - project: forza7/redocean
-       ref: main
-       file: .gitlab/ci/store-release.yml
-   ```
-
-   - include する側の `stages` に `build`・`test`・`deploy` が要る。ないと設定全体がエラーになり、ふだんのビルドも止まる。`workflow: rules` があるときは、`vX.Y.Z` のタグを通すこと。**保存する前に、GitLab の CI Lint (Pipeline editor の Validate) で確かめる。**
-
-   今の定義が、`vX.Y.Z` のタグでふだんのビルドを重ねて動かさないことも確かめる。
+1. 共通の CI に提出の定義が入り、`vX.Y.Z` のタグでふだんのビルドが重ねて動かないことを確かめる。「CI/CD configuration file」の欄は変えない。
+2. 署名鍵の渡し方を確かめてから、GitLab の Protected tags に `v*` を足す。**先に**、今のビルドで `vX.Y.Z.番号` のタグを付けているユーザーが「Allowed to create」に入ることを確かめる (入らないと今の仕組みが止まる)。
 3. Runner は Docker (または Kubernetes) で動くものを使う。インターネット (npm・Google・RubyGems・Docker Hub) に出られること。
 4. ミラーで `vX.Y.Z` のタグも GitHub に送られることを、最初のタグで確かめる。
 
 ## 鍵の守り方
 
-- npm・Gradle・Xcode のビルドを動かすジョブには鍵を渡さない。署名のジョブはチェックアウトせず、`jarsigner`・`codesign` だけを使う。ストアへ送るジョブは fastlane だけを動かす。
+- npm・Gradle・Xcode のビルドを動かすジョブには鍵を渡さない (Android の今の設定は #272 で確かめる)。署名のジョブはチェックアウトせず、署名の道具だけを使う。ストアへ送るジョブは fastlane だけを動かす。
 - 鍵は一時ファイル (umask 077) に置き、終わったら必ず消す。パスワードは、渡し方のない macOS の `security` を除き、コマンドラインに出さない。
 - 署名した証明書の照合はしない (今までの手順と同じ。議事録 61)。署名前であること・デバッグ不可であること・iOS では App Store 用のプロファイルで Bundle ID が合うことは確かめる。
 - `v*` のタグを付けられる人は、ストアの内部テストに出せる。GitLab でタグを付けられる人を絞る。

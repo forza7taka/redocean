@@ -1,5 +1,5 @@
 # ストアへの提出 (#270。手順は docs/store-release.md)。
-# ここでは、署名の済んだファイルをストアに送るだけにする (ビルドと署名は、鍵を分けるために CI の別のジョブで行う)。
+# ここでは、署名の済んだファイルをストアに送るだけにする。
 # 鍵は環境変数から読む。値をリポジトリやログに出さない。
 opt_out_usage
 skip_docs
@@ -13,27 +13,53 @@ def required_env(name)
   value
 end
 
-def release_version
-  version = required_env('RELEASE_VERSION')
-  UI.user_error!('RELEASE_VERSION は X.Y.Z の形にしてください') unless version.match?(/\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\z/)
+def version_env(name)
+  version = required_env(name)
+  UI.user_error!("#{name} は X.Y.Z の形にしてください") unless version.match?(/\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\z/)
   version
 end
 
-def release_build
-  build = required_env('RELEASE_BUILD')
-  UI.user_error!('RELEASE_BUILD は正の整数にしてください') unless build.match?(/\A[1-9]\d*\z/)
+def build_env(name)
+  build = required_env(name)
+  UI.user_error!("#{name} は正の整数にしてください") unless build.match?(/\A[1-9]\d*\z/)
   build
 end
 
+# iOS の版と番号 (ios.yml・ios-appstore.yml が RELEASE_* で渡す)。Android は STORE_* (共通の CI の決まり)
+def release_version
+  version_env('RELEASE_VERSION')
+end
+
+def release_build
+  build_env('RELEASE_BUILD')
+end
+
 platform :android do
+  # Google Play のサービスアカウントの JSON (base64 にしたもの)。
+  # 戻した中身は CI のマスクの対象にならないので、エラーにも中身を出さない
+  def play_json_key_data
+    name = 'PLAY_SERVICE_ACCOUNT_JSON_BASE64'
+    encoded = required_env(name)
+    data = begin
+      decoded = encoded.gsub(/\s/, '').unpack1('m0').force_encoding('UTF-8')
+      key = JSON.parse(decoded)
+      decoded if key.is_a?(Hash) && key['type'] == 'service_account'
+    rescue ArgumentError, JSON::ParserError
+      nil
+    end
+    # rescue の外で止める (中で止めると元のエラーが cause に残り、--verbose で鍵の中身が出る)
+    UI.user_error!("#{name} が、サービスアカウントの JSON を base64 にしたものではありません") unless data
+    data
+  end
+
   desc 'Google Play の内部テストに出す'
   lane :internal do
     supply(
       package_name: BUNDLE_ID,
-      json_key: required_env('PLAY_SERVICE_ACCOUNT_JSON'),
-      aab: required_env('RELEASE_AAB'),
+      json_key_data: play_json_key_data,
+      aab: required_env('STORE_AAB'),
       track: 'internal',
-      version_name: release_version,
+      version_name: version_env('STORE_VERSION'),
       # アプリが一度も公開されていない間、Play は draft しか受け付けないことがある (そのときは PLAY_RELEASE_STATUS=draft)
       release_status: ENV['PLAY_RELEASE_STATUS'].to_s.empty? ? 'completed' : ENV['PLAY_RELEASE_STATUS'],
       # 掲載情報は Play Console で管理する (docs/play-store/)
@@ -47,13 +73,13 @@ platform :android do
 
   desc '内部テストに出した版を、そのまま本番に出す (手動の承認のあとだけ)'
   lane :production do
-    release_version
+    version_env('STORE_VERSION')
     supply(
       package_name: BUNDLE_ID,
-      json_key: required_env('PLAY_SERVICE_ACCOUNT_JSON'),
+      json_key_data: play_json_key_data,
       track: 'internal',
       track_promote_to: 'production',
-      version_code: release_build.to_i,
+      version_code: build_env('STORE_VERSION_CODE').to_i,
       skip_upload_apk: true,
       skip_upload_aab: true,
       skip_upload_metadata: true,
