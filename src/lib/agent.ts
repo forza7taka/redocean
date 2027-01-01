@@ -133,6 +133,7 @@ export async function login({ service, identifier, password, authFactorToken }: 
     session: { ...session },
     oauth: false,
   })
+  goneDuringCallback?.delete(session.did)
   agents.set(session.did, agent)
   try {
     const { data } = await agent.getProfile({ actor: session.did })
@@ -259,6 +260,33 @@ export function hasAgent(): boolean {
 
 let oauthHandlerRegistered = false
 
+/** 認可画面からの応答を処理している間に、失効を知らされたアカウント (処理中でなければ null) */
+let goneDuringCallback: Set<string> | null = null
+
+/** OAuth のセッションが失効・取り消しされた: ログアウト扱いにする */
+function oauthSessionGone(did: string) {
+  runLogoutHooks(did)
+  if (goneDuringCallback) goneDuringCallback.add(did)
+  else useAccountsStore().clearSession(did)
+}
+
+/**
+ * 認可画面からの応答を処理する。
+ * 同じアカウントでログインし直すと、SDK は新しいセッションを保存する前に古いセッションを取り消し、失効を知らせてくる。
+ * そこでログアウト扱いにすると、成功したのに「有効期限が切れました」と出るため、結果が出るまで待つ (#273)。
+ * その間に新しいログインを登録したアカウントは、登録したときに goneDuringCallback から外す。
+ */
+async function withOAuthCallback<T>(run: () => Promise<T>): Promise<T> {
+  if (goneDuringCallback) return run()
+  const gone = (goneDuringCallback = new Set<string>())
+  try {
+    return await run()
+  } finally {
+    goneDuringCallback = null
+    for (const did of gone) useAccountsStore().clearSession(did)
+  }
+}
+
 async function oauthModule() {
   const mod = await loadOAuth()
   if (!oauthHandlerRegistered) {
@@ -266,8 +294,7 @@ async function oauthModule() {
     // 失効・取り消しされた OAuth セッションはログアウト扱いにする
     mod.onOAuthSessionDeleted((did) => {
       agents.delete(did)
-      useAccountsStore().clearSession(did)
-      runLogoutHooks(did)
+      oauthSessionGone(did)
     })
   }
   return mod
@@ -289,10 +316,7 @@ function resumeOAuth(did: string): Promise<Agent> {
       } catch (e) {
         // セッションが失効・取り消しされた場合だけログアウト扱いにする。
         // オフラインやサーバの一時的な不調ではログイン状態を残し、次の遷移で再試行する。
-        if (mod.isOAuthSessionGone(e)) {
-          useAccountsStore().clearSession(did)
-          runLogoutHooks(did)
-        }
+        if (mod.isOAuthSessionGone(e)) oauthSessionGone(did)
         throw e
       }
     })().finally(() => resuming.delete(did))
@@ -346,15 +370,16 @@ export async function spaceConsent(did: string): Promise<SpaceConsent> {
 export async function handleOAuthCallback(): Promise<{ did: string; redirect: string } | null> {
   if (!/[#?&](code|error)=/.test(window.location.hash + window.location.search)) return null
   const mod = await oauthModule()
-  const result = await mod.completeOAuthCallback()
-  if (!result) return null
-  return finishOAuthLogin(mod, result)
+  return withOAuthCallback(async () => {
+    const result = await mod.completeOAuthCallback()
+    return result && finishOAuthLogin(mod, result)
+  })
 }
 
 /** Android アプリ版: アプリに戻ってきた OAuth の応答でログインする (#137) */
 export async function handleAppOAuthCallback(params: URLSearchParams): Promise<{ did: string; redirect: string }> {
   const mod = await oauthModule()
-  return finishOAuthLogin(mod, await mod.completeAppOAuthCallback(params))
+  return withOAuthCallback(async () => finishOAuthLogin(mod, await mod.completeAppOAuthCallback(params)))
 }
 
 async function finishOAuthLogin(
@@ -378,6 +403,7 @@ async function finishOAuthLogin(
     oauth: true,
     session: undefined,
   })
+  goneDuringCallback?.delete(did)
   try {
     const { data } = await agent.getProfile({ actor: did })
     accounts.setProfile(did, data)

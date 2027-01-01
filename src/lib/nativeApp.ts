@@ -9,6 +9,15 @@ import { syncReminders } from '@/lib/reminders'
 import type { ReminderTexts } from '@/lib/reminders'
 
 /**
+ * ログインのあとの画面を開く。いまと同じ画面に戻るとき (スペースの権限に同意し直したときなど) は、
+ * vue-router が何もせず古い表示が残るため、ログインの画面を経由して作り直す (#273)
+ */
+export async function openAfterLogin(router: Router, redirect: string): Promise<void> {
+  if (router.resolve(redirect).fullPath === router.currentRoute.value.fullPath) await router.replace({ name: 'login' })
+  await router.replace(redirect)
+}
+
+/**
  * アプリ版 (Android・iOS) だけの処理 (#137・#138・#270)。main.ts からアプリ版のときだけ動的に読み込む。
  * - OAuth: 外部のブラウザでのログイン後、独自スキーム (org.forza7.redocean:/callback) でアプリに戻ってきた応答を処理する。
  * - 通知: 通知を押したら通知の画面を開く。
@@ -49,7 +58,7 @@ export async function setupNativeApp(router: Router, onError: (e: unknown) => vo
       useBskyStore().reset()
       useAccountsStore().setActive(result.did)
     }
-    await router.replace(result.redirect)
+    await openAfterLogin(router, result.redirect)
   }
 
   await App.addListener('appUrlOpen', ({ url }) => void onAppUrl(url))
