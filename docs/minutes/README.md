@@ -80,3 +80,4 @@
 | 74 | 2027-01-01 | [Android の提出を共通の CI に合わせる](./74-store-release-shared-ci.md) | #276 |
 | 75 | 2027-01-01 | [iOS の鍵の名前を全アプリ共通にそろえる](./75-ios-key-names.md) | #277 |
 | 76 | 2027-01-01 | [リポジトリの中の提出の定義を消す](./76-remove-local-store-ci.md) | #276 |
+| 77 | 2027-01-01 | [TestFlight 用の API キーを全アプリ共通にする](./77-shared-testflight-key.md) | #278 |

@@ -88,7 +88,7 @@ fastlane には、共通の CI がこの 2 つと `STORE_VERSION` (X.Y.Z)・`STO
 3. Apple Distribution の証明書は、全アプリで同じ 1 つを使う (新しく作らない)。その `.p12` とパスワードを登録する。Linux の OpenSSL 3 で `.p12` を書き出し直すときは、`openssl pkcs12 -export` に `-legacy` を付ける (付けないと macOS で読めないことがある)。失効させると、同じ証明書を使う全アプリの提出が止まる。
 4. その証明書で、App Store 用 (App Store Connect) のプロビジョニングプロファイルを作る。プロファイルは 1 年で切れるので、作り直して登録し直す。証明書の期限が来たら、全アプリでまとめて 1 つ作り直し、各アプリのプロファイルとシークレットも替える。
 5. App Store Connect でアプリを作る (Bundle ID は上と同じ)。
-6. ユーザとアクセス → 統合 → App Store Connect API で、チームキーを 2 つ作る。TestFlight 用の `redocean-testflight` と、審査に出す用の `redocean-submit` (App Manager。本番に出すと決めてから)。TestFlight 用の役割は Developer か App Manager。App Manager にすると、自動で動くジョブの鍵でも審査に出せるようになる (分ける意味は、片方だけ失効できることになる)。役割はあとから変えられない。`.p8` は一度しかダウンロードできないので、パスワードマネージャーなどに 1 つだけ保管し、ほかの写しは消す。
+6. ユーザとアクセス → 統合 → App Store Connect API のチームキーは、2 つに分けて使う。TestFlight 用は、全アプリ共通の `GitHub TestFlight` (Developer) を使い、新しく作らない。失効させると、使っている全アプリの TestFlight への提出が止まる。審査に出す用の `redocean-submit` (App Manager) は、本番に出すと決めてから作る。役割はあとから変えられない。`.p8` は一度しかダウンロードできないので、パスワードマネージャーなどに 1 つだけ保管し、ほかの写しは消す。
 7. TestFlight の内部グループを作り、「自動配信」をオンにして自分を入れる。
 8. 本番に出す前に、App のプライバシー・年齢制限・スクリーンショット・説明・サポート URL・審査用のログイン情報 (アプリパスワード) を入れる。
 

@@ -469,6 +469,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - `fastlane/Fastfile` の Android の部分を、共通の CI が渡す変数 (`PLAY_SERVICE_ACCOUNT_JSON_BASE64`・`STORE_*`) に合わせた ([議事録 74](./minutes/74-store-release-shared-ci.md))
   - 共通の CI に提出の定義が入ったので、`.gitlab-ci.yml` と `.gitlab/ci/store-release.yml` を消した ([議事録 76](./minutes/76-remove-local-store-ci.md))。提出を動かすまでの残りは #272
 - [x] #277 iOS の提出で使うシークレットの名前を、全アプリ共通のものにそろえる ([議事録 75](./minutes/75-ios-key-names.md))
+- [x] #278 TestFlight 用の API キーは、全アプリ共通のものを使うことを手順書に反映する ([議事録 77](./minutes/77-shared-testflight-key.md))
 - [ ] #273 アプリ版で、OAuth でログイン済みのアカウントにもう一度 OAuth でログインし、その間にアプリが終了していると、成功したのに「ログインの有効期限が切れました」とも出る (以前から。Android も同じコード)
   - 実装メモ: 再ログインで SDK が古いセッションを消すとき、`onOAuthSessionDeleted` (src/lib/agent.ts) が一瞬ログアウト扱いにするためとみられる (未追跡)
 - [ ] #274 動画の保存の知らせを、進行中・失敗ですぐ分かるようにする (「ダウンロードしています…」が消えるまで失敗の知らせが出ない・長い取得では途中で消える。以前から)
