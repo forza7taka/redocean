@@ -61,6 +61,14 @@ describe('iOS アプリ版 (Capacitor。#270)', () => {
     expect(project).toContain('PrivacyInfo.xcprivacy in Resources')
   })
 
+  it('iPad でも画面いっぱいに表示する (一度公開すると外せない。#285)', () => {
+    const families = [...project.matchAll(/TARGETED_DEVICE_FAMILY = ([^;]+);/g)].map((m) => m[1])
+    expect(families).toEqual(['"1,2"', '"1,2"'])
+    const ipad = /<key>UISupportedInterfaceOrientations~ipad<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(plist)![1]!
+    expect(ipad.match(/<string>/g)).toHaveLength(4)
+    expect(plist).not.toContain('UIRequiresFullScreen')
+  })
+
   it('ログイン情報を含む WebView のデータを、バックアップに入れない', () => {
     expect(appDelegate).toContain('isExcludedFromBackup = true')
   })

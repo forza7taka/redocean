@@ -91,7 +91,7 @@ fastlane には、共通の CI がこの 2 つと `STORE_VERSION` (X.Y.Z)・`STO
 5. App Store Connect でアプリを作る (Bundle ID は上と同じ)。
 6. ユーザとアクセス → 統合 → App Store Connect API のチームキーは、2 つに分けて使う。TestFlight 用は、全アプリ共通の `GitHub TestFlight` (Developer) を使い、新しく作らない。失効させると、使っている全アプリの TestFlight への提出が止まる。審査に出す用の `redocean-submit` (App Manager) は、本番に出すと決めてから作る。役割はあとから変えられない。`.p8` は一度しかダウンロードできないので、パスワードマネージャーなどに 1 つだけ保管し、ほかの写しは消す。
 7. TestFlight の内部グループを作り、「自動配信」をオンにして自分を入れる。
-8. 本番に出す前に、App のプライバシー・年齢制限・スクリーンショット・説明・サポート URL・審査用のログイン情報 (アプリパスワード) を入れる。
+8. 本番に出す前に、App のプライバシー・年齢制限・スクリーンショット (iPhone 用と iPad 用。iPad は 13 インチ用が 1 枚以上要る。#285)・説明・サポート URL・審査用のログイン情報 (アプリパスワード) を入れる。
 
 ### GitLab と GitHub
 

@@ -160,7 +160,7 @@ cd android && ./gradlew assembleRelease # 署名前のリリース用 APK (デ�
 
 ### iPhone アプリ版
 
-Android 版と同じソースから、Capacitor で作ります (公開の準備中)。
+Android 版と同じソースから、Capacitor で作ります (公開の準備中)。iPad でも画面いっぱいに表示します。
 
 ```sh
 npm run build:ios       # 型チェック → dist-ios/ にビルド → ios/ に取り込む (アプリのビルドには macOS と Xcode が必要)

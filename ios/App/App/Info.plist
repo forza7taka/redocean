@@ -67,6 +67,14 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- iPad は画面いっぱいに表示する (#285)。ほかのアプリと並べられるアプリは、4 つの向きすべてに対応する決まり -->
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
 	<!-- ダークモードはない (#99)。ステータスバーの文字が白くならないようにする -->
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
