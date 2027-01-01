@@ -427,6 +427,7 @@ const ja = {
     scheduledFailed: '予約した投稿を投稿できませんでした。投稿画面の「予約投稿」から確認できます。',
     downloadVideo: '動画をダウンロード',
     downloadingVideo: '動画をダウンロードしています…',
+    downloadVideoReady: '動画の準備ができました。「保存」を押して、保存先を選んでください。',
     downloadVideoFailed: '動画をダウンロードできませんでした',
   },
   interaction: {
@@ -943,6 +944,7 @@ const ja = {
     export: '書き出す',
     import: 'ファイルから読み込む',
     imported: '設定を読み込みました',
+    exportFailed: '設定をファイルに書き出せませんでした',
     importFailed: 'このファイルは読み込めません',
     spaceHelp:
       '設定を、あなたと許可したアプリだけが読める場所（スペース）にも保存します。スペースが使えなくなっても引き継げるよう、公開の設定にも保存し続けます（公開の設定は誰でも見られます）。',

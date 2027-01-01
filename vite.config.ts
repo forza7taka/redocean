@@ -6,6 +6,7 @@ import vuetify from 'vite-plugin-vuetify'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
 import { buildCsp, injectCsp } from './csp.config'
+import { isNativeMode } from './src/lib/nativeMode'
 
 // 本番ビルドの index.html に Content-Security-Policy を埋め込む
 // (GitHub Pages ではレスポンスヘッダーを設定できないため meta 要素で指定する)
@@ -20,12 +21,12 @@ function cspPlugin(mode: string): Plugin {
 
 /**
  * どこからも読み込まれないチャンクを出力しない。
- * アプリ版だけの処理 (if (__ANDROID_APP__) の中の動的 import) は、ブラウザ版では呼ばれないが、チャンクとしては
+ * アプリ版だけの処理 (if (__NATIVE_APP__) の中の動的 import) は、ブラウザ版では呼ばれないが、チャンクとしては
  * 出力されてしまう。そのままだと Service Worker の事前キャッシュに入り、ブラウザ版の利用者もダウンロードするため除く。
  * 判定は、エントリ (index.html) から、各チャンクのコードに書かれたファイル名をたどって届くかどうかで行う。
- * 誤って必要なチャンクを消さないよう、消すのはアプリ版だけのモジュール (Capacitor と androidApp) だけでできたチャンクに限る。
+ * 誤って必要なチャンクを消さないよう、消すのはアプリ版だけのモジュール (Capacitor と nativeApp) だけでできたチャンクに限る。
  */
-const ANDROID_ONLY_MODULE = /[\\/](node_modules[\\/]@capacitor[\\/]|src[\\/]lib[\\/]androidApp\.ts)/
+const NATIVE_ONLY_MODULE = /[\\/](node_modules[\\/]@capacitor[\\/]|src[\\/]lib[\\/]nativeApp\.ts)/
 function dropUnreachableChunks(): Plugin {
   return {
     name: 'redocean-drop-unreachable-chunks',
@@ -48,7 +49,7 @@ function dropUnreachableChunks(): Plugin {
       }
       for (const c of chunks) {
         if (reachable.has(c.fileName) || c.moduleIds.length === 0) continue
-        if (c.moduleIds.every((id) => ANDROID_ONLY_MODULE.test(id))) delete bundle[c.fileName]
+        if (c.moduleIds.every((id) => NATIVE_ONLY_MODULE.test(id))) delete bundle[c.fileName]
       }
     },
   }
@@ -57,10 +58,11 @@ function dropUnreachableChunks(): Plugin {
 export default defineConfig(({ mode }) => ({
   base: '/',
   define: {
-    // 画面に出す版。CI の Android 版では番号付きの版 (REDOCEAN_VERSION) を使う
+    // 画面に出す版。CI のアプリ版では、番号付きの版やタグの版 (REDOCEAN_VERSION) を使う
     __APP_VERSION__: JSON.stringify(process.env.REDOCEAN_VERSION || pkg.version),
     // ブラウザ版では false に置き換わり、アプリ版だけの処理と動的 import がビルドから除かれる
-    __ANDROID_APP__: JSON.stringify(mode === 'android'),
+    __NATIVE_APP__: JSON.stringify(isNativeMode(mode)),
+    __IOS_APP__: JSON.stringify(mode === 'ios'),
   },
   plugins: [
     vue(),
@@ -68,8 +70,8 @@ export default defineConfig(({ mode }) => ({
     dropUnreachableChunks(),
     vuetify({ autoImport: true }),
     VitePWA({
-      // Android アプリ版 (--mode android) は Service Worker を使わない (古いファイルが残り、更新が反映されなくなるため)
-      disable: mode === 'android',
+      // アプリ版 (--mode android / ios) は Service Worker を使わない (古いファイルが残り、更新が反映されなくなるため)
+      disable: isNativeMode(mode),
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'img/icons/*.png'],
       manifest: false,
@@ -97,8 +99,8 @@ export default defineConfig(({ mode }) => ({
     extensions: ['.mjs', '.js', '.ts', '.json', '.vue'],
   },
   build: {
-    // Android アプリ版はブラウザ版 (dist/、GitHub Pages に出す) と分ける
-    outDir: mode === 'android' ? 'dist-android' : 'dist',
+    // アプリ版はブラウザ版 (dist/、GitHub Pages に出す) と分ける
+    outDir: isNativeMode(mode) ? `dist-${mode}` : 'dist',
     sourcemap: false,
   },
   test: {

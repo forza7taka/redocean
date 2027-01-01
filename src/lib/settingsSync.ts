@@ -1,3 +1,4 @@
+import { saveFile } from '@/lib/saveFile'
 import { ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { hasAgent, useAgent } from '@/lib/agent'
@@ -337,14 +338,9 @@ export function useSettingsSync() {
 }
 
 /** 設定をファイルに書き出す (翻訳の API キーは含めない) */
-export function exportSettingsFile(did: string) {
+export function exportSettingsFile(did: string): Promise<boolean> {
   const blob = new Blob([JSON.stringify(buildSyncedSettings(did), null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `redocean-settings-${new Date().toISOString().slice(0, 10)}.json`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return saveFile(blob, `redocean-settings-${new Date().toISOString().slice(0, 10)}.json`)
 }
 
 /** 書き出したファイルを読み込んで反映する */

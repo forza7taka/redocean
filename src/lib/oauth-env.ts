@@ -1,5 +1,5 @@
 import type { OAuthClientMetadataInput } from '@atproto/oauth-client-browser'
-import { IS_ANDROID_APP } from '@/lib/platform'
+import { IS_NATIVE_APP } from '@/lib/platform'
 import { SPACE_SCOPES } from '@/lib/space'
 
 /**
@@ -40,16 +40,16 @@ export const CLIENT_METADATA: OAuthClientMetadataInput = {
 }
 
 /**
- * Android アプリ版の戻り先 (#137)。AT Protocol の仕様で、独自スキームは client_id のホスト名を逆順にしたもの
+ * アプリ版 (Android・iOS) の戻り先 (#137・#270)。AT Protocol の仕様で、独自スキームは client_id のホスト名を逆順にしたもの
  * (redocean.forza7.org → org.forza7.redocean) で、コロンのあとはスラッシュ 1 つにする。
  */
-export const ANDROID_REDIRECT_URI = 'org.forza7.redocean:/callback'
+export const APP_REDIRECT_URI = 'org.forza7.redocean:/callback'
 
-/** Android アプリ版の client metadata (public/client-metadata-android.json と同じ内容。テストで一致を確かめる) */
-export const ANDROID_CLIENT_METADATA: OAuthClientMetadataInput = {
+/** アプリ版の client metadata。先に Android 版で公開した client-metadata-android.json を iOS 版でも使う (そのファイルと同じ内容。テストで一致を確かめる) */
+export const APP_CLIENT_METADATA: OAuthClientMetadataInput = {
   ...CLIENT_METADATA,
   client_id: `${PRODUCTION_ORIGIN}/client-metadata-android.json`,
-  redirect_uris: [ANDROID_REDIRECT_URI],
+  redirect_uris: [APP_REDIRECT_URI],
   application_type: 'native',
 }
 
@@ -64,7 +64,7 @@ export function parseAppCallbackUrl(url: string): URLSearchParams | null {
   } catch {
     return null
   }
-  const expected = new URL(ANDROID_REDIRECT_URI)
+  const expected = new URL(APP_REDIRECT_URI)
   if (parsed.protocol !== expected.protocol || parsed.pathname !== expected.pathname || parsed.host !== '') return null
   // 応答は fragment (#) で返る (responseMode: 'fragment')
   const params = new URLSearchParams(parsed.hash.slice(1))
@@ -94,9 +94,9 @@ export function isLoopback(location: Location): boolean {
   return location.hostname === '127.0.0.1'
 }
 
-/** このオリジンで OAuth ログインを使えるか (Android アプリ版は外部のブラウザでログインして戻る。#137) */
-export function oauthAvailable(location: Location = window.location, androidApp = IS_ANDROID_APP): boolean {
-  return androidApp || location.origin === PRODUCTION_ORIGIN || isLoopback(location)
+/** このオリジンで OAuth ログインを使えるか (アプリ版は外部のブラウザでログインして戻る。#137) */
+export function oauthAvailable(location: Location = window.location, nativeApp = IS_NATIVE_APP): boolean {
+  return nativeApp || location.origin === PRODUCTION_ORIGIN || isLoopback(location)
 }
 
 /**

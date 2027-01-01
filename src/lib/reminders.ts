@@ -6,8 +6,8 @@ import { useSettingsStore } from '@/stores/settings'
 import { isSignedIn } from '@/types'
 
 /**
- * Android アプリ版: 予約投稿の時刻の通知 (#146)。
- * 予約の一覧 (localStorage) と、Android に予約した通知を突き合わせてそろえる。
+ * アプリ版 (Android・iOS): 予約投稿の時刻の通知 (#146)。
+ * 予約の一覧 (localStorage) と、端末に予約した通知を突き合わせてそろえる。
  * 予約の追加・削除・投稿のたびと、アプリの起動時に呼ぶ。強制停止で Android が通知の予約を消したとき、
  * 予約の直後に削除したとき、予約投稿の機能をオフにしたとき、ログアウトしたときも、ここで正しい状態に戻る。
  */
@@ -26,7 +26,7 @@ export interface ReminderPlan {
   schedule: ScheduledPost[]
 }
 
-/** 予約の一覧と、Android の通知の状態から、やることを決める (純粋関数) */
+/** 予約の一覧と、端末の通知の状態から、やることを決める (純粋関数) */
 export function planReminderSync(input: {
   posts: ScheduledPost[]
   enabled: boolean
@@ -54,7 +54,7 @@ let chain: Promise<void> = Promise.resolve()
 
 /** そろえる処理を 1 つずつ順に行う (予約の直後に削除しても、順番が入れ替わらないように) */
 export function syncReminders(texts: ReminderTexts): Promise<void> {
-  if (!__ANDROID_APP__) return Promise.resolve()
+  if (!__NATIVE_APP__) return Promise.resolve()
   chain = chain.then(() => doSync(texts)).catch((e) => console.warn('Failed to sync reminders', e))
   return chain
 }

@@ -2,8 +2,10 @@
 
 /** package.json の version (vite.config.ts の define で埋め込む) */
 declare const __APP_VERSION__: string
-/** Android アプリ版 (vite build --mode android) か。ビルド時に true / false に置き換わる */
-declare const __ANDROID_APP__: boolean
+/** アプリ版 (vite build --mode android / --mode ios) か。ビルド時に true / false に置き換わる */
+declare const __NATIVE_APP__: boolean
+/** iOS アプリ版 (vite build --mode ios) か。ビルド時に true / false に置き換わる */
+declare const __IOS_APP__: boolean
 
 interface ImportMetaEnv {
   readonly VITE_GA_TRACKING_ID?: string

@@ -429,6 +429,7 @@ const ko: Messages = {
     scheduledFailed: '예약 게시물을 보내지 못했어요. 작성 화면의 “예약”에서 확인하세요.',
     downloadVideo: '동영상 다운로드',
     downloadingVideo: '동영상 다운로드 중…',
+    downloadVideoReady: '동영상이 준비됐어요. "저장"을 눌러 저장할 곳을 선택하세요.',
     downloadVideoFailed: '동영상을 다운로드하지 못했어요',
   },
   interaction: {
@@ -941,6 +942,7 @@ const ko: Messages = {
     export: '내보내기',
     import: '파일에서 가져오기',
     imported: '설정을 가져왔어요',
+    exportFailed: '설정을 내보내지 못했어요',
     importFailed: '이 파일은 가져올 수 없어요',
     spaceHelp:
       '설정을 나와 허용한 앱만 읽을 수 있는 곳(스페이스)에도 저장합니다. 스페이스를 사용할 수 없게 되어도 이어받을 수 있도록 공개 설정에도 계속 저장합니다 (공개 설정은 누구나 볼 수 있습니다).',

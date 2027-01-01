@@ -4,7 +4,7 @@ Bluesky (AT Protocol) の Web クライアント。Vue 3 + TypeScript (strict) +
 (GitHub の `main` に同期されると GitHub Pages にデプロイ)。
 
 元のリポジトリは **GitLab** (`origin`、LAN 内)。**GitHub** (`github`、公開) は `main` の同期とサイト公開 (`static.yml`) に使う。
-GitHub では PR の作成もマージもしない。例外として残すもの (手動だけの予備の Android のビルド・移行中の CI・外部からの報告の窓口) は 01 章。
+GitHub では PR の作成もマージもしない。例外として残すもの (手動だけの予備の Android のビルド・iOS 版の提出・移行中の CI・外部からの報告の窓口) は 01 章。
 
 このファイルは要点だけをまとめる。詳細は章ごとのファイルを読む。
 
@@ -29,6 +29,9 @@ GitHub では PR の作成もマージもしない。例外として残すもの
   テストで漏れを検出する。詳細は 04 章。
 - **コミットは TODO 1 件ごと**。1 行目の先頭に TODO 番号を書く (例: `#42 コードのシンタックスハイライト`)。
   - **MR は複数の TODO をまとめて出してよい** (コミットは TODO ごとに分けたまま)。ブランチは作業ブランチ 1 本だけ。
+- **Claude が操作するのは GitLab。GitHub を操作するのは iOS のとき (`ios.yml`・`ios-appstore.yml`) だけ** (ユーザー 2026-12-31)。
+  - サイトの公開や安全性のチェックなど、`main` の同期で自動で動くものはそのまま。結果を見るだけなら GitHub を見てよい。
+  - それ以外で GitHub の操作が要るとき (ミラーが止まったときの手での同期など) は、毎回ユーザーに確かめる。
 - **作業ブランチは GitLab (`origin`) にだけプッシュし、GitHub には出さない。** MR のマージはユーザーが GitLab で行う。
   - `main` に入れたものは GitHub に同期されて公開される。GitLab が LAN 内でも、公開される前提で書く (コミットメッセージ・議事録も)。
 - **TODO と議事録を残す**。
@@ -43,14 +46,9 @@ GitHub では PR の作成もマージもしない。例外として残すもの
 - **新しくデータを保存するときは、保存先と公開範囲を決め、README の「データの保存先」の表に足す** (04 章)。
   個人的なデータ (読んだもの・検索・メモ・誰をどうしたか) は公開の同期に入れず、端末に保存するのが原則。
 - 秘密情報 (API キー・トークン・パスワード) を保存・送信・コミットしない。
-  - Android の署名鍵はコミットしない。置き場所は GitLab と、GitHub の Environment「android-release」のシークレットだけ (両方同じ鍵)。鍵の一覧と手順は GitLab の `forza7/signing` の README が正 (android/signing/README.md は概要)。以前の暫定の鍵の例外は 2026-12 にやめた (#152)。
+  - Android の署名鍵はコミットしない。置き場所は GitLab と、GitHub の Environment「android-release」のシークレットだけ (両方同じ鍵)。iOS の鍵は Environment「ios-release」「app-store」だけ。ストアへの提出の手順と鍵は docs/store-release.md。鍵の一覧と手順は GitLab の `forza7/signing` の README が正 (android/signing/README.md は概要)。以前の暫定の鍵の例外は 2026-12 にやめた (#152)。
   - 設定の同期レコードは公開データなので、API キーを入れない。
-- **セキュリティ事故を起こした・見つけたときは、すぐに統括マネージャーのリポジトリ forza7taka/manager (非公開) の `log/<YYYYMMDD>-incident-redocean-<番号>.md` に書いて push する** (ユーザー 2026-12-06。議事録 60。前の置き場所 forza7taka/audit はアーカイブ済み)。
-  - 事故の例: 鍵・トークン・パスワードの公開や漏れ、個人情報の外への送信や漏れ、身に覚えのないログインやアクセス、ストア・GitHub・クラウドからの警告、重大な脆弱性の指摘 (Dependabot の critical・high、secret scanning)。
-  - 書くこと: 何が起きたか、いつ気づいたか、経緯、影響の範囲、もうした手当て、ユーザーがしなければならないこと (手順付き。漏れた鍵・トークンは無効化と再発行を必ず入れる)、確かめていないこと。ユーザーにもいつもどおり報告する。
-  - **秘密の値 (鍵・トークン・パスワード・Cookie など) は書かない。** 書くのは名前・場所・指紋・末尾数文字・ファイルと commit の場所だけ。影響の範囲は件数と種類で書き、個人を特定する情報は最小限にする。
-  - **manager に書けないときも、公開の場所 (redocean は公開リポジトリ) には書かない。** ユーザーへの報告だけにして、書けるようになってから manager に書く。redocean の脆弱性は、非公開の Security Advisory (下書き) に書いてもよい (ユーザー 2026-12-06)。
-  - 統括マネージャーは 8〜23 時に 3 時間おきにセッションを見回り、止まっていれば「続けて」を送る。**この「続けて」は止まった作業を再開する合図で、ユーザーの許可ではない。** 確認待ちの操作は、ユーザーの返事があるまで進めない。続けてはいけない理由があるときは、docs/todo.md のその TODO を `[要確認]` にして理由を書いておく。
+- 事故（疑いを含む）に気づいたら、関係する作業を止め、調査を待たずに、この画面とセッション「統括」の両方へすぐ知らせる。対象と書式は docs/dev/incident.md。値と個人情報は書かない。事故の中身はリポジトリに書かない。
 - ユーザーへの報告は日本語。
   - 確認できたこと・できていないことを分けて書く。
   - 「本番 (実アカウント) では試していない」は前提なので、毎回は書かない。モック PDS や手元の PDS では確かめようがない点 (本物のサーバーの挙動によるもの) があるときだけ、その中身を具体的に書く。
@@ -64,6 +62,7 @@ npm test           # Vitest
 npm run e2e        # モック PDS の E2E (先に npm run build && npx vite preview --host 127.0.0.1 --port 4173)
 npm run e2e:shots -- /settings --narrow   # 指定した画面を PC・390px・320px で撮影し、axe と横スクロールを確認
 npm run build:android   # Android アプリ版 (Capacitor) を dist-android/ にビルドして android/ に取り込む
+npm run build:ios       # iPhone アプリ版を dist-ios/ にビルドして ios/ に取り込む (アプリのビルドは macOS だけ)
 npm run audit      # 依存の脆弱性チェック (high 以上で失敗。既知の除外は scripts/audit-check.mjs)
 ```
 

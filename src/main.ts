@@ -12,6 +12,7 @@ import { analyticsIdFor, installAnalytics } from './plugins/analytics'
 import messages from '@/lang/message'
 import { useToast } from '@/common/toast'
 import { detectLocale } from '@/lang/locales'
+import { isNativeMode } from '@/lib/nativeMode'
 import '@digital-go-jp/design-tokens/dist/tokens.css'
 import '@fontsource-variable/noto-sans-jp/wght.css'
 import '@/styles/main.css'
@@ -35,10 +36,10 @@ if (framed) {
   document.getElementById('app')!.textContent = 'redocean cannot be displayed in a frame.'
 } else {
   createApp(App).use(pinia).use(router).use(vuetify).use(i18n).mount('#app')
-  // Android アプリ版だけの処理 (OAuth の戻り・通知を押したとき)。ブラウザ版のビルドには含まれない
-  if (__ANDROID_APP__) {
-    void import('@/lib/androidApp').then(({ setupAndroidApp }) =>
-      setupAndroidApp(
+  // アプリ版 (Android・iOS) だけの処理 (OAuth の戻り・通知を押したとき)。ブラウザ版のビルドには含まれない
+  if (__NATIVE_APP__) {
+    void import('@/lib/nativeApp').then(({ setupNativeApp }) =>
+      setupNativeApp(
         router,
         (e) => {
           console.warn('OAuth callback failed', e)
@@ -56,7 +57,7 @@ if (framed) {
 
 if (!framed) installAnalytics(router, analyticsIdFor(import.meta.env.MODE, import.meta.env.VITE_GA_TRACKING_ID))
 
-// Android アプリ版 (--mode android) では Service Worker を使わない
-if (import.meta.env.PROD && import.meta.env.MODE !== 'android') {
+// アプリ版 (--mode android / ios) では Service Worker を使わない
+if (import.meta.env.PROD && !isNativeMode(import.meta.env.MODE)) {
   registerSW({ immediate: true })
 }

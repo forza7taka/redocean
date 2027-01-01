@@ -430,6 +430,7 @@ const ptBr: Messages = {
     scheduledFailed: 'Não foi possível enviar um post agendado. Verifique em “Agendar” na tela de composição.',
     downloadVideo: 'Baixar vídeo',
     downloadingVideo: 'Baixando o vídeo…',
+    downloadVideoReady: 'O vídeo está pronto. Toque em "Salvar" e escolha onde salvá-lo.',
     downloadVideoFailed: 'Não foi possível baixar o vídeo',
   },
   interaction: {
@@ -950,6 +951,7 @@ const ptBr: Messages = {
     export: 'Exportar',
     import: 'Importar de arquivo',
     imported: 'Configurações importadas',
+    exportFailed: 'Não foi possível exportar as configurações',
     importFailed: 'Não é possível importar este arquivo',
     spaceHelp:
       'As configurações também são salvas em um lugar que só você e os apps que você permitir podem ler (um espaço). Elas continuam sendo salvas nas configurações públicas, para não se perderem se os espaços pararem de funcionar (qualquer pessoa pode ver as configurações públicas).',

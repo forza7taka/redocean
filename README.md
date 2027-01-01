@@ -157,6 +157,16 @@ cd android && ./gradlew assembleRelease # 署名前のリリース用 APK (デ�
 - ログインは「Bluesky でログイン」(OAuth) とアプリパスワードの両方が使えます。OAuth は外部のブラウザで Bluesky にログインして許可し、`org.forza7.redocean:/callback` でアプリに戻ります (client_id は `public/client-metadata-android.json`)。
 - 通知は Android の通知で知らせます。アプリを開いている間 (またはバックグラウンドで動いている間) に確認した新しい通知だけで、アプリを終了しているときは届きません。
 
+### iPhone アプリ版
+
+Android 版と同じソースから、Capacitor で作ります (公開の準備中)。
+
+```sh
+npm run build:ios       # 型チェック → dist-ios/ にビルド → ios/ に取り込む (アプリのビルドには macOS と Xcode が必要)
+```
+
+ストアへの提出 (`vX.Y.Z` のタグで Google Play の内部テストと TestFlight、本番は手動) の手順と、登録する鍵の一覧は [docs/store-release.md](docs/store-release.md)。
+
 ### 環境変数
 
 | 変数                                                                        | 用途                                                           |

@@ -1,11 +1,12 @@
 import type { Router } from 'vue-router'
+import { isNativeMode } from '@/lib/nativeMode'
 
 /**
- * 使う測定 ID。Android アプリ版 (--mode android) では、測定 ID が設定されていても使わない
+ * 使う測定 ID。アプリ版 (--mode android / ios) では、測定 ID が設定されていても使わない
  * (手元の .env に測定 ID があってもアプリに入れないため)。
  */
 export function analyticsIdFor(mode: string, measurementId: string | undefined): string | undefined {
-  return mode === 'android' ? undefined : measurementId || undefined
+  return isNativeMode(mode) ? undefined : measurementId || undefined
 }
 
 // Google Analytics 4 を測定 ID が設定されている場合のみ読み込む

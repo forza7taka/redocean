@@ -1,0 +1,121 @@
+# ストアへの提出 (#270。手順は docs/store-release.md)。
+# ここでは、署名の済んだファイルをストアに送るだけにする (ビルドと署名は、鍵を分けるために CI の別のジョブで行う)。
+# 鍵は環境変数から読む。値をリポジトリやログに出さない。
+opt_out_usage
+skip_docs
+
+BUNDLE_ID = 'jp.forza7.app.redocean'.freeze
+
+# 必要な環境変数。足りないときは名前だけを出して止める
+def required_env(name)
+  value = ENV[name].to_s
+  UI.user_error!("#{name} が設定されていません") if value.empty?
+  value
+end
+
+def release_version
+  version = required_env('RELEASE_VERSION')
+  UI.user_error!('RELEASE_VERSION は X.Y.Z の形にしてください') unless version.match?(/\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\z/)
+  version
+end
+
+def release_build
+  build = required_env('RELEASE_BUILD')
+  UI.user_error!('RELEASE_BUILD は正の整数にしてください') unless build.match?(/\A[1-9]\d*\z/)
+  build
+end
+
+platform :android do
+  desc 'Google Play の内部テストに出す'
+  lane :internal do
+    supply(
+      package_name: BUNDLE_ID,
+      json_key: required_env('PLAY_SERVICE_ACCOUNT_JSON'),
+      aab: required_env('RELEASE_AAB'),
+      track: 'internal',
+      version_name: release_version,
+      # アプリが一度も公開されていない間、Play は draft しか受け付けないことがある (そのときは PLAY_RELEASE_STATUS=draft)
+      release_status: ENV['PLAY_RELEASE_STATUS'].to_s.empty? ? 'completed' : ENV['PLAY_RELEASE_STATUS'],
+      # 掲載情報は Play Console で管理する (docs/play-store/)
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
+  desc '内部テストに出した版を、そのまま本番に出す (手動の承認のあとだけ)'
+  lane :production do
+    release_version
+    supply(
+      package_name: BUNDLE_ID,
+      json_key: required_env('PLAY_SERVICE_ACCOUNT_JSON'),
+      track: 'internal',
+      track_promote_to: 'production',
+      version_code: release_build.to_i,
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
+
+platform :ios do
+  # App Store Connect の API キー (.p8 を base64 にしたもの)
+  def asc_api_key
+    app_store_connect_api_key(
+      key_id: required_env('ASC_KEY_ID'),
+      issuer_id: required_env('ASC_ISSUER_ID'),
+      key_content: required_env('ASC_KEY_P8_BASE64'),
+      is_key_content_base64: true
+    )
+  end
+
+  desc 'TestFlight に出す'
+  lane :beta do
+    release_version
+    upload_to_testflight(
+      api_key: asc_api_key,
+      app_identifier: BUNDLE_ID,
+      ipa: required_env('RELEASE_IPA'),
+      # 処理の完了は待たない (内部テスターには、処理が終わると自動で配られる)
+      skip_waiting_for_build_processing: true
+    )
+  end
+
+  desc 'TestFlight に出した版を、App Store の審査に出す (手動の承認のあとだけ)'
+  lane :submit do
+    key = asc_api_key
+    # 審査を通ったとたんに公開されないよう、App Store Connect の版が「手動でリリース」になっているか先に確かめる
+    # (skip_metadata のとき、fastlane の automatic_release は効かない)
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    UI.user_error!("App Store Connect に #{BUNDLE_ID} がありません") unless app
+    draft = app.get_edit_app_store_version
+    unless draft && draft.version_string == release_version
+      UI.user_error!("App Store Connect に、編集中の版 #{release_version} がありません (先に作ってください。今: #{draft ? draft.version_string : 'なし'})")
+    end
+    unless draft.release_type == Spaceship::ConnectAPI::AppStoreVersion::ReleaseType::MANUAL
+      UI.user_error!('App Store Connect の版で「このバージョンを手動でリリースする」を選んでください')
+    end
+    upload_to_app_store(
+      api_key: key,
+      app_identifier: BUNDLE_ID,
+      app_version: release_version,
+      build_number: release_build,
+      skip_binary_upload: true,
+      # 掲載情報と「このバージョンの新機能」は App Store Connect で入れておく
+      skip_metadata: true,
+      skip_screenshots: true,
+      submit_for_review: true,
+      # 版の番号を書き換えない (上で一致を確かめている)
+      skip_app_version_update: true,
+      submission_information: { add_id_info_uses_idfa: false },
+      run_precheck_before_submit: false,
+      force: true
+    )
+  end
+end

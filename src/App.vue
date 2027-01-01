@@ -85,10 +85,13 @@
 
     <KeyboardShortcuts v-if="accounts.isLoggedIn && settings.features.keyboardShortcuts" />
     <v-snackbar-queue v-model="toastQueue" location="top right" />
+    <SaveFileDialog v-if="IS_IOS_APP" />
   </v-app>
 </template>
 
 <script setup lang="ts">
+import SaveFileDialog from '@/components/common/SaveFileDialog.vue'
+import { IS_IOS_APP } from '@/lib/platform'
 import { computed, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay, useLocale } from 'vuetify'

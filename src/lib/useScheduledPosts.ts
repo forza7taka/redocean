@@ -53,7 +53,7 @@ export function useScheduledPosts(did: Ref<string | null>) {
     add: (post: Omit<ScheduledPost, 'id' | 'createdAt'>) => {
       const item = change((q) => q.add(post))
       // Android アプリ版: 予約した時刻に通知を出す。通知の許可は、予約したこの操作のときに尋ねる (失敗しても予約は残す)
-      if (__ANDROID_APP__) void requestNotifyPermission().finally(() => syncReminders(reminderTexts(t)))
+      if (__NATIVE_APP__) void requestNotifyPermission().finally(() => syncReminders(reminderTexts(t)))
       return item
     },
     remove: (id: string) => {

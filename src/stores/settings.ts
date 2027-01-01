@@ -288,14 +288,14 @@ export const useSettingsStore = defineStore('settings', {
 
 export type FeatureKey = keyof ReturnType<typeof useSettingsStore>['features']
 /**
- * Android アプリ版では効かないため、設定の一覧に出さない機能 (#147)。
- * intentLinks: 外部サイトの /intent/ のリンクはブラウザで開き、アプリには来ない (アプリに https の intent-filter がない)。
+ * アプリ版 (Android・iOS) では効かないため、設定の一覧に出さない機能 (#147)。
+ * intentLinks: 外部サイトの /intent/ のリンクはブラウザで開き、アプリには来ない (アプリは https のリンクを受け取らない)。
  */
 export const BROWSER_ONLY_FEATURES: readonly FeatureKey[] = ['intentLinks']
 
 /** 設定の一覧に出す機能のまとまり。アプリ版ではブラウザ版だけの機能を除き、空になったまとまりも出さない */
-export function visibleFeatureGroups<G extends { keys: FeatureKey[] }>(groups: readonly G[], androidApp: boolean): G[] {
-  if (!androidApp) return [...groups]
+export function visibleFeatureGroups<G extends { keys: FeatureKey[] }>(groups: readonly G[], nativeApp: boolean): G[] {
+  if (!nativeApp) return [...groups]
   return groups.map((g) => ({ ...g, keys: g.keys.filter((k) => !BROWSER_ONLY_FEATURES.includes(k)) })).filter((g) => g.keys.length > 0)
 }
 

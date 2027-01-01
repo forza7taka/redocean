@@ -7,8 +7,8 @@ import {
 } from '@atproto/oauth-client-browser'
 import type { OAuthSession } from '@atproto/oauth-client-browser'
 import {
-  ANDROID_CLIENT_METADATA,
-  ANDROID_REDIRECT_URI,
+  APP_CLIENT_METADATA,
+  APP_REDIRECT_URI,
   CLIENT_METADATA,
   HANDLE_RESOLVER,
   OAUTH_SCOPE,
@@ -16,7 +16,7 @@ import {
   isLoopback,
   safeRedirectPath,
 } from '@/lib/oauth-env'
-import { IS_ANDROID_APP } from '@/lib/platform'
+import { IS_NATIVE_APP } from '@/lib/platform'
 
 /**
  * Bluesky (AT Protocol) の OAuth ログイン。
@@ -54,7 +54,7 @@ export function getOAuthClient(): Promise<BrowserOAuthClient> {
     client = Promise.resolve(
       new BrowserOAuthClient({
         handleResolver: HANDLE_RESOLVER,
-        clientMetadata: IS_ANDROID_APP ? ANDROID_CLIENT_METADATA : isLoopback(window.location) ? loopbackMetadata() : CLIENT_METADATA,
+        clientMetadata: IS_NATIVE_APP ? APP_CLIENT_METADATA : isLoopback(window.location) ? loopbackMetadata() : CLIENT_METADATA,
         responseMode: 'fragment',
         onSessionDeleted: (sub) => deletedHandler?.(sub),
       }),
@@ -65,7 +65,7 @@ export function getOAuthClient(): Promise<BrowserOAuthClient> {
 
 /**
  * Bluesky の認可画面へ移動する (戻ってきたら completeOAuthCallback で処理する)。
- * Android アプリ版は外部のブラウザで認可画面を開いて戻る (戻りは completeAppOAuthCallback で処理する)。
+ * アプリ版 (Android・iOS) は外部のブラウザで認可画面を開いて戻る (戻りは completeAppOAuthCallback で処理する)。
  * @param withSpaces スペースを使う機能の権限も求める (#217〜#221)
  */
 export async function startOAuthLogin(handle: string, redirectAfter: string, locale: string, withSpaces = false): Promise<void> {
@@ -76,8 +76,8 @@ export async function startOAuthLogin(handle: string, redirectAfter: string, loc
     state: safeRedirectPath(redirectAfter),
     ui_locales: locale,
   }
-  if (__ANDROID_APP__) {
-    const url = await c.authorize(handle, { ...options, redirect_uri: ANDROID_REDIRECT_URI })
+  if (__NATIVE_APP__) {
+    const url = await c.authorize(handle, { ...options, redirect_uri: APP_REDIRECT_URI })
     const { Browser } = await import('@capacitor/browser')
     await Browser.open({ url: url.href })
     return
@@ -85,10 +85,10 @@ export async function startOAuthLogin(handle: string, redirectAfter: string, loc
   return c.signInRedirect(handle, options)
 }
 
-/** Android アプリ版: アプリに戻ってきた OAuth の応答を処理する */
+/** アプリ版: アプリに戻ってきた OAuth の応答を処理する */
 export async function completeAppOAuthCallback(params: URLSearchParams): Promise<{ session: OAuthSession; redirect: string }> {
   const c = await getOAuthClient()
-  const result = await c.callback(params, { redirect_uri: ANDROID_REDIRECT_URI })
+  const result = await c.callback(params, { redirect_uri: APP_REDIRECT_URI })
   return { session: result.session, redirect: safeRedirectPath(result.state ?? '') }
 }
 

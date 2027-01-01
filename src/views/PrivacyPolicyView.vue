@@ -5,9 +5,9 @@
       <template v-if="locale === 'ja'">
         <p>
           redocean は、Bluesky（AT Protocol）に対応した非公式のクライアントです（Bluesky
-          の公式アプリではありません）。ブラウザ版（https://redocean.forza7.org/）と Android
+          の公式アプリではありません）。ブラウザ版（https://redocean.forza7.org/）と、Android・iPhone の
           アプリ版があります。運営者は、あなたの投稿などのデータを受け取るサーバーを持ちません。データは、あなたが選んだ Bluesky
-          のサーバー（PDS）と、この端末に保存します。Android アプリ版では、運営者はあなたのデータを受け取りません。ブラウザ版では、第 2
+          のサーバー（PDS）と、この端末に保存します。アプリ版では、運営者はあなたのデータを受け取りません。ブラウザ版では、第 2
           節のアクセス解析の情報だけを Google Analytics を通じて受け取ります。また、ブラウザ版のサイトは GitHub Pages
           で配信しているため、GitHub がアクセスの記録（IP アドレスなど）を取ります。
         </p>
@@ -31,11 +31,11 @@
         </p>
         <p><strong>利用目的：</strong>サイトの利用状況の分析と改善に使用します。</p>
         <p>収集された情報は Google のプライバシーポリシーに従って取り扱われます。</p>
-        <p>Android アプリ版では Google Analytics を使わず、アクセス解析の情報を送りません。</p>
+        <p>アプリ版では Google Analytics を使わず、アクセス解析の情報を送りません。</p>
         <h2>3. 端末に保存する情報</h2>
         <p>
-          次の情報はこの端末（ブラウザ版はブラウザの localStorage・IndexedDB、Android
-          アプリ版はアプリのデータ）にだけ保存され、運営者のサーバーには送信しません。ブラウザ版とアプリ版のデータは別々です。
+          次の情報はこの端末（ブラウザ版はブラウザの
+          localStorage・IndexedDB、アプリ版はアプリのデータ）にだけ保存され、運営者のサーバーには送信しません。ブラウザ版とアプリ版のデータは別々です。
         </p>
         <ul>
           <li>
@@ -100,11 +100,11 @@
           招待のリンクから親しい友だち・グループに参加すると、読めるかを確かめるために、スペースの持ち主のサーバーにあなたのアカウント（DID）が伝わります。参加したあとも、読み込むたびに、持ち主のサーバー（グループでは書き込んだ人のサーバーも）にあなたの
           DID が伝わります。参加したものの記録は、あなたの自分だけのスペースに保存します。
         </p>
-        <h2>6. Android アプリ版</h2>
+        <h2>6. アプリ版（Android・iPhone）</h2>
         <ul>
           <li>
-            アプリのデータ（第 3 節）は端末の中だけに保存し、Android
-            のバックアップ（クラウド）や端末間の移行には含めません。アンインストールすると消えます。
+            アプリのデータ（第 3 節）は端末の中だけに保存します。Android 版はバックアップ（クラウド）や端末間の移行に、iPhone 版は
+            iCloud・パソコンへのバックアップに含めない設定にしています。アンインストールすると消えます。
           </li>
           <li>アクセス解析（Google Analytics）は使いません。広告も表示しません。</li>
           <li>アプリの中で Bluesky のアカウントを作ることはできません（既にあるアカウントでログインします）。</li>
@@ -116,19 +116,24 @@
                 の新しい通知を見つけたら、相手の名前と種類（いいね・返信など）を端末に表示します。プッシュ通知のサーバーは使いません。
               </li>
               <li>
-                予約投稿の時刻のお知らせ：予約した時刻と決まった文言だけを Android
-                に登録します（投稿の内容は含めません）。端末を再起動しても届くよう、起動時に登録し直します。
+                予約投稿の時刻のお知らせ：予約した時刻と決まった文言だけを端末（Android・iOS）
+                に登録します（投稿の内容は含めません）。Android では、端末を再起動しても届くよう、起動時に登録し直します。
               </li>
             </ul>
-            ロック画面では通知の内容を隠す設定にしています。
+            ロック画面では、Android 版は通知の内容を隠す設定にしています。iPhone 版は、iPhone
+            の「設定」の「通知」の「プレビューを表示」に従います。
+          </li>
+          <li>
+            <strong>カメラ・マイク・写真（iPhone）：</strong
+            >投稿に付ける写真や動画を撮るとき、画像や動画を写真に保存するときだけ使います。許可しなくても、ほかの機能は使えます。
           </li>
           <li>インターネットへの接続の権限は、第 4 節の送り先と通信するために使います。</li>
         </ul>
         <h2>7. データの削除</h2>
         <ul>
           <li>
-            端末のデータ：ブラウザ版はブラウザのサイトデータを削除すると、Android アプリ版はアンインストールするか、Android
-            の設定でアプリのストレージを消去すると消えます。ログアウトまたは「この端末から削除」で、そのアカウントのセッションを消去できます（OAuth
+            端末のデータ：ブラウザ版はブラウザのサイトデータを削除すると、アプリ版はアンインストールすると消えます（Android
+            では、端末の設定でアプリのストレージを消去しても消えます）。ログアウトまたは「この端末から削除」で、そのアカウントのセッションを消去できます（OAuth
             の場合はサーバー側でも取り消します）。
           </li>
           <li>設定の同期：設定画面の「Bluesky に保存した設定を削除」で削除できます（公開のレコードとスペースの両方）。</li>
@@ -156,15 +161,15 @@
             >https://github.com/forza7taka/redocean/issues</a
           >）でお願いします。issue は公開されるため、個人的な情報は書かないでください。
         </p>
-        <p>改定日：2026 年 12 月 2 日</p>
+        <p>改定日：2026 年 12 月 31 日</p>
       </template>
       <template v-else>
         <p>
           redocean is an unofficial client compatible with Bluesky (AT Protocol). It is not an official Bluesky app. It is available in a
-          browser (https://redocean.forza7.org/) and as an Android app. We do not run servers that receive your posts or other data. Your
-          data is stored on the Bluesky server (PDS) you chose and on your device. In the Android app, we receive none of your data. In the
-          browser version, we receive only the analytics data described in section 2, through Google Analytics. The browser version is
-          served from GitHub Pages, so GitHub keeps access logs (such as IP addresses).
+          browser (https://redocean.forza7.org/) and as an app for Android and iPhone. We do not run servers that receive your posts or
+          other data. Your data is stored on the Bluesky server (PDS) you chose and on your device. In the apps, we receive none of your
+          data. In the browser version, we receive only the analytics data described in section 2, through Google Analytics. The browser
+          version is served from GitHub Pages, so GitHub keeps access logs (such as IP addresses).
         </p>
         <h2>1. Settings sync</h2>
         <p>
@@ -189,11 +194,11 @@
         </p>
         <p><strong>Use:</strong> To analyze and improve the website.</p>
         <p>Collected information is handled according to Google's privacy policy.</p>
-        <p>The Android app does not use Google Analytics and sends no analytics data.</p>
+        <p>The apps do not use Google Analytics and send no analytics data.</p>
         <h2>3. Data stored on your device</h2>
         <p>
           The following is stored only on this device (in the browser's localStorage / IndexedDB for the browser version, or as app data for
-          the Android app) and is never sent to our servers. The browser version and the Android app keep separate data.
+          the apps) and is never sent to our servers. The browser version and the apps keep separate data.
         </p>
         <ul>
           <li>
@@ -265,11 +270,11 @@
           that you can read it. After joining, your DID is shared with the owner's server (and, for groups, the servers of members who wrote
           entries) each time content is loaded. A record of what you joined is saved in your personal space.
         </p>
-        <h2>6. Android app</h2>
+        <h2>6. Apps (Android and iPhone)</h2>
         <ul>
           <li>
-            App data (section 3) is kept only on the device and is excluded from Android (cloud) backups and device-to-device transfers. It
-            is erased when you uninstall the app.
+            App data (section 3) is kept only on the device. On Android it is excluded from (cloud) backups and device-to-device transfers;
+            on iPhone it is set to be excluded from iCloud and computer backups. It is erased when you uninstall the app.
           </li>
           <li>The app does not use analytics (Google Analytics) and shows no ads.</li>
           <li>You cannot create a Bluesky account in the app (you sign in with an existing account).</li>
@@ -282,19 +287,25 @@
                 sender's name and the type (like, reply, etc.) are shown on the device. No push notification server is used.
               </li>
               <li>
-                Scheduled post reminders: only the scheduled time and a fixed message are registered with Android (not the post content).
-                They are registered again when the device restarts so that they still arrive.
+                Scheduled post reminders: only the scheduled time and a fixed message are registered with the device (not the post content).
+                On Android, they are registered again when the device restarts so that they still arrive.
               </li>
             </ul>
-            Notification content is hidden on the lock screen.
+            On Android, notification content is hidden on the lock screen. On iPhone, it follows "Show Previews" in the iPhone's
+            notification settings.
+          </li>
+          <li>
+            <strong>Camera, microphone, and photos (iPhone):</strong> Used only when you take photos or videos to attach to a post, or save
+            images or videos to your photo library. All other features work without them.
           </li>
           <li>The internet permission is used to communicate with the services in section 4.</li>
         </ul>
         <h2>7. Deleting your data</h2>
         <ul>
           <li>
-            Device data: erased when you clear the site data (browser), or uninstall the app or clear its storage in Android settings
-            (Android). Signing out or "Remove from this device" erases that account's session (for OAuth, it is also revoked on the server).
+            Device data: erased when you clear the site data (browser), or uninstall the app. On Android, clearing the app's storage in the
+            device settings also erases it. Signing out or "Remove from this device" erases that account's session (for OAuth, it is also
+            revoked on the server).
           </li>
           <li>
             Settings sync: delete it with "Delete settings saved on Bluesky" on the settings screen (both the public record and the space).
@@ -327,7 +338,7 @@
             >https://github.com/forza7taka/redocean/issues</a
           >). Issues are public, so do not include personal information.
         </p>
-        <p>Last updated: December 2, 2026</p>
+        <p>Last updated: December 31, 2026</p>
       </template>
     </article>
   </div>

@@ -430,6 +430,7 @@ const es: Messages = {
     scheduledFailed: 'No se pudo enviar una publicación programada. Revísala desde “Programar” en la pantalla de redacción.',
     downloadVideo: 'Descargar video',
     downloadingVideo: 'Descargando el video…',
+    downloadVideoReady: 'El video está listo. Toca «Guardar» y elige dónde guardarlo.',
     downloadVideoFailed: 'No se pudo descargar el video',
   },
   interaction: {
@@ -968,6 +969,7 @@ const es: Messages = {
     export: 'Exportar',
     import: 'Importar desde archivo',
     imported: 'Ajustes importados',
+    exportFailed: 'No se pudieron exportar los ajustes',
     importFailed: 'No se puede importar este archivo',
     spaceHelp:
       'Los ajustes también se guardan en un lugar que solo tú y las apps que permitas pueden leer (un espacio). Se siguen guardando en los ajustes públicos para conservarlos aunque los espacios dejen de funcionar (cualquiera puede ver los ajustes públicos).',

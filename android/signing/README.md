@@ -41,7 +41,7 @@ GitHub の Actions → Android → Run workflow で、`main` を選んで動か�
 - 鍵ファイル (`.jks`) とパスワードは、**このリポジトリ・Issue・MR・PR・チャット (Claude などの AI も含む) に書かない・貼らない**。スクリーンショットにも写さない。
   - `.gitignore` で `*.jks`・`*.keystore` は除外していますが、鍵ファイルはリポジトリのフォルダの外に置いてください。
 - GitHub での置き場所は **Environment「android-release」のシークレットだけ** (リポジトリのシークレットには置かない。全ブランチのジョブから読めてしまうため)。
-- GitLab でも、鍵は `main` (保護ブランチ) のパイプラインにだけ渡し、npm・Gradle を動かすジョブには渡さない。設定のしかたは `forza7/signing` に従う。
+- GitLab でも、鍵は `main` (保護ブランチ) と `vX.Y.Z` (保護タグ。Google Play への提出。docs/store-release.md) のパイプラインにだけ渡し、npm・Gradle を動かすジョブには渡さない。設定のしかたは `forza7/signing` に従う。
 - 手元の控えは、パスワードマネージャーや、ネットにつながない保存先 (暗号化した USB メモリなど) に、鍵ファイルとパスワードを一緒に保管する。
 - パスワードはコマンドラインに書かない (シェルの履歴に残る)。鍵の登録にクリップボードを使わない (履歴や端末間の同期で外に出ることがある)。
 - 証明書の名前 (`CN` など) に、本名・住所・組織名を入れない (署名した APK・AAB から誰でも読める)。
@@ -53,4 +53,4 @@ GitHub の Actions → Android → Run workflow で、`main` を選んで動か�
 
 1. 控えがあることを確かめ、すぐに GitLab と GitHub の Environment の両方から鍵を消して、署名を止める。
 2. `forza7/signing` の README の手順に従う。Play のアプリ署名鍵も同じ鍵なので、アップロード用の鍵のリセットだけでは済まない。
-3. CLAUDE.md の手順で、統括マネージャー (forza7taka/manager) に報告する。
+3. docs/dev/incident.md の手順で、ユーザーとセッション「統括」に知らせる。

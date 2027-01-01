@@ -1,0 +1,8 @@
+# GitLab CI。動くのは vX.Y.Z のタグだけ (Google Play への提出。#270)。
+# ふだんのビルド (main への push と、それが作る vX.Y.Z.番号 のタグ) は、このファイルとは別の今の仕組みのままで、ここでは動かさない。
+workflow:
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/
+
+include:
+  - local: .gitlab/ci/store-release.yml
