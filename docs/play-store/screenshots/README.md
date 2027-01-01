@@ -1,4 +1,4 @@
-# ストア掲載用のスクリーンショット (#231)
+# ストア掲載用のスクリーンショット (#231・#289)
 
 Google Play のストア掲載に使うスクリーンショット。`e2e/store-shots.cjs` で何度でも同じものを撮り直せる。
 
@@ -15,11 +15,11 @@ Google Play のストア掲載に使うスクリーンショット。`e2e/store-
 ```sh
 npm run build
 npx vite preview --host 127.0.0.1 --port 4174   # 別のターミナルで
-node e2e/store-shots.cjs                         # phone・tablet-7・tablet-10 を ja / en で撮る
+node e2e/store-shots.cjs                         # 全部の端末を ja / en で撮る (App Store 用は docs/app-store/screenshots/)
 node e2e/store-shots.cjs phone                   # 端末を絞るとき
 ```
 
-- `STORE_BASE_URL` で開く URL (既定 `http://127.0.0.1:4174`)、`STORE_OUT` で保存先 (既定このフォルダ) を変えられる。
+- `STORE_BASE_URL` で開く URL (既定 `http://127.0.0.1:4174`)、`STORE_OUT` で保存先 (既定 `docs`。その下の `play-store/screenshots`・`app-store/screenshots` に入れる) を変えられる。
 - 撮るたびに axe-core (WCAG 2.2 AA)・横スクロール・読み込み中 / エラーの表示の残り・JS エラーを確かめ、問題があれば NG と出す。
 - 撮ったあとは画像を開き、崩れ・実在のデータ・エラーの表示がないか目で確かめる。
 

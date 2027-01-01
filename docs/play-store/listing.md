@@ -2,7 +2,7 @@
 
 - 作成日: 2026-12-02 (下書き。Play Console に入れる前に、持ち主が文面を確かめる)
 - 文字数の上限 (Play Console の表示で要確認): アプリ名 30 文字・短い説明 80 文字・詳しい説明 4000 文字。
-  - 下の各文の文字数は、JavaScript の `[...text].length` (コードポイント) で数えた目安。Play Console の数え方とずれることがある。
+  - 下の各文の文字数は (短い説明を除く)、JavaScript の `[...text].length` (コードポイント) で数えた目安。Play Console の数え方とずれることがある。
 - 書き方の決まり (Google Play のメタデータのポリシーと、Bluesky の名前の扱い):
   - **Bluesky の公式アプリではない (非公式のクライアント)** ことを、短い説明と詳しい説明の最初にはっきり書く。
   - Bluesky の名前は「Bluesky に対応」「Bluesky (AT Protocol) のクライアント」のような説明的な使い方だけにする。Bluesky のロゴ (蝶) をアイコン・スクリーンショット・画像に使わない。Bluesky の配色やアイコンに似せない。
@@ -38,13 +38,15 @@
 
 ## 短い説明 (80 文字以内)
 
-日本語 (50 文字):
+全角を 2 と数えられるおそれがあるので (要確認)、半角に換算して 80 に収める。価格 (無料) は書かない。
 
-> Bluesky に対応した非公式のクライアント。デッキ表示・予約投稿・複数アカウント。無料・広告なし
+日本語 (半角換算 74):
 
-英語 (75 文字):
+> Bluesky 用の非公式クライアント。デッキ表示、予約投稿、複数アカウントに対応
 
-> Unofficial Bluesky client with deck view and scheduled posts. Free, no ads.
+英語 (69):
+
+> Unofficial Bluesky client with deck view, scheduled posts and no ads.
 
 ## 詳しい説明 (4000 文字以内)
 

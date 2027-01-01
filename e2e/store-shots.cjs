@@ -1,8 +1,8 @@
-// Google Play のストア掲載用のスクリーンショットを撮る (#231)
+// Google Play と App Store の掲載用のスクリーンショットを撮る (#231・#289)
 // 使い方: npm run build → npx vite preview --host 127.0.0.1 --port 4174 → node e2e/store-shots.cjs
 //   STORE_BASE_URL: 開く URL (既定 http://127.0.0.1:4174)
-//   STORE_OUT:      保存先 (既定 docs/play-store/screenshots)
-//   引数で撮る端末を絞れる: node e2e/store-shots.cjs phone tablet-7 tablet-10
+//   STORE_OUT:      保存先 (既定は docs。その下の play-store/screenshots と app-store/screenshots に入れる)
+//   引数で撮る端末を絞れる: node e2e/store-shots.cjs phone tablet-7 tablet-10 iphone ipad-13
 //
 // 写る人・投稿・アイコン・画像はすべて架空のもの。モック PDS は読み取りを公開 AppView (実在のデータ) に
 // 中継するため、ここではモック PDS より先に page.route で横取りし、架空のデータだけを返す。
@@ -13,7 +13,7 @@ const { chromium } = require('playwright')
 const { install } = require('./mock-pds.cjs')
 
 const BASE = process.env.STORE_BASE_URL || 'http://127.0.0.1:4174'
-const OUT = process.env.STORE_OUT || path.join(__dirname, '..', 'docs', 'play-store', 'screenshots')
+const OUT = process.env.STORE_OUT || path.join(__dirname, '..', 'docs')
 const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
 // 端末: Google Play の要件 (縦横比 9:16〜16:9、辺 320〜3840px、PNG) に合わせる
@@ -24,6 +24,10 @@ const DEVICES = {
   'tablet-7': { width: 600, height: 960, scale: 2, mobile: true },
   // 2560×1600 (10 インチ・横。デッキ表示が列で並ぶ)
   'tablet-10': { width: 1280, height: 800, scale: 2, mobile: true },
+  // App Store の要件の大きさに合わせる: 1206×2622 (iPhone 6.3 インチ)
+  iphone: { store: 'app-store', width: 402, height: 874, scale: 3, mobile: true },
+  // 2064×2752 (iPad 13 インチ)。デッキは列が並ぶ横向き (2752×2064) で撮る
+  'ipad-13': { store: 'app-store', width: 1032, height: 1376, scale: 2, mobile: true, landscape: ['07-deck'] },
 }
 const LANGS = ['ja', 'en']
 
@@ -357,7 +361,7 @@ const feedGenerator = (lang) => ({
 })
 
 const TRENDS = {
-  ja: ['桜', '新しいパン屋', '読書の秋', '夕焼け', '在宅勤務'],
+  ja: ['桜', '新しいパン屋', '読書会', '夕焼け', '在宅勤務'],
   en: ['Cherry blossoms', 'New bakery', 'Book club', 'Sunset', 'Remote work'],
 }
 
@@ -746,7 +750,7 @@ const SHOTS = [
   {
     name: '07-deck',
     open: '/deck',
-    devices: ['tablet-7', 'tablet-10'],
+    devices: ['tablet-7', 'tablet-10', 'ipad-13'],
     // 列: Following・通知・写真フィードの画像ギャラリー (この端末の設定 settings.deck に入れておく)
     before: (page) =>
       page.evaluate(
@@ -789,7 +793,9 @@ const SHOTS = [
 ]
 
 ;(async () => {
-  const only = process.argv.slice(2).filter((a) => DEVICES[a])
+  const only = process.argv.slice(2)
+  const unknown = only.filter((a) => !DEVICES[a])
+  if (unknown.length) throw new Error(`知らない端末: ${unknown.join(', ')} (使えるもの: ${Object.keys(DEVICES).join(', ')})`)
   const devices = only.length ? only : Object.keys(DEVICES)
   const browser = await chromium.launch()
   const problems = []
@@ -815,11 +821,13 @@ const SHOTS = [
       await installFakeWorld(page, lang, unhandled)
       await login(page)
       await setLocale(page, lang)
-      const dir = path.join(OUT, device, lang)
+      const dir = path.join(OUT, d.store ?? 'play-store', 'screenshots', device, lang)
       fs.mkdirSync(dir, { recursive: true })
       for (const s of SHOTS) {
         if (s.devices && !s.devices.includes(device)) continue
         const target = typeof s.open === 'function' ? s.open(lang) : s.open
+        const turned = d.landscape?.includes(s.name)
+        await page.setViewportSize(turned ? { width: d.height, height: d.width } : { width: d.width, height: d.height })
         if (s.before) await s.before(page)
         await page.goto(BASE + target)
         await settle(page)
