@@ -6,6 +6,7 @@
 |---|---|---|
 | `check` | コミット前の検査をまとめて行う | `npm run check` |
 | `.githooks/pre-commit` | コミットのときに空きメモリを見て `check` を動かし、通らなければ止める | 自動 (有効にする: `npm run prepare`) |
+| `.githooks/pre-push` | 夜のループの間の送信と、夜のブランチ `loop/` の送信を止める | 自動 |
 | `scripts/check-docs.mjs` | 文書のリンク切れ・議事録の索引の漏れ・TODO の番号の重なりを調べる | `npm run check:docs` |
 | `scripts/audit-check.mjs` | 依存の脆弱性を調べる (既知の除外つき) | `npm run audit` |
 | `scripts/scan-push.mjs` | まだ送っていない全コミットに、鍵・トークン・内部の番地などがないか調べる (差分も読む) | `git fetch origin main && node scripts/scan-push.mjs` |
@@ -18,4 +19,4 @@
 | `e2e/store-feature-graphic.cjs` | ストア用の横長の画像を作る | `node e2e/store-feature-graphic.cjs` |
 | `e2e/` のほかのスクリプト | 機能ごとの動作の確認 | `node e2e/<名前>.cjs` ([e2e/README.md](../../e2e/README.md)) |
 
-手順をまとめたスキルは `.claude/skills/` にある (`implement-todo`・`verify-ui`・`record-work`・`ship`・`research-requests`。一覧は [CLAUDE.md](../../CLAUDE.md))。
+手順をまとめたスキルは `.claude/skills/` にある (`implement-todo`・`verify-ui`・`record-work`・`ship`・`research-requests`・`night-loop`。一覧は [CLAUDE.md](../../CLAUDE.md))。

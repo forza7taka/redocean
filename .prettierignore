@@ -11,3 +11,4 @@ public/
 e2e/mock-pds.cjs
 e2e/out/
 .claude/worktrees/
+.loop/

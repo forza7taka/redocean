@@ -1,0 +1,39 @@
+#!/bin/sh
+# 夜のループ (docs/dev/loop.md) の間は、main にもタグにも、どこへも送らない。--no-verify で飛ばさない。
+# 昼も、夜のブランチ loop/* は手元だけに置く。送り先の名前は標準入力の 3 列目で見る。
+set -eu
+common=$(git rev-parse --path-format=absolute --git-common-dir)
+top=$(dirname "$common")
+branch=$(git symbolic-ref --quiet --short HEAD || echo "")
+
+night=
+[ ! -e "$top/.loop/running" ] || night=".loop/running があります"
+case "$branch" in loop/*) night="夜のブランチ $branch にいます" ;; esac
+if [ -n "$night" ]; then
+  echo "送信を止めました: $night。夜のループの間は送りません (docs/dev/loop.md)。" >&2
+  exit 1
+fi
+
+# 夜のブランチにだけあるコミットは、コミットの番号で指定しても main へ送れない (選ばれたものは cherry-pick で移す)
+night_only() {
+  for b in $(git for-each-ref --format='%(refname)' refs/heads/loop/); do
+    base=$(git merge-base "$b" refs/heads/main 2>/dev/null) || continue
+    first=$(git rev-list --reverse "$base..$b" | head -1)
+    [ -z "$first" ] || ! git merge-base --is-ancestor "$first" "$1" || return 0
+  done
+  return 1
+}
+
+while read -r local_ref local_sha remote_ref _; do
+  [ "$local_ref" != "(delete)" ] || continue # 誤って送ったものを消すとき
+  case "$local_ref $remote_ref" in
+    *refs/heads/loop/*)
+      echo "送信を止めました: 夜のブランチは手元だけに置きます ($remote_ref)。選ばれたものだけを main に移します。" >&2
+      exit 1
+      ;;
+  esac
+  if night_only "$local_sha"; then
+    echo "送信を止めました: 夜のブランチにだけあるコミットが入っています。選ばれたものだけを cherry-pick で main に移します。" >&2
+    exit 1
+  fi
+done
