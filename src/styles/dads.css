@@ -382,7 +382,11 @@ h3 {
   white-space: normal;
 }
 
-/* 通知 (スナックバー) */
+/* 通知 (スナックバー)。見出しの右のボタン (「投稿する」など) を覆わないよう、見出しの下に出す (#155) */
+.v-snackbar--top {
+  top: 64px;
+}
+
 .v-snackbar__wrapper {
   border-radius: var(--border-radius-8) !important;
   box-shadow: var(--elevation-3) !important;
