@@ -53,4 +53,4 @@ GitHub の Actions → Android → Run workflow で、`main` を選んで動か�
 
 1. 控えがあることを確かめ、すぐに GitLab と GitHub の Environment の両方から鍵を消して、署名を止める。
 2. `forza7/signing` の README の手順に従う。Play のアプリ署名鍵も同じ鍵なので、アップロード用の鍵のリセットだけでは済まない。
-3. CLAUDE.md の手順で、統括マネージャー (forza7taka/manager) に報告する。
+3. CLAUDE.md の手順で、ユーザーと統括のセッションに知らせる。

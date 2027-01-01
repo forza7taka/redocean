@@ -177,6 +177,7 @@
 - [x] #269 開発用の依存 tar の脆弱性 (GHSA-q6pp-gp3x-fc7h・GHSA-qxp6-2fh7-hvwj、high。@capacitor/cli → tar 8.0.2) を、package-lock.json の更新 (8.2.3) で直す。公開サイトには入らない ([議事録 71](./minutes/71-tar-audit.md))
 - [x] #270 ストアへの提出の自動化 (`vX.Y.Z` のタグで Google Play の内部テストと TestFlight。本番は手動) と、iPhone アプリ版 (Capacitor の iOS。#142 から)。鍵の登録・ストアの準備・実機の確認は #272 ([議事録 72](./minutes/72-store-release.md))
 - [x] #271 開発用の依存 ws の脆弱性 (GHSA-rx28-c24h-x234 など 4 件、high。happy-dom → ws 8.23.1) を、package-lock.json の更新 (8.23.4) で直す。公開サイトには入らない ([議事録 72](./minutes/72-store-release.md))
+- [x] #275 セキュリティ事故は、ユーザーと統括のセッションに知らせる形に改める (記録は統括が残す。#236 の変更) ([議事録 73](./minutes/73-incident-report-rule.md))
 
 ## 作業中
 
