@@ -1,7 +1,5 @@
 # ストアへの提出
 
-**まだ `vX.Y.Z` のタグを付けないでください (#272)。** `v*` は保護済みなので、今付けると、Android と iOS の両方で提出が動きます。共通の CI で、提出の番号の決め方を直すのを待っています。
-
 `vX.Y.Z` のタグを GitLab に付けると、Android 版は GitLab CI から Google Play の内部テストへ、iOS 版は GitHub に同期されたあと GitHub Actions から TestFlight へ出ます (TODO #270、議事録 72)。本番への公開は、どちらも手で動かしたときだけです。
 
 | きっかけ | 起きること | 定義 |
@@ -19,22 +17,23 @@ Android の提出の定義は、ふだんのビルドと同じ共通の CI (こ�
 ## 版
 
 - 利用者に見える版 (versionName・CFBundleShortVersionString) は、タグの `X.Y.Z`。`package.json` の version は見ない。
-- 番号 (versionCode・CFBundleVersion) は、2026-12-01 0:00 (UTC) からの 5 分ごとの数。今までの Android の版と同じ決め方で、時間がたつほど増える。提出での決め方は共通の CI で見直し中 (#272)。
+- 番号 (versionCode・CFBundleVersion) は、2026-12-01 0:00 (UTC) からの 5 分ごとの数。今までの Android の版と同じ決め方で、時間がたつほど増える。提出では、Android はパイプラインの作成時刻、iOS は組み始めた時刻から決めるので、同じタグでも 2 つの番号は少し違うことがある。
 - 一度ストアに出した版は使い回せない。直したら、次の版のタグを付ける。
 
 ## 出し方
 
-(準備 (#272) が終わってから)
+**提出のタグは、ユーザーが「出す」と決めてから付ける。** 付けると、両方のストアへの提出がすぐに始まる。
 
 1. `main` に入っていて、GitHub に同期され、`npm run check` が通っていることを確かめる。
 2. `main` のコミットにタグを付けて、GitLab にだけ送る: `git tag v0.3.0 origin/main && git push origin v0.3.0`
    - `main` にないコミットのタグ、保護されていないタグでは、途中で止まる。
    - X・Y・Z は、それぞれ 3 桁まで (超えると Android は動かず、iOS だけが出る)。
+   - 前のタグから 5 分以上あける (同じ 5 分の間だと、番号が同じになる)。
    - 一度に送るタグは 1 つにする (GitHub Actions は、4 つ以上のタグを一度に受け取ると動かない)。
 3. GitLab のパイプラインと、GitHub の Actions → iOS を見る。iOS の実行の Summary に、版と番号が出る。
 4. 内部テストと TestFlight で、実機で確かめる。
 5. 本番に出すとき
-   - Android: GitLab のパイプラインで `play-production` を動かす (組んでから 90 日以内)。`store-aab` をやり直したときは番号が変わるので、`play-internal` もやり直してから。
+   - Android: GitLab のパイプラインで `play-production` を動かす (組んでから 90 日以内)。内部テストに届いたあとは、`store-aab` と `play-internal` をやり直さない (同じ番号は受け付けられない)。iOS は、全部をやり直すと番号が変わるので、審査には、最後に出した実行の Summary の番号を使う。
    - iOS: App Store Connect で新しい版を作り、「このバージョンの新機能」とスクリーンショットを入れ、公開方法で**「このバージョンを手動でリリースする」を選ぶ** (選んでいないと提出を止める)。GitHub の Actions → iOS (App Store) → Run workflow で、`main` を選び、版と番号を入れて動かし、承認する。審査を通ったら App Store Connect で「リリース」を押す。
 
 タグを付ける前に iOS のビルドだけ試すときは、Actions → iOS → Run workflow。鍵を使わず、シミュレーターで起動して画面を撮ります。

@@ -459,13 +459,14 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 制約: GitHub の `main` は保護されている。ミラーのプッシュが拒否されないか、最初の同期で確かめる。拒否されても force push は許可しない
 - [ ] #268 ふだんの Android の版を、GitLab・GitHub のリリース・Google Play の 3 つに配る (ユーザー 2026-12-30。#267 から分離)
   - 実装メモ: GitLab で組んで署名した同じ APK・AAB を 3 つに出すと、版と中身がそろう。GitHub のリリースへ GitLab から送るには、GitHub のトークン (redocean だけ・Contents の書き込み) が要る。できるまでは、GitHub の予備のビルドを手で動かして出す
-  - 制約: GitLab は LAN 内なので、外部の人は GitHub か Google Play から入れる。Google Play は公開の準備中で、登録済みの鍵の確認が先 (docs/play-store/checklist.md の「署名の鍵」)
+  - 制約: GitLab は LAN 内なので、外部の人は GitHub か Google Play から入れる。Google Play は公開の準備中 (登録済みの鍵は 2027-01-01 に確認済み)
 - [ ] #272 [要確認] ストアへの提出を動かす準備と、最初の提出の確認 (#270 から分離) — ユーザーの作業
   - 実装メモ: 鍵の登録・ストア側の準備・GitLab の設定は [docs/store-release.md](./store-release.md)。`main` に入ったら、まず GitHub の Actions → iOS を手で動かし、シミュレーターで起動するか確かめる
   - 実機で確かめること (iPhone): OAuth ログインの行き来、アプリパスワードのログイン、再起動後もログインが残るか、通知と予約投稿の時刻の通知、カメラでの添付、動画の保存と設定の書き出し (共有シート)、ノッチ・ホームバー・キーボードとの重なり
   - 2027-01-01: 今のビルドは共通の CI の定義で動いていて、提出の定義も共通の CI にある (#276)
   - 2027-01-01: `v*` を保護した。鍵の登録も済み (鍵が正しく動くかは、最初の提出で確かめる)。内部テストに入っている版は 0.2.0.8538 で、これからの番号のほうが大きい
-  - 残り: 共通の CI の提出の番号の直し、保護のあともふだんのビルドのタグが作れることの確認、最初の提出、署名鍵の渡し方の見直し
+  - 2027-01-01: iPhone 版は、GitHub の Actions → iOS の手動の実行で、シミュレーターで起動することを確かめた
+  - 残り: 最初の提出、実機での確認、署名鍵の渡し方の見直し
 - [x] #276 Android の提出の定義を、共通の CI に移す
   - `fastlane/Fastfile` の Android の部分を、共通の CI が渡す変数 (`PLAY_SERVICE_ACCOUNT_JSON_BASE64`・`STORE_*`) に合わせた ([議事録 74](./minutes/74-store-release-shared-ci.md))
   - 共通の CI に提出の定義が入ったので、`.gitlab-ci.yml` と `.gitlab/ci/store-release.yml` を消した ([議事録 76](./minutes/76-remove-local-store-ci.md))。提出を動かすまでの残りは #272
