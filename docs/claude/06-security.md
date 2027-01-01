@@ -40,12 +40,12 @@
 - **鍵の一覧と、作成・登録・交換の手順は GitLab の `forza7/signing` の README が正。** このリポジトリには写さない。
 - GitHub では、鍵を Environment「android-release」(main だけに制限) のシークレット `ANDROID_UPLOAD_*` に置き、android.yml の sign ジョブで署名する。sign ジョブはチェックアウトも npm・Gradle も動かさない。鍵は一時ファイル (umask 077) に書き出して必ず消し、パスワードはコマンドラインに出さない。
 - 署名した証明書の照合はしない (ユーザーの判断)。デバッグ不可であること、署名前の AAB に既に署名が入っていないことは確かめる。
-- GitLab でも、鍵は `main` (保護ブランチ) と `vX.Y.Z` (保護タグ) のパイプラインにだけ渡し、ログに出さず、npm・Gradle を動かすジョブには渡さない (GitHub と同じ考え方)。GitLab の設定はこのリポジトリにないので、`forza7/signing` と GitLab の画面で確かめる。
-- ストアへの提出 (`vX.Y.Z` のタグ。#270) でも、鍵はビルド・署名・提出のジョブに分け、必要なジョブにだけ渡す。GitLab は変数の Environment scope、GitHub は Environment「ios-release」「app-store」で絞る。鍵の一覧は docs/store-release.md。
+- GitLab でも、鍵は `main` (保護ブランチ) と `vX.Y.Z` (保護タグ) のパイプラインにだけ渡し、ログに出さず、npm・Gradle を動かすジョブには渡さない (GitHub と同じ考え方。守る目標で、`v*` を保護する前に確かめる。#272)。GitLab の設定はこのリポジトリにないので、`forza7/signing` と GitLab の画面で確かめる。
+- ストアへの提出 (`vX.Y.Z` のタグ。#270) でも、鍵は必要なジョブにだけ渡す (Android は共通の CI に移す準備中。#276)。GitLab は変数の Environment scope、GitHub は Environment「ios-release」「app-store」で絞る。鍵の一覧は docs/store-release.md。
 - ふだんのビルドと署名は GitLab で行う。GitHub の android.yml は手動だけの予備で、同期や PR では動かない。
 - Play のアプリ署名鍵も同じ鍵にするので、Play から入れたアプリと、同じ鍵で署名した APK は署名が一致する。鍵を替えると、APK の利用者は入れ直しになる。
 - 残る危険: 鍵がひとつなので、漏れると Play 版と APK の両方に影響する。アプリ署名鍵でもあるため、アップロード用の鍵のリセットだけでは済まない。漏れた疑いがあれば、GitLab と GitHub の両方の鍵を消して署名を止める (先に控えがあることを確かめる)。
-- 残る危険: GitLab のミラー用のトークンは GitHub の `main` とワークフローに書けるので、GitLab のサーバーやマージできるアカウントが乗っ取られると、公開サイトの改ざんや署名鍵の持ち出しにつながる (GitLab にも同じ署名鍵がある)。トークンの権限と期限を絞り、GitLab の `main` は直接プッシュと force push を禁止し、マージできる人を絞る (#266)。
+- 残る危険: GitLab のミラー用の SSH 鍵は GitHub の `main` とワークフローに書けるので、GitLab のサーバーやマージできるアカウントが乗っ取られると、公開サイトの改ざんや署名鍵の持ち出しにつながる (GitLab にも同じ署名鍵がある)。鍵は redocean だけに使い、漏れた疑いがあれば GitHub から消して作り直す。GitLab の `main` は直接プッシュと force push を禁止し、マージできる人を絞る (#266)。
 - 残る危険: 署名する中身は npm・Gradle の依存が動くジョブで作るので、依存が乗っ取られると悪意のある APK が署名されうる。依存の固定、`npm run audit`、Gradle wrapper の検証で抑える (検証は android.yml にあり、GitHub では手動の実行のときだけ動く。GitLab で行っているかは未確認)。
 
 ## 事故が起きたとき
