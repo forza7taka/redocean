@@ -67,7 +67,7 @@ Android に関わる変更では、Robolectric のテストも手元で通す (A
   - ほかの E2E は axe-core を差し込むため CSP を無視している (`login()` の `bypassCSP`)。CSP の確認は `e2e/csp.cjs` だけで行う。
   - スクリーンショットは artifact。
 - `.github/workflows/android.yml`: 手動 (workflow_dispatch) だけの予備 (#267)。Robolectric のテスト、署名前の APK と AAB のビルド (デバッグ不可を確かめる)。main で動かすと、sign ジョブが署名し、リリースに出す。ふだんの Android のビルドと Google Play への提出は GitLab で行う。定義は共通の CI (このリポジトリの外) にあり、このファイルの段を名前で呼ぶので、段や job の名前を変えたり消したりする前に、共通の CI を合わせる。
-- `.github/workflows/ios.yml`: `vX.Y.Z` のタグの同期で TestFlight に出す。手動では、鍵を使わずシミュレーターで起動して画面を撮る。iOS のコードを変えたら、`main` に入ったあとこれで確かめる。
+- `.github/workflows/ios.yml`: `vX.Y.Z` のタグの同期で TestFlight に出す。手動では、鍵を使わず、シミュレーターでの起動 (画面を撮る) と、提出と同じ段での受け渡しの試験 (`handoff`) を行う。iOS のコードか `ios.yml` を変えたら、`main` に入ったあとこれで確かめる。
 - `.github/workflows/ios-appstore.yml`: 手動だけ。App Store の審査に出す。
 - `.github/workflows/static.yml`: main へのプッシュ (同期) でビルドとデプロイ。E2E は条件にしない。
 - static.yml は、文書 (docs/・*.md) だけの変更では動かない (paths-ignore。#239)。security.yml と e2e.yml (check) は毎回動く。
