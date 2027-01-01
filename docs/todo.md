@@ -451,7 +451,8 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #266 [要確認] GitLab から GitHub への push ミラー (保護ブランチだけ) を設定する — ユーザーの作業
   - 2026-12-31: ミラーを「保護ブランチだけ」と「Keep divergent refs」にした (ユーザー)。残りは、下のトークンと `main` の保護の確認
   - 実装メモ: GitLab の Settings → Repository → Mirroring repositories で、方向を Push、「Mirror only protected branches」と「**Keep divergent refs**」の両方を、作成時にオンにする (後者がオフだと、GitHub の `main` の強制上書きや、GitHub にだけあるリリースのタグの削除が起きうる)
-  - トークン: GitHub の fine-grained PAT。redocean だけに絞り、権限は Contents と Workflows の書き込みだけ、有効期限を付ける。値はチャットやリポジトリに書かない。漏れたら失効して再発行する
+  - 2027-01-01: ミラーの認証を、トークンから SSH 鍵に替えた。`main` とタグが届き、サイトの公開も成功した。残りは GitLab の `main` の保護の確認
+  - トークン (2027-01-01 から使わない): GitHub の fine-grained PAT。redocean だけに絞り、権限は Contents と Workflows の書き込みだけ、有効期限を付ける。値はチャットやリポジトリに書かない。漏れたら失効して再発行する
   - GitLab の `main`: 直接プッシュと force push を禁止し、マージできる人を絞る
   - 最初の同期の前: GitLab でマージしたコミットの作者・コミッターのメールと本文に、内部のホスト名や出したくないメールが入っていないか `git log --format=fuller` で確かめる
   - 最初の同期のあと: GitHub のタグとリリースが残っているか確かめる
