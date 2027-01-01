@@ -445,7 +445,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 他クライアント: 未確認
   - 実装メモ: Android の app restrictions (RestrictionsManager) を読む Capacitor のネイティブ部分が要る。値が true なら成人向けを隠し、設定のスイッチを固定する。アカウントの設定 (adultContentEnabled) は書き換えない
   - 制約: ネイティブのコードが増える。確かめるには端末の管理者 (device owner) の環境が要る。需要は公式アプリ向けの 1 件だけ
-- [ ] #265 GitLab CI (`.gitlab-ci.yml`) に、check・E2E (`e2e.yml`)・npm audit と gitleaks (`security.yml`) を移す
+- [ ] #265 GitLab の共通の CI に、check・E2E (`e2e.yml`)・npm audit と gitleaks (`security.yml`) を移す
   - 実装メモ: GitLab Runner が要る (有無は未確認)。動くのを確かめてから `e2e.yml` と、`security.yml` の audit・gitleaks を外す。CodeQL・`static.yml` と、手動だけの予備の `android.yml` は GitHub に残す
   - 制約: 移すまで、MR の時点で動く CI がない。手元のチェックで補う
 - [ ] #266 [要確認] GitLab から GitHub への push ミラー (保護ブランチだけ) を設定する — ユーザーの作業
@@ -463,11 +463,12 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #272 [要確認] ストアへの提出を動かす準備と、最初の提出の確認 (#270 から分離) — ユーザーの作業
   - 実装メモ: 鍵の登録・ストア側の準備・GitLab の設定は [docs/store-release.md](./store-release.md)。`main` に入ったら、まず GitHub の Actions → iOS を手で動かし、シミュレーターで起動するか確かめる
   - 実機で確かめること (iPhone): OAuth ログインの行き来、アプリパスワードのログイン、再起動後もログインが残るか、通知と予約投稿の時刻の通知、カメラでの添付、動画の保存と設定の書き出し (共有シート)、ノッチ・ホームバー・キーボードとの重なり
-  - 2027-01-01: 今のビルドは共通の CI の定義で動いていて、このリポジトリの `.gitlab-ci.yml` は読まれない。提出の定義も共通の CI に置く (#276)
+  - 2027-01-01: 今のビルドは共通の CI の定義で動いていて、提出の定義も共通の CI にある (#276)
   - 制約: `v*` を保護する前に、署名鍵の渡し方を `forza7/signing` の手順で確かめる
-- [ ] #276 Android の提出の定義を、共通の CI に移す
-  - 済み: `fastlane/Fastfile` の Android の部分を、共通の CI が渡す変数 (`PLAY_SERVICE_ACCOUNT_JSON_BASE64`・`STORE_*`) に合わせた ([議事録 74](./minutes/74-store-release-shared-ci.md))
-  - 残り: 共通の CI に提出の定義が入ったら、`.gitlab-ci.yml` と `.gitlab/ci/store-release.yml` を消し、docs/store-release.md を直す
+- [x] #276 Android の提出の定義を、共通の CI に移す
+  - `fastlane/Fastfile` の Android の部分を、共通の CI が渡す変数 (`PLAY_SERVICE_ACCOUNT_JSON_BASE64`・`STORE_*`) に合わせた ([議事録 74](./minutes/74-store-release-shared-ci.md))
+  - 共通の CI に提出の定義が入ったので、`.gitlab-ci.yml` と `.gitlab/ci/store-release.yml` を消した ([議事録 76](./minutes/76-remove-local-store-ci.md))。提出を動かすまでの残りは #272
+- [x] #277 iOS の提出で使うシークレットの名前を、全アプリ共通のものにそろえる ([議事録 75](./minutes/75-ios-key-names.md))
 - [ ] #273 アプリ版で、OAuth でログイン済みのアカウントにもう一度 OAuth でログインし、その間にアプリが終了していると、成功したのに「ログインの有効期限が切れました」とも出る (以前から。Android も同じコード)
   - 実装メモ: 再ログインで SDK が古いセッションを消すとき、`onOAuthSessionDeleted` (src/lib/agent.ts) が一瞬ログアウト扱いにするためとみられる (未追跡)
 - [ ] #274 動画の保存の知らせを、進行中・失敗ですぐ分かるようにする (「ダウンロードしています…」が消えるまで失敗の知らせが出ない・長い取得では途中で消える。以前から)

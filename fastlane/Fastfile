@@ -91,14 +91,16 @@ platform :android do
 end
 
 platform :ios do
-  # App Store Connect の API キー (.p8 を base64 にしたもの)
+  # App Store Connect の API キー (.p8 の中身そのもの)
   def asc_api_key
-    app_store_connect_api_key(
-      key_id: required_env('ASC_KEY_ID'),
-      issuer_id: required_env('ASC_ISSUER_ID'),
-      key_content: required_env('ASC_KEY_P8_BASE64'),
-      is_key_content_base64: true
-    )
+    key_id = required_env('APPSTORE_API_KEY_ID')
+    issuer_id = required_env('APPSTORE_API_ISSUER_ID')
+    content = required_env('APPSTORE_API_PRIVATE_KEY').gsub("\r\n", "\n")
+    # 形が違うときは、中身を出さずに止める
+    unless content.match?(/\A-----BEGIN PRIVATE KEY-----\n[A-Za-z0-9+\/=\n]+\n-----END PRIVATE KEY-----\s*\z/)
+      UI.user_error!('APPSTORE_API_PRIVATE_KEY は、.p8 の中身全部 (BEGIN と END の行も) にしてください')
+    end
+    app_store_connect_api_key(key_id: key_id, issuer_id: issuer_id, key_content: content)
   end
 
   desc 'TestFlight に出す'

@@ -132,13 +132,13 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/wwdr.cer" https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer
       - name: Sign
         env:
-          P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
-          P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+          P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
           PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
         run: |
           missing=""
-          [ -n "$P12_BASE64" ] || missing="$missing IOS_DISTRIBUTION_P12_BASE64"
-          [ -n "$P12_PASSWORD" ] || missing="$missing IOS_DISTRIBUTION_P12_PASSWORD"
+          [ -n "$P12_BASE64" ] || missing="$missing IOS_DIST_CERT_P12_BASE64"
+          [ -n "$P12_PASSWORD" ] || missing="$missing IOS_DIST_CERT_PASSWORD"
           [ -n "$PROFILE_BASE64" ] || missing="$missing IOS_PROVISIONING_PROFILE_BASE64"
           [ -z "$missing" ] || { echo "::error::Environment ios-release のシークレットが足りません:$missing"; exit 1; }
           umask 077
@@ -221,9 +221,9 @@ jobs:
           name: redocean-${{ needs.build.outputs.version }}.ipa
       - name: Upload to TestFlight
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
         run: |
           export RELEASE_IPA="$GITHUB_WORKSPACE/redocean-${RELEASE_VERSION}.ipa"
           bundle exec fastlane ios beta
