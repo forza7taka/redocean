@@ -39,6 +39,10 @@
     </v-navigation-drawer>
 
     <v-main id="main" tabindex="-1">
+      <!-- 起動時、最初の画面が決まるまで (セッションの再開・設定の読み込み) -->
+      <div v-if="booting" class="d-flex justify-center pa-8">
+        <v-progress-circular indeterminate :aria-label="$t('common.loading')" />
+      </div>
       <router-view v-slot="{ Component, route: r }">
         <keep-alive :key="accounts.activeDid ?? 'guest'" :max="10" :include="cachedViews">
           <component :is="Component" :key="r.fullPath" />
@@ -121,6 +125,15 @@ const accounts = useAccountsStore()
 const bsky = useBskyStore()
 const settings = useSettingsStore()
 const drawer = ref(false)
+
+// 最初の画面が決まるまで本文が空なので、待ちが長いときだけ読み込み中の印を出す (すぐ終わるときは、ちらつかせない)
+const booting = ref(false)
+const bootTimer = setTimeout(() => (booting.value = true), 300)
+const endBoot = () => {
+  clearTimeout(bootTimer)
+  booting.value = false
+}
+router.isReady().then(endBoot, endBoot)
 
 // 戻る操作で一覧のスクロール位置・取得済みデータを保つためにキャッシュする画面
 const cachedViews = [
