@@ -2,7 +2,9 @@
 
 ## チェック (必須)
 
-`npm run check` = ESLint + Stylelint → Prettier の確認 → Vitest → 型チェック + ビルド。CI と同じ。
+`npm run check` = 文書の検査 (`check:docs`) → ESLint + Stylelint → Prettier の確認 → Vitest → 型チェック + ビルド。`e2e.yml` の check ジョブと同じ。
+
+コミットのときは、フック (`.githooks/pre-commit`) が空きメモリを確かめてから自動で動かす。E2E や Android のビルドなど、ほかの重いものの前にも `free -m` を見る ([docs/dev/harness.md](../dev/harness.md))。
 
 ## ユニットテスト (`tests/`)
 

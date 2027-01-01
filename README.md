@@ -134,7 +134,8 @@ npm run typecheck      # vue-tsc による型チェック (strict)
 npm test               # Vitest
 npm run build          # 型チェック後、dist/ に本番ビルドを出力
 npm run preview        # ビルド結果の確認
-npm run check          # CI と同じチェック (lint・書式・テスト・型チェック・ビルド) をまとめて実行
+npm run check          # CI と同じチェック (文書・lint・書式・テスト・型チェック・ビルド) をまとめて実行
+                       # (コミットのときは、npm ci で有効になるフックが自動で動かす)
 npm run e2e            # モック PDS の E2E (先にビルドし、vite preview を 127.0.0.1:4173 で起動)
 ```
 

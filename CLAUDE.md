@@ -20,8 +20,10 @@ GitHub では PR の作成もマージもしない。例外として残すもの
 
 ## 必ず守ること
 
-- **コミット前に `npm run check`** (lint・書式・テスト・型チェック・ビルド。CI と同じ)。通らないものはコミットしない。
-  - コマンドをつなぐときは `if npm run check; then git commit ...; fi` の形にし、失敗してもコミットが進まないようにする。
+- **画面を変える前に、イメージを見せてユーザーの OK をもらう。同じ処理の2回目は道具にする。検査も含め、決まりは [docs/dev/harness.md](docs/dev/harness.md)。**
+- **コミット前に `npm run check`** (文書・lint・書式・テスト・型チェック・ビルド)。通らないものはコミットしない。
+  - コミットのときにフック (`.githooks/pre-commit`) が自動で動かし、通らなければコミットを止める。`--no-verify` で飛ばさない。
+  - `git config core.hooksPath` が `.githooks` でなければ、`npm run prepare` で有効にする。
 - **`main` へ送る前 (MR を作るときはその前) に、変更のセキュリティレビューを必ず行う** (`reviewer` エージェントにセキュリティの観点で依頼する。06 章)。
   指摘 (高・中) は直してから送る。**直す前にコミット・プッシュしない** (`main` に入るとすぐ公開されるため)。依存を変えたら `npm run audit` も実行する。
   - 過去にこれを怠り、デプロイが失敗した (議事録 15)。
@@ -58,7 +60,8 @@ GitHub では PR の作成もマージもしない。例外として残すもの
 
 ```sh
 npm run dev        # 開発サーバ
-npm run check      # コミット前に必ず
+npm run check      # コミット前に必ず (フックが自動で動かす)
+npm run check:docs # 文書だけの検査 (リンク切れ・議事録の索引・TODO の番号)
 npm test           # Vitest
 npm run e2e        # モック PDS の E2E (先に npm run build && npx vite preview --host 127.0.0.1 --port 4173)
 npm run e2e:shots -- /settings --narrow   # 指定した画面を PC・390px・320px で撮影し、axe と横スクロールを確認

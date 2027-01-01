@@ -32,6 +32,7 @@ description: redocean の作業記録を残す手順。docs/todo.md の更新、
   **確認**
   ```
 
+- 手でくり返せる作業 (2 手順以上の集計・変換・確認・送信など) をしたら、手順を 1 行残す。2 回目をする前に道具にし、docs/dev/tools.md に足す (docs/dev/harness.md)。
 - 判断の理由を書く。確認できなかったことも書く。
 - `docs/minutes/README.md` の表に `| NN | 日付 | [題名](./ファイル) | 関連 TODO |` を 1 行足す。
 

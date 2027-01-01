@@ -27,7 +27,7 @@ tests/              Vitest
 android/            Android アプリ版 (Capacitor が生成。web の資産は cap sync で dist-android/ からコピーし、コミットしない)
 capacitor.config.ts Android アプリ版の設定
 e2e/                モック PDS の E2E (Playwright)
-docs/               todo.md、minutes/、claude/ (このガイド)
+docs/               todo.md、minutes/、claude/ (このガイド)、dev/ (開発の進め方・道具の一覧・事故の知らせ方)
 ```
 
 ## 決まりごと

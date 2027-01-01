@@ -9,8 +9,9 @@ description: redocean の変更を出荷する手順。npm run check、コミッ
 
 ## 1. チェック
 
-- `npm run check` が通ることを確認する。通らなければ直す。
+- `npm run check` が通ることを確認する。通らなければ直す。コミットのときは、フックが自動で動かす (`--no-verify` で飛ばさない)。
   - 自動修正: `npx eslint --fix src`、`npx stylelint --fix "src/**/*.{css,vue}"`、`npx prettier --write .`
+- 画面が変わった変更は、作ったあとの画面を OK の画像と比べ終えていること (docs/dev/harness.md)。
 - `git status` で、意図しないファイルが入っていないか確認する。
   - 対象外: `e2e/out/`、`.env`、秘密情報
 - `main` へ送る前に、`npm run e2e`・`node e2e/csp.cjs`・`npm run audit` も手元で通す (文書だけの変更では不要)。Android に関わる変更では Robolectric のテストも通す (docs/claude/07-testing.md)。送る前に動く CI がまだないため (#265)。

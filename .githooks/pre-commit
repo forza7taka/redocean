@@ -1,0 +1,26 @@
+#!/bin/sh
+# コミット前の検査 (docs/dev/harness.md)。通らないコミットは止める。--no-verify で飛ばさない。
+# npm ci / npm install のときに有効になる (package.json の prepare)。
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+
+# 検査には全部のテストとビルドが入るので、空きメモリが目安より少なければ始めない
+MIN_MB=2048
+if command -v free >/dev/null 2>&1; then
+  avail=$(LC_ALL=C free -m | awk '/^Mem:/ { print $7 }')
+  case "$avail" in '' | *[!0-9]*) avail=0 ;; esac # 読めないときも止める
+  if [ "$avail" -lt "$MIN_MB" ]; then
+    echo "コミットを止めました: 空きメモリが ${avail}MB で、目安の ${MIN_MB}MB より少ないです。空くのを待ってください。" >&2
+    exit 1
+  fi
+fi
+
+# 検査は作業ツリーに対して動く。コミットに入らない変更があると、検査した中身とコミットの中身がずれる
+if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
+  echo "注意: このコミットに入らない変更があります。検査は、その変更も含めた状態で動きます。" >&2
+fi
+
+if ! npm run check; then
+  echo "コミットを止めました: npm run check が通りません。" >&2
+  exit 1
+fi

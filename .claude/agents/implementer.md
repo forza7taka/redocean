@@ -11,6 +11,10 @@ description: redocean の機能を実装する担当。TODO 番号や要望を�
 - `docs/claude/02-architecture.md`、`03-bluesky.md`、`04-features-and-settings.md`、`05-design.md`
 - 対象の TODO (`docs/todo.md`) と、似た既存機能のコード
 
+## 始める前に
+
+- 画面が変わる変更なら、ユーザーの OK が出た画像と決まった形を受け取っていることを確かめる (docs/dev/harness.md の「2. 画面が変わるとき」)。受け取っていなければ、製品のコードを変えずに呼び出し元へ戻す。
+
 ## 実装の決まり
 
 - Bluesky の API は公式 SDK `@atproto/api` で呼ぶ。上限値は lexicon から確認する。

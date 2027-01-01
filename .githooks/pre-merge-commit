@@ -1,0 +1,3 @@
+#!/bin/sh
+# 衝突のない git merge では pre-commit が呼ばれないので、ここから同じ検査を動かす
+exec "$(dirname "$0")/pre-commit"
