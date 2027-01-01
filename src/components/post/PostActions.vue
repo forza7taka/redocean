@@ -237,16 +237,12 @@ const videoLoading = ref(false)
 async function onDownloadVideo() {
   if (videoLoading.value) return
   videoLoading.value = true
-  toast.info(t('composePlus.downloadingVideo'))
-  try {
+  await toast.during(t('composePlus.downloadingVideo'), t('composePlus.downloadVideoFailed'), async () => {
     const { fetchVideo } = await import('@/lib/videoDownload')
     const video = await fetchVideo(props.post)
     await saveFetchedFile(video.blob, video.name)
-  } catch {
-    toast.error(t('composePlus.downloadVideoFailed'))
-  } finally {
-    videoLoading.value = false
-  }
+  })
+  videoLoading.value = false
 }
 
 async function run(fn: () => Promise<unknown>) {

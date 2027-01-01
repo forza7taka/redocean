@@ -88,7 +88,20 @@
     </v-bottom-navigation>
 
     <KeyboardShortcuts v-if="accounts.isLoggedIn && settings.features.keyboardShortcuts" />
-    <v-snackbar-queue v-model="toastQueue" location="top right" />
+    <!-- 進行中の処理の知らせ (動画の保存など)。終わるまで出し続け、失敗したら替える (#274) -->
+    <v-snackbar
+      v-if="notice"
+      :key="notice.id"
+      :model-value="Boolean(currentNotice)"
+      :timeout="notice.failed && visibility === 'visible' ? 8000 : -1"
+      :color="notice.failed ? 'error' : 'info'"
+      location="top right"
+      :text="notice.text"
+      @update:model-value="closeNotice(notice.id)"
+    >
+      <template v-if="!notice.failed" #prepend><v-progress-circular indeterminate size="24" width="3" aria-hidden="true" /></template>
+    </v-snackbar>
+    <v-snackbar-queue v-model="toastQueue" location="top right" :data-below="currentNotice ? '' : undefined" />
     <SaveFileDialog v-if="IS_IOS_APP" />
   </v-app>
 </template>
@@ -96,15 +109,17 @@
 <script setup lang="ts">
 import SaveFileDialog from '@/components/common/SaveFileDialog.vue'
 import { IS_IOS_APP } from '@/lib/platform'
-import { computed, ref, watch, watchEffect } from 'vue'
+import { computed, ref, shallowRef, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useDocumentVisibility } from '@vueuse/core'
 import { useDisplay, useLocale } from 'vuetify'
 import { useI18n } from 'vue-i18n'
 import AppNav from '@/components/layout/AppNav.vue'
 import BrandLogo from '@/components/layout/BrandLogo.vue'
 import AccountMenu from '@/components/layout/AccountMenu.vue'
 import KeyboardShortcuts from '@/components/layout/KeyboardShortcuts.vue'
-import { toastQueue, useToast } from '@/common/toast'
+import { closeNotice, currentNotice, toastQueue, useToast } from '@/common/toast'
+import type { Notice } from '@/common/toast'
 import { useNotificationPoller } from '@/lib/useNotificationPoller'
 import { useMuteExpiry } from '@/lib/mutes'
 import { useHiddenRepostersSync } from '@/lib/repostFilter'
@@ -182,6 +197,13 @@ watchEffect(() => {
 
 // セッションが失効したらログイン画面へ戻す
 const toast = useToast()
+// 表示する知らせ。消えていく間に空にならないよう、終わっても残しておく
+const notice = shallowRef<Notice>()
+watch(currentNotice, (n) => {
+  if (n) notice.value = n
+})
+// 別のタブを見ている間は、失敗の知らせを消さずに残す
+const visibility = useDocumentVisibility()
 watch(
   () => accounts.isLoggedIn,
   (loggedIn, before) => {
