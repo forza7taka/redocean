@@ -8,6 +8,9 @@
 | `.githooks/pre-commit` | コミットのときに空きメモリを見て `check` を動かし、通らなければ止める | 自動 (有効にする: `npm run prepare`) |
 | `scripts/check-docs.mjs` | 文書のリンク切れ・議事録の索引の漏れ・TODO の番号の重なりを調べる | `npm run check:docs` |
 | `scripts/audit-check.mjs` | 依存の脆弱性を調べる (既知の除外つき) | `npm run audit` |
+| `scripts/scan-push.mjs` | まだ送っていない全コミットに、鍵・トークン・内部の番地などがないか調べる (差分も読む) | `git fetch origin main && node scripts/scan-push.mjs` |
+| `scripts/e2e-all.sh` | `main` へ送る前の `audit`・`smoke`・`csp` を 1 つずつ動かす。プレビューの起動と片づけもする | `scripts/e2e-all.sh [足す e2e のスクリプト]` (先にビルド) |
+| `scripts/watch-main.sh` | 送ったあとの同期・GitHub Actions・公開サイトを確かめる (見るだけ) | `scripts/watch-main.sh [待つ分数]` |
 | `e2e/smoke.cjs` | 主要画面の JS エラー・axe・横スクロールを調べる | `npm run e2e` (先にビルドとプレビュー) |
 | `e2e/shots.cjs` | 指定した画面を PC・390px・320px で撮る | `npm run e2e:shots -- /画面 --narrow` |
 | `e2e/csp.cjs` | CSP を効かせて画面を開き、違反を調べる | `node e2e/csp.cjs` |
@@ -16,11 +19,3 @@
 | `e2e/` のほかのスクリプト | 機能ごとの動作の確認 | `node e2e/<名前>.cjs` ([e2e/README.md](../../e2e/README.md)) |
 
 手順をまとめたスキルは `.claude/skills/` にある (`implement-todo`・`verify-ui`・`record-work`・`ship`・`research-requests`。一覧は [CLAUDE.md](../../CLAUDE.md))。
-
-## まだ道具がないもの
-
-手でくり返してきた作業。次に行う前に道具にする (#284)。
-
-- プレビューを起動し、E2E を 1 つずつ動かし、終わったらプレビューを止める
-- `main` へ送ったあと、GitLab と GitHub の一致・GitHub Actions の結果・公開サイトを確かめる
-- プッシュの前に、`origin/main..HEAD` に秘密情報や内部の番地がないか調べる

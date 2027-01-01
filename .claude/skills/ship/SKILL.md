@@ -14,7 +14,7 @@ description: redocean の変更を出荷する手順。npm run check、コミッ
 - 画面が変わった変更は、作ったあとの画面を OK の画像と比べ終えていること (docs/dev/harness.md)。
 - `git status` で、意図しないファイルが入っていないか確認する。
   - 対象外: `e2e/out/`、`.env`、秘密情報
-- `main` へ送る前に、`npm run e2e`・`node e2e/csp.cjs`・`npm run audit` も手元で通す (文書だけの変更では不要)。Android に関わる変更では Robolectric のテストも通す (docs/claude/07-testing.md)。送る前に動く CI がまだないため (#265)。
+- `main` へ送る前に、`npm run e2e`・`node e2e/csp.cjs`・`npm run audit` も手元で通す (`scripts/e2e-all.sh` でまとめて動く。文書だけの変更では不要)。Android に関わる変更では Robolectric のテストも通す (docs/claude/07-testing.md)。送る前に動く CI がまだないため (#265)。
 
 ## 1.5 セキュリティ
 
@@ -40,7 +40,7 @@ description: redocean の変更を出荷する手順。npm run check、コミッ
 
 - **ブランチはなるべく作らない** (ユーザー 2027-01-01)。手元の `main` でコミットし、`git push origin main` で送る。プッシュ先は GitLab だけ。`git remote -v` で、`origin` の push 先に GitHub が入っていないか確かめる。
 - **プッシュの前に、`origin/main..HEAD` の全コミットに秘密情報がないか調べる。文書だけの変更でも省かない。**
-  - gitleaks があれば `gitleaks git --log-opts="origin/main..HEAD"`、なければ `git log -p origin/main..HEAD` を読む。GitHub の gitleaks は、公開されたあとにしか動かない。
+  - `git fetch origin main && node scripts/scan-push.mjs` を動かし、さらに `git log -p origin/main..HEAD` を読む (道具は形の決まったものしか見つけない)。gitleaks があれば、それも動かす。GitHub の gitleaks は、公開されたあとにしか動かない。
   - GitLab の IP アドレス・ホスト名・MR の URL も入れない (MR は `!番号` で書く)。
 - `github` へ送ってよいのは `origin/main:main` だけ。`--all`・`--mirror`・`--tags` は使わない。
 - 通信エラーは間隔を空けて最大 4 回まで再試行する。
@@ -67,7 +67,8 @@ description: redocean の変更を出荷する手順。npm run check、コミッ
 
 ## 5. 同期とデプロイの見張り
 
-- `main` へ送ったあと、GitLab と GitHub の `main` が同じコミットか確かめる。
+- `main` へ送ったら `scripts/watch-main.sh` を背景で動かす。下の確認 (同期・GitHub Actions・公開サイト) をまとめて行う。
+- 手で見るときは、まず GitLab と GitHub の `main` が同じコミットか確かめる。
 
   ```sh
   git ls-remote origin refs/heads/main

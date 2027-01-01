@@ -79,9 +79,9 @@
 - MR の本文は「概要」「確認」の 2 節。
   - `Closes #NN` で閉じるのは GitLab の issue。GitHub の issue は URL で書き、同期のあとに GitHub で閉じる (閉じる前にユーザーに確かめる)。
   - 同じ MR に作業を追加したら、本文も更新する。
-- `main` へ送る前に、手元で `npm run check`・`npm run e2e`・`node e2e/csp.cjs`・`npm run audit` を実行する (文書だけの変更は `npm run check` だけでよい)。
+- `main` へ送る前に、手元で `npm run check`・`npm run e2e`・`node e2e/csp.cjs`・`npm run audit` を実行する (`check` のあとの 3 つは `scripts/e2e-all.sh` でまとめて動く。文書だけの変更は `npm run check` だけでよい)。
   - Android に関わる変更では、Robolectric のテストも実行する (07 章)。
-  - **秘密情報の確認は、文書だけの変更でも省かない。** コミットしたあと、プッシュの前に `origin/main..HEAD` の全コミットを調べる (あとのコミットで消した値も履歴ごと公開されるため)。gitleaks があれば `gitleaks git --log-opts="origin/main..HEAD"`、なければ `git log -p origin/main..HEAD` を読む。
+  - **秘密情報の確認は、文書だけの変更でも省かない。** コミットしたあと、プッシュの前に `origin/main..HEAD` の全コミットを調べる (あとのコミットで消した値も履歴ごと公開されるため)。`node scripts/scan-push.mjs` を動かし、さらに `git log -p origin/main..HEAD` を読む (道具は形の決まったものしか見つけない)。gitleaks があれば、それも動かす。
   - GitLab CI がまだなく (#265)、GitHub の CI は `main` に同期されたあとにしか動かないため。
 - コミット前に `npm run check` を必ず通す。フック (`.githooks/pre-commit`) が自動で動かし、空きメモリが足りないときと、検査が通らないときは、コミットを止める。`--no-verify` で飛ばさない。
   - cherry-pick・rebase ではフックが動かない。取り込んだあとは、手で `npm run check` を通す。
@@ -96,8 +96,9 @@
   - build ジョブ: lint → format:check → test → build → Pages 用 artifact の作成
   - deploy ジョブ: Pages へ公開
   - 文書 (docs/・*.md) だけの変更では動かない (#239)。そのときはデプロイの見張りも要らない。
-- 見張るときは、GitLab と GitHub の `main` が同じコミットか、GitHub Actions の実行結果、公開サイト (https://redocean.forza7.org/) の順に確認する。
+- 見張りは `scripts/watch-main.sh` で行う。中では、GitLab と GitHub の `main` が同じコミットか、GitHub Actions の実行結果、公開サイト (https://redocean.forza7.org/) の順に確認する。
   - `security.yml`・`e2e.yml` も同期のあとに動くので、失敗していないか見る。`android.yml` は同期では動かない。
+  - 道具が見るのは、公開サイトの更新の時刻まで。画面が変わる変更は、公開サイトを開いて変更点も確かめる。
   - 公開サイトは、ビルドに含まれるバージョンや変更点で確かめる。
 - 失敗したら原因を調べて直し、議事録に残す (例: 議事録 10・15)。
 
