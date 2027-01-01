@@ -352,7 +352,8 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: chat.bsky.group.listMutualGroups
 - [ ] #210 要検討: チャットの利用状況の表示と、チャットのデータの書き出し・削除。出典: 公式の lexicon (公式アプリ: 不明) ([議事録 44](./minutes/44-other-clients.md))
   - 実装メモ: chat.bsky.actor.getStatus・exportAccountData・deleteAccount。削除は戻せないので確認の画面が要る
-- [ ] #248 引用・返信の投稿画面で、投稿するアカウントを、作者にブロックされている (またはブロックしている) アカウントに替えても警告が出ず、送信できてしまう (引用が禁止の場合は警告が出る)。`targetProblem` (src/lib/multiAccount.ts) がブロックを見ていない。#243 のいじわるテストで見つけた。前からある挙動 ([議事録 64](./minutes/64-weekly-requests-intent-quote.md))
+- [x] #248 引用・返信の投稿画面で、投稿するアカウントを、作者にブロックされている (またはブロックしている) アカウントに替えても警告が出ず、送信できてしまう (引用が禁止の場合は警告が出る)。`targetProblem` (src/lib/multiAccount.ts) がブロックを見ていない。#243 のいじわるテストで見つけた。前からある挙動 ([議事録 64](./minutes/64-weekly-requests-intent-quote.md))
+  - 直しは要らなかった。公式のサーバーは、ブロックの関係がある投稿を返さないので、今の画面でも警告が出て送信できない ([議事録 88](./minutes/88-toasts-and-relogin.md))
 - [-] #204 見送り: ほかのクライアントにあるが、サーバーが要る・公開 API ではできない・Bluesky の範囲外のもの。投票、非公開リスト・クラウドブックマーク、サーバーでの AI の ALT、テーマストア・フィードビルダー (SkyFeed・TOKIMEKI)、株価の表示、Lightning の Zap、複数 SNS の統合 (Openvibe)、RSS の購読、Blacksky の限定公開投稿、Flashes の独自機能 (ストーリーズ・場所・ポートフォリオ)、他人のいいね一覧 (API が本人だけ)、自分をブロックした人 (逆引きできない)、音楽リンクの変換、投稿日時の任意指定 (並び順を乱す)、投稿の編集 (#59・#120) ([議事録 44](./minutes/44-other-clients.md))
 
 2026-12-05 の週次の要望調査から ([議事録 64](./minutes/64-weekly-requests-intent-quote.md))。
