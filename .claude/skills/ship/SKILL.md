@@ -1,6 +1,6 @@
 ---
 name: ship
-description: redocean の変更を出荷する手順。npm run check、コミット、GitLab の作業ブランチへのプッシュ、MR (マージリクエスト) の作成・更新、マージ後の GitHub への同期とデプロイの見張りを行う。「MR作って」「PR作って」「プッシュして」「デプロイ見張って」で使う。
+description: redocean の変更を出荷する手順。npm run check、コミット、GitLab の main へのプッシュ (必要なときだけ MR)、そのあとの GitHub への同期とデプロイの見張りを行う。「MR作って」「PR作って」「プッシュして」「デプロイ見張って」で使う。
 ---
 
 # 出荷
@@ -13,16 +13,16 @@ description: redocean の変更を出荷する手順。npm run check、コミッ
   - 自動修正: `npx eslint --fix src`、`npx stylelint --fix "src/**/*.{css,vue}"`、`npx prettier --write .`
 - `git status` で、意図しないファイルが入っていないか確認する。
   - 対象外: `e2e/out/`、`.env`、秘密情報
-- MR を出す前に、`npm run e2e`・`node e2e/csp.cjs`・`npm run audit` も手元で通す (文書だけの変更では不要)。Android に関わる変更では Robolectric のテストも通す (docs/claude/07-testing.md)。MR の時点で動く CI がまだないため (#265)。
+- `main` へ送る前に、`npm run e2e`・`node e2e/csp.cjs`・`npm run audit` も手元で通す (文書だけの変更では不要)。Android に関わる変更では Robolectric のテストも通す (docs/claude/07-testing.md)。送る前に動く CI がまだないため (#265)。
 
 ## 1.5 セキュリティ
 
-- MR を出す前に、`reviewer` エージェントでセキュリティの観点のレビューを済ませていること (まだなら依頼する)。指摘 (高・中) は直す。
-- **指摘 (高・中) を直す前に、コミット・プッシュしない。** 開いている MR があると、プッシュがそのまま MR に加わるため。
+- `main` へ送る前に、`reviewer` エージェントでセキュリティの観点のレビューを済ませていること (まだなら依頼する)。指摘 (高・中) は直す。
+- **指摘 (高・中) を直す前に、コミット・プッシュしない。** `main` に入ると、すぐに公開されるため。
   - レビューの途中で作業ツリーを書き換えない (レビューが別の状態を読んでしまう)。コミットの分割は、指摘を直したあとに行う。
   - 低の指摘も、直すか、直さない理由を議事録に残す。
 - 依存を変えたときは `npm run audit` が通ること。
-- MR の「確認」欄に、セキュリティレビューの結果 (指摘と対応) を書く。
+- 議事録 (MR を作るときは「確認」欄にも) に、セキュリティレビューの結果 (指摘と対応) を書く。
 
 ## 2. コミット
 
@@ -37,20 +37,17 @@ description: redocean の変更を出荷する手順。npm run check、コミッ
 
 ## 3. プッシュ
 
-- **MR は複数の TODO をまとめてよい** (コミットは TODO ごと)。ブランチは作業ブランチ 1 本だけ。
-  - MR がマージされたら、`git fetch origin main && git merge origin/main` を作業ブランチで行う (force push しない)。
-
-- 作業ブランチ (セッションで指定されたもの) へ `git push -u origin <branch>`。プッシュ先は GitLab だけ。`git remote -v` で、`origin` の push 先に GitHub が入っていないか確かめる。
+- **ブランチはなるべく作らない** (ユーザー 2027-01-01)。手元の `main` でコミットし、`git push origin main` で送る。プッシュ先は GitLab だけ。`git remote -v` で、`origin` の push 先に GitHub が入っていないか確かめる。
 - **プッシュの前に、`origin/main..HEAD` の全コミットに秘密情報がないか調べる。文書だけの変更でも省かない。**
   - gitleaks があれば `gitleaks git --log-opts="origin/main..HEAD"`、なければ `git log -p origin/main..HEAD` を読む。GitHub の gitleaks は、公開されたあとにしか動かない。
   - GitLab の IP アドレス・ホスト名・MR の URL も入れない (MR は `!番号` で書く)。
 - `github` へ送ってよいのは `origin/main:main` だけ。`--all`・`--mirror`・`--tags` は使わない。
 - 通信エラーは間隔を空けて最大 4 回まで再試行する。
-- 拒否された場合は fetch してマージする。force push はしない。
+- `main` が進んでいて拒否されたら、fetch して取り込み、検査をやり直してから送る。権限で拒否されたら、ほかの方法で送らず、ユーザーに伝える。force push はしない。
 
 ## 4. MR (GitLab)
 
-- 作るのは、ユーザーが MR (PR) を求めたとき、またはこのリポジトリの流れで毎回作っている場合。
+- 作るのは、ユーザーが MR (PR) を求めたとき、先に見てもらいたい変更のとき、途中の状態を残したいときだけ。
 - 題名・本文に、含まれる TODO 番号をすべて書く。開いている MR があるあいだは、同じブランチへのプッシュはその MR に加わる (同じブランチのため)。
 - 本文
   - 「## 概要」と「## 確認」の 2 節にする。
@@ -65,11 +62,11 @@ description: redocean の変更を出荷する手順。npm run check、コミッ
 
   - push オプションの値に改行は入れられない。本文はユーザーに渡して、GitLab の画面で貼ってもらう。
 - 同じ MR に作業を追加したら、本文の更新分も同じように渡す。
-- マージはユーザーが行う。
+- マージは Claude が行ってよい (早送りで `main` へ送ると、GitLab は MR をマージ済みにする)。先に見てもらうための MR は、ユーザーの返事を待ってからマージする。自分が作ったブランチは、`main` に入ったことを確かめてから消す。
 
-## 5. 同期とデプロイの見張り (頼まれたとき)
+## 5. 同期とデプロイの見張り
 
-- マージ後、GitLab と GitHub の `main` が同じコミットか確かめる。
+- `main` へ送ったあと、GitLab と GitHub の `main` が同じコミットか確かめる。
 
   ```sh
   git ls-remote origin refs/heads/main

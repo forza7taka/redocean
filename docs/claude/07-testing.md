@@ -59,8 +59,8 @@ npx vite --host 127.0.0.1 --port 5173          # 本番ビルドは CSP (connect
 ## CI
 
 CI は GitHub Actions で、GitLab の `main` が GitHub に同期されたあとに動く (Android は例外。下の android.yml)。GitLab の MR では動かない (GitLab CI への移行は #265)。
-そのため、MR の前に手元で `npm run check`・`npm run e2e`・`node e2e/csp.cjs`・`npm run audit` を通す (文書だけの変更での省き方と、秘密情報の確認は 01 章の「コミット・MR」)。
-Android に関わる変更では、Robolectric のテストも手元で通す (Android SDK がない環境では、確かめていないことを MR に書く)。
+そのため、`main` へ送る前 (MR を作るときはその前) に手元で `npm run check`・`npm run e2e`・`node e2e/csp.cjs`・`npm run audit` を通す (文書だけの変更での省き方と、秘密情報の確認は 01 章の「コミット・MR」)。
+Android に関わる変更では、Robolectric のテストも手元で通す (Android SDK がない環境では、確かめていないことを、議事録と報告 (MR を作るときは MR にも) に書く)。
 下の「PR」は GitHub の PR (Dependabot や外部の人のもの) のこと。GitHub ではマージしない。
 
 - `.github/workflows/e2e.yml`: PR (main 向け) と main へのプッシュで、`npm run check` と `npm run e2e`、CSP を効かせた `node e2e/csp.cjs` を実行する。

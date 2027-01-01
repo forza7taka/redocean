@@ -453,7 +453,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: GitLab の Settings → Repository → Mirroring repositories で、方向を Push、「Mirror only protected branches」と「**Keep divergent refs**」の両方を、作成時にオンにする (後者がオフだと、GitHub の `main` の強制上書きや、GitHub にだけあるリリースのタグの削除が起きうる)
   - 2027-01-01: ミラーの認証を、トークンから SSH 鍵に替えた。`main` とタグが届き、サイトの公開も成功した。残りは GitLab の `main` の保護の確認
   - トークン (2027-01-01 から使わない): GitHub の fine-grained PAT。redocean だけに絞り、権限は Contents と Workflows の書き込みだけ、有効期限を付ける。値はチャットやリポジトリに書かない。漏れたら失効して再発行する
-  - GitLab の `main`: 直接プッシュと force push を禁止し、マージできる人を絞る
+  - GitLab の `main`: force push を禁止し、プッシュできる鍵とマージできる人を絞る (直接プッシュの禁止は #282 でやめた)
   - 最初の同期の前: GitLab でマージしたコミットの作者・コミッターのメールと本文に、内部のホスト名や出したくないメールが入っていないか `git log --format=fuller` で確かめる
   - 最初の同期のあと: GitHub のタグとリリースが残っているか確かめる
   - 制約: GitHub の `main` は保護されている。ミラーのプッシュが拒否されないか、最初の同期で確かめる。拒否されても force push は許可しない
@@ -475,6 +475,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [x] #279 iOS の提出で、組んだアプリを署名のジョブに渡せない不具合を直し、鍵なしで受け渡しを試せるようにする ([議事録 79](./minutes/79-ios-handoff.md))
 - [x] #280 iOS 版を iOS 27 SDK (Xcode 27) で組む ([議事録 80](./minutes/80-ios-27-sdk.md))
 - [x] #281 起動時、最初の画面が出るまで本文が真っ白なので、読み込み中の印を出す ([議事録 81](./minutes/81-ipad-check.md))
+- [x] #282 ブランチと MR をなるべく作らず、`main` へ直接送る流れに変える ([議事録 82](./minutes/82-direct-to-main.md))
 - [ ] #273 アプリ版で、OAuth でログイン済みのアカウントにもう一度 OAuth でログインし、その間にアプリが終了していると、成功したのに「ログインの有効期限が切れました」とも出る (以前から。Android も同じコード)
   - 実装メモ: 再ログインで SDK が古いセッションを消すとき、`onOAuthSessionDeleted` (src/lib/agent.ts) が一瞬ログアウト扱いにするためとみられる (未追跡)
 - [ ] #274 動画の保存の知らせを、進行中・失敗ですぐ分かるようにする (「ダウンロードしています…」が消えるまで失敗の知らせが出ない・長い取得では途中で消える。以前から)

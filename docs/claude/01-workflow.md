@@ -4,7 +4,7 @@
 
 | リモート | 場所 | 使い道 |
 |---|---|---|
-| `origin` | GitLab (LAN 内) | 元のリポジトリ。作業ブランチ・MR・マージはすべてここ |
+| `origin` | GitLab (LAN 内) | 元のリポジトリ。`main` へのプッシュも、作業ブランチ・MR・マージもすべてここ |
 | `github` | GitHub `forza7taka/redocean` (公開) | `main` の同期先と、サイト公開 (`static.yml`) |
 
 - `main` の同期は GitLab の push ミラー (保護ブランチだけ) で行う。GitHub の `main` に直接コミットしたり、GitHub で PR を作成・マージしたりしない (GitLab とずれて同期が止まる)。
@@ -20,8 +20,8 @@
   - `ios.yml`・`ios-appstore.yml`: iOS 版の TestFlight・App Store への提出。macOS が要るため GitHub で動かす (#270)。
   - `security.yml`・`e2e.yml`: GitLab CI に移すまで (#265)。
   - Issues と Security Advisories: 外部の人の報告の窓口 (GitLab には外から届かない)。
-  - Dependabot: 知らせとして使う。PR は GitHub でマージせず、変更を作業ブランチに取り込んで MR で出す。外部の人の PR も同じ (中身をレビューしてから取り込む)。
-- クラウドのセッションからは GitLab に届かない。実装と MR は、GitLab に届く環境で行う。
+  - Dependabot: 知らせとして使う。PR は GitHub でマージせず、変更を手元に取り込んで GitLab の `main` へ送る。外部の人の PR も同じ (中身をレビューしてから取り込む)。
+- クラウドのセッションからは GitLab に届かない。実装と出荷は、GitLab に届く環境で行う。
 
 ## 全体
 
@@ -45,8 +45,8 @@
    - 議事録を `docs/minutes/NN-題名.md` として新規作成し、索引の `docs/minutes/README.md` に 1 行足す。
    - 利用者に見える機能が変わったら、README の「主な機能」を更新する。
 6. **出荷する**
-   - コミット → GitLab へプッシュ → MR を作る。
-   - マージ後、ユーザーに頼まれたら GitHub への同期とデプロイを見張る。
+   - コミット → GitLab の `main` へプッシュする。
+   - そのあと、GitHub への同期とデプロイを見張る。
 
 ## 議事録の書き方
 
@@ -58,12 +58,13 @@
 
 ## コミット・MR
 
-- 作業ブランチで作業し、`main` へは GitLab の MR を通す。マージはユーザーが行う。
-- **MR は複数の TODO をまとめて出してよい** (コミットは TODO ごとに分ける)。ブランチは作業ブランチ 1 本だけにする (ブランチを増やさない)。
+- **ブランチはなるべく作らない** (ユーザー 2027-01-01)。手元の `main` でコミットし、検査・セキュリティレビュー・秘密情報の確認が済んだら `git push origin main` で送る。送るとすぐに公開サイトへ出るので、確認の途中のものは送らない。
+  - ブランチと MR を作るのは、ユーザーに先に見てもらいたい変更や、途中の状態を残したいときだけ。マージは Claude が行ってよい (早送りで `main` へ送ると、GitLab は MR をマージ済みにする)。先に見てもらうための MR は、ユーザーの返事を待ってからマージする。マージの前にも、同じ検査・レビュー・確認を済ませる。自分が作ったブランチは、`main` に入ったことを確かめてから消す。
+  - 提出のタグ・ストアの本番公開・iOS 以外の GitHub の操作は、毎回ユーザーに確かめる。
+- MR を作るときは、複数の TODO をまとめてよい (コミットは TODO ごとに分ける)。ブランチは 1 本だけにする。
   - MR の題名・本文には、含まれる TODO 番号をすべて書く。
-  - マージされたら main を作業ブランチに取り込み (`git merge origin/main`。force push はしない)、次の作業を続ける。
+  - 開いている間に `main` が進んだら、作業ブランチに取り込む (`git merge origin/main`。force push はしない)。
   - 記録 (TODO・議事録・README) のコミットも同じ MR に含めてよい。
-  - 作業ブランチは、セッションで指定されたブランチ。
 - **コミットは TODO 1 件ごとに分ける。** 1 行目の先頭に TODO 番号を書く (例: `#42 コードのシンタックスハイライト`)。
   - それぞれのコミットで `npm run check` が通ること。
   - 記録 (TODO・議事録・README) は、まとめて最後のコミットにしてよい。
@@ -73,7 +74,7 @@
 - MR の本文は「概要」「確認」の 2 節。
   - `Closes #NN` で閉じるのは GitLab の issue。GitHub の issue は URL で書き、同期のあとに GitHub で閉じる (閉じる前にユーザーに確かめる)。
   - 同じ MR に作業を追加したら、本文も更新する。
-- MR を出す前に、手元で `npm run check`・`npm run e2e`・`node e2e/csp.cjs`・`npm run audit` を実行する (文書だけの変更は `npm run check` だけでよい)。
+- `main` へ送る前に、手元で `npm run check`・`npm run e2e`・`node e2e/csp.cjs`・`npm run audit` を実行する (文書だけの変更は `npm run check` だけでよい)。
   - Android に関わる変更では、Robolectric のテストも実行する (07 章)。
   - **秘密情報の確認は、文書だけの変更でも省かない。** コミットしたあと、プッシュの前に `origin/main..HEAD` の全コミットを調べる (あとのコミットで消した値も履歴ごと公開されるため)。gitleaks があれば `gitleaks git --log-opts="origin/main..HEAD"`、なければ `git log -p origin/main..HEAD` を読む。
   - GitLab CI がまだなく (#265)、GitHub の CI は `main` に同期されたあとにしか動かないため。
@@ -83,7 +84,7 @@
 
 ## デプロイ
 
-- 流れ: GitLab で MR をマージ → GitHub の `main` に同期 → `static.yml` → 公開サイト
+- 流れ: GitLab の `main` に入る → GitHub の `main` に同期 → `static.yml` → 公開サイト
 - `.github/workflows/static.yml`
   - build ジョブ: lint → format:check → test → build → Pages 用 artifact の作成
   - deploy ジョブ: Pages へ公開
@@ -96,4 +97,4 @@
 ## ユーザーへの報告
 
 - 日本語で、何をしたか・どう確認したか・確認できていないことを分けて書く。
-- 外部への公開や削除など戻せない操作は、事前に確認する。
+- 外部への公開や削除など戻せない操作は、事前に確認する (検査とレビューが済んだ `main` へのプッシュは除く)。
