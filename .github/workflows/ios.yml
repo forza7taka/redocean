@@ -7,6 +7,7 @@
 # 手動 (workflow_dispatch) では、鍵を使わず、提出もしない:
 # - simulator シミュレーターで組んで起動し、画面を撮る
 # - build → handoff  提出と同じ形で組み、ジョブの間の受け渡しと署名前の確認を、提出と同じ段 (YAML のアンカー) で試す
+# 環境は Xcode 27 (iOS 27 SDK) の入った xcode-27。macos-26 には Xcode 26 しかない (#280)
 name: iOS
 
 on:
@@ -26,7 +27,7 @@ jobs:
   simulator:
     name: Simulator (build & launch)
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -42,7 +43,11 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO -quiet
       - name: Launch and take a screenshot
         run: |
-          udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          # いちばん新しい iOS 27 の iPhone を選ぶ (折りたたみの Duo は除く。毎回同じ機種にするため)
+          device=$(xcrun simctl list devices available -j | jq -c '[.devices | to_entries[] | select(.key | test("iOS-27-")) | .key as $os | .value[] | select(.name | startswith("iPhone") and (contains("Duo") | not)) | {name, udid, os: $os}] | sort_by(.os, .name) | last // empty')
+          [ -n "$device" ] || { echo "::error::iOS 27 のシミュレーターがありません"; exit 1; }
+          echo "$device"
+          udid=$(jq -r .udid <<< "$device")
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
           xcrun simctl launch "$udid" jp.forza7.app.redocean
@@ -59,7 +64,7 @@ jobs:
 
   build:
     name: Build (unsigned)
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -101,6 +106,10 @@ jobs:
           xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/redocean.xcarchive" \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" CODE_SIGNING_ALLOWED=NO -quiet
+          # iOS 27 SDK で組めていること (環境の既定の Xcode が変わったら気づけるように)
+          sdk=$(plutil -extract DTSDKName raw "$RUNNER_TEMP/redocean.xcarchive/Products/Applications/App.app/Info.plist")
+          echo "SDK: $sdk"
+          [[ "$sdk" == iphoneos27.* ]] || { echo "::error::iOS 27 SDK で組まれていません"; exit 1; }
           (cd "$RUNNER_TEMP/redocean.xcarchive/Products/Applications" && zip -qry "$GITHUB_WORKSPACE/redocean-unsigned.app.zip" App.app)
       - uses: actions/upload-artifact@v7
         with:
@@ -112,7 +121,7 @@ jobs:
   sign:
     needs: build
     if: github.event_name == 'push'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 15
     environment: ios-release
     permissions: {}
@@ -225,7 +234,7 @@ jobs:
   testflight:
     needs: [build, sign]
     if: github.event_name == 'push'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     environment: ios-release
     permissions:
@@ -281,7 +290,7 @@ jobs:
     name: Handoff (no keys)
     needs: build
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     permissions: {}
     env:
