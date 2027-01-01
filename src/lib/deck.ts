@@ -148,11 +148,11 @@ export function sanitizeColumns(raw: unknown): DeckColumn[] {
   return result
 }
 
-/** 初めて開いたときの列 */
+/** 初めて開いたときの列 (id は固定。2 つのタブで初めて開いても、同じ列とみなして 2 組にしないため) */
 export function defaultColumns(): DeckColumn[] {
   return [
-    { id: newColumnId(), type: 'timeline', width: 'medium' },
-    { id: newColumnId(), type: 'notifications', width: 'medium' },
+    { id: 'default-timeline', type: 'timeline', width: 'medium' },
+    { id: 'default-notifications', type: 'notifications', width: 'medium' },
   ]
 }
 

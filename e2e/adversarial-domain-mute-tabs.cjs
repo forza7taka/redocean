@@ -19,8 +19,11 @@ const { install } = require('./mock-pds.cjs')
   await b.getByLabel('ドメインまたは URL').press('Enter')
   await b.waitForTimeout(300)
   const stored = await a.evaluate(() => Object.values(JSON.parse(localStorage.getItem('redocean-settings')).mutedDomains || {}).flat())
-  console.log(
-    `${stored.includes('tab-a.example') && stored.includes('tab-b.example') ? 'OK  ' : 'NG  '} 2 つのタブで足した両方が残る (保存 ${JSON.stringify(stored)})`,
-  )
+  const ok = stored.includes('tab-a.example') && stored.includes('tab-b.example')
+  console.log(`${ok ? 'OK  ' : 'NG  '} 2 つのタブで足した両方が残る (保存 ${JSON.stringify(stored)})`)
   await browser.close()
-})()
+  process.exit(ok ? 0 : 1)
+})().catch((e) => {
+  console.error(e)
+  process.exit(1)
+})

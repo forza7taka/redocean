@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import type { AccountPrefs, AppLocale, Handed, PushPrefs } from '@/types'
 import type { DeckColumn } from '@/lib/deck'
+import { createMergingStorage } from '@/lib/mergingStorage'
 import { withNote } from '@/lib/profileNotes'
 import { migrateLegacyHiddenReposters } from '@/stores/hiddenReposters'
 import type { ProfileNotes } from '@/lib/profileNotes'
@@ -41,6 +42,8 @@ export const DEFAULT_PUSH: PushPrefs = {
   mention: true,
   quote: true,
 }
+
+const settingsStorage = createMergingStorage(localStorage)
 
 /** この端末に保存するアプリ固有の設定 (Bluesky サーバ側の設定は preferences を利用) */
 export const useSettingsStore = defineStore('settings', {
@@ -279,9 +282,11 @@ export const useSettingsStore = defineStore('settings', {
   },
   persist: {
     key: 'redocean-settings',
-    storage: localStorage,
+    // ほかのタブで変えた設定を、このタブの古い内容で消さない (#213)
+    storage: settingsStorage,
     // 以前ここに保存していたリポストを隠す相手 (#104) は redocean-hidden-reposters に移す
     beforeHydrate: () => migrateLegacyHiddenReposters(),
+    afterHydrate: ({ store }) => settingsStorage.loaded(store.$state),
     omit: ['hiddenReposters'],
   },
 })
