@@ -1,6 +1,8 @@
 dist/
 dist-android/
+dist-ios/
 android/
+ios/
 node_modules/
 package-lock.json
 patches/

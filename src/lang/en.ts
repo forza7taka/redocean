@@ -430,6 +430,7 @@ const en: Messages = {
     scheduledFailed: 'Could not send a scheduled post. Check it from “Schedule” on the compose screen.',
     downloadVideo: 'Download video',
     downloadingVideo: 'Downloading the video…',
+    downloadVideoReady: 'The video is ready. Tap "Save" and choose where to save it.',
     downloadVideoFailed: 'Could not download the video',
   },
   interaction: {
@@ -949,6 +950,7 @@ const en: Messages = {
     export: 'Export',
     import: 'Import from file',
     imported: 'Settings imported',
+    exportFailed: 'Could not export the settings',
     importFailed: 'This file cannot be imported',
     spaceHelp:
       'Settings are also saved in a place only you and apps you allow can read (a space). They are still saved to the public settings too, so they carry over even if spaces stop working (anyone can see the public settings).',

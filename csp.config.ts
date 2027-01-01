@@ -1,10 +1,12 @@
+import { isNativeMode } from './src/lib/nativeMode'
+
 /**
  * 本番ビルドの index.html に埋め込む Content-Security-Policy。
- * Android アプリ版 (mode === 'android') は Google Analytics を使わないため、その読み込み先を許可しない。
+ * アプリ版 (mode が android / ios) は Google Analytics を使わないため、その読み込み先を許可しない。
  */
 export function buildCsp(mode: string): string {
   // GA4 (gtag.js) のスクリプトは www.googletagmanager.com だけから読む (送信は connect-src・img-src の https: で通る)
-  const analytics = mode === 'android' ? '' : ' https://www.googletagmanager.com'
+  const analytics = isNativeMode(mode) ? '' : ' https://www.googletagmanager.com'
   return [
     "default-src 'self'",
     `script-src 'self'${analytics}`,

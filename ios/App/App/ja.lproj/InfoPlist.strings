@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "投稿に付ける写真や動画を撮るために使います。";
+"NSMicrophoneUsageDescription" = "投稿に付ける動画の音声を録るために使います。";
+"NSPhotoLibraryAddUsageDescription" = "画像や動画を写真に保存するために使います。";

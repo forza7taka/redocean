@@ -430,6 +430,7 @@ const fr: Messages = {
     scheduledFailed: 'Impossible d’envoyer un post programmé. Vérifiez-le depuis « Programmer » dans l’éditeur.',
     downloadVideo: 'Télécharger la vidéo',
     downloadingVideo: 'Téléchargement de la vidéo…',
+    downloadVideoReady: 'La vidéo est prête. Touchez « Enregistrer » et choisissez où l’enregistrer.',
     downloadVideoFailed: 'Impossible de télécharger la vidéo',
   },
   interaction: {
@@ -965,6 +966,7 @@ const fr: Messages = {
     export: 'Exporter',
     import: 'Importer un fichier',
     imported: 'Paramètres importés',
+    exportFailed: 'Impossible d’exporter les paramètres',
     importFailed: 'Impossible d’importer ce fichier',
     spaceHelp:
       'Les paramètres sont aussi enregistrés dans un lieu que seuls vous et les applications autorisées pouvez lire (un espace). Ils restent enregistrés dans les paramètres publics, pour être conservés même si les espaces cessent de fonctionner (tout le monde peut voir les paramètres publics).',

@@ -80,7 +80,7 @@
       <v-form v-if="oauthEnabled" class="mb-6" @submit.prevent="submitOAuth">
         <h3 class="text-body-large font-weight-bold mb-1">{{ $t('login.oauthTitle') }}</h3>
         <p class="text-body-small text-medium-emphasis mb-3">{{ $t('login.oauthHelp') }}</p>
-        <p v-if="IS_ANDROID_APP" class="text-body-small text-medium-emphasis mb-3">{{ $t('login.oauthAppHint') }}</p>
+        <p v-if="IS_NATIVE_APP" class="text-body-small text-medium-emphasis mb-3">{{ $t('login.oauthAppHint') }}</p>
         <v-text-field
           v-model="oauthHandle"
           :label="$t('login.oauthHandle')"
@@ -167,7 +167,7 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import { BLUESKY_GUIDELINES_URL, BLUESKY_TOS_URL } from '@/lib/legalLinks'
 import { login, loginWithOAuth } from '@/lib/agent'
 import { oauthAvailable, safeRedirectPath } from '@/lib/oauth-env'
-import { IS_ANDROID_APP } from '@/lib/platform'
+import { IS_NATIVE_APP } from '@/lib/platform'
 import { takeOAuthError } from '@/lib/bootstrap'
 import { activateAccount, signOutAccount } from '@/lib/session'
 import { useAccountsStore } from '@/stores/accounts'
@@ -209,7 +209,7 @@ async function submitOAuth() {
   const redirect = safeRedirectPath(route.query.redirect)
   try {
     // ブラウザ版は Bluesky の認可画面へ移動するため、ここには戻らない。
-    // アプリ版は外部のブラウザで開き、戻ってきたら androidApp.ts がログインを完了する
+    // アプリ版は外部のブラウザで開き、戻ってきたら nativeApp.ts がログインを完了する
     // スペースを使う機能がオンなら、スペースの権限も求める (#217〜#221)
     const withSpaces = SPACE_FEATURES.some((k) => settings.features[k])
     await loginWithOAuth(oauthHandle.value, redirect, locale.value, withSpaces)

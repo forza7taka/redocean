@@ -1,0 +1,2 @@
+package_name('jp.forza7.app.redocean')
+app_identifier('jp.forza7.app.redocean')

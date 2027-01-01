@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import published from '../public/client-metadata.json'
 import publishedAndroid from '../public/client-metadata-android.json'
 import {
-  ANDROID_CLIENT_METADATA,
-  ANDROID_REDIRECT_URI,
+  APP_CLIENT_METADATA,
+  APP_REDIRECT_URI,
   CLIENT_METADATA,
   OAUTH_SCOPE,
   PRODUCTION_ORIGIN,
@@ -49,25 +49,25 @@ describe('OAuth の設定', () => {
 
 describe('Android アプリ版の OAuth (#137)', () => {
   it('公開する client-metadata-android.json とアプリ内の設定が一致する', () => {
-    expect(publishedAndroid).toEqual(ANDROID_CLIENT_METADATA)
+    expect(publishedAndroid).toEqual(APP_CLIENT_METADATA)
   })
 
   it('ネイティブアプリとして、client_id のホスト名を逆順にした独自スキームで戻る (AT Protocol の仕様)', () => {
-    expect(ANDROID_CLIENT_METADATA.application_type).toBe('native')
-    expect(ANDROID_CLIENT_METADATA.token_endpoint_auth_method).toBe('none')
-    expect(ANDROID_CLIENT_METADATA.dpop_bound_access_tokens).toBe(true)
-    const host = new URL(ANDROID_CLIENT_METADATA.client_id!).hostname
-    expect(ANDROID_REDIRECT_URI).toBe(`${host.split('.').reverse().join('.')}:/callback`)
-    expect(ANDROID_CLIENT_METADATA.redirect_uris).toEqual([ANDROID_REDIRECT_URI])
+    expect(APP_CLIENT_METADATA.application_type).toBe('native')
+    expect(APP_CLIENT_METADATA.token_endpoint_auth_method).toBe('none')
+    expect(APP_CLIENT_METADATA.dpop_bound_access_tokens).toBe(true)
+    const host = new URL(APP_CLIENT_METADATA.client_id!).hostname
+    expect(APP_REDIRECT_URI).toBe(`${host.split('.').reverse().join('.')}:/callback`)
+    expect(APP_CLIENT_METADATA.redirect_uris).toEqual([APP_REDIRECT_URI])
     // client_uri は client_id と同じオリジン
-    expect(new URL(ANDROID_CLIENT_METADATA.client_uri!).origin).toBe(new URL(ANDROID_CLIENT_METADATA.client_id!).origin)
+    expect(new URL(APP_CLIENT_METADATA.client_uri!).origin).toBe(new URL(APP_CLIENT_METADATA.client_id!).origin)
   })
 
   it('アプリに戻ってきた URL から応答を取り出す', () => {
-    const params = parseAppCallbackUrl(`${ANDROID_REDIRECT_URI}#state=s1&iss=https%3A%2F%2Fbsky.social&code=c1`)
+    const params = parseAppCallbackUrl(`${APP_REDIRECT_URI}#state=s1&iss=https%3A%2F%2Fbsky.social&code=c1`)
     expect(params?.get('state')).toBe('s1')
     expect(params?.get('code')).toBe('c1')
-    expect(parseAppCallbackUrl(`${ANDROID_REDIRECT_URI}#state=s1&error=access_denied`)?.get('error')).toBe('access_denied')
+    expect(parseAppCallbackUrl(`${APP_REDIRECT_URI}#state=s1&error=access_denied`)?.get('error')).toBe('access_denied')
   })
 
   it('戻り先と違う URL・応答のない URL は扱わない', () => {
@@ -76,9 +76,9 @@ describe('Android アプリ版の OAuth (#137)', () => {
       'org.forza7.redocean://evil/callback#state=s&code=c',
       'com.example.app:/callback#state=s&code=c',
       'https://redocean.forza7.org/callback#state=s&code=c',
-      `${ANDROID_REDIRECT_URI}#code=c`,
-      `${ANDROID_REDIRECT_URI}#state=s`,
-      ANDROID_REDIRECT_URI,
+      `${APP_REDIRECT_URI}#code=c`,
+      `${APP_REDIRECT_URI}#state=s`,
+      APP_REDIRECT_URI,
       'not a url',
     ]) {
       expect(parseAppCallbackUrl(url), url).toBeNull()

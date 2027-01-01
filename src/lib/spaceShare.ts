@@ -2,6 +2,8 @@ import type { Agent } from '@atproto/api'
 import { resolvePds } from '@/lib/agent'
 import { fetchLimited } from '@/lib/limitedFetch'
 import { onLogout } from '@/lib/logoutHooks'
+import { PRODUCTION_ORIGIN } from '@/lib/oauth-env'
+import { IS_NATIVE_APP } from '@/lib/platform'
 import { cutGraphemes } from '@/lib/spaceContent'
 import type { LimitedResponse } from '@/lib/limitedFetch'
 import {
@@ -50,8 +52,8 @@ export function parseSharedRef(ref: unknown): SharedSpaceRef | null {
   return { ref: ref as string, ...p }
 }
 
-/** 招待のリンク (redocean の参加の画面)。参照だけを含み、秘密は含まない (読めるかはメンバー表で決まる) */
-export function inviteUrl(ref: string, origin: string = window.location.origin): string {
+/** 招待のリンク (redocean の参加の画面。アプリ版の中の URL は外で開けないので、アプリ版でもブラウザ版の URL にする)。参照だけを含み、秘密は含まない (読めるかはメンバー表で決まる) */
+export function inviteUrl(ref: string, origin: string = IS_NATIVE_APP ? PRODUCTION_ORIGIN : window.location.origin): string {
   const url = new URL('/spaces/join', origin)
   url.searchParams.set('ref', ref)
   return url.href

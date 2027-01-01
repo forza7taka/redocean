@@ -431,6 +431,7 @@ const de: Messages = {
     scheduledFailed: 'Ein geplanter Beitrag konnte nicht gesendet werden. Prüfe ihn unter „Planen“ im Verfassen-Fenster.',
     downloadVideo: 'Video herunterladen',
     downloadingVideo: 'Video wird heruntergeladen …',
+    downloadVideoReady: 'Das Video ist bereit. Tippe auf „Speichern“ und wähle den Speicherort.',
     downloadVideoFailed: 'Das Video konnte nicht heruntergeladen werden',
   },
   interaction: {
@@ -968,6 +969,7 @@ const de: Messages = {
     export: 'Exportieren',
     import: 'Aus Datei importieren',
     imported: 'Einstellungen importiert',
+    exportFailed: 'Die Einstellungen konnten nicht exportiert werden',
     importFailed: 'Diese Datei kann nicht importiert werden',
     spaceHelp:
       'Die Einstellungen werden zusätzlich an einem Ort gespeichert, den nur du und von dir erlaubte Apps lesen können (ein Space). Sie werden weiterhin auch öffentlich gespeichert, damit sie erhalten bleiben, falls Spaces nicht mehr funktionieren (öffentliche Einstellungen kann jeder sehen).',

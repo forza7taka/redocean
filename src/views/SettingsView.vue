@@ -114,10 +114,10 @@
 
       <ChatSettings />
 
-      <h3 class="subsection-title">{{ IS_ANDROID_APP ? $t('settings.pushApp') : $t('settings.push') }}</h3>
+      <h3 class="subsection-title">{{ IS_NATIVE_APP ? $t('settings.pushApp') : $t('settings.push') }}</h3>
       <v-switch
         :model-value="prefs.push.enable"
-        :label="IS_ANDROID_APP ? $t('settings.pushEnableApp') : $t('settings.pushEnable')"
+        :label="IS_NATIVE_APP ? $t('settings.pushEnableApp') : $t('settings.pushEnable')"
         color="primary"
         hide-details
         @update:model-value="togglePush"
@@ -209,14 +209,14 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import ChatSettings from '@/components/chat/ChatSettings.vue'
 import { useSettingsStore } from '@/stores/settings'
 import { requestNotifyPermission } from '@/lib/notifier'
-import { IS_ANDROID_APP } from '@/lib/platform'
+import { IS_NATIVE_APP } from '@/lib/platform'
 import { useAccountsStore } from '@/stores/accounts'
 import { LANGUAGE_OPTIONS } from '@/lib/languages'
 import { ACCOUNT_COLORS } from '@/lib/colors'
 import type { AccountPrefs } from '@/types'
 
 /** アプリ版では、効かない機能の切り替えを出さない (#147) */
-const featureGroups = visibleFeatureGroups(FEATURE_GROUPS, IS_ANDROID_APP)
+const featureGroups = visibleFeatureGroups(FEATURE_GROUPS, IS_NATIVE_APP)
 
 const PUSH_KEYS = ['follow', 'like', 'repost', 'reply', 'mention', 'quote'] as const
 

@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Used to take photos and videos to attach to your posts.";
+"NSMicrophoneUsageDescription" = "Used to record sound for videos you attach to your posts.";
+"NSPhotoLibraryAddUsageDescription" = "Used to save images and videos to your photo library.";

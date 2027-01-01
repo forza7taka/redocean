@@ -8,13 +8,16 @@
 | `github` | GitHub `forza7taka/redocean` (公開) | `main` の同期先と、サイト公開 (`static.yml`) |
 
 - `main` の同期は GitLab の push ミラー (保護ブランチだけ) で行う。GitHub の `main` に直接コミットしたり、GitHub で PR を作成・マージしたりしない (GitLab とずれて同期が止まる)。
-  - ミラーの設定が済むまで (#266) や、ミラーが止まっているときは、ユーザーに確かめてから `git fetch origin main && git push github origin/main:main` で送る。force push はしない。
+  - ミラーは 2026-12-31 に「保護ブランチだけ」にした (#266)。反映は数分遅れることがある。
+  - ミラーが止まっているときは、ユーザーに確かめてから `git fetch origin main && git push github origin/main:main` で送る。force push はしない。
   - ミラーは「Keep divergent refs」を必ずオンにする。オフだと、ずれた GitHub の `main` を強制で上書きし、GitHub にだけあるリリースのタグを消すおそれがある。オンなら、ずれたときに同期が止まる。
 - `github` へ手で送ってよいのは `origin/main:main` だけ。`--all`・`--mirror`・`--tags` は使わない。
 - GitLab の IP アドレス・ホスト名・MR の URL は、コミットメッセージ・議事録など公開されるものに書かない (MR は `!番号` で書く)。
 - `origin` の push 先に GitHub を足さない (レビュー前の作業ブランチが公開されるため)。
+- Claude が GitHub を操作するのは iOS のときだけ (ユーザー 2026-12-31。CLAUDE.md)。下のほかのものは、自動で動くか、ユーザーが動かす。
 - GitHub に例外として残すもの
   - `android.yml`: Android のビルド・署名・リリースの予備。手動 (workflow_dispatch) だけで動かす。ふだんの Android のビルドは GitLab で行う (#267)。
+  - `ios.yml`・`ios-appstore.yml`: iOS 版の TestFlight・App Store への提出。macOS が要るため GitHub で動かす (#270)。
   - `security.yml`・`e2e.yml`: GitLab CI に移すまで (#265)。
   - Issues と Security Advisories: 外部の人の報告の窓口 (GitLab には外から届かない)。
   - Dependabot: 知らせとして使う。PR は GitHub でマージせず、変更を作業ブランチに取り込んで MR で出す。外部の人の PR も同じ (中身をレビューしてから取り込む)。

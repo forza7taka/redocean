@@ -196,6 +196,7 @@ import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
 import { toggleLike, toggleRepost, deletePost, toggleBookmark, toggleThreadMute, togglePinPost } from '@/lib/actions'
 import { formatCount } from '@/lib/format'
+import { saveFetchedFile } from '@/lib/saveFile'
 import { bskyAppUrl } from '@/lib/uri'
 import { useCatchError } from '@/common/catchError'
 import { useToast } from '@/common/toast'
@@ -232,13 +233,19 @@ function openOtherAccounts() {
 }
 
 /** 動画を元の mp4 のまま保存する (投稿者の PDS から取得。処理は使うときだけ読み込む) */
+const videoLoading = ref(false)
 async function onDownloadVideo() {
+  if (videoLoading.value) return
+  videoLoading.value = true
   toast.info(t('composePlus.downloadingVideo'))
   try {
-    const { downloadVideo } = await import('@/lib/videoDownload')
-    await downloadVideo(props.post)
+    const { fetchVideo } = await import('@/lib/videoDownload')
+    const video = await fetchVideo(props.post)
+    await saveFetchedFile(video.blob, video.name)
   } catch {
     toast.error(t('composePlus.downloadVideoFailed'))
+  } finally {
+    videoLoading.value = false
   }
 }
 

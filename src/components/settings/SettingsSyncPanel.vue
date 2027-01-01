@@ -192,7 +192,11 @@ function removeRemote() {
 }
 
 function exportFile() {
-  if (did.value) exportSettingsFile(did.value)
+  if (!did.value) return
+  exportSettingsFile(did.value).catch((e) => {
+    console.warn('Failed to export settings', e)
+    toast.error(t('settingsSync.exportFailed'))
+  })
 }
 
 async function onFile(e: Event) {

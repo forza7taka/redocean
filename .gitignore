@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-android/
+dist-ios/
 .env
 .env.*
 !.env.example
@@ -17,6 +18,16 @@ e2e/out/
 *.keystore
 *.p12
 *.pfx
+*.p8
+*.mobileprovision
+# Google Play に提出する権限の鍵 (サービスアカウント)
+play-service-account*.json
+
+# fastlane の出力
+/fastlane/report.xml
+/fastlane/README.md
+/vendor/bundle/
+/.bundle/
 
 # 手元のテスト用 PDS (tools/dev-pds)
 tools/dev-pds/node_modules/

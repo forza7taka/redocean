@@ -175,6 +175,8 @@
 - [x] #264 元のリポジトリを GitLab にした流れに、CLAUDE.md・docs/claude・スキル・README を合わせる (PR → MR、GitHub は `main` の同期とサイト公開)。議事録 69
 - [x] #267 ふだんの Android のビルドを GitLab にし、GitHub の `android.yml` は手動だけの予備にする。鍵は両方同じ (2026-12-29 に作り直し)、Play のアプリ署名鍵も同じ鍵にする。versionCode は時刻から決める ([議事録 70](./minutes/70-android-build-gitlab.md))
 - [x] #269 開発用の依存 tar の脆弱性 (GHSA-q6pp-gp3x-fc7h・GHSA-qxp6-2fh7-hvwj、high。@capacitor/cli → tar 8.0.2) を、package-lock.json の更新 (8.2.3) で直す。公開サイトには入らない ([議事録 71](./minutes/71-tar-audit.md))
+- [x] #270 ストアへの提出の自動化 (`vX.Y.Z` のタグで Google Play の内部テストと TestFlight。本番は手動) と、iPhone アプリ版 (Capacitor の iOS。#142 から)。鍵の登録・ストアの準備・実機の確認は #272 ([議事録 72](./minutes/72-store-release.md))
+- [x] #271 開発用の依存 ws の脆弱性 (GHSA-rx28-c24h-x234 など 4 件、high。happy-dom → ws 8.23.1) を、package-lock.json の更新 (8.23.4) で直す。公開サイトには入らない ([議事録 72](./minutes/72-store-release.md))
 
 ## 作業中
 
@@ -184,7 +186,7 @@
 
 - [-] #150 GitHub の APK 用に別の本番用の鍵を作る — 見送り: ユーザーの判断で、APK もアップロード用の鍵で署名する (#152、[議事録 61](./minutes/61-stop-provisional-key.md))
 - [x] #152 暫定の鍵 (#151) をやめる: リポジトリから provisional.jks を消し、APK と AAB を Google Play のアップロード用の鍵で、依存を動かさない sign ジョブで署名する (ユーザーの判断で、APK 用の別の鍵 #150 は作らない)。署名した証明書の照合 (Variables の ANDROID_UPLOAD_CERT_SHA256) をやめる。PR は署名しない。利用者は一度入れ直し ([議事録 61](./minutes/61-stop-provisional-key.md))
-- [ ] #142 要検討: iPhone 版 (Capacitor の iOS。Android 版と同じソース)。ビルドには Mac と Xcode が必要 (このコンテナでは不可。GitHub Actions の macOS 環境ならビルドとシミュレータのテストはできる)。配布には Apple Developer Program (年 99 ドル) と App Store の審査、署名の証明書 (ユーザー側で作成・保管) が必要。通知はアプリを開いている間に限られる。Apple Developer に登録するか決まってから進める ([議事録 32](./minutes/32-android-app.md))
+- [x] #142 iPhone 版 (Capacitor の iOS。Android 版と同じソース)。ビルドには Mac と Xcode が必要 (このコンテナでは不可。GitHub Actions の macOS 環境ならビルドとシミュレータのテストはできる)。配布には Apple Developer Program (年 99 ドル) と App Store の審査、署名の証明書 (ユーザー側で作成・保管) が必要。通知はアプリを開いている間に限られる。Apple Developer に登録するか決まってから進める ([議事録 32](./minutes/32-android-app.md)) → #270 で実装
 - [ ] #141 (assetlinks.json には 2026-12-29 に作り直した鍵の指紋を入れる。Play のアプリ署名鍵も同じ鍵。以前の鍵の指紋は入れない) Android アプリ版の OAuth の戻り先を App Links (https://redocean.forza7.org/ 配下) にする。独自スキームと違い、ほかのアプリが横取り・なりすましできない。AT Protocol の仕様でネイティブアプリの https の戻り先は使える (client_id と同じオリジン)。リリース用の署名鍵 (ユーザー側で作成・保管) ができてから、`.well-known/assetlinks.json` に指紋を置く ([議事録 34](./minutes/34-android-oauth-notifications.md))
 - [ ] #123 翻訳の自信がない訳語をネイティブスピーカーに確認してもらう (詳細は [議事録 27](./minutes/27-i18n.md) の「確認できていないこと・制限」)
   - 韓国語: 「話題」(인기) を公式の Discover に合わせるか、モデレーションのラベル名 (선정적・자극적인 미디어・비성적 노출)、「弱いミュート」(소프트 뮤트)、通知の「님이 …」の組み立て
@@ -446,6 +448,7 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
   - 実装メモ: GitLab Runner が要る (有無は未確認)。動くのを確かめてから `e2e.yml` と、`security.yml` の audit・gitleaks を外す。CodeQL・`static.yml` と、手動だけの予備の `android.yml` は GitHub に残す
   - 制約: 移すまで、MR の時点で動く CI がない。手元のチェックで補う
 - [ ] #266 [要確認] GitLab から GitHub への push ミラー (保護ブランチだけ) を設定する — ユーザーの作業
+  - 2026-12-31: ミラーを「保護ブランチだけ」と「Keep divergent refs」にした (ユーザー)。残りは、下のトークンと `main` の保護の確認
   - 実装メモ: GitLab の Settings → Repository → Mirroring repositories で、方向を Push、「Mirror only protected branches」と「**Keep divergent refs**」の両方を、作成時にオンにする (後者がオフだと、GitHub の `main` の強制上書きや、GitHub にだけあるリリースのタグの削除が起きうる)
   - トークン: GitHub の fine-grained PAT。redocean だけに絞り、権限は Contents と Workflows の書き込みだけ、有効期限を付ける。値はチャットやリポジトリに書かない。漏れたら失効して再発行する
   - GitLab の `main`: 直接プッシュと force push を禁止し、マージできる人を絞る
@@ -455,6 +458,13 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [ ] #268 ふだんの Android の版を、GitLab・GitHub のリリース・Google Play の 3 つに配る (ユーザー 2026-12-30。#267 から分離)
   - 実装メモ: GitLab で組んで署名した同じ APK・AAB を 3 つに出すと、版と中身がそろう。GitHub のリリースへ GitLab から送るには、GitHub のトークン (redocean だけ・Contents の書き込み) が要る。できるまでは、GitHub の予備のビルドを手で動かして出す
   - 制約: GitLab は LAN 内なので、外部の人は GitHub か Google Play から入れる。Google Play は公開の準備中で、登録済みの鍵の確認が先 (docs/play-store/checklist.md の「署名の鍵」)
+- [ ] #272 [要確認] ストアへの提出を動かす準備と、最初の提出の確認 (#270 から分離) — ユーザーの作業
+  - 実装メモ: 鍵の登録・ストア側の準備・GitLab の設定は [docs/store-release.md](./store-release.md)。`main` に入ったら、まず GitHub の Actions → iOS を手で動かし、シミュレーターで起動するか確かめる
+  - 実機で確かめること (iPhone): OAuth ログインの行き来、アプリパスワードのログイン、再起動後もログインが残るか、通知と予約投稿の時刻の通知、カメラでの添付、動画の保存と設定の書き出し (共有シート)、ノッチ・ホームバー・キーボードとの重なり
+  - 制約: 今の GitLab のビルドの定義を読めていない。`.gitlab-ci.yml` が読まれる設定か、`vX.Y.Z` のタグで二重に動かないかを確かめる
+- [ ] #273 アプリ版で、OAuth でログイン済みのアカウントにもう一度 OAuth でログインし、その間にアプリが終了していると、成功したのに「ログインの有効期限が切れました」とも出る (以前から。Android も同じコード)
+  - 実装メモ: 再ログインで SDK が古いセッションを消すとき、`onOAuthSessionDeleted` (src/lib/agent.ts) が一瞬ログアウト扱いにするためとみられる (未追跡)
+- [ ] #274 動画の保存の知らせを、進行中・失敗ですぐ分かるようにする (「ダウンロードしています…」が消えるまで失敗の知らせが出ない・長い取得では途中で消える。以前から)
 
 ## 見送り (サーバ・プロトコル側の対応待ち)
 

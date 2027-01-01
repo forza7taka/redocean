@@ -25,3 +25,11 @@ updates:
     groups:
       github-actions:
         patterns: ['*']
+  # ストアへの提出に使う fastlane (#270)
+  - package-ecosystem: bundler
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      fastlane:
+        patterns: ['*']

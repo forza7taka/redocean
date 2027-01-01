@@ -40,7 +40,8 @@
 - **鍵の一覧と、作成・登録・交換の手順は GitLab の `forza7/signing` の README が正。** このリポジトリには写さない。
 - GitHub では、鍵を Environment「android-release」(main だけに制限) のシークレット `ANDROID_UPLOAD_*` に置き、android.yml の sign ジョブで署名する。sign ジョブはチェックアウトも npm・Gradle も動かさない。鍵は一時ファイル (umask 077) に書き出して必ず消し、パスワードはコマンドラインに出さない。
 - 署名した証明書の照合はしない (ユーザーの判断)。デバッグ不可であること、署名前の AAB に既に署名が入っていないことは確かめる。
-- GitLab でも、鍵は `main` (保護ブランチ) のパイプラインにだけ渡し、ログに出さず、npm・Gradle を動かすジョブには渡さない (GitHub と同じ考え方)。GitLab の設定はこのリポジトリにないので、`forza7/signing` と GitLab の画面で確かめる。
+- GitLab でも、鍵は `main` (保護ブランチ) と `vX.Y.Z` (保護タグ) のパイプラインにだけ渡し、ログに出さず、npm・Gradle を動かすジョブには渡さない (GitHub と同じ考え方)。GitLab の設定はこのリポジトリにないので、`forza7/signing` と GitLab の画面で確かめる。
+- ストアへの提出 (`vX.Y.Z` のタグ。#270) でも、鍵はビルド・署名・提出のジョブに分け、必要なジョブにだけ渡す。GitLab は変数の Environment scope、GitHub は Environment「ios-release」「app-store」で絞る。鍵の一覧は docs/store-release.md。
 - ふだんのビルドと署名は GitLab で行う。GitHub の android.yml は手動だけの予備で、同期や PR では動かない。
 - Play のアプリ署名鍵も同じ鍵にするので、Play から入れたアプリと、同じ鍵で署名した APK は署名が一致する。鍵を替えると、APK の利用者は入れ直しになる。
 - 残る危険: 鍵がひとつなので、漏れると Play 版と APK の両方に影響する。アプリ署名鍵でもあるため、アップロード用の鍵のリセットだけでは済まない。漏れた疑いがあれば、GitLab と GitHub の両方の鍵を消して署名を止める (先に控えがあることを確かめる)。
