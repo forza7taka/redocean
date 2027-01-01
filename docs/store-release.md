@@ -65,11 +65,11 @@ fastlane には、共通の CI がこの 2 つと `STORE_VERSION` (X.Y.Z)・`STO
 
 | Environment | 制限 | シークレット |
 |---|---|---|
-| `ios-release` | Deployment branches and tags を「タグ `v*.*.*`」だけにする | `IOS_DISTRIBUTION_P12_BASE64`、`IOS_DISTRIBUTION_P12_PASSWORD`、`IOS_PROVISIONING_PROFILE_BASE64`、`ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_P8_BASE64` |
-| `app-store` | 「ブランチ `main`」だけ + **Required reviewers に自分** | `ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_P8_BASE64` |
+| `ios-release` | Deployment branches and tags を「タグ `v*.*.*`」だけにする | `IOS_DIST_CERT_P12_BASE64`、`IOS_DIST_CERT_PASSWORD`、`IOS_PROVISIONING_PROFILE_BASE64`、`APPSTORE_API_KEY_ID`、`APPSTORE_API_ISSUER_ID`、`APPSTORE_API_PRIVATE_KEY` |
+| `app-store` | 「ブランチ `main`」だけ + **Required reviewers に自分** | `APPSTORE_SUBMIT_KEY_ID`、`APPSTORE_SUBMIT_PRIVATE_KEY`、`APPSTORE_API_ISSUER_ID` |
 
 - リポジトリ全体のシークレットには置かない (どのブランチのジョブからも読めるため)。
-- base64 は改行があってもよい。例: `base64 -w0 dist.p12 > dist.p12.b64` (Mac は `base64 -i dist.p12 -o dist.p12.b64`)。登録したら消す。
+- 名前は全アプリ共通 (#277)。`…_BASE64` は base64 にしたもの (改行があってもよい。例: `base64 -w0 dist.p12 > dist.p12.b64`、Mac は `base64 -i dist.p12 -o dist.p12.b64`。画面に出さず、登録したらこのファイルを消す)。`…_PRIVATE_KEY` は `.p8` の中身そのもの (BEGIN と END の行も。base64 にしない)。
 
 ## ストア側の準備 (最初の 1 回)
 
@@ -86,10 +86,10 @@ fastlane には、共通の CI がこの 2 つと `STORE_VERSION` (X.Y.Z)・`STO
 
 1. Apple Developer Program に登録し、契約に同意する。
 2. Identifiers で App ID `jp.forza7.app.redocean` を作る (追加の機能は不要)。
-3. Apple Distribution の証明書を作り、`.p12` に書き出す (パスワードを付ける)。Mac なら「キーチェーンアクセス」で作る。Linux の OpenSSL 3 で書き出すときは、`openssl pkcs12 -export` に `-legacy` を付ける (付けないと macOS で読めないことがある)。
-4. その証明書で、App Store 用 (App Store Connect) のプロビジョニングプロファイルを作る。証明書とプロファイルは 1 年で切れるので、作り直して登録し直す。
+3. Apple Distribution の証明書は、全アプリで同じ 1 つを使う (新しく作らない)。その `.p12` とパスワードを登録する。Linux の OpenSSL 3 で `.p12` を書き出し直すときは、`openssl pkcs12 -export` に `-legacy` を付ける (付けないと macOS で読めないことがある)。失効させると、同じ証明書を使う全アプリの提出が止まる。
+4. その証明書で、App Store 用 (App Store Connect) のプロビジョニングプロファイルを作る。プロファイルは 1 年で切れるので、作り直して登録し直す。証明書の期限が来たら、全アプリでまとめて 1 つ作り直し、各アプリのプロファイルとシークレットも替える。
 5. App Store Connect でアプリを作る (Bundle ID は上と同じ)。
-6. ユーザとアクセス → 統合 → App Store Connect API で、チームキーを「App Manager」で作る。`.p8` は一度しかダウンロードできない。
+6. ユーザとアクセス → 統合 → App Store Connect API で、チームキーを 2 つ作る。TestFlight 用の `redocean-testflight` と、審査に出す用の `redocean-submit` (App Manager。本番に出すと決めてから)。TestFlight 用の役割は Developer か App Manager。App Manager にすると、自動で動くジョブの鍵でも審査に出せるようになる (分ける意味は、片方だけ失効できることになる)。役割はあとから変えられない。`.p8` は一度しかダウンロードできないので、パスワードマネージャーなどに 1 つだけ保管し、ほかの写しは消す。
 7. TestFlight の内部グループを作り、「自動配信」をオンにして自分を入れる。
 8. 本番に出す前に、App のプライバシー・年齢制限・スクリーンショット・説明・サポート URL・審査用のログイン情報 (アプリパスワード) を入れる。
 

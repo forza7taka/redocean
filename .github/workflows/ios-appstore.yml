@@ -45,7 +45,14 @@ jobs:
           # 入力はシェルに埋め込まず、環境変数で渡す (形は Fastfile で確かめる)
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_BUILD: ${{ inputs.build }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
-        run: bundle exec fastlane ios submit
+          # 審査に出す用の鍵 (TestFlight 用とは別の API キー)
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_SUBMIT_KEY_ID }}
+          APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_SUBMIT_PRIVATE_KEY }}
+        run: |
+          missing=""
+          [ -n "$APPSTORE_API_KEY_ID" ] || missing="$missing APPSTORE_SUBMIT_KEY_ID"
+          [ -n "$APPSTORE_API_ISSUER_ID" ] || missing="$missing APPSTORE_API_ISSUER_ID"
+          [ -n "$APPSTORE_API_PRIVATE_KEY" ] || missing="$missing APPSTORE_SUBMIT_PRIVATE_KEY"
+          [ -z "$missing" ] || { echo "::error::Environment app-store のシークレットが足りません:$missing"; exit 1; }
+          bundle exec fastlane ios submit

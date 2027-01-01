@@ -19,6 +19,7 @@ e2e/out/
 *.p12
 *.pfx
 *.p8
+*.key
 *.mobileprovision
 # Google Play に提出する権限の鍵 (サービスアカウント)
 play-service-account*.json
