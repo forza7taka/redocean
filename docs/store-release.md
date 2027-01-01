@@ -1,6 +1,6 @@
 # ストアへの提出
 
-**まだ `vX.Y.Z` のタグを付けないでください (#272)。** 鍵の登録と、Protected tags に `v*` を足す準備が終わっていません。今付けると、Android は途中で止まり、同じタグで iOS の提出だけが動きます。
+**まだ `vX.Y.Z` のタグを付けないでください (#272)。** `v*` は保護済みなので、今付けると、Android と iOS の両方で提出が動きます。共通の CI で、提出の番号の決め方を直すのを待っています。
 
 `vX.Y.Z` のタグを GitLab に付けると、Android 版は GitLab CI から Google Play の内部テストへ、iOS 版は GitHub に同期されたあと GitHub Actions から TestFlight へ出ます (TODO #270、議事録 72)。本番への公開は、どちらも手で動かしたときだけです。
 
@@ -19,7 +19,7 @@ Android の提出の定義は、ふだんのビルドと同じ共通の CI (こ�
 ## 版
 
 - 利用者に見える版 (versionName・CFBundleShortVersionString) は、タグの `X.Y.Z`。`package.json` の version は見ない。
-- 番号 (versionCode・CFBundleVersion) は、2026-12-01 0:00 (UTC) からの 5 分ごとの数。今までの Android の版と同じ決め方なので、必ず増える。
+- 番号 (versionCode・CFBundleVersion) は、2026-12-01 0:00 (UTC) からの 5 分ごとの数。今までの Android の版と同じ決め方で、時間がたつほど増える。提出での決め方は共通の CI で見直し中 (#272)。
 - 一度ストアに出した版は使い回せない。直したら、次の版のタグを付ける。
 
 ## 出し方
@@ -45,18 +45,18 @@ Android の提出の定義は、ふだんのビルドと同じ共通の CI (こ�
 
 ### GitLab (Settings → CI/CD → Variables)
 
-署名鍵と、証明書の指紋 (`ANDROID_CERT_SHA256`) は、今のビルドで登録済みのものを使います。新しく登録しません。登録するのは Google Play の鍵です。
+署名鍵と、証明書の指紋 (`ANDROID_CERT_SHA256`) は、今のビルドで登録済みのものを使います。新しく登録しません。Google Play の内部テスト用の鍵も登録済みです (2027-01-01)。
 
 どれも「Protected」にし、Environment scope を必ず絞ります。鍵は「Masked」にもします。
 
 | 変数 | 型 | Environment scope | 中身 |
 |---|---|---|---|
-| `PLAY_SERVICE_ACCOUNT_JSON_BASE64` | Variable | `play/internal` (本番に出すと決めたら `play/production` にも、別のもの) | Google Play のサービスアカウントの JSON を、`base64 -w0` で 1 行にしたもの (改行があると Masked にできない。Masked にできないときは登録しない)。**2 つは別のサービスアカウントにする** (下の「Google Play」4) |
+| `PLAY_SERVICE_ACCOUNT_JSON_BASE64` | Variable | `play/internal` (本番に出すと決めたら `play/production` にも、別のもの) | Google Play のサービスアカウントの JSON を、`base64 -w0` で 1 行にしたもの (改行があると Masked にできない。Masked にできないときは登録しない)。内部テスト用は全アプリ共通のもの。**本番用を作るときは、別のサービスアカウントにする** (下の「Google Play」4) |
 | `PLAY_RELEASE_STATUS` | Variable | `play/internal` | ふだんは作らない。アプリが一度も公開されておらず「draft だけ」と断られたときに `draft` |
 
 fastlane には、共通の CI がこの 2 つと `STORE_VERSION` (X.Y.Z)・`STORE_VERSION_CODE` (番号)・`STORE_AAB` (署名した AAB の絶対パス) を渡します。
 
-**`v*` を Protected tags に足すのは、提出すると決めて、署名鍵の渡し方を `forza7/signing` の手順で確かめてから (#272)。**
+`v*` は Protected tags に入っています (2027-01-01)。署名鍵の渡し方は `forza7/signing` に従います。見直しは #272。
 
 鍵そのものの扱いは GitLab の `forza7/signing` の README が正です。
 
@@ -76,8 +76,8 @@ fastlane には、共通の CI がこの 2 つと `STORE_VERSION` (X.Y.Z)・`STO
 
 1. Play Console にアプリ (`jp.forza7.app.redocean`) があり、アプリ署名鍵とアップロード用の鍵が今の署名鍵であることを確かめる ([play-store/checklist.md](./play-store/checklist.md))。
 2. **最初の AAB は、Play Console の画面から内部テストに手で上げる** (一度も上げていないアプリには API から出せない)。
-3. Google Cloud でプロジェクトを作り、Google Play Android Developer API を有効にして、サービスアカウントを 2 つ (内部テスト用・本番用) と、それぞれの JSON の鍵を作る (Cloud 側の役割は付けない)。
-4. Play Console の「ユーザーと権限」で 2 つを招待し、redocean だけに許可する。内部テスト用は「アプリ情報の閲覧」「テスト版トラックへのリリース」、本番用はそれに「製品版へのリリース」を足す (自動で動くジョブの鍵では、本番に出せないようにするため)。
+3. 内部テスト用のサービスアカウントは、全アプリ共通のものを使う (新しく作らない)。Play Console の「ユーザーと権限」で、その「アプリの権限」に redocean を足す。付けるのは「アプリ情報の閲覧」「テスト版トラックへのリリース」だけ (「アプリの品質情報の閲覧」は自動で付く)。「製品版へのリリース」と「アカウントの権限」は付けない (自動で動くジョブの鍵では、本番に出せないようにするため)。
+4. 本番用は、API で本番に出すと決めてから、別のサービスアカウントを新しく作る (Google Cloud で Google Play Android Developer API を有効にし、JSON の鍵を作る。Cloud 側の役割は付けない)。redocean だけに、「アプリ情報の閲覧」「テスト版トラックへのリリース」「製品版へのリリース」を付ける。
 5. 内部テストのテスターを登録する。
 6. 本番に出す前に、掲載情報・データ セーフティ・コンテンツのレーティングなどを終える。個人の開発者アカウントでは、製品版の前にクローズドテストが要ることがある (Play Console の表示に従う)。
 
@@ -88,20 +88,21 @@ fastlane には、共通の CI がこの 2 つと `STORE_VERSION` (X.Y.Z)・`STO
 3. Apple Distribution の証明書は、全アプリで同じ 1 つを使う (新しく作らない)。その `.p12` とパスワードを登録する。Linux の OpenSSL 3 で `.p12` を書き出し直すときは、`openssl pkcs12 -export` に `-legacy` を付ける (付けないと macOS で読めないことがある)。失効させると、同じ証明書を使う全アプリの提出が止まる。
 4. その証明書で、App Store 用 (App Store Connect) のプロビジョニングプロファイルを作る。プロファイルは 1 年で切れるので、作り直して登録し直す。証明書の期限が来たら、全アプリでまとめて 1 つ作り直し、各アプリのプロファイルとシークレットも替える。
 5. App Store Connect でアプリを作る (Bundle ID は上と同じ)。
-6. ユーザとアクセス → 統合 → App Store Connect API で、チームキーを 2 つ作る。TestFlight 用の `redocean-testflight` と、審査に出す用の `redocean-submit` (App Manager。本番に出すと決めてから)。TestFlight 用の役割は Developer か App Manager。App Manager にすると、自動で動くジョブの鍵でも審査に出せるようになる (分ける意味は、片方だけ失効できることになる)。役割はあとから変えられない。`.p8` は一度しかダウンロードできないので、パスワードマネージャーなどに 1 つだけ保管し、ほかの写しは消す。
+6. ユーザとアクセス → 統合 → App Store Connect API のチームキーは、2 つに分けて使う。TestFlight 用は、全アプリ共通の `GitHub TestFlight` (Developer) を使い、新しく作らない。失効させると、使っている全アプリの TestFlight への提出が止まる。審査に出す用の `redocean-submit` (App Manager) は、本番に出すと決めてから作る。役割はあとから変えられない。`.p8` は一度しかダウンロードできないので、パスワードマネージャーなどに 1 つだけ保管し、ほかの写しは消す。
 7. TestFlight の内部グループを作り、「自動配信」をオンにして自分を入れる。
 8. 本番に出す前に、App のプライバシー・年齢制限・スクリーンショット・説明・サポート URL・審査用のログイン情報 (アプリパスワード) を入れる。
 
 ### GitLab と GitHub
 
 1. 「CI/CD configuration file」の欄は変えない (共通の CI を指している)。
-2. 署名鍵の渡し方を確かめてから、GitLab の Protected tags に `v*` を足す。**先に**、今のビルドで `vX.Y.Z.番号` のタグを付けているユーザーが「Allowed to create」に入ることを確かめる (入らないと今の仕組みが止まる)。
+2. GitLab の Protected tags に `v*` がある (2027-01-01 に設定済み)。`vX.Y.Z.番号` のタグも対象なので、ふだんのビルドのタグを付けるユーザーを「Allowed to create」から外さない (外すと今の仕組みが止まる)。
 3. Runner は Docker (または Kubernetes) で動くものを使う。インターネット (npm・Google・RubyGems・Docker Hub) に出られること。
 4. ミラーで `vX.Y.Z` のタグも GitHub に送られることを、最初のタグで確かめる。
 
 ## 鍵の守り方
 
-- npm・Gradle・Xcode のビルドを動かすジョブには鍵を渡さない (Android の今の設定は #272 で確かめる)。iOS と、GitHub の予備の Android では、署名のジョブはチェックアウトせず、署名の道具だけを使う。ストアへ送るジョブは fastlane だけを動かす。
+- iOS では、npm・Xcode のビルドを動かすジョブに鍵を渡さない。Android は `forza7/signing` に従う (見直しは #272)。iOS と、GitHub の予備の Android では、署名のジョブはチェックアウトせず、署名の道具だけを使う。ストアへ送るジョブは fastlane だけを動かす。
+- 全アプリ共通の鍵 (TestFlight 用の API キー・内部テスト用のサービスアカウント・配布用の証明書) は、どこか 1 つから漏れても全アプリに影響する。替えるときは、使っている全アプリの変数とシークレットを替える。漏れた疑いがあれば、すぐに [docs/dev/incident.md](./dev/incident.md) のとおり知らせる。
 - 鍵は一時ファイル (umask 077) に置き、終わったら必ず消す。パスワードは、渡し方のない macOS の `security` を除き、コマンドラインに出さない。
 - Android は、共通の CI が署名の証明書の指紋と、AAB の中の版・番号を確かめる。iOS では証明書の照合はしない。署名前であること・デバッグ不可であること・iOS では App Store 用のプロファイルで Bundle ID が合うことは確かめる。
 - `v*` のタグを付けられる人は、ストアの内部テストに出せる。GitLab でタグを付けられる人を絞る。
