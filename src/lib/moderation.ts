@@ -35,13 +35,13 @@ function safe<T>(fn: () => T): T | null {
 /** 投稿のモデレーション判定 (公式クライアントと同じロジック) */
 export function postModeration(post: PostView | null | undefined): ModerationDecision | null {
   const opts = useBskyStore().moderationOpts
-  if (!opts || !post) return null
+  if (!post) return null
   return safe(() => moderatePost(post, opts))
 }
 
 export function profileModeration(profile: AnyProfileView | ChatProfileView | null | undefined): ModerationDecision | null {
   const opts = useBskyStore().moderationOpts
-  if (!opts || !profile) return null
+  if (!profile) return null
   return safe(() => moderateProfile(profile, opts))
 }
 

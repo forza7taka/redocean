@@ -134,7 +134,7 @@ import { hasMultipleAccounts, signedInAccounts } from '@/lib/multiAccount'
 import { latestIndexedAt, NotificationMerger, totalUnread } from '@/lib/multiNotifications'
 import { isPostReason, notificationColor, notificationIcon, urisToHydrate, visibleNotifications } from '@/lib/notificationItems'
 import { useAccountsStore } from '@/stores/accounts'
-import { fetchPreferences, useBskyStore } from '@/stores/bsky'
+import { fallbackModerationOpts, fetchPreferences, useBskyStore } from '@/stores/bsky'
 import { useSettingsStore } from '@/stores/settings'
 import { useToast } from '@/common/toast'
 import type { Notification, PostView } from '@/types'
@@ -190,19 +190,18 @@ function subjectOf(item: Item): PostView | undefined {
 /**
  * アカウントごとのモデレーションの設定 (ラベラー・ラベルの扱い・ミュートワード)。
  * 表示中のアカウントは読み込み済みの設定、それ以外は宛先のアカウントの preferences を読む。
- * 読めなかったときは、表示中のアカウントの設定で判定する (何も隠さないよりは安全側)
+ * 読めなかったときは、表示中のアカウントの設定で判定し、成人向けは必ず隠す
  */
 const modOpts = reactive<Record<string, ModerationOpts>>({})
-function optsFor(did: string): ModerationOpts | null {
+function optsFor(did: string): ModerationOpts {
   if (did === accounts.activeDid) return bsky.moderationOpts
-  return modOpts[did] ?? bsky.moderationOpts
+  return modOpts[did] ?? fallbackModerationOpts(bsky.moderationOpts, did)
 }
 function subjectUi(item: Item) {
   const post = subjectOf(item)
-  const opts = optsFor(item.did)
-  if (!post || !opts) return null
+  if (!post) return null
   try {
-    return uiOf(moderatePost(post, opts), 'contentList')
+    return uiOf(moderatePost(post, optsFor(item.did)), 'contentList')
   } catch {
     return null
   }
@@ -232,7 +231,7 @@ function createMerger() {
             const loaded = await fetchPreferences(agent)
             modOpts[a.did] = { userDid: a.did, prefs: loaded.prefs.moderationPrefs, labelDefs: loaded.labelDefs }
           } catch {
-            // 読めなければ表示中のアカウントの設定で判定する (optsFor)
+            // 読めなければ表示中のアカウントの設定で判定し、成人向けは隠す (optsFor)
           }
         }
         const { data } = await agent.listNotifications({ cursor, limit: 30 })

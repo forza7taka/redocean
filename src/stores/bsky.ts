@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
 import { markRaw } from 'vue'
+import { BSKY_LABELER_DID, DEFAULT_LABEL_SETTINGS } from '@atproto/api'
 import type { Agent, BskyPreferences, InterpretedLabelValueDefinition, ModerationOpts } from '@atproto/api'
 import { useAgent } from '@/lib/agent'
+import { useAccountsStore } from '@/stores/accounts'
 import { isChatPermissionError, useChatAgent } from '@/lib/chat'
 import type { SavedFeed } from '@/types'
 
@@ -18,6 +20,26 @@ export async function fetchPreferences(agent: Agent): Promise<LoadedPreferences>
   agent.configureLabelers(prefs.moderationPrefs.labelers.map((l) => l.did))
   const labelDefs = await agent.getLabelDefinitions(prefs).catch(() => ({}))
   return { prefs, labelDefs, userDid: agent.did ?? null }
+}
+
+/** 設定を読めていないときの判定。SDK の初めの値と同じで、成人向けは隠す (#292) */
+export function defaultModerationOpts(userDid?: string): ModerationOpts {
+  return {
+    userDid,
+    prefs: {
+      adultContentEnabled: false,
+      labels: { ...DEFAULT_LABEL_SETTINGS },
+      labelers: [{ did: BSKY_LABELER_DID, labels: {} }],
+      mutedWords: [],
+      hiddenPosts: [],
+    },
+    labelDefs: {},
+  }
+}
+
+/** ほかのアカウントの設定を読めないときの判定。表示中のアカウントのミュートなどは使い、成人向けは必ず隠す (#292) */
+export function fallbackModerationOpts(opts: ModerationOpts, userDid: string): ModerationOpts {
+  return { ...opts, userDid, prefs: { ...opts.prefs, adultContentEnabled: false } }
 }
 
 const DEFAULT_HOME_VIEW_PREFS = { hideReplies: false, hideRepliesByUnfollowed: true, hideReposts: false, hideQuotePosts: false }
@@ -38,14 +60,15 @@ export const useBskyStore = defineStore('bsky', {
     chatUnavailable: false,
   }),
   getters: {
-    moderationOpts: (s): ModerationOpts | null =>
+    moderationOpts: (s): ModerationOpts =>
       s.prefs
         ? {
             userDid: s.userDid ?? undefined,
             prefs: s.prefs.moderationPrefs,
             labelDefs: s.labelDefs,
           }
-        : null,
+        : // userDid がないと、SDK はログアウト中とみなして「ログアウト中の人に見せない」投稿まで隠す
+          defaultModerationOpts(s.userDid ?? useAccountsStore().activeDid ?? undefined),
     savedFeeds: (s): SavedFeed[] => s.prefs?.savedFeeds ?? [],
     pinnedFeeds: (s): SavedFeed[] => (s.prefs?.savedFeeds ?? []).filter((f) => f.pinned),
     homeFeedViewPrefs: (s) => s.prefs?.feedViewPrefs?.home ?? DEFAULT_HOME_VIEW_PREFS,

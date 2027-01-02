@@ -128,9 +128,10 @@ const seenBy = (caller) => multi.writes.filter((w) => w.caller === caller && w.n
   // レビューの指摘の確認: モデレーション・宛先が表示中でない通知・既読の時刻・ログアウト・あとから条件がそろう
   {
     const feed = await (
-      await fetch('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=bsky.app&limit=5&filter=posts_no_replies')
+      await fetch('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=bsky.app&limit=30&filter=posts_no_replies')
     ).json()
-    const [warned, muted] = feed.feed.map((f) => f.post)
+    // 本文が空の投稿 (画像だけ) は、空の文字がどこにでも当たって確かめられないので使わない
+    const [warned, muted] = feed.feed.map((f) => f.post).filter((p) => p.record.text.trim())
     const mention = (post, min) => ({
       ...base,
       uri: post.uri,
@@ -201,6 +202,7 @@ const seenBy = (caller) => multi.writes.filter((w) => w.caller === caller && w.n
     await page.getByRole('navigation', { name: 'メインメニュー' }).getByRole('link', { name: 'アカウント' }).click()
     await page.waitForTimeout(1000)
     await page.getByRole('button', { name: 'atproto.com のメニュー' }).click()
+    await page.waitForTimeout(500) // メニューが開く動きが終わるのを待つ
     await page.locator('.v-overlay--active .v-list-item').filter({ hasText: 'ログアウト' }).click()
     await page.waitForTimeout(1500)
     await page.goBack()

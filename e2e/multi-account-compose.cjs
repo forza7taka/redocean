@@ -191,6 +191,7 @@ async function setup(browser, opts = {}) {
     await page.getByRole('navigation', { name: 'メインメニュー' }).getByRole('link', { name: 'アカウント' }).click()
     await page.waitForTimeout(1000)
     await page.getByRole('button', { name: 'atproto.com のメニュー' }).click()
+    await page.waitForTimeout(500) // メニューが開く動きの途中で押すと、押した位置と離した位置がずれて効かない
     await page.locator('.v-overlay--active .v-list-item').filter({ hasText: 'この端末から削除' }).click()
     await page.waitForTimeout(1000)
     await page.goBack()

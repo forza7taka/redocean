@@ -1,6 +1,7 @@
 // App Store の審査に備えた直し (#291) の確認 (モック PDS)
 // - 相手のメッセージを通報できる (自分のメッセージには出ない)。送る内容・失敗・二重押し・直接開いたとき
 // - アプリ版では、成人向けの表示をオンにできない (オンのときはオフにできる)。ブラウザ版では切り替えられる
+// - 設定を読めなかったときも、成人向けのラベルが付いた投稿を隠す (#292)
 // 使い方: node e2e/app-review.cjs (ブラウザ版のビルド)
 //         アプリ版は npx vite build --mode ios のあと、dist-ios/ を別のポートで開き、BASE_URL と APP_BUILD=1 を付ける
 const { chromium } = require('playwright')
@@ -32,7 +33,8 @@ async function looks(page, name) {
 ;(async () => {
   const browser = await chromium.launch()
   const feed = await (await fetch('https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=bsky.app&limit=1')).json()
-  const postUri = feed.feed[0].post.uri
+  const sample = feed.feed[0].post
+  const postUri = sample.uri
   for (const [width, mobile, tag] of [
     [1280, false, 'pc'],
     [390, true, 'sp'],
@@ -145,6 +147,51 @@ async function looks(page, name) {
       const r = reports(from)
       check(r.length === 1 && r[0].body.subject.$type === type && /\/home/.test(page.url()), `${tag} ${path.split('/')[1]} を送れる`, r)
     }
+
+    // ---- 設定を読めなかったとき (#292) ----
+    const adult = {
+      ...sample,
+      record: { ...sample.record, text: '成人向けのラベルの投稿' },
+      embed: {
+        $type: 'app.bsky.embed.images#view',
+        images: [{ thumb: 'https://cdn.bsky.app/img/adult-test', fullsize: 'https://cdn.bsky.app/img/adult-test', alt: '' }],
+      },
+      labels: [{ src: 'did:plc:ar7c4by46qjdydhdevvrndac', uri: postUri, val: 'porn', cts: new Date().toISOString() }],
+    }
+    const plain = {
+      ...sample,
+      uri: postUri.replace(/[^/]+$/, '3aaaaaaaaaaa2'),
+      record: { ...sample.record, text: 'ラベルのない投稿' },
+      labels: [],
+    }
+    const headers = { 'access-control-allow-origin': '*' }
+    await page.route(/app\.bsky\.actor\.getPreferences/, (r) =>
+      r.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        headers,
+        body: '{"error":"InternalServerError","message":"mock failure"}',
+      }),
+    )
+    await page.route(/app\.bsky\.feed\.getTimeline/, (r) =>
+      r.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ feed: [{ post: adult }, { post: plain }] }) }),
+    )
+    await page.route(/app\.bsky\.feed\.getPostThread\?/, (r) =>
+      r.fulfill({
+        contentType: 'application/json',
+        headers,
+        body: JSON.stringify({ thread: { $type: 'app.bsky.feed.defs#threadViewPost', post: adult, replies: [] } }),
+      }),
+    )
+    await page.goto(BASE + '/home')
+    await page.getByText('ラベルのない投稿').first().waitFor()
+    check((await page.getByText('成人向けのラベルの投稿').count()) === 0, `${tag} 設定を読めないとき、ホームに成人向けの投稿を出さない`)
+    await looks(page, `prefs-failed-home-${tag}`)
+    await page.goto(BASE + `/thread/${encodeURIComponent(postUri)}`)
+    await page.locator('.content-warning').first().waitFor()
+    check((await page.locator('img[src*="adult-test"]').count()) === 0, `${tag} 設定を読めないとき、開いても画像を出さない`)
+    await looks(page, `prefs-failed-thread-${tag}`)
+
     check(!calls.some((c) => c.nsid === 'app.bsky.actor.putPreferences'), `${tag} 設定を勝手に書き換えない`)
     const unexpected = errors.filter((e) => !/mock failure/.test(e))
     check(unexpected.length === 0, `${tag} JS エラーなし`, unexpected)

@@ -500,12 +500,15 @@ Constellation (tangled.org/nekomimi.pet/microcosm-rs/tree/main/constellation)
 - [x] #291 App Store の審査に備えて、メッセージの通報を足し、アプリ版では成人向けの表示をオンにできないようにする ([議事録 91](./minutes/91-app-store-review.md))
   - 実機で確かめること: bsky.app のリンクが公式アプリで開かないか (公式アプリでもオンにできないため、ブラウザで開く必要がある)
   - 文言を足すならイメージの OK をもらってから: アプリでオフにすると、アプリではオンに戻せないことの案内。本文のないメッセージ (引用だけなど) を通報するときの案内
-- [ ] #292 Bluesky の設定 (preferences) を読めなかったときも、既定の判定 (成人向けは隠す) を使う (以前から。#291 のレビューで見つけた)
+- [x] #292 Bluesky の設定 (preferences) を読めなかったときも、既定の判定 (成人向けは隠す) を使う (以前から。#291 のレビューで見つけた)
+  - イメージの OK: 2027-01-02。ホームでは出さず、投稿を開くと画像の代わりに「アダルト」と出す。設定を読めているときは変えない。ブラウザ版とアプリ版の両方
+- [ ] #295 Bluesky の設定を読んでいる間にアカウントを切り替えると、前のアカウントの設定が入ることがある (以前から。コードを読んだ判断で、再現はしていない。#292 のレビューで見つけた)
 - [x] #294 重いテストやビルドを、全プロジェクトで順番待ちにする (同時に 2 つまで。[議事録 92](./minutes/92-heavy-queue.md))
 - [ ] #293 送る前の検査に入っていない E2E の失敗を直す (以前から。[議事録 91](./minutes/91-app-store-review.md))
-  - いつも失敗: multi-account-notifications (警告の投稿の本文の確認)。ffmpeg がない環境では adversarial-compose-video
+  - 直した (2027-01-02): multi-account-notifications (本文が空の投稿を使っていた)・multi-account-compose (下の「この端末から削除」)
+  - ffmpeg がない環境では adversarial-compose-video が失敗する
   - 「この端末から削除」のあとの確認が回によって変わるのは、メニューが開く動きの途中で押しているため (押した位置と離した位置がずれる)。アプリの不具合ではない。動きが終わるのを待ってから押す
-  - 回によって変わる: multi-account-compose・chat-group・chat-embed-guard・feeds-plus・notification-filter。決まった時間だけ待つ書き方と、本物の API への中継の遅れが疑わしい
+  - 回によって変わる: chat-group・chat-embed-guard・feeds-plus・notification-filter。決まった時間だけ待つ書き方と、本物の API への中継の遅れが疑わしい
 - [x] #273 アプリ版で、OAuth でログイン済みのアカウントにもう一度 OAuth でログインし、その間にアプリが終了していると、成功したのに「ログインの有効期限が切れました」とも出る (以前から。Android も同じコード)
   - 認可画面からの応答を処理している間の失効の知らせは、結果が出てから扱う。実機での確認は #272 と一緒に行う ([議事録 88](./minutes/88-toasts-and-relogin.md))
   - 実装メモ: 再ログインで SDK が古いセッションを消すとき、`onOAuthSessionDeleted` (src/lib/agent.ts) が一瞬ログアウト扱いにするため
