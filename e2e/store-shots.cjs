@@ -2,7 +2,7 @@
 // 使い方: npm run build → npx vite preview --host 127.0.0.1 --port 4174 → node e2e/store-shots.cjs
 //   STORE_BASE_URL: 開く URL (既定 http://127.0.0.1:4174)
 //   STORE_OUT:      保存先 (既定は docs。その下の play-store/screenshots と app-store/screenshots に入れる)
-//   引数で撮る端末を絞れる: node e2e/store-shots.cjs phone tablet-7 tablet-10 iphone ipad-13
+//   引数で撮る端末を絞れる: node e2e/store-shots.cjs phone tablet-7 tablet-10 iphone iphone-69 ipad-13
 //
 // 写る人・投稿・アイコン・画像はすべて架空のもの。モック PDS は読み取りを公開 AppView (実在のデータ) に
 // 中継するため、ここではモック PDS より先に page.route で横取りし、架空のデータだけを返す。
@@ -26,6 +26,8 @@ const DEVICES = {
   'tablet-10': { width: 1280, height: 800, scale: 2, mobile: true },
   // App Store の要件の大きさに合わせる: 1206×2622 (iPhone 6.3 インチ)
   iphone: { store: 'app-store', width: 402, height: 874, scale: 3, mobile: true },
+  // 1320×2868 (iPhone 6.9 インチ)
+  'iphone-69': { store: 'app-store', width: 440, height: 956, scale: 3, mobile: true },
   // 2064×2752 (iPad 13 インチ)。デッキは列が並ぶ横向き (2752×2064) で撮る
   'ipad-13': { store: 'app-store', width: 1032, height: 1376, scale: 2, mobile: true, landscape: ['07-deck'] },
 }
