@@ -10,7 +10,7 @@ night=
 [ ! -e "$top/.loop/running" ] || night=".loop/running があります"
 case "$branch" in loop/*) night="夜のブランチ $branch にいます" ;; esac
 if [ -n "$night" ]; then
-  echo "送信を止めました: $night。夜のループの間は送りません (docs/dev/loop.md)。" >&2
+  echo "送信を止めました: ${night}。夜のループの間は送りません (docs/dev/loop.md)。" >&2
   exit 1
 fi
 
