@@ -317,3 +317,7 @@ jobs:
       - *fetch_fastlane
       - *bundle_install
       - run: bundle exec fastlane lanes
+      # 審査に出す前の準備と提出を、偽の App Store Connect で試す (#298。Apple にはつながらない)
+      - run: |
+          git checkout -q FETCH_HEAD -- docs/app-store
+          bundle exec ruby fastlane/test/store_prepare_test.rb

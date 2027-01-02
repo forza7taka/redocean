@@ -115,35 +115,55 @@ platform :ios do
     )
   end
 
-  desc 'TestFlight に出した版を、App Store の審査に出す (手動の承認のあとだけ)'
+  # 審査に出す前の準備と確かめ (#298。審査に出す処理は入っていない)。
+  # STORE_PLAN_DIR は store-texts.py の出す先
+  def store_prepare(**options)
+    dir = File.expand_path(required_env('STORE_PLAN_DIR'))
+    plan = JSON.parse(File.read(File.join(dir, 'plan.json'), encoding: 'UTF-8'))
+    UI.user_error!('文の版かアプリが違う') unless plan['version'] == release_version && plan['app_id'] == BUNDLE_ID
+    require File.join(FastlaneCore::FastlaneFolder.path, 'submit_check.rb')
+    asc_api_key
+    StorePrepare.new(plan: plan, build_number: release_build, root: dir, **options)
+  end
+
+  desc '審査に出す前の準備。版・文・画像・番号・審査のメモを入れて読み直す。審査には出さない'
+  lane :prepare do
+    send_screenshots = lambda do |version, folder|
+      upload_to_app_store(
+        app_identifier: BUNDLE_ID,
+        app_version: version,
+        screenshots_path: folder,
+        overwrite_screenshots: true,
+        skip_metadata: true,
+        skip_app_version_update: true,
+        skip_binary_upload: true,
+        run_precheck_before_submit: false,
+        submit_for_review: false,
+        force: true
+      )
+    end
+    store_prepare(send_screenshots: send_screenshots).run
+  end
+
+  desc '準備が済んだ版を、App Store の審査に出す (手動の承認のあとだけ)。文と画像は送らない。通っても自動では公開しない'
   lane :submit do
-    key = asc_api_key
-    # 審査を通ったとたんに公開されないよう、App Store Connect の版が「手動でリリース」になっているか先に確かめる
-    # (skip_metadata のとき、fastlane の automatic_release は効かない)
-    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
-    UI.user_error!("App Store Connect に #{BUNDLE_ID} がありません") unless app
-    draft = app.get_edit_app_store_version
-    unless draft && draft.version_string == release_version
-      UI.user_error!("App Store Connect に、編集中の版 #{release_version} がありません (先に作ってください。今: #{draft ? draft.version_string : 'なし'})")
-    end
-    unless draft.release_type == Spaceship::ConnectAPI::AppStoreVersion::ReleaseType::MANUAL
-      UI.user_error!('App Store Connect の版で「このバージョンを手動でリリースする」を選んでください')
-    end
+    # 文・画像・番号・手動でのリリースが今の文書のとおりかと、画面で入れる欄が空でないかを、出す前に読み直して確かめる
+    version = store_prepare.check_ready
+    SubmitCheck.run(version)
     upload_to_app_store(
-      api_key: key,
       app_identifier: BUNDLE_ID,
       app_version: release_version,
       build_number: release_build,
       skip_binary_upload: true,
-      # 掲載情報と「このバージョンの新機能」は App Store Connect で入れておく
       skip_metadata: true,
       skip_screenshots: true,
-      submit_for_review: true,
       # 版の番号を書き換えない (上で一致を確かめている)
       skip_app_version_update: true,
-      submission_information: { add_id_info_uses_idfa: false },
+      submit_for_review: true,
+      submission_information: { export_compliance_uses_encryption: false },
       run_precheck_before_submit: false,
       force: true
     )
+    StorePrepare.check_submitted(version)
   end
 end

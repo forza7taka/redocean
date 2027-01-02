@@ -8,7 +8,8 @@
 | `vX.Y.Z` のタグ | Android 版を Google Play の**内部テスト**へ | 共通の CI の `store-aab`・`play-internal` |
 | 同じタグが GitHub に同期 | iOS 版を **TestFlight** へ | `.github/workflows/ios.yml` |
 | GitLab で `play-production` を手で動かす | 内部テストの版を Google Play の本番へ | 共通の CI の `play-production` |
-| GitHub で「iOS (App Store)」を手で動かし、承認する | TestFlight の版を App Store の審査へ (通っても自動では公開しない) | `.github/workflows/ios-appstore.yml` |
+| GitHub で「iOS (App Store)」を `prepare` で動かし、承認する | App Store Connect に版・文・画像・番号・審査のメモを入れて読み直す (**審査には出さない**) | `.github/workflows/ios-appstore.yml` |
+| 同じものを `submit` で動かし、承認する | 準備が済んだ版を App Store の審査へ (通っても自動では公開しない) | 同上 |
 
 Android の提出の定義は、ふだんのビルドと同じ共通の CI (このリポジトリの外) にあります。このリポジトリには置きません。署名前の AAB は、ふだんのビルドと同じく `.github/workflows/android.yml` の段を使って作ります。
 
@@ -36,9 +37,33 @@ Android の提出の定義は、ふだんのビルドと同じ共通の CI (こ�
 4. 内部テストと TestFlight で、実機で確かめる。
 5. 本番に出すとき
    - Android: GitLab のパイプラインで `play-production` を動かす (組んでから 90 日以内)。内部テストに届いたあとは、`store-aab` と `play-internal` をやり直さない (同じ番号は受け付けられない)。iOS は、全部をやり直すと番号が変わるので、審査には、最後に出した実行の Summary の番号を使う。
-   - iOS: App Store Connect で新しい版を作り、「このバージョンの新機能」とスクリーンショットを入れ、公開方法で**「このバージョンを手動でリリースする」を選ぶ** (選んでいないと提出を止める)。GitHub の Actions → iOS (App Store) → Run workflow で、`main` を選び、版と番号を入れて動かし、承認する。審査を通ったら App Store Connect で「リリース」を押す。
+   - iOS: 下の「App Store の審査に出す」のとおり。準備・提出・公開は、それぞれ別に決める。
 
-`ios.yml` を変えたら、タグを付ける前に Actions → iOS → Run workflow (`main`) で試します。鍵を使わず、シミュレーターでの起動と、提出と同じ形のビルド・ジョブの間の受け渡し・署名前の確認を行います。署名と TestFlight への送信は試せません。
+`ios.yml`・`ios-appstore.yml`・`fastlane/` を変えたら、タグを付ける前や審査に出す前に Actions → iOS → Run workflow (`main`) で試します。鍵を使わず、シミュレーターでの起動と、提出と同じ形のビルド・ジョブの間の受け渡し・署名前の確認、偽の App Store Connect での審査の準備と提出のテストを行います。署名と、本物への送信は試せません。
+
+### App Store の審査に出す
+
+文の元は [app-store/listing.md](./app-store/listing.md) と、[app-store/console-input.md](./app-store/console-input.md) の審査のメモだけです。画像は `docs/app-store/screenshots/` の `iphone-69` と `ipad-13` です。直すときはここを直して `main` に入れ、もう一度準備を動かします。App Store Connect の画面で直した文は、次の準備で元に戻ります。
+
+1. 自分で App Store Connect の画面に入れる (自動では入れない。連絡先とアカウントの値はリポジトリ・チャットに書かない。著作権は listing.md のとおり)
+   - 初めからある版が「1.0」なら、番号を出す版 (1.0.0) に直す。別の番号の版が残っていると、準備は何も変えずに止まる。
+   - 審査の連絡先 (名・姓・電話番号・メール)、審査用のアカウント (ユーザー名とアプリパスワード)、著作権。どれかが空だと、提出の前に止まる。
+   - App のプライバシー、年齢制限、カテゴリ、価格、配信する国、コンテンツの権利。入っているかは自動では確かめない (足りないと Apple の側で断られる)。
+2. 準備: GitHub の Actions → iOS (App Store) → Run workflow で、`main`・`prepare`・版・番号を入れて動かし、承認する。
+   - 入れた物を読み直して、文書と違えば失敗にする。途中で失敗したら、もう一度動かせば続きからそろう。
+   - 結果は実行の Summary に出る (失敗したときはログを見る)。「名前とパスワードは入っている」と出ないと、提出の前に止まる。連絡先・アカウント・著作権は「入っている・いない」だけを出す。
+3. App Store Connect で見た目を確かめる。
+4. 提出: 同じ画面で `submit` を選び、同じ版・番号で動かして承認する。承認の前に、実行の名前が「審査に出す」になっていること・版・番号を見る。
+   - 出す前に、文・画像・番号が今の文書のとおりか、公開が手動か、1 の連絡先・アカウント・著作権が空でないかを読み直す。1 つでも違えば出さない。
+   - 出したあと、状態が「審査待ち」か「審査中」になったことを確かめる。
+   - 失敗したら、動かし直す前に App Store Connect で状態を見る。Apple の反映が遅く、出せているのに失敗と出ることがある。
+   - 「直せない状態(READY_FOR_REVIEW)」で止まるときは、提出の途中で止まっている。App Store Connect で、審査の下書きから版を外してから動かし直す。
+   - 却下されたあとは、前の提出が残っていると `submit` が「already in progress」で止まる。直したものを `prepare` で入れてから、App Store Connect の画面で出し直すか、前の提出を取り消してから `submit` を動かす。
+5. 審査を通ったら、App Store Connect で「リリース」を押す。
+
+2 つ目の版からは「このバージョンの新機能」が要る。`fastlane/store-texts.py` に `whats_new` を足してから出す (最初の版では入れられないので、まだない)。
+
+準備の部品 (`fastlane/store_prepare.rb`) は共通の部品で、redocean だけの変更を入れない。審査への提出・公開・価格などへの書き込みを、送る前に止める。この止める所と、読み直しの比べは、外したりゆるめたりしない。redocean だけの決まりは `store-texts.py`・`submit_check.rb`・`Fastfile` に書く。審査に出せる鍵を読む所が増えていないかは `fastlane/check-submit-key.py` が見る。
 
 ## 登録する鍵
 
@@ -91,7 +116,7 @@ fastlane には、共通の CI がこの 2 つと `STORE_VERSION` (X.Y.Z)・`STO
 5. App Store Connect でアプリを作る (Bundle ID は上と同じ)。
 6. ユーザとアクセス → 統合 → App Store Connect API のチームキーは、2 つに分けて使う。TestFlight 用は、全アプリ共通の `GitHub TestFlight` (Developer) を使い、新しく作らない。失効させると、使っている全アプリの TestFlight への提出が止まる。審査に出す用は、全アプリ共通の鍵 (App Manager) を Environment「app-store」に登録済み (2027-01-02。実際に通るかはまだ試していない)。新しく作らない。これも失効させると全アプリに響く。`.p8` は一度しかダウンロードできないので、パスワードマネージャーなどに 1 つだけ保管し、ほかの写しは消す。
 7. TestFlight の内部グループを作り、「自動配信」をオンにして自分を入れる。
-8. 本番に出す前に、App のプライバシー・年齢制限・スクリーンショット (iPhone 用と iPad 用。iPad は 13 インチ用が 1 枚以上要る。#285)・説明・サポート URL・審査用のログイン情報 (アプリパスワード) を入れる。
+8. 本番に出す前に、上の「App Store の審査に出す」の 1 を入れる。説明・画像・サポート URL などは準備が入れる。
 
 ### GitLab と GitHub
 

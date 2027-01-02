@@ -97,3 +97,4 @@
 | 90 | 2027-01-02 | [iPhone・iPad アプリ版の案内のページ](./90-ios-pages.md) | #286 |
 | 91 | 2027-01-02 | [App Store の審査の準備](./91-app-store-review.md) | #290・#291 |
 | 92 | 2027-01-02 | [重い作業の順番待ち](./92-heavy-queue.md) | #294 |
+| 93 | 2027-01-02 | [App Store Connect への入力の自動化](./93-app-store-prepare.md) | #298 |

@@ -1,11 +1,20 @@
-# TestFlight に出した iOS 版を、App Store の審査に出す (#270。手順は docs/store-release.md)。
-# 手で動かしたときだけ。Environment「app-store」に承認者 (Required reviewers) を付け、承認されるまで進まないようにする。
-# 審査を通っても自動では公開されない (App Store Connect で「リリース」を押す)。
+# TestFlight に出した iOS 版を、App Store の審査に出す (#270・#298。手順は docs/store-release.md)。手で動かしたときだけ。
+#
+# - prepare 審査に出す前の準備。版・文・画像・番号・審査のメモを入れて読み直す。審査への提出と公開は、送る前に止まる (fastlane/store_prepare.rb の WriteGuard)
+# - submit  準備が済んだ版を審査に出す。審査を通っても自動では公開されない (App Store Connect で「リリース」を押す)
+# どちらも Environment「app-store」の承認 (Required reviewers) を待つ。承認の画面では、実行の名前で、どちらか・版・番号を確かめる。
 name: iOS (App Store)
+run-name: ${{ inputs.action == 'submit' && '審査に出す' || '準備だけ (審査には出さない)' }} ${{ inputs.version }} (${{ inputs.build }})
 
 on:
   workflow_dispatch:
     inputs:
+      action:
+        description: 'prepare = 審査に出す前の準備だけ。submit = 準備が済んだ版を審査に出す'
+        required: true
+        type: choice
+        options: [prepare, submit]
+        default: prepare
       version:
         description: '版 (X.Y.Z。TestFlight に出したもの)'
         required: true
@@ -22,37 +31,69 @@ concurrency:
   group: ios-appstore
   cancel-in-progress: false
 
+env:
+  BUNDLE_FROZEN: 'true'
+  BUNDLE_PATH: vendor/bundle
+  FASTLANE_SKIP_UPDATE_CHECK: '1'
+  # 予期しないエラーの文で GitHub を検索しない
+  FASTLANE_HIDE_GITHUB_ISSUES: '1'
+  LC_ALL: en_US.UTF-8
+  # 入力はシェルに埋め込まず、環境変数で渡す (形は store-texts.py と Fastfile で確かめる)
+  RELEASE_VERSION: ${{ inputs.version }}
+  RELEASE_BUILD: ${{ inputs.build }}
+
 jobs:
-  submit:
-    if: github.ref == 'refs/heads/main'
+  prepare:
+    name: 準備だけ (審査には出さない)
+    if: github.ref == 'refs/heads/main' && inputs.action == 'prepare'
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     environment: app-store
-    env:
-      BUNDLE_FROZEN: 'true'
-      BUNDLE_PATH: vendor/bundle
-      FASTLANE_SKIP_UPDATE_CHECK: '1'
-      LC_ALL: en_US.UTF-8
     steps:
-      - name: Fetch fastlane
+      # 公開リポジトリなので認証は要らない。鍵を扱うジョブでは、版の動くアクションを使わない
+      - &fetch
+        name: Fetch fastlane and the store texts
         run: |
           git init -q .
           git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
-          git checkout -q FETCH_HEAD -- Gemfile Gemfile.lock fastlane
-      - run: bundle install --jobs 4
-      - name: Submit for review
+          git checkout -q FETCH_HEAD -- Gemfile Gemfile.lock fastlane docs/app-store .github
+      - &check_key
+        name: Check who reads the submit key
+        run: python3 fastlane/check-submit-key.py
+      - &bundle
+        run: bundle install --jobs 4
+      # 鍵を渡す前に、偽の App Store Connect で動きを確かめる (Apple にはつながらない)
+      - &test
+        name: Test with a fake App Store Connect
+        run: bundle exec ruby fastlane/test/store_prepare_test.rb
+      - &texts
+        name: Collect the store texts
+        run: |
+          python3 fastlane/store-texts.py app-store "$RELEASE_VERSION" "$RUNNER_TEMP/store-plan"
+          echo "STORE_PLAN_DIR=$RUNNER_TEMP/store-plan" >> "$GITHUB_ENV"
+      - name: Prepare the version (no submission)
         env:
-          # 入力はシェルに埋め込まず、環境変数で渡す (形は Fastfile で確かめる)
-          RELEASE_VERSION: ${{ inputs.version }}
-          RELEASE_BUILD: ${{ inputs.build }}
           # 審査に出す用の鍵 (TestFlight 用とは別の API キー)
           APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_SUBMIT_KEY_ID }}
           APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
           APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_SUBMIT_PRIVATE_KEY }}
-        run: |
-          missing=""
-          [ -n "$APPSTORE_API_KEY_ID" ] || missing="$missing APPSTORE_SUBMIT_KEY_ID"
-          [ -n "$APPSTORE_API_ISSUER_ID" ] || missing="$missing APPSTORE_API_ISSUER_ID"
-          [ -n "$APPSTORE_API_PRIVATE_KEY" ] || missing="$missing APPSTORE_SUBMIT_PRIVATE_KEY"
-          [ -z "$missing" ] || { echo "::error::Environment app-store のシークレットが足りません:$missing"; exit 1; }
-          bundle exec fastlane ios submit
+        run: bundle exec fastlane ios prepare
+
+  submit:
+    name: 審査に出す
+    if: github.ref == 'refs/heads/main' && inputs.action == 'submit'
+    runs-on: macos-26
+    timeout-minutes: 30
+    environment: app-store
+    steps:
+      - *fetch
+      - *check_key
+      - *bundle
+      - *test
+      - *texts
+      - name: Submit for review
+        env:
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_SUBMIT_KEY_ID }}
+          APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_SUBMIT_PRIVATE_KEY }}
+        run: bundle exec fastlane ios submit
