@@ -1,8 +1,22 @@
-# App Store Connect に入れる答えの案 — TODO #290
+# App Store Connect に入れる答え — TODO #290
 
-- 2027-01-02 に Apple のページの原文を読んで書いた案。App Store Connect にはまだ入れていない。質問の言い回しは、入れるときに画面で確かめる。
+- 2027-01-02 に Apple のページの原文を読んで書き、同じ日にユーザーが決めて、一部を除いて画面に入れた。入れた物と残りは、下の「入れた物」。
 - 掲載の文章は [listing.md](listing.md)。提出の手順は [../store-release.md](../store-release.md)。
-- 審査用のアカウントとアプリパスワードは、持ち主が App Store Connect に直接入れる。リポジトリ・チャットには書かない。
+- 審査用のアカウントとパスワードは、持ち主が App Store Connect に直接入れる。リポジトリ・チャットには書かない。
+
+## 入れた物 (2027-01-02)
+
+| 項目 | 答え | 状態 |
+|---|---|---|
+| 版 | 1.0.0 | 済 |
+| 著作権・カテゴリ・価格 | [listing.md](listing.md) の「基本情報」のとおり | 済 |
+| 配信する国 | 中国本土以外の全部 | 済 |
+| App のプライバシー | 下の「答え」の 7 種類 | 入力済み。「公開」は、ポリシーの URL が準備 (`prepare`) で入ったあと |
+| 年齢制限 | 下の表のとおり。16+ と表示された | 済 |
+| コンテンツ配信権 | 第三者のコンテンツを含む。必要な権利がある | 済 |
+| 審査の連絡先 | 持ち主が直接入れた | 済 |
+| 審査用のアカウント | 持ち主が直接入れた。同じ値で、実機でログインでき、DM も見えた (ユーザーが確認) | 済 |
+| 説明・画像・審査のメモなど | 準備 (`prepare`) が入れる ([../store-release.md](../store-release.md)) | まだ |
 
 ## App のプライバシー
 
@@ -11,7 +25,7 @@
 ### 考え方
 
 - Apple の「収集」は、端末の外に送り、**開発者か、組み込んだコードの提供元が**、その場の処理より長く見られるようにすること。redocean の運営者はデータを受け取らず、広告や解析の SDK もない。言葉どおりに読むと「データを収集していない」とも答えられる。
-- それでも、Google Play と同じく「送るものは申告する」を案にする。
+- それでも、Google Play と同じく「送るものは申告する」。
   - 投稿や DM を送るアプリが「収集していない」と表示すると、利用者にも審査にも分かりにくい。
   - 2027-01-02 に App Store で見た範囲では、公式の Bluesky アプリと Graysky は「ユーザーに関連付けられたデータ」として申告している。
 - トラッキング: **していない**。
@@ -65,14 +79,16 @@
 | ギャンブル・模擬ギャンブル・ルートボックス | いいえ / なし | 機能がない |
 | コンテスト | まれ | 投稿に含まれうる |
 
-- 見込み: **16+** (「成人向け・きわどいテーマ」が「頻繁」のため)。iOS 26 より前の表示は 17+ の見込み。公式の Bluesky アプリと主なクライアントは、古い表示で 17+ (2027-01-02 に確かめた)。
+- 結果: **16+** (「成人向け・きわどいテーマ」が「頻繁」のため)。iOS 26 より前の表示は 17+ の見込み。公式の Bluesky アプリと主なクライアントは、古い表示で 17+ (2027-01-02 に確かめた)。
 - 注意: 「露骨な性的内容」か「長く続く残虐な暴力」を「あり」にすると、App Store に出せない。Bluesky には成人向けの投稿もあるが、そう判定されたものは初めは隠れ、アプリではオンにできない (#291)。
 
 ## 審査に関する情報 (App Review Information)
 
-- サインイン: 「サインインが必要です」をオン。ユーザー名とパスワード (アプリパスワード) は持ち主が直接入れる。
+- サインイン: 「サインインが必要です」をオン。ユーザー名と、アカウントの普段のパスワードは持ち主が直接入れる。アプリパスワードは使わない (ユーザー 2027-01-02)。
 - アカウントの条件: 個人的な投稿のないもの。2 段階認証はオフ。フォローを何人か入れ、ホームに投稿が出るようにする。
-- アプリパスワードは審査用に新しく作る。DM と DM の通報を試してもらうため、「DM へのアクセスを許可」を付ける形でメモを書いてある (付けるかは持ち主が決める。付けないときは、DM の文を `The app password does not allow access to direct messages, so the Messages screen shows a notice. This is expected.` に替える)。
+- 審査の人には、アプリの「アプリパスワードでログイン」の欄に普段のパスワードを入れてもらう。この欄は形で断らず、そのままサーバーに送る (アプリパスワードをすすめる説明は出る)。DM も使える。
+- そのため、審査用だけのアカウントにし、ほかで使っていないパスワードにする。審査が終わったら変え、覚えのないアプリパスワードがあれば消す。次の版を出す前に、App Store Connect の値も新しくし、その値でログインできるか確かめる。
+- Google Play の審査用のログインは別 ([play-store/console-input.md](../play-store/console-input.md)。今はアプリパスワードの前提)。
 - DM の通報は、相手から届いたメッセージにだけ出る。審査用のアカウントには、別のアカウントから送った DM を 1 件以上入れておく (個人的な内容は書かない)。「リクエスト」のタブに入っていたら承認し、初めのタブに会話が出ることを確かめる。
 
 ### メモ (英語)
@@ -82,8 +98,8 @@ redocean is an unofficial client for Bluesky (AT Protocol), made by an individua
 
 SIGN IN
 1. On the first screen, scroll to "Sign in with an app password" (below "Sign in with Bluesky").
-2. Enter the handle in "Handle or email" and the app password in "App password", then tap "Sign in". Leave "Advanced (custom server)" empty.
-No confirmation code is required. The app password allows access to direct messages, and the Messages screen contains a sample conversation.
+2. Enter the provided user name in "Handle or email" and the provided password in "App password" (the field also accepts the regular account password), then tap "Sign in". Leave "Advanced (custom server)" empty.
+No confirmation code is required. The Messages screen contains a sample conversation.
 
 ACCOUNTS
 - Accounts cannot be created in the app, so there is no account deletion in the app. Users sign in with an existing Bluesky account. To delete an account, they use the official Bluesky app or website.
