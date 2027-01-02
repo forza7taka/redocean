@@ -10,6 +10,23 @@ fs.mkdirSync(OUT, { recursive: true })
 
 const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
+/** 画面を開くのが時間切れになったときに、終わっていない通信を書き出す (まれに起き、原因が分かっていないため。議事録 91) */
+function reportPending(page) {
+  const open = new Map()
+  page.on('request', (r) => open.set(r, Date.now()))
+  for (const e of ['requestfinished', 'requestfailed']) page.on(e, (r) => open.delete(r))
+  const goto = page.goto.bind(page)
+  page.goto = async (...args) => {
+    try {
+      return await goto(...args)
+    } catch (e) {
+      const rows = [...open].map(([r, at]) => `  ${Date.now() - at}ms ${r.resourceType()} ${r.url().split('?')[0].slice(0, 120)}`)
+      console.error(`開けなかったとき、終わっていない通信 ${rows.length} 件:\n${rows.join('\n')}`)
+      throw e
+    }
+  }
+}
+
 /** 新しい端末 (ブラウザのコンテキスト) を作り、モック PDS で bsky.app としてログインする */
 async function login(browser, { width = 1280, height = 900, mobile = false, csp = false, init } = {}) {
   const ctx = await browser.newContext({
@@ -27,6 +44,7 @@ async function login(browser, { width = 1280, height = 900, mobile = false, csp 
   await install(page)
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
+  reportPending(page)
   await page.goto(BASE + '/')
   await page.getByLabel('ハンドルまたはメールアドレス').fill('bsky.app')
   await page.getByLabel('アプリパスワード').fill('abcd-efgh-ijkl-mnop')
