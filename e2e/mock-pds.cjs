@@ -414,6 +414,10 @@ async function install(page, { log = [] } = {}) {
       case 'app.bsky.feed.getListFeed':
         if (url.searchParams.get('list') === MOCK_LIST) return json({ feed: [] })
         break
+      case 'com.atproto.moderation.createReport': {
+        const body = JSON.parse(req.postData()); calls.push({ nsid, body })
+        return json({ id: calls.length, reasonType: body.reasonType, subject: body.subject, reportedBy: ME, createdAt: new Date().toISOString() })
+      }
       case 'com.atproto.repo.applyWrites': {
         const body = JSON.parse(req.postData()); calls.push({ nsid, body })
         // 書き込みごとの結果を返す。リンクのレコードは保持して getRecord で返す

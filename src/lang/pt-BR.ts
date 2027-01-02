@@ -566,6 +566,7 @@ const ptBr: Messages = {
   report: {
     titlePost: 'Denunciar post',
     titleUser: 'Denunciar conta',
+    titleMessage: 'Denunciar mensagem',
     reason: 'Motivo',
     details: 'Detalhes adicionais (opcional)',
     submit: 'Enviar denúncia',
@@ -730,6 +731,7 @@ const ptBr: Messages = {
     hide: 'Ocultar',
     adultContent: 'Ativar conteúdo adulto',
     adultContentHint: 'Salvo na sua conta do Bluesky e aplicado também em outros apps',
+    adultContentLocked: 'Não é possível ativar no app. Para ativar, altere a configuração em {link}.',
     contentFilters: 'Filtros de conteúdo',
     prefHide: 'Ocultar',
     prefWarn: 'Avisar',

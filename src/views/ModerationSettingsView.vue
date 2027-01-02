@@ -7,12 +7,18 @@
         <v-switch
           :model-value="prefs.moderationPrefs.adultContentEnabled"
           :label="$t('moderation.adultContent')"
-          :hint="$t('moderation.adultContentHint')"
-          persistent-hint
+          :hint="adultLocked ? undefined : $t('moderation.adultContentHint')"
+          :persistent-hint="!adultLocked"
+          :hide-details="adultLocked"
+          :disabled="adultLocked"
+          :aria-describedby="adultLocked ? 'adult-locked' : undefined"
           color="primary"
           :loading="saving === 'adult'"
           @update:model-value="setAdult"
         />
+        <i18n-t v-if="adultLocked" id="adult-locked" keypath="moderation.adultContentLocked" tag="p" class="text-body-medium mb-0">
+          <template #link><a href="https://bsky.app/moderation" target="_blank" rel="noopener noreferrer">bsky.app</a></template>
+        </i18n-t>
       </section>
       <section class="settings-section">
         <h2 class="section-title">{{ $t('moderation.contentFilters') }}</h2>
@@ -83,7 +89,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useDocumentVisibility } from '@vueuse/core'
 import { useRouter } from 'vue-router'
 import { LABELS } from '@atproto/api'
 import type { Agent, LabelPreference } from '@atproto/api'
@@ -91,8 +98,10 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import { useAgent } from '@/lib/agent'
 import type { LabelerViewDetailed } from '@/lib/labelers'
-import { useBskyStore } from '@/stores/bsky'
+import { fetchPreferences, useBskyStore } from '@/stores/bsky'
+import { useAccountsStore } from '@/stores/accounts'
 import { useSettingsStore } from '@/stores/settings'
+import { IS_NATIVE_APP } from '@/lib/platform'
 import { useCatchError } from '@/common/catchError'
 
 // Bluesky 公式ラベラーの設定可能なラベル (app.bsky.actor.defs#contentLabelPref)
@@ -100,17 +109,44 @@ const CONFIGURABLE = ['porn', 'sexual', 'nudity', 'graphic-media'] as const
 type ConfigurableLabel = (typeof CONFIGURABLE)[number]
 
 const bsky = useBskyStore()
+const accounts = useAccountsStore()
 const settings = useSettingsStore()
 const router = useRouter()
 const { catchError } = useCatchError()
 const saving = ref<string | null>(null)
 const prefs = computed(() => bsky.prefs)
 
+/**
+ * アプリ版では、成人向けの表示をオンにできない (オフにはできる。#291)。
+ * App Store の決まり (1.2) は、利用者がウェブサイトでオンにしたときだけ表示することを求めている。公式アプリも同じ
+ */
+const adultLocked = computed(() => IS_NATIVE_APP && !prefs.value?.moderationPrefs.adultContentEnabled)
+
+// 案内したウェブの設定で変えて戻ってきたときに、画面に反映する。失敗したら今の値のままにする
+let changes = 0
+async function refresh() {
+  if (saving.value) return
+  const version = ++changes
+  try {
+    const loaded = await fetchPreferences(useAgent())
+    // 読み込んでいる間に、アカウントを切り替えた・この画面で変えたときは使わない
+    if (!saving.value && loaded.userDid === accounts.activeDid && version === changes) bsky.apply(loaded)
+  } catch {
+    // 次に開いたときにまた読む
+  }
+}
+onMounted(refresh)
+// 画面を離れたあとに届いた結果で、ほかの画面での変更を戻さない
+onBeforeUnmount(() => changes++)
+const visibility = useDocumentVisibility()
+watch(visibility, (v) => v === 'visible' && refresh())
+
 const isAdult = (label: ConfigurableLabel) => LABELS[label].flags.includes('adult')
 const valueOf = (label: ConfigurableLabel) => prefs.value?.moderationPrefs.labels[label] ?? LABELS[label].defaultSetting ?? 'warn'
 
 async function save(key: string, fn: (agent: Agent) => Promise<unknown>) {
   saving.value = key
+  changes++
   try {
     await fn(useAgent())
     await bsky.loadPreferences()

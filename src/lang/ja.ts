@@ -563,6 +563,7 @@ const ja = {
   report: {
     titlePost: '投稿を通報',
     titleUser: 'アカウントを通報',
+    titleMessage: 'メッセージを通報',
     reason: '通報の理由',
     details: '補足（任意）',
     submit: '通報する',
@@ -723,6 +724,7 @@ const ja = {
     hide: '隠す',
     adultContent: '成人向けコンテンツを有効にする',
     adultContentHint: 'この設定は Bluesky アカウントに保存され、他のアプリにも反映されます',
+    adultContentLocked: 'アプリではオンにできません。オンにするときは、{link} の設定で変えてください。',
     contentFilters: 'コンテンツフィルター',
     prefHide: '非表示',
     prefWarn: '警告',

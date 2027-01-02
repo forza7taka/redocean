@@ -573,6 +573,7 @@ const es: Messages = {
   report: {
     titlePost: 'Denunciar publicación',
     titleUser: 'Denunciar cuenta',
+    titleMessage: 'Denunciar mensaje',
     reason: 'Motivo',
     details: 'Detalles adicionales (opcional)',
     submit: 'Enviar denuncia',
@@ -746,6 +747,7 @@ const es: Messages = {
     hide: 'Ocultar',
     adultContent: 'Activar contenido para adultos',
     adultContentHint: 'Se guarda en tu cuenta de Bluesky y también se aplica en otras apps',
+    adultContentLocked: 'No se puede activar en la app. Para activarlo, cambia el ajuste en {link}.',
     contentFilters: 'Filtros de contenido',
     prefHide: 'Ocultar',
     prefWarn: 'Advertir',

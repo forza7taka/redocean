@@ -573,6 +573,7 @@ const fr: Messages = {
   report: {
     titlePost: 'Signaler le post',
     titleUser: 'Signaler le compte',
+    titleMessage: 'Signaler le message',
     reason: 'Motif',
     details: 'Détails supplémentaires (facultatif)',
     submit: 'Envoyer le signalement',
@@ -742,6 +743,7 @@ const fr: Messages = {
     hide: 'Masquer',
     adultContent: 'Activer le contenu pour adultes',
     adultContentHint: 'Enregistré sur votre compte Bluesky et appliqué aussi dans les autres applications',
+    adultContentLocked: 'Impossible à activer dans l’application. Pour l’activer, modifiez le réglage sur {link}.',
     contentFilters: 'Filtres de contenu',
     prefHide: 'Masquer',
     prefWarn: 'Avertir',

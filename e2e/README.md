@@ -12,6 +12,7 @@ Playwright でビルド済みの redocean を開き、**モック PDS** でロ�
   追加・変更した画面の確認に使う。
   - 例: `npm run e2e:shots -- /settings /messages --narrow`
   - ログイン前の画面は `--logged-out` を付ける。
+- `app-review.cjs`: メッセージの通報と、アプリ版の成人向けの設定 (#291)。アプリ版のビルドは `APP_BUILD=1` で確かめる
 - `store-shots.cjs`: Google Play と App Store の掲載用のスクリーンショットを、架空の人・投稿だけで撮る (#231。`docs/play-store/screenshots/README.md`)。
 
 ```sh

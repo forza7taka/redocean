@@ -574,6 +574,7 @@ const de: Messages = {
   report: {
     titlePost: 'Beitrag melden',
     titleUser: 'Account melden',
+    titleMessage: 'Nachricht melden',
     reason: 'Grund',
     details: 'Weitere Details (optional)',
     submit: 'Meldung senden',
@@ -742,6 +743,7 @@ const de: Messages = {
     hide: 'Ausblenden',
     adultContent: 'Inhalte für Erwachsene aktivieren',
     adultContentHint: 'Wird in deinem Bluesky-Account gespeichert und gilt auch in anderen Apps',
+    adultContentLocked: 'Lässt sich in der App nicht einschalten. Ändere dazu die Einstellung auf {link}.',
     contentFilters: 'Inhaltsfilter',
     prefHide: 'Ausblenden',
     prefWarn: 'Warnen',

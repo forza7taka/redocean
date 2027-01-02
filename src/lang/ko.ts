@@ -565,6 +565,7 @@ const ko: Messages = {
   report: {
     titlePost: '게시물 신고',
     titleUser: '계정 신고',
+    titleMessage: '메시지 신고',
     reason: '사유',
     details: '추가 정보 (선택)',
     submit: '신고 보내기',
@@ -721,6 +722,7 @@ const ko: Messages = {
     hide: '숨기기',
     adultContent: '성인 콘텐츠 활성화',
     adultContentHint: 'Bluesky 계정에 저장되며 다른 앱에도 적용돼요',
+    adultContentLocked: '앱에서는 켤 수 없어요. 켜려면 {link} 설정에서 변경해 주세요.',
     contentFilters: '콘텐츠 필터',
     prefHide: '숨기기',
     prefWarn: '경고',

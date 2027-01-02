@@ -217,6 +217,12 @@ const routes = [
     component: () => import('@/views/ReportView.vue'),
     meta: { ...auth, titleKey: 'report.titleUser' },
   },
+  {
+    path: '/reportMessage/:did/:convoId/:messageId',
+    name: 'reportMessage',
+    component: () => import('@/views/ReportView.vue'),
+    meta: { ...auth, titleKey: 'report.titleMessage' },
+  },
   { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { titleKey: 'settings.title' } },
   {
     path: '/settings/moderation',

@@ -566,6 +566,7 @@ const en: Messages = {
   report: {
     titlePost: 'Report post',
     titleUser: 'Report account',
+    titleMessage: 'Report message',
     reason: 'Reason',
     details: 'Additional details (optional)',
     submit: 'Send report',
@@ -728,6 +729,7 @@ const en: Messages = {
     hide: 'Hide',
     adultContent: 'Enable adult content',
     adultContentHint: 'Saved to your Bluesky account and applied in other apps too',
+    adultContentLocked: 'This cannot be turned on in the app. To turn it on, change the setting at {link}.',
     contentFilters: 'Content filters',
     prefHide: 'Hide',
     prefWarn: 'Warn',

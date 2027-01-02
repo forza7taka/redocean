@@ -136,6 +136,12 @@
                       <v-list-item v-if="!locked" prepend-icon="mdi-reply" :title="$t('chat.reply')" @click="startReply(m)" />
                       <v-list-item prepend-icon="mdi-content-copy" :title="$t('post.copyText')" @click="copyText(m.text)" />
                       <v-list-item prepend-icon="mdi-delete-outline" :title="$t('chat.deleteForMe')" @click="deleteForMe(m)" />
+                      <v-list-item
+                        v-if="m.sender.did !== accounts.activeDid"
+                        prepend-icon="mdi-flag-outline"
+                        :title="$t('report.titleMessage')"
+                        @click="reportMessage(m)"
+                      />
                     </v-list>
                   </v-card>
                 </v-menu>
@@ -438,6 +444,15 @@ function replyName(p: ReplyPreview): string | null {
 function focusInput() {
   // メニューが閉じてフォーカスを戻し終えてから入力欄へ移す
   setTimeout(() => document.getElementById(inputId)?.focus(), 50)
+}
+
+/** メッセージを通報する画面へ。本文は URL に入れず、画面の移動に添える */
+function reportMessage(m: MessageView) {
+  void router.push({
+    name: 'reportMessage',
+    params: { did: m.sender.did, convoId, messageId: m.id },
+    state: { messageText: m.text },
+  })
 }
 
 function startReply(m: MessageView) {
