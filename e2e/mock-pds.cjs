@@ -1,4 +1,4 @@
-// モック PDS: 認証系は偽データ、読み取り系は public.api.bsky.app に中継
+// モック PDS: 認証系は偽データ、読み取り系は public.api.bsky.app に中継、外の画像は単色の画像で返す
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const jwt = (scope, sub = 'did:plc:z72i7hdynmk6r22z27h6tvur') => `${b64({ alg: 'HS256' })}.${b64({ scope, sub, exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`
 const ME = 'did:plc:z72i7hdynmk6r22z27h6tvur'
@@ -152,7 +152,27 @@ const chat = {
   // 古いページ (convoId -> メッセージ)。E2E で必要なときだけ入れる
   older: {},
 }
+/** 本物の API への中継。返ってこないとログインなどが終わらなくなるため、5 秒で打ち切って 3 回まで試し、起きたことを書き出す (議事録 91) */
+async function relay(url, init) {
+  for (let i = 1; ; i++) {
+    try {
+      const r = await fetch(url, { ...init, signal: AbortSignal.timeout(5000) })
+      return new Response(await r.arrayBuffer(), { status: r.status })
+    } catch (e) {
+      console.error(`中継の失敗 ${i} 回目: ${new URL(url).pathname} ${e.name}`)
+      if (i === 3) throw e
+    }
+  }
+}
+// 外の画像 (cdn.bsky.app など) の代わりに返す 64×64 の単色の PNG
+const IMAGE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAT0lEQVR42u3PQQkAAAgEsGtuFKNYzQi+hcEKLNXzWgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQELgtW4NG0yHW8sQAAAABJRU5ErkJggg==', 'base64')
 async function install(page, { log = [] } = {}) {
+  // 画像を本物のサーバーへ取りに行くと、1 枚止まるだけで page.goto が時間切れになるため (議事録 91)
+  await page.route(/^https:\/\//, (route) =>
+    route.request().resourceType() === 'image'
+      ? route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: IMAGE })
+      : route.fallback(),
+  )
   // DID から PDS を引く (他の人のスペースを読むとき)。resolveDids のときだけ、自分たちの PDS をこのモックにする
   await page.route('https://plc.directory/**', async (route) => {
     const did = decodeURIComponent(new URL(route.request().url()).pathname.slice(1))
@@ -216,7 +236,7 @@ async function install(page, { log = [] } = {}) {
         return json({ lists: [] })
       case 'app.bsky.graph.getListsWithMembership': {
         // 認証が必要な API のため、自分のリストを公開 AppView から取り、メンバーではない扱いで返す
-        const r = await fetch(`https://public.api.bsky.app/xrpc/app.bsky.graph.getLists?actor=${ME}&limit=50&purposes=curatelist&purposes=modlist`)
+        const r = await relay(`https://public.api.bsky.app/xrpc/app.bsky.graph.getLists?actor=${ME}&limit=50&purposes=curatelist&purposes=modlist`)
         const { lists = [] } = await r.json()
         return json({ listsWithMembership: lists.map((list) => ({ list })) })
       }
@@ -350,7 +370,7 @@ async function install(page, { log = [] } = {}) {
         if (chat.emptyAdd) return json({ convo: c, addedMembers: [] })
         const fresh = body.members.filter((did) => !c.members.some((m) => m.did === did))
         if (c.members.length + fresh.length > c.kind.memberLimit) return json({ error: 'MemberLimitReached', message: 'member limit' }, 400)
-        const r = await fetch(`https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?${fresh.map((d) => 'actors=' + encodeURIComponent(d)).join('&')}`).catch(() => null)
+        const r = await relay(`https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles?${fresh.map((d) => 'actors=' + encodeURIComponent(d)).join('&')}`).catch(() => null)
         const profiles = r && r.ok ? (await r.json()).profiles : []
         const added = fresh.map((did) => {
           const p = profiles.find((x) => x.did === did) || {}
@@ -375,7 +395,7 @@ async function install(page, { log = [] } = {}) {
       }
       case 'app.bsky.bookmark.getBookmarks': {
         if (!bookmarks.length) return json({ bookmarks: [] })
-        const r = await fetch('https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?' + bookmarks.map((u) => 'uris=' + encodeURIComponent(u)).join('&'))
+        const r = await relay('https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?' + bookmarks.map((u) => 'uris=' + encodeURIComponent(u)).join('&'))
         const { posts } = await r.json()
         return json({ bookmarks: posts.map((p) => ({ subject: { uri: p.uri, cid: p.cid }, item: { ...p, $type: 'app.bsky.feed.defs#postView' } })) })
       }
@@ -467,7 +487,7 @@ async function install(page, { log = [] } = {}) {
           return r ? json({ uri: `at://${ME}/org.forza7.redocean.settings/self`, cid: 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm', value: r }) : json({ error: 'RecordNotFound', message: 'not found' }, 400)
         }
         if (url.searchParams.get('collection') !== 'chat.bsky.actor.declaration') {
-          const r = await fetch('https://bsky.social/xrpc/com.atproto.repo.getRecord' + url.search)
+          const r = await relay('https://bsky.social/xrpc/com.atproto.repo.getRecord' + url.search)
           return json(await r.json(), r.status)
         }
         return json({ error: 'RecordNotFound', message: 'not found' }, 400)
@@ -515,7 +535,7 @@ async function install(page, { log = [] } = {}) {
       case 'com.atproto.repo.uploadBlob':
         return json({ blob: { $type: 'blob', ref: { $link: 'bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku' }, mimeType: 'image/jpeg', size: 1000 } })
       case 'com.atproto.identity.resolveHandle': {
-        const r = await fetch('https://public.api.bsky.app' + url.pathname + url.search)
+        const r = await relay('https://public.api.bsky.app' + url.pathname + url.search)
         return json(await r.json(), r.status)
       }
     }
@@ -533,7 +553,7 @@ async function install(page, { log = [] } = {}) {
       u.searchParams.set('actor', 'bsky.app'); u.searchParams.set('limit', '10'); u.searchParams.set('filter', 'posts_no_replies')
       if (url.searchParams.get('cursor')) u.searchParams.set('cursor', url.searchParams.get('cursor'))
       try {
-        const data = await (await fetch(u.href)).json()
+        const data = await (await relay(u.href)).json()
         return json({ posts: (data.feed ?? []).map((i) => i.post), cursor: data.cursor })
       } catch (e) {
         return json({ error: 'Proxy', message: String(e) }, 502)
@@ -555,7 +575,7 @@ async function install(page, { log = [] } = {}) {
     if (nsid === 'app.bsky.graph.getBlocks') return json({ blocks: [] })
     if (nsid === 'app.bsky.feed.getActorLikes') return json({ feed: [] })
     try {
-      const r = await fetch(target, { headers: { 'atproto-accept-labelers': req.headers()['atproto-accept-labelers'] ?? '' } })
+      const r = await relay(target, { headers: { 'atproto-accept-labelers': req.headers()['atproto-accept-labelers'] ?? '' } })
       let text = await r.text()
       // アカウントごとの viewer (返信・引用の制限、いいね・リポスト済み) を付ける (#106・#177)
       if (nsid === 'app.bsky.feed.getPosts' && r.ok && (multi.postViewers[caller] || multi.postPatches[caller])) {
@@ -579,7 +599,6 @@ async function install(page, { log = [] } = {}) {
       return json({ error: 'Proxy', message: String(e) }, 502)
     }
   })
-  // 外部画像 CDN はそのまま
 }
 /** スペースの API (簡略版) */
 function handleSpace(nsid, req, url, caller, json) {

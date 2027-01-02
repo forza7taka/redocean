@@ -10,7 +10,7 @@ fs.mkdirSync(OUT, { recursive: true })
 
 const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
-/** 画面を開くのが時間切れになったときに、終わっていない通信を書き出す (まれに起き、原因が分かっていないため。議事録 91) */
+/** 画面を開くのが時間切れになったときに、終わっていない通信を書き出す (議事録 91) */
 function reportPending(page) {
   const open = new Map()
   page.on('request', (r) => open.set(r, Date.now()))
@@ -20,7 +20,8 @@ function reportPending(page) {
     try {
       return await goto(...args)
     } catch (e) {
-      const rows = [...open].map(([r, at]) => `  ${Date.now() - at}ms ${r.resourceType()} ${r.url().split('?')[0].slice(0, 120)}`)
+      if (e.name !== 'TimeoutError') throw e
+      const rows = [...open].map(([r, at]) => `  ${Date.now() - at}ms ${r.resourceType()} ${r.url().split(/[?#]/)[0].slice(0, 120)}`)
       console.error(`開けなかったとき、終わっていない通信 ${rows.length} 件:\n${rows.join('\n')}`)
       throw e
     }

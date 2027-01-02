@@ -32,6 +32,7 @@ npm run e2e        # 主要画面 × PC / スマートフォン: JS エラー、
 - 新しい機能の確認スクリプトは `e2e/` に追加してよい。
   - モック PDS に足りない API があれば `mock-pds.cjs` に追加する。
 - 読み取りは公開 AppView への中継なので、実在のデータが表示される (ネットワークが必要)。
+  - 外の画像 (`cdn.bsky.app` など) はモックが単色の画像で返す。画像の URL の正しさは E2E では分からない。
 - Playwright は環境のものを使う (devDependencies には入れていない)。CI では版を固定して入れる (`.github/workflows/e2e.yml`)。
 
 ## Android アプリ版 (Robolectric、`android/app/src/test/`)

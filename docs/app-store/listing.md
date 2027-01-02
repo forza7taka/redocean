@@ -149,13 +149,12 @@ Bluesky is a trademark of Bluesky Social, PBC. redocean is not provided or endor
 
 | フォルダ | 用途 | 大きさ | 枚数 (日英それぞれ) |
 |---|---|---|---|
+| `iphone-69/` | iPhone 6.9 インチ (大きい画面用) | 1320×2868 | 7 |
 | `iphone/` | iPhone 6.3 インチ | 1206×2622 | 7 |
 | `ipad-13/` | iPad 13 インチ | 2064×2752 (デッキだけ横向きの 2752×2064) | 8 |
 
 ```sh
-node e2e/store-shots.cjs iphone ipad-13
+node e2e/store-shots.cjs iphone-69 iphone ipad-13
 ```
-
-iPhone の画像は、App Store Connect で大きい画面用 (1320×2868) も求められたら、`DEVICES` に 440×956 (3 倍) を足して撮る (要確認)。
 
 ブラウザで撮っているので、端末の時計や電池の表示は写らない。

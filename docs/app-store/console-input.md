@@ -72,7 +72,8 @@
 
 - サインイン: 「サインインが必要です」をオン。ユーザー名とパスワード (アプリパスワード) は持ち主が直接入れる。
 - アカウントの条件: 個人的な投稿のないもの。2 段階認証はオフ。フォローを何人か入れ、ホームに投稿が出るようにする。
-- アプリパスワードは審査用に新しく作る。「DM へのアクセスを許可」を付けるかは持ち主が決める。付けないときは、下のメモの DM の行を残す。付けるときはその行を消す。
+- アプリパスワードは審査用に新しく作る。DM と DM の通報を試してもらうため、「DM へのアクセスを許可」を付ける形でメモを書いてある (付けるかは持ち主が決める。付けないときは、DM の文を `The app password does not allow access to direct messages, so the Messages screen shows a notice. This is expected.` に替える)。
+- DM の通報は、相手から届いたメッセージにだけ出る。審査用のアカウントには、別のアカウントから送った DM を 1 件以上入れておく (個人的な内容は書かない)。「リクエスト」のタブに入っていたら承認し、初めのタブに会話が出ることを確かめる。
 
 ### メモ (英語)
 
@@ -82,7 +83,7 @@ redocean is an unofficial client for Bluesky (AT Protocol), made by an individua
 SIGN IN
 1. On the first screen, scroll to "Sign in with an app password" (below "Sign in with Bluesky").
 2. Enter the handle in "Handle or email" and the app password in "App password", then tap "Sign in". Leave "Advanced (custom server)" empty.
-No confirmation code is required. The app password does not allow access to direct messages, so the Messages screen shows a notice. This is expected.
+No confirmation code is required. The app password allows access to direct messages, and the Messages screen contains a sample conversation.
 
 ACCOUNTS
 - Accounts cannot be created in the app, so there is no account deletion in the app. Users sign in with an existing Bluesky account. To delete an account, they use the official Bluesky app or website.
