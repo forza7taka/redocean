@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""ストアの掲載の文と画像を、docs から並べる。使い方: python3 store-listing/make play <出す先>
+
+文の元は docs/play-store/listing.md だけ(ここに写しを持たない)。欄が 1 つずつ見つからない時は止まる。
+読むのは listing.md と、下の IMAGES に書いた画像だけ。外へ通信しない。Python の標準の部品だけで動く。
+出す形: <言語>/title.txt・short_description.txt・full_description.txt と <言語>/images/<種類>/*
+"""
+import re
+import shutil
+import sys
+from pathlib import Path
+
+PLAY = Path(__file__).resolve().parent.parent / "docs/play-store"
+# Google Play の言語: (listing.md の言語の名前, 画像のフォルダの名前)
+LANGS = {"ja-JP": ("日本語", "ja"), "en-US": ("英語", "en")}
+# Google Play の画像の種類: docs/play-store からの道({} は言語)
+IMAGES = {
+    "icon": "graphics/icon-512.png",
+    "featureGraphic": "graphics/feature-graphic-{}.jpg",
+    "phoneScreenshots": "screenshots/phone/{}/*.png",
+    "sevenInchScreenshots": "screenshots/tablet-7/{}/*.png",
+    "tenInchScreenshots": "screenshots/tablet-10/{}/*.png",
+}
+
+
+def one(label, pattern, text):
+    found = re.findall(pattern, text, flags=re.M | re.S)
+    if len(found) != 1 or not found[0].strip():
+        sys.exit(f"store-listing: 「{label}」が {len(found)} 個ある(空でない物が 1 個のはず)")
+    return found[0].strip()
+
+
+def section(text, title):
+    return one(f"## {title}", rf"^## {title}[^\n]*\n(.*?)(?=^## |\Z)", text)
+
+
+def texts(listing, name):
+    return {
+        "title.txt": one(f"アプリ名 {name}", rf"^\| {name} \| `([^`\n]+)` \|", section(listing, "アプリ名")),
+        "short_description.txt": one(f"短い説明 {name}", rf"^{name} \([^\n]*\):\n\n> ([^\n]+)$", section(listing, "短い説明")),
+        "full_description.txt": one(f"詳しい説明 {name}", rf"^### {name}[^\n]*\n\n```text\n(.*?)\n```$", section(listing, "詳しい説明")),
+    }
+
+
+def play(out):
+    listing = (PLAY / "listing.md").read_text(encoding="utf-8")
+    for lang, (name, folder) in LANGS.items():
+        for file, text in texts(listing, name).items():
+            path = out / lang / file
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text + "\n", encoding="utf-8")
+        for kind, pattern in IMAGES.items():
+            files = sorted(PLAY.glob(pattern.format(folder)))
+            if not files:
+                sys.exit(f"store-listing: 画像が無い: {pattern.format(folder)}")
+            (out / lang / "images" / kind).mkdir(parents=True)
+            for file in files:
+                shutil.copyfile(file, out / lang / "images" / kind / file.name)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or sys.argv[1] != "play":
+        sys.exit("使い方: python3 store-listing/make play <出す先>")
+    play(Path(sys.argv[2]))
