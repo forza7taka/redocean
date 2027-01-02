@@ -14,9 +14,10 @@ const PATTERNS = {
   'URL の中のパスワード': /:\/\/[^\s/:@]+:[^\s/@]{3,}@/,
   // 見本の abcd-efgh-ijkl-mnop は除く
   アプリパスワードの形: /(?<![\w-])(?!abcd-efgh)[a-z2-7]{4}(-[a-z2-7]{4}){3}(?![\w-])/,
-  // パッケージの版 (@scope/name@1.2.3) は、@ のあとが数字なので当たらない
+  // パッケージの版 (@scope/name@1.2.3) は、@ のあとが数字なので当たらない。
+  // support@forza7.jp は、案内のページとストアに公開している問い合わせ先 (ユーザーが決めた。2027-01-02)。ほかの forza7.jp のアドレスは止める
   メールアドレス:
-    /[\w.+-]+@(?!(example\.(com|net|org)|anthropic\.com|github\.com|users\.noreply\.github\.com)\b)[a-z][\w-]*(\.[\w-]+)*\.(com|net|org|jp|dev|io|me|app|info|biz)\b/i,
+    /(?<![\w.+-])(?!support@forza7\.jp(?![\w-]|\.\w))[\w.+-]+@(?!(example\.(com|net|org)|anthropic\.com|github\.com|users\.noreply\.github\.com)\b)[a-z][\w-]*(\.[\w-]+)*\.(com|net|org|jp|dev|io|me|app|info|biz)\b/i,
 }
 
 // 中身を見るまでもなく、入れてはいけないファイル
@@ -53,7 +54,7 @@ for (const hash of hashes) {
         found++
         console.error(`NG ${hash.slice(0, 7)} ${file}: 鍵や環境変数のファイル`)
       }
-    } else if (inHunk && line.startsWith('+')) check(hash, file, line)
+    } else if (inHunk && line.startsWith('+')) check(hash, file, line.slice(1))
   }
 }
 process.stdout.write(

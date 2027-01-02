@@ -58,4 +58,22 @@ describe('scripts/scan-push.mjs', () => {
     expect(out).toContain('コミットメッセージ: 内部の IP アドレス')
     expect(out).not.toContain(token)
   })
+
+  it('公開の問い合わせ先だけは通し、ほかのアドレスは同じ行にあっても止める', () => {
+    const at = '@'
+    const support = `support${at}forza7.jp`
+    commit(`${support}\n| 連絡先 | ${support} |\n${support}。\n`, support)
+    expect(run()).toMatchObject({ code: 0 })
+    for (const bad of [
+      `${support} と a${at}mail.foo.com`,
+      `info${at}forza7.jp`,
+      `x${support}`,
+      `${support}.foo.com`,
+      `support${at}foo.jp`,
+    ]) {
+      git('tag', '-f', 'base')
+      commit(`${bad}\n`)
+      expect(run().out, bad).toContain('a.txt: メールアドレス')
+    }
+  })
 })
