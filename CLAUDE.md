@@ -70,6 +70,8 @@ npm run build:ios       # iPhone アプリ版を dist-ios/ にビルドして io
 npm run audit      # 依存の脆弱性チェック (high 以上で失敗。既知の除外は scripts/audit-check.mjs)
 ```
 
+共用の開発機では、重いもの (`check`・ビルド・E2E) を `tools/heavy.py` で順番を待って始める ([docs/dev/harness.md](docs/dev/harness.md) の表)。コミットと `scripts/e2e-all.sh` は中で並ぶ。
+
 ## エージェントとスキル
 
 作業の流れは `.claude/skills/` (手順) と `.claude/agents/` (役割) にまとめてある。

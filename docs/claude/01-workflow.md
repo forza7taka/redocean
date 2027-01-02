@@ -83,8 +83,8 @@
   - Android に関わる変更では、Robolectric のテストも実行する (07 章)。
   - **秘密情報の確認は、文書だけの変更でも省かない。** コミットしたあと、プッシュの前に `origin/main..HEAD` の全コミットを調べる (あとのコミットで消した値も履歴ごと公開されるため)。`node scripts/scan-push.mjs` を動かし、さらに `git log -p origin/main..HEAD` を読む (道具は形の決まったものしか見つけない)。gitleaks があれば、それも動かす。
   - GitLab CI がまだなく (#265)、GitHub の CI は `main` に同期されたあとにしか動かないため。
-- コミット前に `npm run check` を必ず通す。フック (`.githooks/pre-commit`) が自動で動かし、空きメモリが足りないときと、検査が通らないときは、コミットを止める。`--no-verify` で飛ばさない。
-  - cherry-pick・rebase ではフックが動かない。取り込んだあとは、手で `npm run check` を通す。
+- コミット前に `npm run check` を必ず通す。フック (`.githooks/pre-commit`) が順番を待ってから自動で動かし (裏の処理でコミットする)、待つ上限を過ぎたときと、検査が通らないときは、コミットを止める。`--no-verify` で飛ばさない。
+  - cherry-pick・rebase ではフックが動かない。取り込んだあとは、手で `npm run check` を通す (`tools/heavy.py` を付ける)。
   - 検査は作業ツリーに対して動く。`main` へ送る前の最後の検査は、`git status` が空の状態で行う。
   - Stylelint の空行ルールや、Prettier による改行で失敗しやすい。
   - Prettier がテンプレート内の複数文のハンドラを改行してビルドが壊れることがある。その場合は関数に切り出す。

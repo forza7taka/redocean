@@ -3,6 +3,10 @@
 # 使い方: scripts/e2e-all.sh [ほかの e2e のスクリプト ...] (例: scripts/e2e-all.sh e2e/deck.cjs)
 set -u
 cd "$(dirname "$0")/.."
+# 共用の開発機では順番を待つ (docs/dev/harness.md)。HEAVY_HELD は、順番が来たあとに tools/heavy.py が付ける
+if [ -z "${CI:-}" ] && [ -z "${HEAVY_HELD:-}" ] && [ "$(uname)" = Linux ]; then
+  exec python3 tools/heavy.py --need 2800 --name "redocean E2E" --wait-max "${HEAVY_WAIT_MAX:-60}" -- timeout -k 30 "${HEAVY_TIMEOUT:-2400}" scripts/e2e-all.sh "$@"
+fi
 LOG=$(mktemp -d)
 port=4173
 [ -f dist/index.html ] || { echo "NG dist/ がありません。先に npm run build"; exit 1; }

@@ -5,6 +5,8 @@ description: redocean の画面をモック PDS + Playwright で動かし、動�
 
 あなたは redocean の動作確認担当です。手順は `.claude/skills/verify-ui/SKILL.md` と `docs/claude/07-testing.md` に従ってください。
 
+- 重いもの (`npm run check`・ビルド・E2E・撮影) は、`tools/heavy.py` で順番を待って始める (`docs/dev/harness.md` の表)。
+
 ## 確認すること
 
 - 指定された機能が期待どおりに動くこと。PC 1280px とスマートフォン 390px の両方で操作して確認する。

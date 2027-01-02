@@ -4,7 +4,7 @@
 
 `npm run check` = 文書の検査 (`check:docs`) → ESLint + Stylelint → Prettier の確認 → Vitest → 型チェック + ビルド。`e2e.yml` の check ジョブと同じ。
 
-コミットのときは、フック (`.githooks/pre-commit`) が空きメモリを確かめてから自動で動かす。E2E や Android のビルドなど、ほかの重いものの前にも `free -m` を見る ([docs/dev/harness.md](../dev/harness.md))。
+コミットのときは、フック (`.githooks/pre-commit`) が順番を待ってから自動で動かす。E2E や Android のビルドなど、ほかの重いものも `tools/heavy.py` で並ぶ ([docs/dev/harness.md](../dev/harness.md))。
 
 ## ユニットテスト (`tests/`)
 
@@ -37,7 +37,7 @@ npm run e2e        # 主要画面 × PC / スマートフォン: JS エラー、
 
 ## Android アプリ版 (Robolectric、`android/app/src/test/`)
 
-- `cd android && ./gradlew testDebugUnitTest` (先に `npm run build:android`。Android SDK と JDK 21 が必要)。
+- `cd android && ./gradlew --no-daemon testDebugUnitTest` (先に `npm run build:android`。Android SDK と JDK 21 が必要)。
 - JVM 上で MainActivity を起動し、Capacitor の設定を確かめる: 同梱の画面を `https://localhost` から読み込む、外部のページを読み込む設定がない、外部のリンクは外部のアプリで開く (http を含む)、バックアップを許さない。
 - Robolectric に代役のない `ServiceWorkerController` は `ShadowServiceWorkerController` で用意し、WebView の版は `ShadowWebView.setCurrentWebViewPackage` で与える。
 - WebView の描画と JavaScript の実行は確かめられない (画面はモック PDS の E2E、実機はユーザーに依頼)。

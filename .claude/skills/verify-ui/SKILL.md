@@ -7,6 +7,8 @@ description: redocean の画面をモック PDS + Playwright で開いて動作�
 
 詳細は docs/claude/07-testing.md。
 
+- 重いもの (`npm run check`・ビルド・E2E・撮影) は、`tools/heavy.py` で順番を待って始める (`docs/dev/harness.md` の表)。
+
 ## 手順
 
 1. ビルドしてプレビューを起動する。

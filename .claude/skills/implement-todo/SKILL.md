@@ -7,6 +7,8 @@ description: redocean の TODO (docs/todo.md の番号) や新しい機能要望
 
 CLAUDE.md と docs/claude/ の各章の決まりに従う。迷ったら章を読む。
 
+- 重いもの (`npm run check`・ビルド・E2E・撮影) は、`tools/heavy.py` で順番を待って始める (`docs/dev/harness.md` の表)。
+
 ## 1. 準備
 
 - `docs/todo.md` で対象の TODO を探し、出典・実装メモ・制約を読む。

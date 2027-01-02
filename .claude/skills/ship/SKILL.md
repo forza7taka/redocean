@@ -7,6 +7,8 @@ description: redocean の変更を出荷する手順。npm run check、コミッ
 
 元のリポジトリは GitLab (`origin`)。GitHub (`github`) では PR を作らない (docs/claude/01-workflow.md の「リポジトリの役割」)。
 
+- 重いもの (`npm run check`・ビルド・E2E・撮影) は、`tools/heavy.py` で順番を待って始める (`docs/dev/harness.md` の表)。
+
 ## 1. チェック
 
 - `npm run check` が通ることを確認する。通らなければ直す。コミットのときは、フックが自動で動かす (`--no-verify` で飛ばさない)。

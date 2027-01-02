@@ -4,23 +4,23 @@
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 
-# 検査には全部のテストとビルドが入るので、空きメモリが目安より少なければ始めない
-MIN_MB=2048
-if command -v free >/dev/null 2>&1; then
-  avail=$(LC_ALL=C free -m | awk '/^Mem:/ { print $7 }')
-  case "$avail" in '' | *[!0-9]*) avail=0 ;; esac # 読めないときも止める
-  if [ "$avail" -lt "$MIN_MB" ]; then
-    echo "コミットを止めました: 空きメモリが ${avail}MB で、目安の ${MIN_MB}MB より少ないです。空くのを待ってください。" >&2
-    exit 1
-  fi
-fi
-
 # 検査は作業ツリーに対して動く。コミットに入らない変更があると、検査した中身とコミットの中身がずれる
 if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
   echo "注意: このコミットに入らない変更があります。検査は、その変更も含めた状態で動きます。" >&2
 fi
 
-if ! npm run check; then
-  echo "コミットを止めました: npm run check が通りません。" >&2
+# 検査には全部のテストとビルドが入るので、共用の開発機では順番を待つ (docs/dev/harness.md)
+set -- npm run check
+if [ -z "${CI:-}" ] && [ "$(uname)" = Linux ]; then
+  set -- python3 tools/heavy.py --need 2800 --name "redocean コミット" --wait-max "${HEAVY_WAIT_MAX:-60}" -- timeout -k 30 "${HEAVY_TIMEOUT:-1500}" "$@"
+fi
+rc=0
+"$@" || rc=$?
+if [ "$rc" -eq 75 ]; then
+  echo "コミットを止めました: 順番を待つ上限を過ぎました。あとで並び直してください。" >&2
+  exit 1
+fi
+if [ "$rc" -ne 0 ]; then
+  echo "コミットを止めました: npm run check が通らないか、始められませんでした (終了コード $rc)。上の表示を見てください。" >&2
   exit 1
 fi

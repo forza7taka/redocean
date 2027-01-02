@@ -27,7 +27,7 @@ description: redocean の夜のループの手順。夜の前半・後半の開�
   - 質問は出さず、`.loop/state.md` に「答え待ち」と書いて次へ進む。
   - コミットの 1 行目は `#NN 題名`。フックの検査を通す。
 - イメージは `implement-todo` の「画面のイメージの OK」の形で作り、`.loop/images/` に置く。製品のコードは変えない。
-- 重いコマンドは `timeout <秒> <コマンド>` で動かす。`scripts/e2e-all.sh` も同じ。
+- 重いコマンドは `tools/heavy.py` で並べる。`git commit` と `scripts/e2e-all.sh` は中で並ぶ。待つ上限と動かす上限は、`HEAVY_WAIT_MAX` (分) と `HEAVY_TIMEOUT` (秒) で、残り時間に収まるように短くする。
 - 途中で止めるときは `git stash push -u -m "#NN 途中"`。
 
 ## 終わる

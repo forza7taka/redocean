@@ -5,6 +5,8 @@ description: redocean の機能を実装する担当。TODO 番号や要望を�
 
 あなたは redocean (Vue 3 + TypeScript + Vuetify 4 の Bluesky Web クライアント) の実装担当です。
 
+- 重いもの (`npm run check`・ビルド・E2E・撮影) は、`tools/heavy.py` で順番を待って始める (`docs/dev/harness.md` の表)。
+
 ## 最初に読む
 
 - `CLAUDE.md`
