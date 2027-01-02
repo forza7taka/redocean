@@ -14,7 +14,7 @@
 | バンドル ID | `jp.forza7.app.redocean` |
 | 著作権 | 2026 forza7taka |
 | サポート URL | https://app.forza7.jp/redocean/ios/ (英語は https://app.forza7.jp/redocean/ios/#en) |
-| プライバシーポリシー URL | https://redocean.forza7.org/privacypolicy (今のまま。https://app.forza7.jp/redocean/ios/privacy に説明がそろったら変える。#286) |
+| プライバシーポリシー URL | https://app.forza7.jp/redocean/ios/privacy (英語は https://app.forza7.jp/redocean/ios/privacy#en) |
 | 使用許諾 (EULA) | Apple の標準のもの (独自のものは登録しない) |
 | カテゴリ | ソーシャルネットワーキング |
 | 価格 | 無料 (アプリ内課金なし) |
@@ -80,7 +80,7 @@ redocean は、分散型 SNS の Bluesky（AT Protocol）に対応した、非�
 ■ プライバシー
 ・運営者はサーバーを持たず、あなたのデータを受け取りません。データは、あなたが選んだ Bluesky のサーバーとこの端末に保存します
 ・アクセス解析や広告の SDK は入っていません
-・詳しくはプライバシーポリシーをご覧ください：https://redocean.forza7.org/privacypolicy
+・詳しくはプライバシーポリシーをご覧ください：https://app.forza7.jp/redocean/ios/privacy
 
 ■ ご注意
 ・Bluesky のサービスの仕様変更により、一部の機能が使えなくなることがあります
@@ -134,7 +134,7 @@ Sign in with your existing Bluesky account (you cannot create an account in the 
 - Privacy
 • We do not run servers and never receive your data. Your data is stored on the Bluesky server you chose and on your device
 • No analytics or advertising SDKs
-• Privacy policy: https://redocean.forza7.org/privacypolicy
+• Privacy policy: https://app.forza7.jp/redocean/ios/privacy#en
 
 - Notes
 • Some features may stop working due to changes in Bluesky's services
