@@ -21,7 +21,7 @@
 | タグ | (Play Console の候補から選ぶ。例: ソーシャル ネットワーク) — 要確認 |
 | ウェブサイト | https://redocean.forza7.org/ |
 | プライバシーポリシー | https://redocean.forza7.org/privacypolicy |
-| メールアドレス | **持ち主が決める** (Play Console では連絡先のメールアドレスが必須で、ストアに公開される。公開してよいアドレスを用意する) |
+| メールアドレス | support@forza7.jp (ストアに公開される。持ち主が決めた。2027-01-02) |
 | 電話番号 | 任意 (書かなくてよい) |
 | ソースコード | https://github.com/forza7taka/redocean (MIT License) |
 | 既定の言語 | 日本語 (ja-JP)。翻訳として英語 (en-US) を足す |
@@ -168,5 +168,5 @@ Bluesky is a trademark of Bluesky Social, PBC. redocean is not provided or endor
 ## 持ち主が決めること
 
 - 決定 (2026-12-02): アプリ名は `redocean` だけ。詳しい説明の最後に商標の注記を入れる (Bluesky の商標・ブランドの扱いは、申請前に Bluesky の規約・案内で確かめる。要確認)。
-- 公開する連絡先のメールアドレス (Play Console で必須。ストアに公開される)。
+- 公開する連絡先のメールアドレスは support@forza7.jp に決まった (2027-01-02)。
 - 「デジタル庁デザインシステム (DADS) を参考に」の書き方 (README では「準拠」と書いているが、ストアでは控えめに「参考に」とした)。
