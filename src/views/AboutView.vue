@@ -54,8 +54,8 @@ const { locale } = useI18n()
 const version = __APP_VERSION__
 const edition = IS_IOS_APP
   ? {
-      ja: 'これは iPhone アプリ版です（ブラウザ版もあります）。',
-      en: 'This is the iPhone app (a browser version is also available).',
+      ja: 'これは iPhone・iPad アプリ版です（ブラウザ版もあります）。',
+      en: 'This is the iPhone and iPad app (a browser version is also available).',
     }
   : IS_NATIVE_APP
     ? { ja: 'これは Android アプリ版です（ブラウザ版もあります）。', en: 'This is the Android app (a browser version is also available).' }

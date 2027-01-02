@@ -5,7 +5,7 @@
       <template v-if="locale === 'ja'">
         <p>
           redocean は、Bluesky（AT Protocol）に対応した非公式のクライアントです（Bluesky
-          の公式アプリではありません）。ブラウザ版（https://redocean.forza7.org/）と、Android・iPhone の
+          の公式アプリではありません）。ブラウザ版（https://redocean.forza7.org/）と、Android・iPhone・iPad の
           アプリ版があります。運営者は、あなたの投稿などのデータを受け取るサーバーを持ちません。データは、あなたが選んだ Bluesky
           のサーバー（PDS）と、この端末に保存します。アプリ版では、運営者はあなたのデータを受け取りません。ブラウザ版では、第 2
           節のアクセス解析の情報だけを Google Analytics を通じて受け取ります。また、ブラウザ版のサイトは GitHub Pages
@@ -100,10 +100,10 @@
           招待のリンクから親しい友だち・グループに参加すると、読めるかを確かめるために、スペースの持ち主のサーバーにあなたのアカウント（DID）が伝わります。参加したあとも、読み込むたびに、持ち主のサーバー（グループでは書き込んだ人のサーバーも）にあなたの
           DID が伝わります。参加したものの記録は、あなたの自分だけのスペースに保存します。
         </p>
-        <h2>6. アプリ版（Android・iPhone）</h2>
+        <h2>6. アプリ版（Android・iPhone・iPad）</h2>
         <ul>
           <li>
-            アプリのデータ（第 3 節）は端末の中だけに保存します。Android 版はバックアップ（クラウド）や端末間の移行に、iPhone 版は
+            アプリのデータ（第 3 節）は端末の中だけに保存します。Android 版はバックアップ（クラウド）や端末間の移行に、iPhone・iPad 版は
             iCloud・パソコンへのバックアップに含めない設定にしています。アンインストールすると消えます。
           </li>
           <li>アクセス解析（Google Analytics）は使いません。広告も表示しません。</li>
@@ -120,11 +120,11 @@
                 に登録します（投稿の内容は含めません）。Android では、端末を再起動しても届くよう、起動時に登録し直します。
               </li>
             </ul>
-            ロック画面では、Android 版は通知の内容を隠す設定にしています。iPhone 版は、iPhone
-            の「設定」の「通知」の「プレビューを表示」に従います。
+            ロック画面では、Android 版は通知の内容を隠す設定にしています。iPhone・iPad
+            版は、端末の「設定」の「通知」の「プレビューを表示」に従います。
           </li>
           <li>
-            <strong>カメラ・マイク・写真（iPhone）：</strong
+            <strong>カメラ・マイク・写真（iPhone・iPad）：</strong
             >投稿に付ける写真や動画を撮るとき、画像や動画を写真に保存するときだけ使います。許可しなくても、ほかの機能は使えます。
           </li>
           <li>インターネットへの接続の権限は、第 4 節の送り先と通信するために使います。</li>
@@ -161,13 +161,13 @@
             >https://github.com/forza7taka/redocean/issues</a
           >）でお願いします。issue は公開されるため、個人的な情報は書かないでください。
         </p>
-        <p>改定日：2026 年 12 月 31 日</p>
+        <p>改定日：2027 年 1 月 2 日</p>
       </template>
       <template v-else>
         <p>
           redocean is an unofficial client compatible with Bluesky (AT Protocol). It is not an official Bluesky app. It is available in a
-          browser (https://redocean.forza7.org/) and as an app for Android and iPhone. We do not run servers that receive your posts or
-          other data. Your data is stored on the Bluesky server (PDS) you chose and on your device. In the apps, we receive none of your
+          browser (https://redocean.forza7.org/) and as an app for Android, iPhone, and iPad. We do not run servers that receive your posts
+          or other data. Your data is stored on the Bluesky server (PDS) you chose and on your device. In the apps, we receive none of your
           data. In the browser version, we receive only the analytics data described in section 2, through Google Analytics. The browser
           version is served from GitHub Pages, so GitHub keeps access logs (such as IP addresses).
         </p>
@@ -270,11 +270,11 @@
           that you can read it. After joining, your DID is shared with the owner's server (and, for groups, the servers of members who wrote
           entries) each time content is loaded. A record of what you joined is saved in your personal space.
         </p>
-        <h2>6. Apps (Android and iPhone)</h2>
+        <h2>6. Apps (Android, iPhone, and iPad)</h2>
         <ul>
           <li>
             App data (section 3) is kept only on the device. On Android it is excluded from (cloud) backups and device-to-device transfers;
-            on iPhone it is set to be excluded from iCloud and computer backups. It is erased when you uninstall the app.
+            on iPhone and iPad it is set to be excluded from iCloud and computer backups. It is erased when you uninstall the app.
           </li>
           <li>The app does not use analytics (Google Analytics) and shows no ads.</li>
           <li>You cannot create a Bluesky account in the app (you sign in with an existing account).</li>
@@ -291,12 +291,12 @@
                 On Android, they are registered again when the device restarts so that they still arrive.
               </li>
             </ul>
-            On Android, notification content is hidden on the lock screen. On iPhone, it follows "Show Previews" in the iPhone's
+            On Android, notification content is hidden on the lock screen. On iPhone and iPad, it follows "Show Previews" in the device's
             notification settings.
           </li>
           <li>
-            <strong>Camera, microphone, and photos (iPhone):</strong> Used only when you take photos or videos to attach to a post, or save
-            images or videos to your photo library. All other features work without them.
+            <strong>Camera, microphone, and photos (iPhone and iPad):</strong> Used only when you take photos or videos to attach to a post,
+            or save images or videos to your photo library. All other features work without them.
           </li>
           <li>The internet permission is used to communicate with the services in section 4.</li>
         </ul>
@@ -338,7 +338,7 @@
             >https://github.com/forza7taka/redocean/issues</a
           >). Issues are public, so do not include personal information.
         </p>
-        <p>Last updated: December 31, 2026</p>
+        <p>Last updated: January 2, 2027</p>
       </template>
     </article>
   </div>

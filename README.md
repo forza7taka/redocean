@@ -158,7 +158,7 @@ cd android && ./gradlew assembleRelease # 署名前のリリース用 APK (デ�
 - ログインは「Bluesky でログイン」(OAuth) とアプリパスワードの両方が使えます。OAuth は外部のブラウザで Bluesky にログインして許可し、`org.forza7.redocean:/callback` でアプリに戻ります (client_id は `public/client-metadata-android.json`)。
 - 通知は Android の通知で知らせます。アプリを開いている間 (またはバックグラウンドで動いている間) に確認した新しい通知だけで、アプリを終了しているときは届きません。
 
-### iPhone アプリ版
+### iPhone・iPad アプリ版
 
 Android 版と同じソースから、Capacitor で作ります (公開の準備中)。iPad でも画面いっぱいに表示します。
 
