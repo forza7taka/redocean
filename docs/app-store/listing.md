@@ -13,13 +13,14 @@
 |---|---|
 | バンドル ID | `jp.forza7.app.redocean` |
 | 著作権 | 2026 forza7taka |
-| サポート URL | https://redocean.forza7.org/ |
-| プライバシーポリシー URL | https://redocean.forza7.org/privacypolicy |
+| サポート URL | https://app.forza7.jp/redocean/ios/ (英語は https://app.forza7.jp/redocean/ios/#en) |
+| プライバシーポリシー URL | https://redocean.forza7.org/privacypolicy (今のまま。https://app.forza7.jp/redocean/ios/privacy に説明がそろったら変える。#286) |
+| 使用許諾 (EULA) | Apple の標準のもの (独自のものは登録しない) |
 | カテゴリ | ソーシャルネットワーキング |
 | 価格 | 無料 (アプリ内課金なし) |
 | 第一言語 | 日本語。英語を足す |
 
-- サポート URL のページには、問い合わせ先 (GitHub の issue) が直接は出ていない。今はプライバシーポリシーの中にある。審査の決まり (1.5) は、サポート URL から簡単に連絡できることを求めているので、App Store に提出する前に #286 で解決する。
+- サポート URL は、iPhone・iPad アプリ版のページ。問い合わせ先のメールアドレスがページの上と下に出ている (審査の決まり 1.5)。ページの直し方は [policy/README.md](../policy/README.md)。
 
 ## 短い項目
 
